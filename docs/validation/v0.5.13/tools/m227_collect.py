@@ -60,11 +60,28 @@ def probe_env_check(out: Path, frozen: list[str]) -> dict:
     code = ("import importlib.util as u, sys; sys.exit(0 if all(u.find_spec(m) for m in "
             "('refute', 'pytest_socket', 'pytest_timeout')) else 1)")  # fmt: skip
     found = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, check=False)  # noqa: S603
+    # The effective environment against the checkout and uv.lock, in pytest's own interpreter
+    # and environment (m227_launch_check.env_problems; AH3 review, round 2, finding 1).
+    ecode = (
+        "import json, sys, types; p = sys.argv[1]; m = types.ModuleType('c'); "
+        "m.__file__ = p; exec(compile(open(p, encoding='utf-8').read(), p, 'exec'), "
+        "m.__dict__); b, i = m.env_problems(); print(json.dumps({'bad': b, 'info': i}))"
+    )
+    er = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", ecode, str(path)], cwd=ROOT, env=env, capture_output=True,
+        text=True, check=False,
+    )  # fmt: skip
+    try:
+        envchk = json.loads(er.stdout.strip().splitlines()[-1])
+    except (IndexError, ValueError):
+        envchk = {"bad": ["the environment check did not run"], "info": {}}
     return {
         "collection_exit": rc,
         "collected": len(ids),
         "ids_equal_frozen": set(ids) == set(frozen) and len(ids) == len(frozen),
         "modules_found": found.returncode == 0,
+        "environment_problems": envchk["bad"],
+        "environment": envchk["info"],
     }
 
 
@@ -92,7 +109,12 @@ def main() -> int:
     if leaked:
         bad.append(f"the default collection collects {len(leaked)} probe test IDs")
     penv = probe_env_check(out, frozen)
-    if penv["collection_exit"] != 0 or not penv["ids_equal_frozen"] or not penv["modules_found"]:
+    if (
+        penv["collection_exit"] != 0
+        or not penv["ids_equal_frozen"]
+        or not penv["modules_found"]
+        or penv["environment_problems"]
+    ):
         bad.append("the probe's own pytest environment does not collect or locate as bound")
     ids_text = "".join(f"{i}\n" for i in sorted(probe_ids))
     (out / "probe-ids.txt").write_text(ids_text, encoding="utf-8", newline="\n")

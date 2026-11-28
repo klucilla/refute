@@ -86,6 +86,54 @@ def approval_snapshot(url: str, binding_sha: str, receipt: dict) -> dict:
     return {**a, "record_sha256": hashlib.sha256(data).hexdigest()}
 
 
+def _canon(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def env_problems() -> tuple[list[str], dict]:
+    """The effective Python environment against the checkout and ``uv.lock`` (AH3 review,
+    round 2, finding 1), without importing the project:
+    - ``refute`` must resolve (``find_spec``, not executed) to the checkout's
+      ``src/refute/__init__.py``; its code is the checkout's, whatever its installed metadata
+      says (the editable install's ``dist-info`` version is metadata, reported, not used);
+    - ``pytest``, ``pytest_socket`` and ``pytest_timeout`` must resolve inside the project's
+      virtual environment;
+    - every installed distribution other than ``refute`` must be pinned in ``uv.lock`` at its
+      installed version. Run it in the interpreter whose environment is being checked."""
+    import importlib.metadata as md  # noqa: PLC0415
+    import importlib.util as iu  # noqa: PLC0415
+    import tomllib  # noqa: PLC0415
+
+    bad: list[str] = []
+    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
+    pins = {_canon(p["name"]): p.get("version") for p in lock.get("package", [])}
+    spec = iu.find_spec("refute")
+    origin = Path(spec.origin).resolve() if spec and spec.origin else None
+    if origin != (ROOT / "src" / "refute" / "__init__.py").resolve():
+        bad.append("refute does not resolve to the checkout's src/refute")
+    venv = (ROOT / ".venv").resolve()
+    for m in ("pytest", "pytest_socket", "pytest_timeout"):
+        s = iu.find_spec(m)
+        if not (s and s.origin and Path(s.origin).resolve().is_relative_to(venv)):
+            bad.append(f"{m} does not resolve inside the project's virtual environment")
+    installed, own = {}, None
+    for d in md.distributions():
+        name = _canon(d.metadata["Name"] or "")
+        if name == "refute":
+            own = d.version
+            continue
+        installed[name] = d.version
+    for name, ver in sorted(installed.items()):
+        if name not in pins:
+            bad.append(f"installed but not in uv.lock: {name} {ver}")
+        elif pins[name] != ver:
+            bad.append(f"{name} {ver} installed, {pins[name]} in uv.lock")
+    info = {"distributions_checked": len(installed), "refute_origin_is_checkout": not bad
+            or "refute does not resolve to the checkout's src/refute" not in bad,
+            "refute_metadata_version": own, "refute_lock_version": pins.get("refute")}  # fmt: skip
+    return bad, info
+
+
 def load_source(name: str, path: Path):
     """A module executed from its source text: no bytecode cache is read (finding 6)."""
     import types  # noqa: PLC0415
@@ -110,7 +158,8 @@ def pytest_env(base: dict, out: Path, sums: dict) -> dict:
         "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
         # PYTEST_ADDOPTS is split POSIX-style: the paths use forward slashes.
         "PYTEST_ADDOPTS": (f"-c {(ROOT / 'pyproject.toml').as_posix()} --rootdir={ROOT.as_posix()} "
-                           "-p pytest_socket -p pytest_timeout -o xfail_strict=true"),
+                           "--noconftest -p pytest_socket -p pytest_timeout "
+                           "-o xfail_strict=true"),
         "REFUTE_M227_MANIFEST_SHA256": sums["manifest"],
         "REFUTE_M227_RECIPES_SHA256": sums["recipes"],
         "REFUTE_M227_BINDING_SHA256": sums["binding"],
