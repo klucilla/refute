@@ -249,8 +249,10 @@ def mes_bounds(c, sigma, wl, wh, rh, a_d):
     return dl, dh, m_lo, m_hi
 
 
-def mes_assertions(g, case_id, secondary):
-    """Phase, δ and MES expectations of pri (and sec if injected), bound to the returned cell."""
+def mes_assertions(g, case_id, secondary, null=False):
+    """Phase, δ and MES expectations of pri (and sec if injected), bound to the returned cell.
+    A null fixture (no injected transit, C08) has no target: its selected extrema are
+    realization-dependent (plan r2, item 2), and only its coverage is asserted."""
     T, p, sigma = g["T"], g["p"], g["sigma"]
     step = (T / 4.0) / p
     laws = noise_laws(g)
@@ -267,6 +269,9 @@ def mes_assertions(g, case_id, secondary):
         raise Stop(f"{case_id}: a cell's eligibility depends on a tie")
     data = [all(pv[1][j]["data"] for pv in per_variant) for j in range(m)]
     targets = [("pri", 0.0)] + ([("sec", secondary)] if secondary is not None else [])
+    if null:
+        cov = {"eligible_cells": int(sum(elig)), "cells_with_data": int(sum(data))}
+        return [], cov, {"n_cells": m, "lambda_w": [lw["lam_w"] for lw in laws]}
     adm = {name: [j for j in range(m) if circ(j * step, ph) <= step * (1 + 1e-12) and elig[j]]
            for name, ph in targets}  # fmt: skip
     # The phase allowance, verified under simultaneous bounds (the tail split over the deltas of
@@ -389,9 +394,9 @@ def mes_assertions(g, case_id, secondary):
             c0 = per_variant[0][1][j]
             cellmap[str(j)] = {
                 "phase": j * step,
-                "delta_noiseless": [c0["d_lo"], c0["d_hi"]],
-                "delta": [dlo, dhi],
-                "MES": [mlo, mhi],
+                "delta_noiseless": [float(c0["d_lo"]), float(c0["d_hi"])],
+                "delta": [float(dlo), float(dhi)],
+                "MES": [float(mlo), float(mhi)],
                 "n_event": list(c0["ne"]),
                 "n_reference": list(c0["nr"]),
                 "epochs": list(c0["N"]),
@@ -555,7 +560,8 @@ def main() -> int:
                 "report_only": ["F1_trap", "F2", "U1", "F3", "F4"],
             }[entry]
             f1 = f1_assertions(g, cid) if "F1" in recs else {}
-            mes, mcov, _ = mes_assertions(g, cid, sec_phase) if "F2" in recs else ([], {}, {})
+            null = c["recipe"].get("model", "null") == "null"
+            mes, mcov, _ = mes_assertions(g, cid, sec_phase, null) if "F2" in recs else ([], {}, {})
             if mcov and mcov["eligible_cells"] != mcov["cells_with_data"]:
                 raise Stop(f"{cid}: the two readings of the F2 coverage differ")
             total, by = fit_window(g)
@@ -783,6 +789,17 @@ def mes_field(cid, rec, key, mes, mcov, g):
                 )
                 spec["af1_accepted_cells"] = af1["accepted_cells"]
             return spec
+    if name.rsplit("_", 1)[-1] in ("pri", "sec") and name.split("_")[0] in (
+        "phase",
+        "delta",
+        "MES",
+    ):
+        return {
+            "class": "realization-dependent",
+            "assert": False,
+            "reason": "the selected extremum where nothing is injected at this event (the null "
+            "C08's extrema and C01's selected secondary, plan r2, item 2): a noise draw",
+        }
     return {
         "class": "realization-dependent",
         "assert": False,
