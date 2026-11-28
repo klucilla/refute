@@ -1,0 +1,11 @@
+{
+ "name": "c04-readings",
+ "question": "AC1 (#218, recorded at comment 7241590825): under the two readings of the MES reference set (A: the defined baseline d(t,0)>T restricted to d(t,phi)>T; B: all points with d(t,phi)>T), what is the noiseless expected secondary cell and depth of C04 (and C03), from the recipes, the fixtures and the spec only?",
+ "choices": "docs/validation/v0.5.13/tools/c04_readings.py, no arguments; it imports tests/v0512_fixtures.py only (no src/, no oracle, no case record). Offline; no case value of the screen.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/c04_readings.py"],
+ "identity": ["docs/validation/v0.5.13/tools/c04_readings.py", "tests/v0512_fixtures.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 1000000},
+ "network": false,
+ "retry_class": "checker"
+}
