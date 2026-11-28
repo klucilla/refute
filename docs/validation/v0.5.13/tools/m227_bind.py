@@ -14,6 +14,8 @@ passing receipt for it, and ``m227_probe.py`` refuses if any bound hash differs.
 - the manifest and its README (SHA-256 of the files to be committed);
 - the source commit: ``HEAD``, which must be an ancestor of ``origin/main`` (the code is pushed),
   with every identity file below committed at ``HEAD`` with the same bytes as on disk;
+- the frozen paths (``src/`` and the other executable inputs), which must be clean now; the
+  probe refuses unless they are still clean and identical to the source commit (AG2);
 - the identity: the SHA-256 of every file the probe and its decision depend on;
 - the commands: the probe unit's argv and the launcher's command line, and the order-proof unit;
 - the case IDs, the test IDs and the strict expected failures, read from the manifest;
@@ -57,6 +59,19 @@ IDENTITY = [
     "uv.lock",
 ]
 REPORTS = [f"{V}/step2/complete.json", f"{V}/step2/collect.json"]
+# The executable inputs that must stay identical to the source commit until the probe runs
+# (AG2, finding 4): m227_probe.py refuses any local change, untracked file or difference there.
+FROZEN_PATHS = [
+    "src",
+    "tests",
+    "scripts",
+    "pyproject.toml",
+    "uv.lock",
+    f"{V}/tools",
+    f"{V}/step2/probe_m227.py",
+    f"{V}/step2/recipes.json",
+    f"{V}/units/m227-probe.json",
+]
 
 
 def git(*args: str) -> subprocess.CompletedProcess:
@@ -73,6 +88,8 @@ def main() -> int:
     head = git("rev-parse", "HEAD").stdout.decode().strip()
     if git("merge-base", "--is-ancestor", head, "origin/main").returncode != 0:
         bad.append("HEAD is not an ancestor of origin/main: the code is not pushed")
+    if git("status", "--porcelain", "--untracked-files=all", "--", *FROZEN_PATHS).stdout.strip():
+        bad.append("the frozen paths have local changes or untracked files")
     identity = {}
     for p in IDENTITY + REPORTS:
         blob = git("show", f"HEAD:{p}")
@@ -101,6 +118,7 @@ def main() -> int:
         "manifest": {"path": MANIFEST, "sha256": manifest_sha},
         "manifest_readme": {"path": README, "sha256": sha(README)},
         "source_commit": head,
+        "frozen_paths": FROZEN_PATHS,
         "identity_sha256": identity,
         "commands": {
             "probe": (
