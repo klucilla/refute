@@ -31,7 +31,9 @@ PROBE = "docs/validation/v0.5.13/step2/probe_m227.py"
 
 
 def collect(args: list[str]) -> tuple[int, list[str]]:
-    cmd = [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider", *args]
+    # The project's addopts already carry one -q, which lists node IDs; a second -q would list
+    # only counts per file.
+    cmd = [sys.executable, "-m", "pytest", "--collect-only", "-p", "no:cacheprovider", *args]
     res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False)  # noqa: S603
     ids = [ln.strip() for ln in res.stdout.splitlines() if "::" in ln]
     return res.returncode, ids
@@ -56,6 +58,8 @@ def main() -> int:
         bad.append("a probe test ID is collected more than once")
     if set(probe_ids) != set(frozen) or len(frozen) != len(set(frozen)):
         bad.append("the probe's test IDs differ from the manifest's frozen test IDs")
+    if not default_ids:
+        bad.append("the default collection listed no test ID: the leak check examined nothing")
     if leaked:
         bad.append(f"the default collection collects {len(leaked)} probe test IDs")
     ids_text = "".join(f"{i}\n" for i in sorted(probe_ids))
