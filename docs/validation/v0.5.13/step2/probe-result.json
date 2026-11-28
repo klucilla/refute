@@ -1,0 +1,41 @@
+{
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "approval": "https://github.com/klucilla/refute/issues/218#issuecomment-7245089100",
+ "manifest_sha256": "516dc54daffb01b7c63bc5328c32b80f4469827e07daa95140d5252b13bbdf0f",
+ "pytest_exit": 0,
+ "frozen": 183,
+ "testcases": 183,
+ "suite_totals": {
+  "tests": 183,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0
+ },
+ "passed": 183,
+ "failures": 0,
+ "errors": 0,
+ "skipped_or_xfail": 0,
+ "missing": [],
+ "extra": [],
+ "more_than_once": [],
+ "wrong_class": [],
+ "not_passed": [],
+ "inputs_unchanged_after_run": true,
+ "decision": "pass",
+ "pass": true,
+ "approval_after_run": {
+  "checked_at": "2026-11-28T20:13:16.353445+00:00",
+  "checks": {
+   "exists": true,
+   "not_edited": true,
+   "same_created_at": true,
+   "same_body": true
+  },
+  "unchanged": true,
+  "updated_at": "2026-11-28T20:10:24Z"
+ },
+ "marked": false
+}

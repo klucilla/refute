@@ -1,0 +1,42 @@
+{
+ "schema": "refute-v0513-order-proof-2",
+ "utc": "2026-11-28T19:26:14Z",
+ "manifest": "docs/validation/v0.5.13/manifests/m227-binding.json",
+ "manifest_sha256": "83777666e3fdf741fee67f61a17cc45ba7ee424ec2c7d2b65b49b09b66564251",
+ "evidence_commit": "8c22555e004cf5a69fa2e4930906073ce5270189",
+ "evidence_files": [
+  "docs/validation/v0.5.13/manifests/m227-binding.json",
+  "docs/validation/v0.5.13/manifests/m227-manifest-README.md",
+  "docs/validation/v0.5.13/manifests/m227-manifest.json"
+ ],
+ "ci_run_id": 46180366747,
+ "ci_run_created_at": "2026-11-28T19:17:13Z",
+ "ci_jobs": [
+  {
+   "conclusion": "success",
+   "name": "plan",
+   "status": "completed"
+  },
+  {
+   "conclusion": "skipped",
+   "name": "${{ matrix.pair.os }} / Python ${{ matrix.pair.python }} / recorded-values",
+   "status": "completed"
+  },
+  {
+   "conclusion": "skipped",
+   "name": "${{ matrix.pair.os }} / Python ${{ matrix.pair.python }} / ${{ matrix.shard }}",
+   "status": "completed"
+  }
+ ],
+ "checks": {
+  "one_parent": true,
+  "trailer": true,
+  "only_manifests": true,
+  "pushed_to_origin_main": true,
+  "ci_push_run_found_before_now": true,
+  "ci_run_completed": true,
+  "plan_job_succeeded": true,
+  "record_only_other_jobs_all_skipped": true
+ },
+ "passed": true
+}
