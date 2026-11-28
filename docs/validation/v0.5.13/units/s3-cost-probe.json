@@ -1,0 +1,15 @@
+{
+ "name": "s3-cost-probe",
+ "question": "Step 3 (#224), the approved plan section 8 items 4 and 5 (AM4): what does each part of step 3 cost in CPU, per item, on synthetic development curves (AR(1) generation, F1 on the M1 geometry, the red contrast variance by recursion, detrend_parts on one sector with every cadence kept, F1 after detrending, one slot's sizing with up to 128 draws, a batch's write and check)? Exploratory timing; no DEV product is read; no F1 decision is recorded.",
+ "choices": "docs/validation/v0.5.13/tools/s3_cost_probe.py <manifests/s3-costprobe-manifest.json>; one process, no pool; process CPU time per item; the seeds of the pushed manifest. A data unit, run once. Offline.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_cost_probe.py"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_cost_probe.py", "docs/validation/v0.5.12/step1/m1_common.py", "src/refute/packs/tess/detrend.py", "src/refute/packs/tess/screen_d5.py", "src/refute/packs/tess/params.py"],
+ "order_proof": "docs/validation/v0.5.13/manifests/s3-costprobe-manifest.json",
+ "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"},
+ "key": "data",
+ "reserve": {"cpu_s": 300, "disk_bytes": 20000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"cost-probe.json": "docs/validation/v0.5.13/step3/cost-probe.json"}
+}
