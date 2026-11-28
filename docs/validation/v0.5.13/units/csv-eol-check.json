@@ -1,0 +1,11 @@
+{
+ "name": "csv-eol-check",
+ "question": "AB1 (#218, recorded at comment 7241202507): for the two CSVs of vm-archive/, the original bytes, the blob at HEAD, the Drive copy and the recorded SHA-256: sizes, hashes, CRLF counts, and whether the blob equals the original with CRLF as LF. Read only; prints no content.",
+ "choices": "docs/validation/v0.5.13/tools/csv_eol_check.py, no arguments. Offline; no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/csv_eol_check.py"],
+ "identity": ["docs/validation/v0.5.13/tools/csv_eol_check.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 1000000},
+ "network": false,
+ "retry_class": "checker"
+}
