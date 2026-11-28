@@ -1,0 +1,356 @@
+{
+ "schema": "refute-v0513-s3-census-rows-1",
+ "mode": "exploratory",
+ "method_status": "not_validated",
+ "decision": "AP3 (#218)",
+ "tables": {
+  "pscomppars-transiting.csv": {
+   "source": ".cache/v0510/census/pscomppars-transiting.csv",
+   "record": "docs/validation/v0.5.10/cleanup/manifest.json",
+   "path": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-11-24-v0510/v0510/census/pscomppars-transiting.csv",
+   "recorded_sha256": [
+    "a7435f3009dba969c843451938aee18579a7d51ec41734763b2eb3dfdbda1e93"
+   ],
+   "sha256": "a7435f3009dba969c843451938aee18579a7d51ec41734763b2eb3dfdbda1e93",
+   "bytes": 561230,
+   "used": true
+  },
+  "fpwg-rows.csv": {
+   "source": ".cache/v0510/census/fpwg-rows.csv",
+   "record": "docs/validation/v0.5.10/cleanup/manifest.json",
+   "path": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-11-24-v0510/v0510/census/fpwg-rows.csv",
+   "recorded_sha256": [
+    "6712087a8b0d0297b7be2fe31d7c42bbf549362b6438d8855e25ab2e444684ab"
+   ],
+   "sha256": "6712087a8b0d0297b7be2fe31d7c42bbf549362b6438d8855e25ab2e444684ab",
+   "bytes": 997959,
+   "used": true
+  },
+  "tic-by-kic.json": {
+   "source": ".cache/v0510/census/tic-by-kic.json",
+   "record": "docs/validation/v0.5.10/cleanup/manifest.json",
+   "path": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-11-24-v0510/v0510/census/tic-by-kic.json",
+   "recorded_sha256": [
+    "ef794e972266a2628dfe09248afdf4cbbe16fe36207888fa5ec4ca3777b53ca2"
+   ],
+   "sha256": "ef794e972266a2628dfe09248afdf4cbbe16fe36207888fa5ec4ca3777b53ca2",
+   "bytes": 58287,
+   "used": true
+  },
+  "koi-cumulative.csv": {
+   "source": ".cache/v0510/census/koi-cumulative.csv",
+   "record": "docs/validation/v0.5.10/cleanup/manifest.json",
+   "path": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-11-24-v0510/v0510/census/koi-cumulative.csv",
+   "recorded_sha256": [
+    "6f82fa87ad2afa40563f525f0a12790989a7c8a52a821a616165d57707d11fd5"
+   ],
+   "sha256": "6f82fa87ad2afa40563f525f0a12790989a7c8a52a821a616165d57707d11fd5",
+   "bytes": 315095,
+   "used": true
+  }
+ },
+ "match_arcsec": 60.0,
+ "resolved": false,
+ "counts": {
+  "d1_rows": 2,
+  "kepler_rows": 9,
+  "candidates_tested": 421
+ },
+ "rows": [
+  {
+   "arm": "planets_not_tess",
+   "id": "SWEEPS-4 b",
+   "fields": {
+    "pl_name": "SWEEPS-4 b",
+    "hostname": "SWEEPS-4",
+    "tic_id": "",
+    "disc_facility": "Hubble Space Telescope",
+    "discoverymethod": "Transit",
+    "pl_orbper": "4.20000000000",
+    "pl_trandep": "0.50000000",
+    "sy_tmag": "",
+    "sy_vmag": "18.8000000"
+   },
+   "position": [
+    269.7246667,
+    -29.1890556
+   ],
+   "position_source": "calibration/v0.5/inputs/pscomppars.csv by pl_name",
+   "overlap": []
+  },
+  {
+   "arm": "planets_not_tess",
+   "id": "SWEEPS-11 b",
+   "fields": {
+    "pl_name": "SWEEPS-11 b",
+    "hostname": "SWEEPS-11",
+    "tic_id": "",
+    "disc_facility": "Hubble Space Telescope",
+    "discoverymethod": "Transit",
+    "pl_orbper": "1.79600000000",
+    "pl_trandep": "0.60000000",
+    "sy_tmag": "",
+    "sy_vmag": "19.8300000"
+   },
+   "position": [
+    269.7583333,
+    -29.1981944
+   ],
+   "position_source": "calibration/v0.5/inputs/pscomppars.csv by pl_name",
+   "overlap": []
+  },
+  {
+   "arm": "certified_fp",
+   "id": "K02682.01",
+   "kepid": 2436378,
+   "fields": [
+    "![](https://exoplanetarchive.ipac.caltech.edu/js/DHTMLX_4.5Pro/codebase/imgs/dhxgrid_skyblue/item_chk1.gif)",
+    "125",
+    "2436378",
+    "[K02682.01](https://exoplanetarchive.ipac.caltech.edu/overview/K02682.01)",
+    "8.53",
+    "CERTIFIED FP",
+    "1",
+    "1",
+    "0",
+    "0",
+    "0",
+    "2436378"
+   ],
+   "position": null,
+   "position_source": null,
+   "cumulative": {
+    "kepoi_name": "K02682.01",
+    "kepid": "2436378",
+    "koi_depth": "65744",
+    "koi_kepmag": "18.498"
+   },
+   "overlap": "unresolved: no position"
+  },
+  {
+   "arm": "certified_fp",
+   "id": "K03855.01",
+   "kepid": 2558370,
+   "fields": [
+    "![](https://exoplanetarchive.ipac.caltech.edu/js/DHTMLX_4.5Pro/codebase/imgs/dhxgrid_skyblue/item_chk1.gif)",
+    "187",
+    "2558370",
+    "[K03855.01](https://exoplanetarchive.ipac.caltech.edu/overview/K03855.01)",
+    "0.55",
+    "CERTIFIED FP",
+    "1",
+    "1",
+    "0",
+    "0",
+    "0",
+    "2558370"
+   ],
+   "position": null,
+   "position_source": null,
+   "cumulative": {
+    "kepoi_name": "K03855.01",
+    "kepid": "2558370",
+    "koi_depth": "114528",
+    "koi_kepmag": "18.550"
+   },
+   "overlap": "unresolved: no position"
+  },
+  {
+   "arm": "certified_fp",
+   "id": "K04035.01",
+   "kepid": 3247404,
+   "fields": [
+    "![](https://exoplanetarchive.ipac.caltech.edu/js/DHTMLX_4.5Pro/codebase/imgs/dhxgrid_skyblue/item_chk1.gif)",
+    "508",
+    "3247404",
+    "[K04035.01](https://exoplanetarchive.ipac.caltech.edu/overview/K04035.01)",
+    "8.81",
+    "CERTIFIED FP",
+    "0",
+    "0",
+    "1",
+    "0",
+    "0",
+    "3247404"
+   ],
+   "position": null,
+   "position_source": null,
+   "cumulative": {
+    "kepoi_name": "K04035.01",
+    "kepid": "3247404",
+    "koi_depth": "24048",
+    "koi_kepmag": "18.533"
+   },
+   "overlap": "unresolved: no position"
+  },
+  {
+   "arm": "certified_fp",
+   "id": "K03628.01",
+   "kepid": 3542574,
+   "fields": [
+    "![](https://exoplanetarchive.ipac.caltech.edu/js/DHTMLX_4.5Pro/codebase/imgs/dhxgrid_skyblue/item_chk1.gif)",
+    "666",
+    "3542574",
+    "[K03628.01](https://exoplanetarchive.ipac.caltech.edu/overview/K03628.01)",
+    "3.47",
+    "CERTIFIED FP",
+    "0",
+    "0",
+    "1",
+    "1",
+    "0",
+    "3542574"
+   ],
+   "position": null,
+   "position_source": null,
+   "cumulative": {
+    "kepoi_name": "K03628.01",
+    "kepid": "3542574",
+    "koi_depth": "",
+    "koi_kepmag": "19.033"
+   },
+   "overlap": "unresolved: no position"
+  },
+  {
+   "arm": "certified_fp",
+   "id": "K03899.01",
+   "kepid": 3556229,
+   "fields": [
+    "![](https://exoplanetarchive.ipac.caltech.edu/js/DHTMLX_4.5Pro/codebase/imgs/dhxgrid_skyblue/item_chk1.gif)",
+    "704",
+    "3556229",
+    "[K03899.01](https://exoplanetarchive.ipac.caltech.edu/overview/K03899.01)",
+    "0.80",
+    "CERTIFIED FP",
+    "1",
+    "1",
+    "0",
+    "0",
+    "0",
+    "3556229"
+   ],
+   "position": null,
+   "position_source": null,
+   "cumulative": {
+    "kepoi_name": "K03899.01",
+    "kepid": "3556229",
+    "koi_depth": "167719",
+    "koi_kepmag": "17.656"
+   },
+   "overlap": "unresolved: no position"
+  },
+  {
+   "arm": "certified_fp",
+   "id": "K03679.01",
+   "kepid": 5021174,
+   "fields": [
+    "![](https://exoplanetarchive.ipac.caltech.edu/js/DHTMLX_4.5Pro/codebase/imgs/dhxgrid_skyblue/item_chk1.gif)",
+    "1740",
+    "5021174",
+    "[K03679.01](https://exoplanetarchive.ipac.caltech.edu/overview/K03679.01)",
+    "4.05",
+    "CERTIFIED FP",
+    "1",
+    "1",
+    "0",
+    "0",
+    "0",
+    "5021174"
+   ],
+   "position": null,
+   "position_source": null,
+   "cumulative": {
+    "kepoi_name": "K03679.01",
+    "kepid": "5021174",
+    "koi_depth": "360177",
+    "koi_kepmag": "17.705"
+   },
+   "overlap": "unresolved: no position"
+  },
+  {
+   "arm": "certified_fp",
+   "id": "K03637.01",
+   "kepid": 5193384,
+   "fields": [
+    "![](https://exoplanetarchive.ipac.caltech.edu/js/DHTMLX_4.5Pro/codebase/imgs/dhxgrid_skyblue/item_chk1.gif)",
+    "1933",
+    "5193384",
+    "[K03637.01](https://exoplanetarchive.ipac.caltech.edu/overview/K03637.01)",
+    "21.38",
+    "CERTIFIED FP",
+    "0",
+    "1",
+    "1",
+    "1",
+    "0",
+    "5193384"
+   ],
+   "position": null,
+   "position_source": null,
+   "cumulative": {
+    "kepoi_name": "K03637.01",
+    "kepid": "5193384",
+    "koi_depth": "255244",
+    "koi_kepmag": "19.065"
+   },
+   "overlap": "unresolved: no position"
+  },
+  {
+   "arm": "certified_fp",
+   "id": "K03772.01",
+   "kepid": 5481426,
+   "fields": [
+    "![](https://exoplanetarchive.ipac.caltech.edu/js/DHTMLX_4.5Pro/codebase/imgs/dhxgrid_skyblue/item_chk1.gif)",
+    "2314",
+    "5481426",
+    "[K03772.01](https://exoplanetarchive.ipac.caltech.edu/overview/K03772.01)",
+    "2.38",
+    "CERTIFIED FP",
+    "0",
+    "1",
+    "1",
+    "0",
+    "0",
+    "5481426"
+   ],
+   "position": null,
+   "position_source": null,
+   "cumulative": {
+    "kepoi_name": "K03772.01",
+    "kepid": "5481426",
+    "koi_depth": "312732",
+    "koi_kepmag": "19.319"
+   },
+   "overlap": "unresolved: no position"
+  },
+  {
+   "arm": "certified_fp",
+   "id": "K03790.01",
+   "kepid": 7296094,
+   "fields": [
+    "![](https://exoplanetarchive.ipac.caltech.edu/js/DHTMLX_4.5Pro/codebase/imgs/dhxgrid_skyblue/item_chk1.gif)",
+    "4239",
+    "7296094",
+    "[K03790.01](https://exoplanetarchive.ipac.caltech.edu/overview/K03790.01)",
+    "0.89",
+    "CERTIFIED FP",
+    "0",
+    "1",
+    "1",
+    "0",
+    "0",
+    "7296094"
+   ],
+   "position": null,
+   "position_source": null,
+   "cumulative": {
+    "kepoi_name": "K03790.01",
+    "kepid": "7296094",
+    "koi_depth": "120034",
+    "koi_kepmag": "18.590"
+   },
+   "overlap": "unresolved: no position"
+  }
+ ],
+ "candidates_within": []
+}
