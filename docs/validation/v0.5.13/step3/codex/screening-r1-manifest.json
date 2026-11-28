@@ -1,0 +1,1866 @@
+{
+ "schema": "refute-v0513-s3-screening-manifest-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "decisions": "the approved step 3 plan (AM), AO1 to AO5 (#218)",
+ "tool": "docs/validation/v0.5.13/tools/s3_screen.py",
+ "code_sha256": {
+  "docs/validation/v0.5.13/tools/s3_screen.py": "3c6266a466f8b56f649065f882bf79f8a43eb2c271c6e0702a5e01436f7bb542",
+  "src/refute/packs/tess/adapter.py": "ccb11ad3cdb29be180d30bd22d28c5496e74d6fc04db1a4e268d1bce6b7ff5f4",
+  "uv.lock": "ed37044c7bb37b760ed7829848431f1fbb28b6db30b92af0389d7794c0db516c"
+ },
+ "pools_record": {
+  "path": "docs/validation/v0.5.13/step3/pools.json",
+  "sha256": "f93273ea1cd9a9d91af30230143373604d7415df1fd92baaa6f709a1c770dfe9"
+ },
+ "pools_counts": {
+  "DEV-H": {
+   "eligible": 100,
+   "skipped": 0,
+   "excluded": 0
+  },
+  "DEV-T": {
+   "eligible": 310,
+   "skipped": 0,
+   "excluded": 7
+  }
+ },
+ "pools_inputs_sha256": {
+  "docs/validation/v0.5.10/cleanup/manifest.json": "6f771305965920da8cf6b93dd0ffb86e54a3e38ba1764af25f201bfb5db665c1",
+  "calibration/v0.4/runs/reproduce_archives.json": "c148309f6b1530f87961efab6bd3ba5a66a774a07d3a9fa4ba7b922e0b3f3303",
+  "calibration/v0.4/selection/selection.json": "19a013d36585a671f4060c08a556865d56126dea176c8597daea8b91d027daf1",
+  "docs/validation/v0.5.13/step3/drive-evidence.json": "5fe7ddac8b839addd2856c0edb0c63b151173fb4a22b1c361457a599dcb6245d",
+  "docs/validation/v0.5.13/step3/drive-inventory.json": "06f439b2b4a5271492ec4e1c48ae4aa9fbcb796042bd2c55ddc02f27835db814",
+  "docs/validation/v0.5.6/part-b-records.json": "d5a3ee8793ac1f9431b3ed532cae0d5c59477333e2b4bfab4214c3fd5a2a1782",
+  "calibration/v0.5/inputs.json": "8404740f73a2974862c9fba8040f7171ccb1b62e92543853274d2268f0f64f96",
+  "calibration/v0.4/inputs/toi.csv": "42ff267e5781f3dc06aaeae654551e13dd70b699fa53f34949713ae8ab4adcc9",
+  "calibration/v0.5/inputs/toi.csv": "942957e3cab82800fb08911d6d83b3e6f524cbc1b475b49be8179234b3c0a99d",
+  "calibration/pool_snapshot/exofop_toi.csv": "efba31fbd21238a3ca67935dfbd9a2dd9fdaf9c6fde8f026c21514223effaa47",
+  "calibration/v0.4/inputs/ctoi.csv": "9e11710eaa5604343bef02d6d4b8b6b087f0d335c9213453345a5d2a6243d1f9",
+  "calibration/v0.4/inputs/pscomppars.csv": "bb9e29d46336e6a6934bf1a65f07d44d517f49df2ff3dab41f3df31c323fd5a5",
+  "calibration/v0.5/inputs/pscomppars.csv": "bb9e29d46336e6a6934bf1a65f07d44d517f49df2ff3dab41f3df31c323fd5a5",
+  "calibration/pool_snapshot/pscomppars_host_tic_ids.csv": "54f02e3bca77978019992780f462e5bb10562fcded5ecbe20e7d66ab4a27164e"
+ },
+ "census": {
+  "d1": {
+   "path": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-11-24-v0510/v0510/census/census-d1-targets.json",
+   "sha256": "f7d89ce7e1affe8d3b4e0899a1b88a80398b76acb66ccb6572ec915040739a0f",
+   "used": true,
+   "rows": 4931
+  },
+  "kepler": {
+   "path": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-11-24-v0510/v0510/census/census-kepler-targets.json",
+   "sha256": "227cc26d3ec32692c406a2d61e26a81d161941596c4aa1a573934b2437955350",
+   "used": true,
+   "rows": 4562
+  }
+ },
+ "stage1": {
+  "folders": 100,
+  "anchored_by_verdict": 100,
+  "not_anchored": [],
+  "no_data_manifest": []
+ },
+ "declared_limits": [
+  "the stage-1 data manifests have no recorded hash of their own; they are anchored only through their folder's verdict.json"
+ ],
+ "ao5": "Adopted by the maintainer in AO5 (#218): the DEV-H stars from the v0.4 funnel have a periodic signal recorded in their verdict.json ('candidate': period, t0, duration); it is masked as the plan masks DEV-T transits, within one recorded duration either side of each predicted centre; a star with an incomplete ephemeris is skipped.",
+ "protected_identifiers_ao4": [
+  "the TIC in any row of the route (d1) census (both arms, all rows)",
+  "a (TIC, sector) in a hidden window or holdout not yet revealed: a star whose evidence source has no recorded final verdict or outcome",
+  "a sector above 107, the last sector recorded as available"
+ ],
+ "order_rule": "SHA-256 of 'v0513-f1-real-20261126/<TIC>' ascending, then numeric TIC",
+ "read": {
+  "source": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:TESS/product/<file>",
+  "refuse_unless_sha256_equals": "the product's sha256",
+  "reader": "refute.packs.tess.adapter.read_spoc_lightcurve",
+  "quality_bitmask_value": 17087,
+  "error_rule": "cadences with a non-positive or non-finite error are dropped",
+  "downloads": "sequential, one at a time"
+ },
+ "activity": {
+  "bin_days": 0.08333333333333333,
+  "anchor": "the first remaining cadence after the masks",
+  "min_cadences_per_bin": 45,
+  "min_bins": 24,
+  "A": "sqrt(mean((m_b - mean(m_b))^2)) / sqrt(mean(1/W_b))",
+  "quiet": "A < 1.5",
+  "active": "A >= 3.0"
+ },
+ "selection": {
+  "goal_per_class": 20,
+  "cap_per_pool": 40,
+  "rule": "DEV-H in order until both classes are filled or 40 screened; then DEV-T for the short class(es) only, until filled or 40 screened; a class shortfall leaves the real-curve check unmet"
+ },
+ "lists": {
+  "DEV-H": [
+   {
+    "rank": 1,
+    "tic": 441803025,
+    "order_sha256": "04feb0c233173c6b861f24eb2db201864a02cbf44799161b5d86ea2faacb51aa",
+    "product": {
+     "sector": 14,
+     "file": "tess2019198215352-s0014-0000000441803025-0150-s_lc.fits",
+     "sha256": "ec058199dfe0784735320f226bd791100f55c6b8038aae0eea91bc0ad536a448",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-441803025/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5225361509561872,
+      "epoch_btjd": 1683.6212162153217,
+      "duration_days": 0.4666666666666667,
+      "half_width_days": 0.4666666666666667
+     }
+    ]
+   },
+   {
+    "rank": 2,
+    "tic": 37774136,
+    "order_sha256": "081ecbd55a439ac74e83c9c58a191b2415b5faa055d77e93bea75fcccd60b583",
+    "product": {
+     "sector": 3,
+     "file": "tess2018263035959-s0003-0000000037774136-0123-s_lc.fits",
+     "sha256": "b31ea3f0a8a000c0763b4cb3288f7a9047bfad988b88b9db93868357e4f61f0d",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-37774136/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5010247960179384,
+      "epoch_btjd": 1386.267907216812,
+      "duration_days": 0.44999999999999996,
+      "half_width_days": 0.44999999999999996
+     }
+    ]
+   },
+   {
+    "rank": 3,
+    "tic": 97814880,
+    "order_sha256": "09d8e938bf650f2730d4e174f4044a83efe90cb32f92a62a5005bfea1ae73ced",
+    "product": {
+     "sector": 6,
+     "file": "tess2018349182500-s0006-0000000097814880-0126-s_lc.fits",
+     "sha256": "ff0a31eb2affabd0533dd6cafdbab4484b147ec51ee97d6725d529ef1bb4f7a9",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-97814880/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5053552878998856,
+      "epoch_btjd": 1468.603904188473,
+      "duration_days": 0.44999999999999996,
+      "half_width_days": 0.44999999999999996
+     }
+    ]
+   },
+   {
+    "rank": 4,
+    "tic": 326209514,
+    "order_sha256": "0aaca1052d6123c0e39e0ff6cae8eb7ea95eb768b84e5d19ef5a81608d578ad3",
+    "product": {
+     "sector": 15,
+     "file": "tess2019226182529-s0015-0000000326209514-0151-s_lc.fits",
+     "sha256": "d8aa52d1ee9314fdd99bb3bee8fd962967fe39d0501f1033a3a23e921a9e2fc7",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-326209514/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 1.406787613397282,
+      "epoch_btjd": 1712.516865343604,
+      "duration_days": 0.018333333333333333,
+      "half_width_days": 0.018333333333333333
+     }
+    ]
+   },
+   {
+    "rank": 5,
+    "tic": 120900130,
+    "order_sha256": "0b37a0154f405fcd44971d676bbfdf0eee886e1b147d263958996c7db521a37c",
+    "product": {
+     "sector": 40,
+     "file": "tess2021175071901-s0040-0000000120900130-0211-s_lc.fits",
+     "sha256": "3455e4a569f40ec2fe9ec6096496c63906471b0e1ee745c3b9ea144fb3bccecf",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-120900130/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5179273341263604,
+      "epoch_btjd": 2391.0778415683117,
+      "duration_days": 0.44999999999999996,
+      "half_width_days": 0.44999999999999996
+     }
+    ]
+   },
+   {
+    "rank": 6,
+    "tic": 162582602,
+    "order_sha256": "0c86490eef11b4e0dfbdcc84d132492766a4614ed944708cb741f586802f7e42",
+    "product": {
+     "sector": 10,
+     "file": "tess2019085135100-s0010-0000000162582602-0140-s_lc.fits",
+     "sha256": "9cf84d8a2a75be4e662091efe9a66c545ebde7cd4922c8057c8424c7403b24da",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-162582602/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5352211352746845,
+      "epoch_btjd": 1571.7817315690002,
+      "duration_days": 0.4725,
+      "half_width_days": 0.4725
+     }
+    ]
+   },
+   {
+    "rank": 7,
+    "tic": 421801900,
+    "order_sha256": "0de9505cd40ba27a3700850d00010bfabb906f35a32b6ceba9f8b09975b3a13e",
+    "product": {
+     "sector": 13,
+     "file": "tess2019169103026-s0013-0000000421801900-0146-s_lc.fits",
+     "sha256": "e851cde4a037b2bb794f0b7b79e2dbc8f558a596712a1dff54d88bda1f01890a",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-421801900/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5149186210767939,
+      "epoch_btjd": 1653.980053429008,
+      "duration_days": 0.043750000000000004,
+      "half_width_days": 0.043750000000000004
+     }
+    ]
+   },
+   {
+    "rank": 8,
+    "tic": 79569472,
+    "order_sha256": "1095aac347552969531b36bed2d9908f67bc22f86eba6cf8e62b1c1d44bd2f4e",
+    "product": {
+     "sector": 3,
+     "file": "tess2018263035959-s0003-0000000079569472-0123-s_lc.fits",
+     "sha256": "8ac14fdb5cfe61dedc8830dab8c101168ce40d58e737852f4b3f633b687684e2",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-79569472/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5448541028096181,
+      "epoch_btjd": 1386.3370830263125,
+      "duration_days": 0.48333333333333334,
+      "half_width_days": 0.48333333333333334
+     }
+    ]
+   },
+   {
+    "rank": 9,
+    "tic": 142727252,
+    "order_sha256": "13b3a3d1b94a4752765e330c2fcd0a9284419d044b3cccb0210dd9de7677ba26",
+    "product": {
+     "sector": 40,
+     "file": "tess2021175071901-s0040-0000000142727252-0211-s_lc.fits",
+     "sha256": "5e57a6a43f6aa2d59516afbf7401766dfba2161852b982c75ee811bb14b18e0c",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-142727252/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5748670932161585,
+      "epoch_btjd": 2390.727106353648,
+      "duration_days": 0.06875,
+      "half_width_days": 0.06875
+     }
+    ]
+   },
+   {
+    "rank": 10,
+    "tic": 388198210,
+    "order_sha256": "164c9662b45bf3eced76f684e1e533d89ed1c9e6295f8d6f26b630f8418f8642",
+    "product": {
+     "sector": 27,
+     "file": "tess2020186164531-s0027-0000000388198210-0189-s_lc.fits",
+     "sha256": "3bff712cb5d0f0f1d4661cede5d37f38e63104d90ff1f7f12c3f491682ee6319",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-388198210/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5013654398371747,
+      "epoch_btjd": 2036.7189150847519,
+      "duration_days": 0.44999999999999996,
+      "half_width_days": 0.44999999999999996
+     }
+    ]
+   },
+   {
+    "rank": 11,
+    "tic": 334900819,
+    "order_sha256": "173f83908021fa1d5b592ba0fdc65e3345987147905800ea90c6df454187b440",
+    "product": {
+     "sector": 25,
+     "file": "tess2020133194932-s0025-0000000334900819-0182-s_lc.fits",
+     "sha256": "73a23ed73b811b9cad1f43ccbea51a79ea5e2c000da0a2c7fb22a78fd80add90",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-334900819/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5215821613611349,
+      "epoch_btjd": 1984.0085935813877,
+      "duration_days": 0.4666666666666667,
+      "half_width_days": 0.4666666666666667
+     }
+    ]
+   },
+   {
+    "rank": 12,
+    "tic": 394103866,
+    "order_sha256": "1750202264d71f4690afc15222facfd32da023c33a5866efd9f1a95f45f7eb38",
+    "product": {
+     "sector": 1,
+     "file": "tess2018206045859-s0001-0000000394103866-0120-s_lc.fits",
+     "sha256": "0dce354d0659f82e75d0680eb48e78dd9c6177c324b81aff8b2da60f4e899c36",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-394103866/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5078072919217819,
+      "epoch_btjd": 1325.5581729767748,
+      "duration_days": 0.44999999999999996,
+      "half_width_days": 0.44999999999999996
+     }
+    ]
+   },
+   {
+    "rank": 13,
+    "tic": 441633615,
+    "order_sha256": "17e77430005ebd1c7f486a40d58ffba8f47e29b0fb5e746322fc14128be5e4b0",
+    "product": {
+     "sector": 20,
+     "file": "tess2019357164649-s0020-0000000441633615-0165-s_lc.fits",
+     "sha256": "b49a19945e690206186fb39736e135a6a65fcb8922e0030e9a99c6eca73e8b76",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-441633615/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5018699952288715,
+      "epoch_btjd": 1842.875415112582,
+      "duration_days": 0.43333333333333335,
+      "half_width_days": 0.43333333333333335
+     }
+    ]
+   },
+   {
+    "rank": 14,
+    "tic": 95860790,
+    "order_sha256": "196f7f364da5cab510fc4b7d118d6c1bf6ab5b7102a4d6bd099168c9916c23ae",
+    "product": {
+     "sector": 22,
+     "file": "tess2020049080258-s0022-0000000095860790-0174-s_lc.fits",
+     "sha256": "938f24072cdd67a627597f893bbadef35cd583e70cd78f449e187b515fd297e9",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-95860790/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 3.4367724415626952,
+      "epoch_btjd": 1900.6867270273221,
+      "duration_days": 0.02291666666666667,
+      "half_width_days": 0.02291666666666667
+     }
+    ]
+   },
+   {
+    "rank": 15,
+    "tic": 146613141,
+    "order_sha256": "1b3aaa923cdd1c3cf068cb99c3f60e4e615b465f4f111755d12b82771f6ec0fd",
+    "product": {
+     "sector": 8,
+     "file": "tess2019032160000-s0008-0000000146613141-0136-s_lc.fits",
+     "sha256": "64967b46680b5daf7efdac6e793d3009168b8e91378c019117eb6a4dd96adb9c",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-146613141/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 11.128648071323386,
+      "epoch_btjd": 1525.345945828506,
+      "duration_days": 0.05625,
+      "half_width_days": 0.05625
+     }
+    ]
+   },
+   {
+    "rank": 16,
+    "tic": 453467954,
+    "order_sha256": "1b44f70e48bd4898cc3ce846e510b57ee95e0fb001cb3aea7c992a452858e1a9",
+    "product": {
+     "sector": 9,
+     "file": "tess2019058134432-s0009-0000000453467954-0139-s_lc.fits",
+     "sha256": "311868f3919deafb718d14cd1f09029196b180aee35fedb78a28c4cd505d49e4",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-453467954/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 18.637809756259223,
+      "epoch_btjd": 1555.082649718121,
+      "duration_days": 0.1425,
+      "half_width_days": 0.1425
+     }
+    ]
+   },
+   {
+    "rank": 17,
+    "tic": 354822931,
+    "order_sha256": "203ba190d921ef698abc37ab3f302ed5b56db70c5b8482f84117e9a8d587e0c3",
+    "product": {
+     "sector": 4,
+     "file": "tess2018292075959-s0004-0000000354822931-0124-s_lc.fits",
+     "sha256": "75c0286881f714ffeb7fed633f552757f1d38eca1ad9d8adcca9de14d3559394",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-354822931/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5225939591052119,
+      "epoch_btjd": 1411.1619063648357,
+      "duration_days": 0.4666666666666667,
+      "half_width_days": 0.4666666666666667
+     }
+    ]
+   },
+   {
+    "rank": 18,
+    "tic": 141121044,
+    "order_sha256": "22780a431122df5dc529cb39f4ec8e9be1e5f8fc36476fabd96c07475f6eccb6",
+    "product": {
+     "sector": 1,
+     "file": "tess2018206045859-s0001-0000000141121044-0120-s_lc.fits",
+     "sha256": "254b00a14a6399d4941c8dd99db1a9a75b4a49566b30437c26d8d344fc0ced23",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-141121044/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5105212956289072,
+      "epoch_btjd": 1325.6567903387006,
+      "duration_days": 0.44999999999999996,
+      "half_width_days": 0.44999999999999996
+     }
+    ]
+   },
+   {
+    "rank": 19,
+    "tic": 100610422,
+    "order_sha256": "2737ca0ae1fe69befdf0f34e786814a4ad909cc2443222f2915fd6205ef20abd",
+    "product": {
+     "sector": 5,
+     "file": "tess2018319095959-s0005-0000000100610422-0125-s_lc.fits",
+     "sha256": "e3d0cbb18a6b26b5afd61ea15ac98139efef36a7edcc64ad93558506a508e62c",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-100610422/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 10.455363137022285,
+      "epoch_btjd": 1447.158470576945,
+      "duration_days": 0.14875,
+      "half_width_days": 0.14875
+     }
+    ]
+   },
+   {
+    "rank": 20,
+    "tic": 364129259,
+    "order_sha256": "2c7ad027e94954dd56b0743e2df8f89f620edbb76f9e267cc3341c15335c6322",
+    "product": {
+     "sector": 55,
+     "file": "tess2022217014003-s0055-0000000364129259-0242-s_lc.fits",
+     "sha256": "5f5cfa1aea485fe053ff041dccd2185d07e80ff4ddb2a7a726a25ddd0ad03aa1",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-364129259/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.6175587751853542,
+      "epoch_btjd": 2797.477558129077,
+      "duration_days": 0.54,
+      "half_width_days": 0.54
+     }
+    ]
+   },
+   {
+    "rank": 21,
+    "tic": 150249543,
+    "order_sha256": "30c1bfaa5c4b7aee407091372cb57ab9a6a8a50a7a0bb78ca61fc7f12ea132f8",
+    "product": {
+     "sector": 28,
+     "file": "tess2020212050318-s0028-0000000150249543-0190-s_lc.fits",
+     "sha256": "e6c2ad6ff92e96358949298db5aea130d1a718bc6a3e6ced3bde567883e74dbb",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-150249543/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5170438820431991,
+      "epoch_btjd": 2062.142973785313,
+      "duration_days": 0.44999999999999996,
+      "half_width_days": 0.44999999999999996
+     }
+    ]
+   },
+   {
+    "rank": 22,
+    "tic": 406413408,
+    "order_sha256": "311f8a80ef990acbd1dfa636dff1bb5080f26eb1dfb22ecf2794a3c6166f59ce",
+    "product": {
+     "sector": 31,
+     "file": "tess2020294194027-s0031-0000000406413408-0198-s_lc.fits",
+     "sha256": "a68b39ed31d7aad749511945e2d518a673d4f4b01a14de88fc4985094b275cfd",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-406413408/data/manifest.json",
+      "v0.4-stage2-dossiers.zip:promoted-s2/TIC-406413408/data/manifest.json",
+      "v0.4-stage2-originals.zip:promoted-s2/TIC-406413408/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 14.935908901965488,
+      "epoch_btjd": 2149.8167438152163,
+      "duration_days": 0.05640625,
+      "half_width_days": 0.05640625
+     }
+    ]
+   },
+   {
+    "rank": 23,
+    "tic": 219407250,
+    "order_sha256": "312339478053d640f7d0c45d98722622bbc6e156cf99666bf1888bc738975209",
+    "product": {
+     "sector": 4,
+     "file": "tess2018292075959-s0004-0000000219407250-0124-s_lc.fits",
+     "sha256": "fa61814b1f00374fdfaf1b6257beb589484d81d321dae5f9a9fbf50032b2618a",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-219407250/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5302800758677935,
+      "epoch_btjd": 1411.2772160289487,
+      "duration_days": 0.4666666666666667,
+      "half_width_days": 0.4666666666666667
+     }
+    ]
+   },
+   {
+    "rank": 24,
+    "tic": 336265633,
+    "order_sha256": "3317ead87392273f81573b5174101d53854859d5e78cf3b94e7f2099ec570b5c",
+    "product": {
+     "sector": 40,
+     "file": "tess2021175071901-s0040-0000000336265633-0211-s_lc.fits",
+     "sha256": "4fff8a6a7a3900d78529410f5e6874ef69c2f7d28a948727380c5ef758e27cd0",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-336265633/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.50072998089548,
+      "epoch_btjd": 2390.8748051289394,
+      "duration_days": 0.43750000000000006,
+      "half_width_days": 0.43750000000000006
+     }
+    ]
+   },
+   {
+    "rank": 25,
+    "tic": 380039482,
+    "order_sha256": "34e3a5283135303b62e227723a1d830edff39b501a56868e89515295f5554287",
+    "product": {
+     "sector": 9,
+     "file": "tess2019058134432-s0009-0000000380039482-0139-s_lc.fits",
+     "sha256": "ff4139e1f7f1d02451cf29bf58ada39d0bc765af345d54dbff9eb9ba5eb78a77",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-380039482/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5178443467797506,
+      "epoch_btjd": 1544.7316710122627,
+      "duration_days": 0.455,
+      "half_width_days": 0.455
+     }
+    ]
+   },
+   {
+    "rank": 26,
+    "tic": 349682621,
+    "order_sha256": "364d507867fa7b42fab4448106990310c68ae7bbfebe97e95ed1af91fbc2a2ad",
+    "product": {
+     "sector": 27,
+     "file": "tess2020186164531-s0027-0000000349682621-0189-s_lc.fits",
+     "sha256": "f210ce7c7b03bfed6d32c177d41fb689d5536703dff10a78c75de587945eaf0c",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-349682621/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5314733469296624,
+      "epoch_btjd": 2036.4845111522409,
+      "duration_days": 0.275,
+      "half_width_days": 0.275
+     }
+    ]
+   },
+   {
+    "rank": 27,
+    "tic": 147617419,
+    "order_sha256": "380dbb85891162817d9004ba524af2c935dcfcb4774623eed0d4ce0dcdd49588",
+    "product": {
+     "sector": 9,
+     "file": "tess2019058134432-s0009-0000000147617419-0139-s_lc.fits",
+     "sha256": "8a3fb8d4417355558246a356375e84063c1c874fa561929d1d8c509414d4b23b",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-147617419/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5593160371455844,
+      "epoch_btjd": 1544.6765305310487,
+      "duration_days": 0.48333333333333334,
+      "half_width_days": 0.48333333333333334
+     }
+    ]
+   },
+   {
+    "rank": 28,
+    "tic": 405483372,
+    "order_sha256": "390e8fcdba53d6d08675d655aa100c523871b5013acaa75797c92deb7110d0ad",
+    "product": {
+     "sector": 42,
+     "file": "tess2021232031932-s0042-0000000405483372-0213-s_lc.fits",
+     "sha256": "cba189e01f4cced18dd2b110a33ac7dc8bc1de2ea04adb069a695631fce9ccd9",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-405483372/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5290068082190654,
+      "epoch_btjd": 2447.949687786399,
+      "duration_days": 0.4725,
+      "half_width_days": 0.4725
+     }
+    ]
+   },
+   {
+    "rank": 29,
+    "tic": 149968737,
+    "order_sha256": "3949ce4daad8c09ca6a26db049660df453060958392bd5983b65b84e989683bd",
+    "product": {
+     "sector": 23,
+     "file": "tess2020078014623-s0023-0000000149968737-0177-s_lc.fits",
+     "sha256": "6e43c9362d42d9873e8330b98f7073c1f33563fd0082d306aa12db2c86b16bcd",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-149968737/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5115023152706473,
+      "epoch_btjd": 1930.6171640592993,
+      "duration_days": 0.44999999999999996,
+      "half_width_days": 0.44999999999999996
+     }
+    ]
+   },
+   {
+    "rank": 30,
+    "tic": 142440081,
+    "order_sha256": "397edf0bbcd51ad2ebfbe9083e299ce0dbf6f1019769c7533e4d643b621dfb62",
+    "product": {
+     "sector": 14,
+     "file": "tess2019198215352-s0014-0000000142440081-0150-s_lc.fits",
+     "sha256": "20cfe842cbb34c4f5c8dd7f8b04d14f0e133268073a756a741d091f8b55451ea",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-142440081/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5032531179219379,
+      "epoch_btjd": 1683.6991309912573,
+      "duration_days": 0.44999999999999996,
+      "half_width_days": 0.44999999999999996
+     }
+    ]
+   },
+   {
+    "rank": 31,
+    "tic": 122616851,
+    "order_sha256": "3e5667adbc955afa91fdd5ce87bd272084cf0b6ce4983274cac39a7352e92a87",
+    "product": {
+     "sector": 3,
+     "file": "tess2018263035959-s0003-0000000122616851-0123-s_lc.fits",
+     "sha256": "857d08523632598116e43d211ef11f36a3803073a5cbb3f45c389d17d9b7f403",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-122616851/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5206549129857677,
+      "epoch_btjd": 1386.3446010791517,
+      "duration_days": 0.44999999999999996,
+      "half_width_days": 0.44999999999999996
+     }
+    ]
+   },
+   {
+    "rank": 32,
+    "tic": 458358301,
+    "order_sha256": "3ec58a0328645071a29f9b236413cd91b797f0f5b7e2008edb91cb1f175cd31b",
+    "product": {
+     "sector": 31,
+     "file": "tess2020294194027-s0031-0000000458358301-0198-s_lc.fits",
+     "sha256": "e39abd0a1da5e552c2f2005bfd864fbaa071ca6e63003ceab43a22cc41c620dd",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-458358301/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 17.931405754700062,
+      "epoch_btjd": 2158.3709244991032,
+      "duration_days": 0.10083333333333333,
+      "half_width_days": 0.10083333333333333
+     }
+    ]
+   },
+   {
+    "rank": 33,
+    "tic": 372045060,
+    "order_sha256": "420a85c94a55078c7e7ddc34244f1e3f0efd89f0775d3b94ca339ca27e53f259",
+    "product": {
+     "sector": 15,
+     "file": "tess2019226182529-s0015-0000000372045060-0151-s_lc.fits",
+     "sha256": "dc975a6fc950594c18b2fe7bb35adf3cc806e0b38d057f109657fa6d82ef67fb",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-372045060/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5445071169655783,
+      "epoch_btjd": 1711.610222888832,
+      "duration_days": 0.45916666666666667,
+      "half_width_days": 0.45916666666666667
+     }
+    ]
+   },
+   {
+    "rank": 34,
+    "tic": 397000139,
+    "order_sha256": "434a86bfca028e7a5964e88f0471a7f4eb4e9dd0e77a5c74eb382a2a3584aa9d",
+    "product": {
+     "sector": 45,
+     "file": "tess2021310001228-s0045-0000000397000139-0216-s_lc.fits",
+     "sha256": "0d223350b6d51b46d7a1bd419300254c34bb3c400cc625aa80f1d4ec7a21520e",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-397000139/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5410228143744044,
+      "epoch_btjd": 2526.756741746399,
+      "duration_days": 0.4666666666666667,
+      "half_width_days": 0.4666666666666667
+     }
+    ]
+   },
+   {
+    "rank": 35,
+    "tic": 158461758,
+    "order_sha256": "44c2862dff678508de1564d2a36bae667ddfc9087ec9b611dc53305544ac604e",
+    "product": {
+     "sector": 15,
+     "file": "tess2019226182529-s0015-0000000158461758-0151-s_lc.fits",
+     "sha256": "38d340f0ba136c996aa28f7cf774eb76c7557fc501342365a8f0b4f87e551974",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-158461758/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5009300791028821,
+      "epoch_btjd": 1711.7005366748178,
+      "duration_days": 0.44999999999999996,
+      "half_width_days": 0.44999999999999996
+     }
+    ]
+   },
+   {
+    "rank": 36,
+    "tic": 140123544,
+    "order_sha256": "4603ceb4826af6b0152fe2165965c07a97c8c400389d7a6bc4a4a0edee220425",
+    "product": {
+     "sector": 31,
+     "file": "tess2020294194027-s0031-0000000140123544-0198-s_lc.fits",
+     "sha256": "4b697122ae04de5363d692d3e8737e6b30f1ca64c322bd8263b108bb09bfbd98",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-140123544/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 10.35258998382382,
+      "epoch_btjd": 2144.9423992739453,
+      "duration_days": 0.039375,
+      "half_width_days": 0.039375
+     }
+    ]
+   },
+   {
+    "rank": 37,
+    "tic": 25382939,
+    "order_sha256": "5487724965141521866a62618a843d375ab37f7590c844feda9d2b1929da9b26",
+    "product": {
+     "sector": 8,
+     "file": "tess2019032160000-s0008-0000000025382939-0136-s_lc.fits",
+     "sha256": "5e3c5f5bae8caec2810849dc9a3153305fa971839c255d698e0053dc9c904162",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-25382939/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5165629548108207,
+      "epoch_btjd": 1518.1920158268424,
+      "duration_days": 0.455,
+      "half_width_days": 0.455
+     }
+    ]
+   },
+   {
+    "rank": 38,
+    "tic": 219404837,
+    "order_sha256": "576548fb0f421292e732ee612856b71e1395516fc5c90a5c95329f3aa5675f18",
+    "product": {
+     "sector": 4,
+     "file": "tess2018292075959-s0004-0000000219404837-0124-s_lc.fits",
+     "sha256": "12ab8fe9b975b22e1c0d4d072c1943d600064165d7068d868a0bcc4be90299da",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-219404837/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5627512407984654,
+      "epoch_btjd": 1411.2302638418994,
+      "duration_days": 0.48333333333333334,
+      "half_width_days": 0.48333333333333334
+     }
+    ]
+   },
+   {
+    "rank": 39,
+    "tic": 321476318,
+    "order_sha256": "58e318cffdc4f522d5fd58e537485ac229c6eac8e6d5bbc8e410ae5f59ef454f",
+    "product": {
+     "sector": 24,
+     "file": "tess2020106103520-s0024-0000000321476318-0180-s_lc.fits",
+     "sha256": "daa8b06237c787001c5409e995e04af50777115161463a04af860b7f6d7fecf1",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-321476318/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 19.615887849632035,
+      "epoch_btjd": 1966.2945049324858,
+      "duration_days": 0.0875,
+      "half_width_days": 0.0875
+     }
+    ]
+   },
+   {
+    "rank": 40,
+    "tic": 140867523,
+    "order_sha256": "59dc98bc19cbc270b4b0508c37dcc8d7bcb776239afc19066d284a9d49030495",
+    "product": {
+     "sector": 19,
+     "file": "tess2019331140908-s0019-0000000140867523-0164-s_lc.fits",
+     "sha256": "c9c6959d598e4b7b133172260bc63bbc1815079152124968faf85e431ab0b71a",
+     "evidence": [
+      ".cache/v04/pilot/stage1/funnel-s1/TIC-140867523/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "source": "stage-1 verdict.json candidate (AO5)",
+      "period_days": 0.5025808708398101,
+      "epoch_btjd": 1816.346702021677,
+      "duration_days": 0.44999999999999996,
+      "half_width_days": 0.44999999999999996
+     }
+    ]
+   }
+  ],
+  "DEV-T": [
+   {
+    "rank": 1,
+    "tic": 80029842,
+    "order_sha256": "00469bcf6ff45dca684d2577dc9d9df05b2d483d860e748874808b30d1a39faf",
+    "product": {
+     "sector": 88,
+     "file": "tess2025014115807-s0088-0000000080029842-0285-s_lc.fits",
+     "sha256": "12920753605943f22dd0cff6998fb13383dc79692d30ecaac24d259d1a8aa1df",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-80029842.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "4840.01",
+      "period_days": 2.3992876,
+      "epoch_btjd": 2279.3064219998196,
+      "duration_days": 0.10604166666666666,
+      "half_width_days": 0.10604166666666666
+     }
+    ]
+   },
+   {
+    "rank": 2,
+    "tic": 167418898,
+    "order_sha256": "00a71e77a6173b23d4599b921ead3f42da2c8ec69e89b645ef32a4e3f9c9e047",
+    "product": {
+     "sector": 1,
+     "file": "tess2018206045859-s0001-0000000167418898-0120-s_lc.fits",
+     "sha256": "699f722ba97397764b30363e6bf5d09e7e854bd5fb39a37d59ae689a0cc9b4b8",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-167418898.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "383.01",
+      "period_days": 10.9803025,
+      "epoch_btjd": 2367.920446000062,
+      "duration_days": 0.069125,
+      "half_width_days": 0.069125
+     }
+    ]
+   },
+   {
+    "rank": 3,
+    "tic": 86263325,
+    "order_sha256": "0103cc1d7e079c7f434469abf2c4485f165c267ffb1ce9d4c2767019843242c0",
+    "product": {
+     "sector": 46,
+     "file": "tess2021336043614-s0046-0000000086263325-0217-s_lc.fits",
+     "sha256": "d7b191ce1038004dbd69ac000266aa29f07dd38686f9770880c840bf9c1fd8fa",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-86263325.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "3884.01",
+      "period_days": 4.5445569,
+      "epoch_btjd": 2656.499824000057,
+      "duration_days": 0.06820107511138945,
+      "half_width_days": 0.06820107511138945
+     }
+    ]
+   },
+   {
+    "rank": 4,
+    "tic": 328502522,
+    "order_sha256": "01fa45588f0471372002909cb9bb9eb2db9c19579afe3683e486d7a1cc8a99c7",
+    "product": {
+     "sector": 44,
+     "file": "tess2021284114741-s0044-0000000328502522-0215-s_lc.fits",
+     "sha256": "4089cf0c30d975cbe254980d03ecbd0ca2843260e66e3818ff3a2444d65db0f3",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-328502522.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "6457.01",
+      "period_days": 41.4186335,
+      "epoch_btjd": 3280.041805999819,
+      "duration_days": 0.33821389540601876,
+      "half_width_days": 0.33821389540601876
+     }
+    ]
+   },
+   {
+    "rank": 5,
+    "tic": 196286587,
+    "order_sha256": "03cbc4c8ab1618ddc9a7175a204b4492cbdcdbc9513351cd9215cfe104c68bc9",
+    "product": {
+     "sector": 34,
+     "file": "tess2021014023720-s0034-0000000196286587-0204-s_lc.fits",
+     "sha256": "8c0068fd97dcbd467a1861f7b5542381cd8a69ecaed387630c9b53b3f26ee134",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-196286587.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "592.01",
+      "period_days": 10.4137962,
+      "epoch_btjd": 2974.937344000209,
+      "duration_days": 0.14508333333333334,
+      "half_width_days": 0.14508333333333334
+     }
+    ]
+   },
+   {
+    "rank": 6,
+    "tic": 158551257,
+    "order_sha256": "06505f5cb9afa23895254dc57570ea5987fb12168e87bd8e7b35d7a70e74fd56",
+    "product": {
+     "sector": 40,
+     "file": "tess2021175071901-s0040-0000000158551257-0211-s_lc.fits",
+     "sha256": "435884afa05dc42a9224fa1b9d1c78df31ed283926bcbe699d2c8d40b1d3c2f0",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-158551257.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "4433.01",
+      "period_days": 0.902395084078124,
+      "epoch_btjd": 2797.2317280001007,
+      "duration_days": 0.06685777049494583,
+      "half_width_days": 0.06685777049494583
+     }
+    ]
+   },
+   {
+    "rank": 7,
+    "tic": 219239945,
+    "order_sha256": "068f178013824b0ec8da106cbfe935786ae23909541dce73620dcdbdfeff29ff",
+    "product": {
+     "sector": 3,
+     "file": "tess2018263035959-s0003-0000000219239945-0123-s_lc.fits",
+     "sha256": "67bffd3f9d8f583530cb18b6db24e1d8b4c2f0d2d47710f40f7782ff7ae2fd78",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-219239945.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "701.01",
+      "period_days": 13.697384,
+      "epoch_btjd": 1389.366551999934,
+      "duration_days": 0.199327,
+      "half_width_days": 0.199327
+     }
+    ]
+   },
+   {
+    "rank": 8,
+    "tic": 387690507,
+    "order_sha256": "069c0aaf0452501eea245310673a3d19b204ce03bd030ddc7cccb56afd5f1d71",
+    "product": {
+     "sector": 6,
+     "file": "tess2018349182500-s0006-0000000387690507-0126-s_lc.fits",
+     "sha256": "030a4c386de4b42a19e197a63d5e0ed016e201a1643176e8d3506738d1e16a1e",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-387690507.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "530.01",
+      "period_days": 6.38757391099972,
+      "epoch_btjd": 1470.2025950001553,
+      "duration_days": 0.10691907924914541,
+      "half_width_days": 0.10691907924914541
+     }
+    ]
+   },
+   {
+    "rank": 9,
+    "tic": 374778982,
+    "order_sha256": "078bb9061c6068c517252206f6af8b03de4f0c0d661095ba2d6a3e76e1b70879",
+    "product": {
+     "sector": 58,
+     "file": "tess2022302161335-s0058-0000000374778982-0247-s_lc.fits",
+     "sha256": "68a8d6b120205b91ae9eeef2be7e412ac5e2f43b712bd47a6a87cbd78d2cb74e",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-374778982.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "3659.01",
+      "period_days": 2.3882776,
+      "epoch_btjd": 2906.847676000092,
+      "duration_days": 0.12925,
+      "half_width_days": 0.12925
+     }
+    ]
+   },
+   {
+    "rank": 10,
+    "tic": 219041246,
+    "order_sha256": "08ed05881080c0549aed81dba44735d1c6bce5aaadfe9a781796412d9e740bde",
+    "product": {
+     "sector": 16,
+     "file": "tess2019253231442-s0016-0000000219041246-0152-s_lc.fits",
+     "sha256": "21491722707a310b18e98201ba9d6a27f15e991948c9c4e3676551a4e38afddf",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-219041246.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "5713.01",
+      "period_days": 10.4419896103344,
+      "epoch_btjd": 1745.6779640000314,
+      "duration_days": 0.07143120826232917,
+      "half_width_days": 0.07143120826232917
+     }
+    ]
+   },
+   {
+    "rank": 11,
+    "tic": 293567206,
+    "order_sha256": "0985cdf2507087464da1520ec330f21575b43a21caefe0c14bd68793b8c936f1",
+    "product": {
+     "sector": 40,
+     "file": "tess2021175071901-s0040-0000000293567206-0211-s_lc.fits",
+     "sha256": "2c43c977da178afd768bd6e17dd96ea1648a9d7637e46b77b65731a24519cd9c",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-293567206.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "2173.01",
+      "period_days": 0.6856225,
+      "epoch_btjd": 3311.5972469998524,
+      "duration_days": 0.03129166666666667,
+      "half_width_days": 0.03129166666666667
+     }
+    ]
+   },
+   {
+    "rank": 12,
+    "tic": 373614579,
+    "order_sha256": "0be0bc1fb1c6b4b5607ce7cb2c1565bfaea2e35d3e771640d7c3b4eb7c472b33",
+    "product": {
+     "sector": 47,
+     "file": "tess2021364111932-s0047-0000000373614579-0218-s_lc.fits",
+     "sha256": "5301259074d856fb45cebc4bd46b426d2949f6dc09e1d23fa50dab506694071d",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-373614579.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "3799.01",
+      "period_days": 8.20648666119672,
+      "epoch_btjd": 2605.7746779997833,
+      "duration_days": 0.12366059217450376,
+      "half_width_days": 0.12366059217450376
+     }
+    ]
+   },
+   {
+    "rank": 13,
+    "tic": 134315574,
+    "order_sha256": "0d2a615822489e80e5e9b0128061e82085fb304f6b2264ef8ec7f58f92a7b9f6",
+    "product": {
+     "sector": 61,
+     "file": "tess2023018032328-s0061-0000000134315574-0250-s_lc.fits",
+     "sha256": "1d4d1f6d086a5aafd5a177e0d7debb2858734be6120c92e60f2cf3e37df3b748",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-134315574.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "2759.01",
+      "period_days": 1.5971584,
+      "epoch_btjd": 2963.6129499999806,
+      "duration_days": 0.142875,
+      "half_width_days": 0.142875
+     }
+    ]
+   },
+   {
+    "rank": 14,
+    "tic": 308050066,
+    "order_sha256": "0d80a387e7254c27305f9ef709bad6e8bb788f08df6914d023d4f88b7f2181cf",
+    "product": {
+     "sector": 9,
+     "file": "tess2019058134432-s0009-0000000308050066-0139-s_lc.fits",
+     "sha256": "0a8a3208e7341ebe03f100d70119491f5f7144a33b80731a49d91d322f474a44",
+     "evidence": [
+      "c3-dossiers.zip:TIC-308050066/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "679.01",
+      "period_days": 11.1755425,
+      "epoch_btjd": 3004.8932819999754,
+      "duration_days": 0.22841666666666668,
+      "half_width_days": 0.22841666666666668
+     }
+    ]
+   },
+   {
+    "rank": 15,
+    "tic": 138820713,
+    "order_sha256": "0dfadcd9ae2553734eec69e02581b5081f8be274264b45e6ece3435ef22f7488",
+    "product": {
+     "sector": 22,
+     "file": "tess2020049080258-s0022-0000000138820713-0174-s_lc.fits",
+     "sha256": "e75fc193f3742d2efa98e872fa5de89f314f9b4cada58fc47a0b5e22cfae410e",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-138820713.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "5730.01",
+      "period_days": 1.92712250793848,
+      "epoch_btjd": 1900.387579999864,
+      "duration_days": 0.06054332832622583,
+      "half_width_days": 0.06054332832622583
+     }
+    ]
+   },
+   {
+    "rank": 16,
+    "tic": 348054109,
+    "order_sha256": "0e7e46ddc5c9b641fc8d078566d85c2f3a3a1a9728c4567af459eb7343824310",
+    "product": {
+     "sector": 26,
+     "file": "tess2020160202036-s0026-0000000348054109-0188-s_lc.fits",
+     "sha256": "7761b56c9b1c8c2cc45b57a1e2adbcd7e818af7785230273a1647b6657249462",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-348054109.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "5976.01",
+      "period_days": 0.43780539968948406,
+      "epoch_btjd": 2010.514417000115,
+      "duration_days": 0.06052352574412088,
+      "half_width_days": 0.06052352574412088
+     }
+    ]
+   },
+   {
+    "rank": 17,
+    "tic": 67512645,
+    "order_sha256": "1042a950454d78a7f7b6722555f598fbd517972196e531687bf20e66022a5730",
+    "product": {
+     "sector": 72,
+     "file": "tess2023315124025-s0072-0000000067512645-0267-s_lc.fits",
+     "sha256": "3b7d1acea644a00191460edeb63a6b8f636a7b9f4d6f2192d03dc6941e997b1e",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-67512645.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "6894.01",
+      "period_days": 3.3706302672769,
+      "epoch_btjd": 2639.258653999772,
+      "duration_days": 0.06326643495332458,
+      "half_width_days": 0.06326643495332458
+     }
+    ]
+   },
+   {
+    "rank": 18,
+    "tic": 400515645,
+    "order_sha256": "111f7f7afc780d14bf77169da183021ea895462186f602540807915e63d567bf",
+    "product": {
+     "sector": 60,
+     "file": "tess2022357055054-s0060-0000000400515645-0249-s_lc.fits",
+     "sha256": "ea212026c621b0cff79e2ff33bbbdc247b1c21fff37f7b446ee9aba811932caf",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-400515645.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "5443.01",
+      "period_days": 1.6757659,
+      "epoch_btjd": 2548.509058999829,
+      "duration_days": 0.09366666666666668,
+      "half_width_days": 0.09366666666666668
+     }
+    ]
+   },
+   {
+    "rank": 19,
+    "tic": 415741431,
+    "order_sha256": "1360cb96a6d5568f4232b28d212f4aa1c855d07dbae84d9e6025e6d1abfe8ff7",
+    "product": {
+     "sector": 57,
+     "file": "tess2022273165103-s0057-0000000415741431-0245-s_lc.fits",
+     "sha256": "e622c199284c6e3e0dbb7137816000f08812eaedd6eaa79a7493f2aca1e5e866",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-415741431.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "1508.01",
+      "period_days": 2.1575124,
+      "epoch_btjd": 2878.8668659999967,
+      "duration_days": 0.09316666666666668,
+      "half_width_days": 0.09316666666666668
+     }
+    ]
+   },
+   {
+    "rank": 20,
+    "tic": 260849386,
+    "order_sha256": "1477aca6e5d55e016898b92befd22cb96cd0d4a1bd58c4d624a785dcc2b40c7c",
+    "product": {
+     "sector": 88,
+     "file": "tess2025014115807-s0088-0000000260849386-0285-s_lc.fits",
+     "sha256": "873e30609a53b482af2e151ca0dfe439cf3bc42a841fe4e132d4d122621df072",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-260849386.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "2400.01",
+      "period_days": 1.0339,
+      "epoch_btjd": 1568.2217600001022,
+      "duration_days": 0.058499999999999996,
+      "half_width_days": 0.058499999999999996
+     }
+    ]
+   },
+   {
+    "rank": 21,
+    "tic": 58824746,
+    "order_sha256": "151097200721a12686efb50999c624733ebec2e58c61acc92aea4bc4923dbbac",
+    "product": {
+     "sector": 42,
+     "file": "tess2021232031932-s0042-0000000058824746-0213-s_lc.fits",
+     "sha256": "3a1ae031544133063fd1fc3f34aec799bb7eb0e5b77425f116af96176043c8af",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-58824746.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "4638.01",
+      "period_days": 10.2829582517974,
+      "epoch_btjd": 2449.3535629999824,
+      "duration_days": 0.14728714826980585,
+      "half_width_days": 0.14728714826980585
+     }
+    ]
+   },
+   {
+    "rank": 22,
+    "tic": 62483237,
+    "order_sha256": "156b6180767411e2787ee48890d19182ca84c4d4d3c5a8cafd367159537c5fc2",
+    "product": {
+     "sector": 1,
+     "file": "tess2018206045859-s0001-0000000062483237-0120-s_lc.fits",
+     "sha256": "cae1422a0ac4b752568213d1fcaa8a8ae612106f9ca9fbe9b7fff75a7a082241",
+     "evidence": [
+      "c3-dossiers.zip:TIC-62483237/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "139.01",
+      "period_days": 11.0708575296637,
+      "epoch_btjd": 1334.8915630001575,
+      "duration_days": 0.0914067357692225,
+      "half_width_days": 0.0914067357692225
+     }
+    ]
+   },
+   {
+    "rank": 23,
+    "tic": 13023738,
+    "order_sha256": "15946182df01f1749a0f25c7ad736af5ef5c08f83a7d3e986c2dbb9ae1cfa204",
+    "product": {
+     "sector": 29,
+     "file": "tess2020238165205-s0029-0000000013023738-0193-s_lc.fits",
+     "sha256": "d5ab83823868461e59e2220f1919fa884399eea28d0b9e39222d765ad9813305",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-13023738.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "360.01",
+      "period_days": 8.0635,
+      "epoch_btjd": 2104.8723200000823,
+      "duration_days": 0.1415,
+      "half_width_days": 0.1415
+     }
+    ]
+   },
+   {
+    "rank": 24,
+    "tic": 280206394,
+    "order_sha256": "1616ca57d49fb345c7c1a62de006051aa180e2de342d54b7ac2a6fc8153bcf63",
+    "product": {
+     "sector": 9,
+     "file": "tess2019058134432-s0009-0000000280206394-0139-s_lc.fits",
+     "sha256": "211451d09f428c5085a114a95d8671848b95426d85c83cf11043991a9c7b0607",
+     "evidence": [
+      "c3-dossiers.zip:TIC-280206394/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "677.01",
+      "period_days": 11.2365977,
+      "epoch_btjd": 3030.7053439999,
+      "duration_days": 0.09549999999999999,
+      "half_width_days": 0.09549999999999999
+     }
+    ]
+   },
+   {
+    "rank": 25,
+    "tic": 29336129,
+    "order_sha256": "1698bcbcc56d6d03f724ce7091745889c8f7f0973453ffbd994bfb8aede8092a",
+    "product": {
+     "sector": 62,
+     "file": "tess2023043185947-s0062-0000000029336129-0254-s_lc.fits",
+     "sha256": "7d91c8a40dd4d32734527d8adf7d91f99c9086be384d0b5526e00c7dab6b7568",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-29336129.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "2933.01",
+      "period_days": 1.63638219397965,
+      "epoch_btjd": 2989.636227999814,
+      "duration_days": 0.21998352608679583,
+      "half_width_days": 0.21998352608679583
+     }
+    ]
+   },
+   {
+    "rank": 26,
+    "tic": 64836837,
+    "order_sha256": "16df5d4f35f5678296fee76f888844d70e278ec5642bdb0a1699d6783203aca3",
+    "product": {
+     "sector": 57,
+     "file": "tess2022273165103-s0057-0000000064836837-0245-s_lc.fits",
+     "sha256": "e7a302a0c7a6d9ebe1db67f1da0d2b0e4009b1019c737534075ae0badca4201a",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-64836837.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "1506.01",
+      "period_days": 10.9115374,
+      "epoch_btjd": 3423.070964000188,
+      "duration_days": 0.13620833333333335,
+      "half_width_days": 0.13620833333333335
+     }
+    ]
+   },
+   {
+    "rank": 27,
+    "tic": 9727392,
+    "order_sha256": "1783f22100d93b15b744497a5d1371690971c68714afa83d9756ad9fad9f96d4",
+    "product": {
+     "sector": 2,
+     "file": "tess2018234235059-s0002-0000000009727392-0121-s_lc.fits",
+     "sha256": "35374d1f753db7ea8f977c38e000b5eb14c370d6811350001d02daa69e569315",
+     "evidence": [
+      "c3-dossiers.zip:TIC-9727392/data/manifest.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "236.01",
+      "period_days": 4.534451,
+      "epoch_btjd": 1355.3257109997794,
+      "duration_days": 0.20568295833333336,
+      "half_width_days": 0.20568295833333336
+     }
+    ]
+   },
+   {
+    "rank": 28,
+    "tic": 234994474,
+    "order_sha256": "1958b1f539d7e0d70a62c0a930e78165f13ec049d440e99549b5c4eeec30c37d",
+    "product": {
+     "sector": 1,
+     "file": "tess2018206045859-s0001-0000000234994474-0120-s_lc.fits",
+     "sha256": "ddf7595e991b0b836bb49f86914df8c0b29d0d57fd90bf8f375fb8a95f9de733",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-234994474.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "134.01",
+      "period_days": 1.40151826016575,
+      "epoch_btjd": 1326.0340320002288,
+      "duration_days": 0.04826275569403959,
+      "half_width_days": 0.04826275569403959
+     }
+    ]
+   },
+   {
+    "rank": 29,
+    "tic": 464646604,
+    "order_sha256": "19caa8643261bf85b78b6279bf47991351f417100ab554ec87c65577d26f2a3f",
+    "product": {
+     "sector": 27,
+     "file": "tess2020186164531-s0027-0000000464646604-0189-s_lc.fits",
+     "sha256": "7a98a17475103c7550e1d01450aa3fdd196849c21698b97747fb57f3ce26d093",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-464646604.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "4399.01",
+      "period_days": 7.7121208408771,
+      "epoch_btjd": 2037.8714910000563,
+      "duration_days": 0.10143117192578834,
+      "half_width_days": 0.10143117192578834
+     }
+    ]
+   },
+   {
+    "rank": 30,
+    "tic": 13574905,
+    "order_sha256": "1a2716b92677e4b2bdb2000379ab6ad1f5473029a76358092b343c9896f5d85c",
+    "product": {
+     "sector": 55,
+     "file": "tess2022217014003-s0055-0000000013574905-0242-s_lc.fits",
+     "sha256": "587ec07595c4506e69fb8d74793b436670de618efb3645f786e8fe1455529d58",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-13574905.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "7905.01",
+      "period_days": 2.198324568357136,
+      "epoch_btjd": 2798.9125410001725,
+      "duration_days": 0.07370982754225297,
+      "half_width_days": 0.07370982754225297
+     }
+    ]
+   },
+   {
+    "rank": 31,
+    "tic": 405837291,
+    "order_sha256": "1a4a6c94f22c934a060492140c7d2dcf1da1244b022f41c44cf3806a3852ca90",
+    "product": {
+     "sector": 84,
+     "file": "tess2024274222008-s0084-0000000405837291-0281-s_lc.fits",
+     "sha256": "f24e3d06c4c6c2dd73cf66c84a372a1805ff2cd0990ebc2cc4c90a96136f24a7",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-405837291.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "7009.01",
+      "period_days": 2.3206673,
+      "epoch_btjd": 3392.3643269999884,
+      "duration_days": 0.040375,
+      "half_width_days": 0.040375
+     }
+    ]
+   },
+   {
+    "rank": 32,
+    "tic": 440801822,
+    "order_sha256": "1a85612bb9b3c6d4f347a1b5092eaaa3a643376eeb0353168a6d0708dc33972d",
+    "product": {
+     "sector": 33,
+     "file": "tess2020351194500-s0033-0000000440801822-0203-s_lc.fits",
+     "sha256": "526795fe60b3ad2543693b7fcfd4e393007924bd1af13f34e8eda9757c5a31e1",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-440801822.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "1008.01",
+      "period_days": 2.0483755,
+      "epoch_btjd": 3258.236122000031,
+      "duration_days": 0.11529166666666667,
+      "half_width_days": 0.11529166666666667
+     }
+    ]
+   },
+   {
+    "rank": 33,
+    "tic": 259168516,
+    "order_sha256": "1aa66d61f58c581e781249767d769b3222ad25bc5b21887e9118087a22448828",
+    "product": {
+     "sector": 14,
+     "file": "tess2019198215352-s0014-0000000259168516-0150-s_lc.fits",
+     "sha256": "7b57b6e789148a9a61b124bcfacbfaabd6fb1587b50e9e0723286d90c3958ad7",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-259168516.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "1680.01",
+      "period_days": 4.80265608124775,
+      "epoch_btjd": 2657.3940710001625,
+      "duration_days": 0.04857769859543042,
+      "half_width_days": 0.04857769859543042
+     }
+    ]
+   },
+   {
+    "rank": 34,
+    "tic": 355636844,
+    "order_sha256": "1b755eae2d7497e803b97eb67c237b41b1552425b133e424e22419b45a0c076f",
+    "product": {
+     "sector": 28,
+     "file": "tess2020212050318-s0028-0000000355636844-0190-s_lc.fits",
+     "sha256": "8ba26fb52986ed8c6c01dc2652bf8cf8e13711f3e8a4e9bc1f6f8404b8ce5eef",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-355636844.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "146.01",
+      "period_days": 6.30556,
+      "epoch_btjd": 2080.903249999974,
+      "duration_days": 0.12275000000000001,
+      "half_width_days": 0.12275000000000001
+     }
+    ]
+   },
+   {
+    "rank": 35,
+    "tic": 203377303,
+    "order_sha256": "1e9c4152d8f1391e120895c7a4403d72e9b8efce20231f034872db1338918912",
+    "product": {
+     "sector": 37,
+     "file": "tess2021091135823-s0037-0000000203377303-0208-s_lc.fits",
+     "sha256": "e676321fe57b67e98a4403d2817d11eb9333a1954386557aa87477b1d6652f93",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-203377303.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "3493.01",
+      "period_days": 8.15948702678735,
+      "epoch_btjd": 2313.04359799996,
+      "duration_days": 0.18321977911661083,
+      "half_width_days": 0.18321977911661083
+     }
+    ]
+   },
+   {
+    "rank": 36,
+    "tic": 303317324,
+    "order_sha256": "1fb7f92101129f3d7f1ae9b697da17387401b7140f8c32739e8581a974dc5c54",
+    "product": {
+     "sector": 2,
+     "file": "tess2018234235059-s0002-0000000303317324-0121-s_lc.fits",
+     "sha256": "29aaa36250588ee78bcc25855f7e873e89b50bf56edcd8567257b63c22136af2",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-303317324.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "4310.01",
+      "period_days": 29.566735526960965,
+      "epoch_btjd": 1365.1787999998778,
+      "duration_days": 0.24202689208001582,
+      "half_width_days": 0.24202689208001582
+     }
+    ]
+   },
+   {
+    "rank": 37,
+    "tic": 37749396,
+    "order_sha256": "20619c37aecdfdeab790786d270ad6f56b1b14e5be771cf66dea71457077cd29",
+    "product": {
+     "sector": 3,
+     "file": "tess2018263035959-s0003-0000000037749396-0123-s_lc.fits",
+     "sha256": "939ea7bbd43435e665bf4b71cf50fb6d91229294de5cdbe1ae0c9a915974fc77",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-37749396.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "260.01",
+      "period_days": 13.475847841798752,
+      "epoch_btjd": 1392.2940179998986,
+      "duration_days": 0.08601630541852534,
+      "half_width_days": 0.08601630541852534
+     }
+    ]
+   },
+   {
+    "rank": 38,
+    "tic": 352413427,
+    "order_sha256": "20fdc3c67b9f1b2f6d2f926368b77077f07c08396a9660031bdf48c02be3d4ab",
+    "product": {
+     "sector": 17,
+     "file": "tess2019279210107-s0017-0000000352413427-0161-s_lc.fits",
+     "sha256": "0ee2fb32f327a450edad8bc1894f9307d1963b9ad6ad8ef39f8bd1b70e51aa05",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-352413427.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "1473.01",
+      "period_days": 5.2544884,
+      "epoch_btjd": 3608.852345000021,
+      "duration_days": 0.12075000000000001,
+      "half_width_days": 0.12075000000000001
+     }
+    ]
+   },
+   {
+    "rank": 39,
+    "tic": 230055368,
+    "order_sha256": "22b4ee48c43ffc0ef9350ddffee43d223c4e992f761183b2d6702a043a4b1024",
+    "product": {
+     "sector": 22,
+     "file": "tess2020049080258-s0022-0000000230055368-0174-s_lc.fits",
+     "sha256": "dcc9f7ac972f9e8f0fad5f57b136bc63db7e2507e5a6912df8830130678574f7",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-230055368.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "5720.01",
+      "period_days": 1.43446023836647,
+      "epoch_btjd": 1900.6450290000066,
+      "duration_days": 0.03895365520566654,
+      "half_width_days": 0.03895365520566654
+     }
+    ]
+   },
+   {
+    "rank": 40,
+    "tic": 270471727,
+    "order_sha256": "22bd32312f898fb99952d635c8964b742afb7339bd942070afb64572cd0232cf",
+    "product": {
+     "sector": 87,
+     "file": "tess2024353092137-s0087-0000000270471727-0284-s_lc.fits",
+     "sha256": "00bb707bf1c739c90eb15e7cd12c895ce7428cf6244be047c70cd978c1211482",
+     "evidence": [
+      "docs/validation/v0.5.6/part-b-records.json:TIC-270471727.json"
+     ]
+    },
+    "mask": [
+     {
+      "toi": "7639.01",
+      "period_days": 10.45629771649341,
+      "epoch_btjd": 3755.6156870000996,
+      "duration_days": 0.14014205600952043,
+      "half_width_days": 0.14014205600952043
+     }
+    ]
+   }
+  ]
+ }
+}

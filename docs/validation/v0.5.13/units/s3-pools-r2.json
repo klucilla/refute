@@ -1,0 +1,13 @@
+{
+ "name": "s3-pools-r2",
+ "question": "Step 3 (#224), AO1 to AO5 (#218), after Codex's round 1 on the screening manifest (WEAKENED, step3/codex/screening-r1-answer.md): the pools derived again with its fixes (both AO1 census files required and vetoing; strict TIC fields with unresolved rows resolved by position or failing closed; AO4 per (TIC, sector): a product only if read by a completed run with no hidden window, Drive-only products unresolved; Drive products only from data manifests listed in the inventory; every eligible product frozen with its provenance; the dated ExoFOP mask source; the stage-1 manifest hashes; masks covering every phase flagged). The first run's record (step3/pools.json) is kept unchanged. No light curve is read.",
+ "choices": "docs/validation/v0.5.13/tools/s3_pools.py; committed files, the local .cache/v04/pilot/stage1/funnel-s1/TIC-*/ folders (verdict.json, data/manifest.json only) and the two census files at the Drive path recorded in docs/validation/v0.5.10/cleanup/manifest.json; no network. A data unit, run once.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_pools.py"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_pools.py", "docs/validation/v0.5.10/cleanup/manifest.json", "docs/validation/v0.5.10/census-d1.json", "docs/validation/v0.5.10/census-kepler.json", "calibration/v0.4/runs/reproduce_archives.json", "calibration/v0.4/selection/selection.json", "docs/validation/v0.5.13/step3/drive-evidence.json", "docs/validation/v0.5.13/step3/drive-inventory.json", "docs/validation/v0.5.6/part-b-records.json", "calibration/v0.5/inputs.json", "calibration/v0.4/inputs/toi.csv", "calibration/v0.5/inputs/toi.csv", "calibration/pool_snapshot/exofop_toi.csv", "calibration/v0.4/inputs/ctoi.csv", "calibration/v0.4/inputs/pscomppars.csv", "calibration/v0.5/inputs/pscomppars.csv", "calibration/pool_snapshot/pscomppars_host_tic_ids.csv"],
+ "key": "data",
+ "reserve": {"cpu_s": 300, "disk_bytes": 60000000},
+ "timeout_s": 1200,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"pools.json": "docs/validation/v0.5.13/step3/pools-r2.json"}
+}

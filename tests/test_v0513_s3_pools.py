@@ -43,6 +43,27 @@ def test_dev_h_mask_ao5():
         assert masks is None and "incomplete" in why
 
 
+def test_strict_tic_field_and_positions(tmp_path, monkeypatch):
+    monkeypatch.setattr(sp, "ROOT", tmp_path)
+    (tmp_path / "toi.csv").write_text(
+        "TIC ID,TOI,RA,Dec\n123,1.01,00:00:00,+00:00:00\nTIC 45,2.01,1:00:00,-10:30:00\n"
+        ",3.01,02:00:00,+05:00:00\n12a,4.01,,\n",
+        encoding="utf-8",
+    )
+    tics, bad = sp.read_catalogue("toi.csv")
+    assert tics == {123, 45}
+    assert bad[0]["position"] == [30.0, 5.0]
+    assert bad[1]["field"] == "12a" and bad[1]["position"] is None
+    assert sp.angle("-10:30:00", hours=False) == -10.5
+    assert abs(sp.separation_arcsec(10, 0, 10, 1 / 60) - 60.0) < 1e-6
+
+
+def test_mask_covers_every_phase():
+    assert sp.covers_every_phase([{"half_width_days": 0.2, "period_days": 0.4}])
+    assert not sp.covers_every_phase([{"half_width_days": 0.1, "period_days": 0.4}])
+    assert not sp.covers_every_phase(None)
+
+
 def test_order_key():
     key, tic = sp.order_key(123)
     assert tic == 123

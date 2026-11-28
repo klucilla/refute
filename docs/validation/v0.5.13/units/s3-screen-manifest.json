@@ -3,7 +3,7 @@
  "question": "Step 3 (#224): the screening manifest's content from the committed step3/pools.json (AO1 to AO5, #218): the frozen DEV-H and DEV-T lists (40 + 40), each star's exact product and masks, the AO5 rule, the protected identifiers, the read, activity and selection rules, and the code SHA-256 of the screening tool and the adapter. No light curve is read.",
  "choices": "docs/validation/v0.5.13/tools/s3_screen.py manifest; committed files only; offline. A data unit.",
  "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_screen.py"],
- "identity": ["docs/validation/v0.5.13/tools/s3_screen.py", "docs/validation/v0.5.13/step3/pools.json", "src/refute/packs/tess/adapter.py"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_screen.py", "docs/validation/v0.5.13/step3/pools-r2.json", "uv.lock", "src/refute/packs/tess/adapter.py"],
  "key": "data",
  "reserve": {"cpu_s": 120, "disk_bytes": 20000000},
  "timeout_s": 600,

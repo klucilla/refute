@@ -1,42 +1,57 @@
 """Step 3 (#224), Part R's screening (the approved plan, sections 3 and 8 items 2 and 3; AO1 to
-AO5, #218).
+AO5, #218), revised after Codex's round 1 on the screening manifest.
 
     s3_screen.py manifest                  # the screening manifest, from step3/pools.json
     s3_screen.py screen <manifest> <part>  # the MAST reads and the activity classification
                                            # (only after the maintainer's approval)
 
-**The manifest** freezes, from the committed ``step3/pools.json`` (its SHA-256 recorded): the
-DEV-H and DEV-T screening lists (at most 40 each, in the frozen order), each star's exact product
-(sector, file name, SHA-256 and its evidence), its masks (DEV-T from the TOI snapshot; DEV-H from
-its stage-1 verdict, the rule adopted by the maintainer in AO5), the quality bitmask value, the
-activity rule and the selection rule, and the code SHA-256 of this tool and of the adapter.
+**The manifest** freezes, from the committed ``step3/pools-r2.json`` (its SHA-256 recorded): the
+DEV-H and DEV-T screening lists (at most 40 each, in the frozen order); for each star its chosen
+product and every eligible product with its provenance, its masks (DEV-T from the dated ExoFOP
+snapshot; DEV-H from its stage-1 verdict, the rule adopted by the maintainer in AO5), whether a
+mask covers every phase, and its stage-1 manifest and verdict hashes; the quality bitmask value,
+the activity and selection rules, the frozen part IDs, and the code SHA-256 of this tool, the
+adapter and ``uv.lock``.
 
-**The screening** walks DEV-H in its frozen order, then DEV-T for a class shortfall only:
-- before each read, the star and its product are checked against the manifest (eligible, in the
-  list), and the decision and its reason are appended to the log with a timestamp, flushed;
-- the read: the exact file from MAST (``mast:TESS/product/<file>``), refused unless its SHA-256
-  equals the manifest's (fail closed), read by ``refute.packs.tess.adapter.read_spoc_lightcurve``
-  (the quality bitmask, finite time, flux and error, the sector's median normalization); cadences
-  with a non-positive error are dropped;
-- the masks: every cadence within ``half_width_days`` of a predicted transit centre of any mask
-  entry is removed;
+**The screening** runs only if all of these hold, checked before any access:
+- the committed approval record ``step3/prereg-approval.json`` names this manifest's exact
+  SHA-256 (it is written only after the maintainer's approval in #218; the launcher separately
+  requires the manifest's order-proof receipt);
+- the tool, the adapter and ``uv.lock`` have the manifest's SHA-256;
+- the part is one of the manifest's frozen part IDs and has never started (a part that started
+  cannot run again without an approval).
+
+It walks DEV-H in its frozen order, then DEV-T for a class shortfall only:
+- a star whose masks cover every phase is classified ``unusable`` with no access (every cadence
+  would be masked); it counts as screened;
+- otherwise, before the access, a durable ``<star>.started`` marker is written and the decision
+  with its reason (listed and eligible in the pushed manifest, the product's SHA-256, the checked
+  code hashes) is appended to the log with a timestamp, flushed; a star that started without a
+  complete record refuses the run (a repeated read needs an approval);
+- the read: the exact file from MAST (``mast:TESS/product/<file>``); its bytes are read once,
+  refused unless their SHA-256 equals the manifest's (fail closed), and parsed from those same
+  bytes by ``refute.packs.tess.adapter.read_spoc_lightcurve`` (the quality bitmask, finite time,
+  flux and error, the sector's median normalization); cadences with a non-positive error dropped;
+- the masks: every cadence within ``half_width_days`` of a predicted transit centre is removed;
 - **the activity statistic** ``A``: nonoverlapping two-hour bins anchored at the first remaining
   cadence; a bin counts with at least 45 cadences; at least 24 such bins are needed, otherwise the
   star is ``unusable``; ``m_b`` the bin's inverse-variance weighted mean and ``W_b`` its weight
   sum; ``A = sqrt(mean((m_b - mean(m_b))^2)) / sqrt(mean(1 / W_b))``;
 - the class: ``quiet`` if ``A < 1.5``, ``active`` if ``A >= 3``, otherwise ``intermediate``;
-- the selection: the first 20 quiet and the first 20 active stars in the frozen order; DEV-H is
-  walked until both classes are filled or its 40 stars are screened; then DEV-T is walked for the
-  short class(es) only, until filled or its 40 stars are screened. A class shortfall leaves the
-  real-curve check unmet.
-Each part stops starting reads after 25 minutes; a star's record is written when it is complete;
-a resumed part skips complete records. Downloads are sequential (one at a time). The inbound
-bytes are written to ``transfer.json``. Labels: exploratory, method_status: not_validated.
+- the selection: the first 20 quiet and the first 20 active stars in the frozen order; DEV-H until
+  both classes are filled or its 40 stars are screened; then DEV-T for the short class(es) only,
+  until filled or its 40 stars are screened. A class shortfall leaves the real-curve check unmet.
+Each star's record is written atomically with the SHA-256 of its content; a resumed part trusts a
+record only if that hash checks. A part stops starting stars after 25 minutes. Downloads are
+sequential. The inbound bytes are written to ``transfer.json``. The selection log is pushed with
+its order proof before manifest R and before any F1 call on a real curve. Labels: exploratory,
+method_status: not_validated.
 """
 
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import math
 import os
@@ -49,8 +64,9 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[4]
-POOLS = "docs/validation/v0.5.13/step3/pools.json"
-SCHEMA = "refute-v0513-s3-screening-manifest-1"
+POOLS = "docs/validation/v0.5.13/step3/pools-r2.json"
+APPROVAL = "docs/validation/v0.5.13/step3/prereg-approval.json"
+SCHEMA = "refute-v0513-s3-screening-manifest-2"
 CAP = 40
 GOAL = 20
 BIN_DAYS = 2.0 / 24.0
@@ -59,6 +75,7 @@ MIN_BINS = 24
 QUIET_BELOW = 1.5
 ACTIVE_FROM = 3.0
 PART_SECONDS = 25 * 60
+PARTS = [f"part-{i}" for i in range(1, 13)]
 MAST = "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:TESS/product/"
 CODE = [
     "docs/validation/v0.5.13/tools/s3_screen.py",
@@ -135,6 +152,23 @@ def walk(order_h: list[int], order_t: list[int], classify) -> dict:
     }
 
 
+def write_record(path: Path, rec: dict) -> None:
+    body = json.dumps(rec, sort_keys=True)
+    doc = {"record": rec, "record_sha256": sha_bytes(body.encode("utf-8"))}
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(doc) + "\n", encoding="utf-8", newline="\n")
+    os.replace(tmp, path)
+
+
+def read_record(path: Path) -> dict | None:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    body = json.dumps(doc.get("record"), sort_keys=True)
+    return doc["record"] if sha_bytes(body.encode("utf-8")) == doc.get("record_sha256") else None
+
+
 # --- the manifest --------------------------------------------------------------------------------
 
 
@@ -150,8 +184,19 @@ def manifest() -> int:
             r = by_tic[tic]
             if r["pool"] != pool or r["status"] != "eligible":
                 raise SystemExit(f"{tic}: not eligible in {pool}")
-            rows.append({"rank": rank, "tic": tic, "order_sha256": r["order_sha256"],
-                         "product": r["product"], "mask": r["mask"]})  # fmt: skip
+            rows.append(
+                {
+                    "rank": rank,
+                    "tic": tic,
+                    "order_sha256": r["order_sha256"],
+                    "product": r["product"],
+                    "eligible_products": r["eligible_products"],
+                    "mask": r["mask"],
+                    "mask_covers_every_phase": r["mask_covers_every_phase"],
+                    "position_deg": r["position_deg"],
+                    "stage1": r["stage1"],
+                }
+            )
         lists[pool] = rows
     bitmask = _quality_bitmask_value("default")
     if bitmask is None:
@@ -159,18 +204,22 @@ def manifest() -> int:
     doc = {
         "schema": SCHEMA,
         "labels": ["exploratory", "method_status: not_validated"],
-        "decisions": "the approved step 3 plan (AM), AO1 to AO5 (#218)",
+        "decisions": "the approved step 3 plan (AM), AO1 to AO5 (#218); Codex screening round 1",
         "tool": CODE[0],
         "code_sha256": {rel: sha_file(rel) for rel in CODE},
         "pools_record": {"path": POOLS, "sha256": sha_file(POOLS)},
         "pools_counts": pools["counts"],
         "pools_inputs_sha256": pools["inputs_sha256"],
-        "census": {
-            k: {x: v.get(x) for x in ("path", "sha256", "used", "rows")}
-            for k, v in pools["census"].items()
-        },  # fmt: skip
+        "census": pools["census"],
+        "unresolved_catalogue_rows": {
+            k: pools["unresolved_catalogue_rows"][k]
+            for k in ("count", "without_position", "match_arcsec")
+        },
+        "dev_t_mask_source": pools["dev_t_mask_source"],
+        "tie_breaker": pools["tie_breaker"],
         "stage1": pools["stage1"],
         "declared_limits": pools["declared_limits"],
+        "screened_mask_covers_every_phase": pools["screened_mask_covers_every_phase"],
         "ao5": (
             "Adopted by the maintainer in AO5 (#218): the DEV-H stars from the v0.4 funnel have a "
             "periodic signal recorded in their verdict.json ('candidate': period, t0, duration); "
@@ -178,18 +227,25 @@ def manifest() -> int:
             "side of each predicted centre; a star with an incomplete ephemeris is skipped."
         ),
         "protected_identifiers_ao4": [
-            "the TIC in any row of the route (d1) census (both arms, all rows)",
-            "a (TIC, sector) in a hidden window or holdout not yet revealed: a star whose "
-            "evidence source has no recorded final verdict or outcome",
+            "the TIC in any row of either AO1 census file (both required, fail closed)",
+            "a (TIC, sector) not shown to be read by a completed run with no window left hidden",
             f"a sector above {pools['s_max']}, the last sector recorded as available",
         ],
         "order_rule": "SHA-256 of 'v0513-f1-real-20261126/<TIC>' ascending, then numeric TIC",
+        "approval_gate": {
+            "record": APPROVAL,
+            "rule": "the screening runs only if this committed record names this manifest's "
+            "exact SHA-256 (written after the maintainer's approval in #218)",
+        },
+        "parts": PARTS,
         "read": {
             "source": MAST + "<file>",
             "refuse_unless_sha256_equals": "the product's sha256",
+            "parse": "from the same bytes that were hashed",
             "reader": "refute.packs.tess.adapter.read_spoc_lightcurve",
             "quality_bitmask_value": bitmask,
             "error_rule": "cadences with a non-positive or non-finite error are dropped",
+            "full_phase_mask": "classified unusable with no access; counts as screened",
             "downloads": "sequential, one at a time",
         },
         "activity": {
@@ -207,6 +263,8 @@ def manifest() -> int:
             "rule": "DEV-H in order until both classes are filled or 40 screened; then DEV-T for "
             "the short class(es) only, until filled or 40 screened; a class shortfall leaves "
             "the real-curve check unmet",
+            "after": "the selection log is pushed with its order proof before manifest R and "
+            "before any F1 call on a real curve",
         },
         "lists": lists,
     }
@@ -221,16 +279,42 @@ def manifest() -> int:
 # --- the screening -------------------------------------------------------------------------------
 
 
+def preflight(man: dict, man_sha: str, part: str) -> str | None:
+    if man.get("schema") != SCHEMA:
+        return "not a screening manifest of this schema"
+    for rel in CODE:
+        if man["code_sha256"].get(rel) != sha_file(rel):
+            return f"{rel} differs from the manifest"
+    appr = ROOT / APPROVAL
+    if not appr.is_file():
+        return "no committed approval record"
+    rec = json.loads(appr.read_text(encoding="utf-8"))
+    if rec.get("screening_manifest_sha256") != man_sha:
+        return "the approval record names another manifest"
+    if part not in man["parts"]:
+        return "not a frozen part ID"
+    return None
+
+
 def screen(man_rel: str, part: str) -> int:
     from refute.packs.tess.adapter import read_spoc_lightcurve  # noqa: PLC0415
 
     man_path = ROOT / man_rel
-    man = json.loads(man_path.read_text(encoding="utf-8"))
-    if man.get("schema") != SCHEMA or man["code_sha256"].get(CODE[0]) != sha_file(CODE[0]):
-        print(json.dumps({"refused": "the manifest does not bind this tool's bytes"}))
+    man_bytes = man_path.read_bytes()
+    man_sha = sha_bytes(man_bytes)
+    man = json.loads(man_bytes.decode("utf-8"))
+    why = preflight(man, man_sha, part)
+    if why:
+        print(json.dumps({"refused": why}))
         return 2
-    folder = ROOT / ".cache" / "v0513" / "s3-screen" / sha_bytes(man_path.read_bytes())[:16]
+    folder = ROOT / ".cache" / "v0513" / "s3-screen" / man_sha[:16]
     (folder / "stars").mkdir(parents=True, exist_ok=True)
+    (folder / "parts").mkdir(parents=True, exist_ok=True)
+    part_marker = folder / "parts" / f"{part}.started"
+    if part_marker.exists():
+        print(json.dumps({"refused": f"{part} already started (a rerun needs an approval)"}))
+        return 4
+    part_marker.write_text(now() + "\n", encoding="utf-8")
     lc_dir = ROOT / ".cache" / "v0513" / "s3-screen" / "lc"
     lc_dir.mkdir(parents=True, exist_ok=True)
     log = folder / "log.jsonl"
@@ -247,62 +331,80 @@ def screen(man_rel: str, part: str) -> int:
     class PartTimeError(Exception):
         pass
 
+    class StartedError(Exception):
+        pass
+
     def classify(pool: str, tic: int) -> str:
         nonlocal inbound
         rec_path = folder / "stars" / f"{pool}-{tic}.json"
-        if rec_path.is_file():
-            return json.loads(rec_path.read_text(encoding="utf-8"))["class"]
+        started = folder / "stars" / f"{pool}-{tic}.started"
+        rec = read_record(rec_path) if rec_path.is_file() else None
+        if rec is not None:
+            return rec["class"]
+        if started.exists():
+            raise StartedError(f"{pool} {tic}")
         if time.monotonic() - t0 > PART_SECONDS:
             raise PartTimeError
         row = rows[pool].get(tic)
         if row is None:
-            append({"utc": now(), "pool": pool, "tic": tic, "decision": "refused",
+            append({"utc": now(), "part": part, "pool": pool, "tic": tic, "decision": "refused",
                     "reason": "not in the pushed screening manifest"})  # fmt: skip
             return "refused"
+        if row["mask_covers_every_phase"]:
+            append({"utc": now(), "part": part, "pool": pool, "tic": tic,
+                    "decision": "no access", "reason": "a mask covers every phase"})  # fmt: skip
+            write_record(rec_path, {"pool": pool, "tic": tic, "class": "unusable",
+                                    "reason": "a mask covers every phase (no access)"})  # fmt: skip
+            return "unusable"
         prod = row["product"]
-        append({"utc": now(), "pool": pool, "tic": tic, "decision": "read",
-                "reason": "eligible and listed in the pushed screening manifest",
-                "product": prod["file"], "sha256": prod["sha256"]})  # fmt: skip
+        started.write_text(now() + "\n", encoding="utf-8")
+        append({"utc": now(), "part": part, "pool": pool, "tic": tic, "decision": "read",
+                "reason": "listed and eligible in the pushed screening manifest; approval "
+                "record and code hashes checked",
+                "manifest_sha256": man_sha, "product": prod["file"],
+                "sha256": prod["sha256"]})  # fmt: skip
         path = lc_dir / f"{prod['sha256']}.fits"
-        if not path.is_file() or sha_bytes(path.read_bytes()) != prod["sha256"]:
+        data = path.read_bytes() if path.is_file() else b""
+        if sha_bytes(data) != prod["sha256"]:
             with urllib.request.urlopen(MAST + prod["file"], timeout=300) as resp:  # noqa: S310
                 data = resp.read()
             inbound += len(data)
             if sha_bytes(data) != prod["sha256"]:
-                rec = {"pool": pool, "tic": tic, "class": "unusable",
-                       "reason": "the downloaded file's SHA-256 differs (fail closed)"}  # fmt: skip
-                rec_path.write_text(json.dumps(rec) + "\n", encoding="utf-8", newline="\n")
+                write_record(rec_path, {"pool": pool, "tic": tic, "class": "unusable",
+                             "reason": "the file's SHA-256 differs (fail closed)"})  # fmt: skip
                 return "unusable"
             path.write_bytes(data)
-        lc = read_spoc_lightcurve(path, int(man["read"]["quality_bitmask_value"]))
+        lc = read_spoc_lightcurve(io.BytesIO(data), int(man["read"]["quality_bitmask_value"]))
         t, f, s = lc["time"], lc["flux"], lc["flux_err"]
         good = np.isfinite(s) & (s > 0) & np.isfinite(f) & np.isfinite(t)
         t, f, s = t[good], f[good], s[good]
         keep = apply_masks(t, row["mask"])
         res = activity(t[keep], f[keep], s[keep])
-        rec = {"pool": pool, "tic": tic, "product": prod, "cadences": int(t.size),
-               "masked_out": int((~keep).sum()), **res}  # fmt: skip
-        rec_path.write_text(json.dumps(rec) + "\n", encoding="utf-8", newline="\n")
+        write_record(rec_path, {"pool": pool, "tic": tic, "product": prod,
+                                "cadences": int(t.size), "masked_out": int((~keep).sum()),
+                                **res})  # fmt: skip
         return res["class"]
 
     order_h = [r["tic"] for r in man["lists"]["DEV-H"]]
     order_t = [r["tic"] for r in man["lists"]["DEV-T"]]
     out = Path(os.environ["REFUTE_RUN_OUT"])
-    complete = True
+    complete, result, refused = True, None, None
     try:
         result = walk(order_h, order_t, classify)
     except PartTimeError:
-        complete, result = False, None
+        complete = False
+    except StartedError as exc:
+        complete, refused = False, f"{exc} started without a complete record (needs an approval)"
     (out / "transfer.json").write_text(json.dumps({"inbound_bytes": inbound}) + "\n",
                                        encoding="utf-8")  # fmt: skip
+    (folder / "parts" / f"{part}.ended").write_text(now() + "\n", encoding="utf-8")
     if complete:
-        stars = [json.loads(p.read_text(encoding="utf-8"))
-                 for p in sorted((folder / "stars").glob("*.json"))]  # fmt: skip
+        stars = [read_record(p) for p in sorted((folder / "stars").glob("*.json"))]
         doc = {
             "schema": "refute-v0513-s3-screening-log-1",
             "labels": ["exploratory", "method_status: not_validated"],
             "manifest": man_rel,
-            "manifest_sha256": sha_bytes(man_path.read_bytes()),
+            "manifest_sha256": man_sha,
             "log_sha256": sha_bytes(log.read_bytes()) if log.is_file() else None,
             **result,
             "stars": stars,
@@ -310,8 +412,9 @@ def screen(man_rel: str, part: str) -> int:
         (out / "s3-screening-log.json").write_text(
             json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n"
         )
-    print(json.dumps({"part": part, "complete": complete, "inbound_bytes": inbound}))
-    return 0
+    print(json.dumps({"part": part, "complete": complete, "refused": refused,
+                      "inbound_bytes": inbound}))  # fmt: skip
+    return 4 if refused else 0
 
 
 def main() -> int:
