@@ -81,6 +81,7 @@ def precheck(spec: dict) -> dict | None:
         _refuse(str(exc))
     binding = json.loads(bdata)
     bad = chk.tree_problems(binding, name, receipt)
+    bad += chk.env_problems()[0]  # the environment against the checkout and uv.lock
     if bad:
         _refuse("; ".join(bad))
     return {"binding": chk.BINDING, "binding_sha256": bsha,
@@ -146,7 +147,7 @@ def main() -> int:
             ):
                 _refuse("the binding changed after the launch check")
             try:
-                appr = chk.approval_snapshot(a.approval, pre["binding_sha256"], pre)
+                appr = chk.approval_snapshot(a.approval, pre["binding_sha256"], pre, entries)
             except (OSError, ValueError) as exc:
                 _refuse(str(exc))
             for e in entries:

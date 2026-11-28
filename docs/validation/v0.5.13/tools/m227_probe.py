@@ -123,12 +123,13 @@ def refusals(approval: object, out: Path, bdata: bytes, bsha: str) -> list[str]:
     except (OSError, ValueError) as exc:
         return [*bad, str(exc)]
     bad += chk.tree_problems(b, rname, receipt)
+    bad += chk.env_problems()[0]
+    entries, own, live = this_attempt(out)
     try:
-        appr = chk.approval_snapshot(approval, bsha, receipt)
+        appr = chk.approval_snapshot(approval, bsha, receipt, entries)
     except (OSError, ValueError) as exc:
         bad.append(str(exc))
         appr = {}
-    entries, own, live = this_attempt(out)
     c = (own or {}).get("consumption") or {}
     token = os.environ.get("REFUTE_M227_TOKEN", "")
     if not live:

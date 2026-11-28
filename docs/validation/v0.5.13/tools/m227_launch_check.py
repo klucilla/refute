@@ -62,14 +62,25 @@ def approval_line(binding_sha: str) -> str:
     return f"APPROVE-PROBE m227 {binding_sha}"
 
 
-def approval_snapshot(url: str, binding_sha: str, receipt: dict) -> dict:
+APPROVAL_MAX_AGE_S = 900
+
+
+def approval_snapshot(
+    url: str, binding_sha: str, receipt: dict, entries: list[dict] | None = None
+) -> dict:
     """The approval, as checked at its source by the network unit ``m227-approval``
     (``tools/m227_approval.py``), from ONE read of its record
-    ``.cache/v0513/approvals/<comment id>.json`` (round 1 of the AH3 review, finding 2):
+    ``.cache/v0513/approvals/<comment id>.json`` (AH3 review, round 1, finding 2):
     - the comment is on #218, by the maintainer's account, at exactly this URL;
     - it holds the line ``APPROVE-PROBE m227 <binding SHA-256>`` for THIS binding;
     - it was created after the order proof's CI run.
+    With ``entries`` (the journal, read under the launcher's lock: AH3 review, round 2,
+    finding 2), the record must also come from the LAST ``m227-approval`` run of the journal,
+    which must be for this URL and have ended ``ok``, and must be at most 15 minutes old: each
+    run of the unit replaces the record, so a later failed check invalidates an earlier pass.
     Returns the record; the comment id is the canonical consumption key."""
+    import datetime as dt  # noqa: PLC0415
+
     if not approval_ok(url):
         raise ValueError("the approval is not exactly a #218 comment URL")
     cid = url.rsplit("-", 1)[1]
@@ -83,6 +94,25 @@ def approval_snapshot(url: str, binding_sha: str, receipt: dict) -> dict:
         and a.get("order_proof_ci_run_created_at") == receipt.get("ci_run_created_at")
     ):
         raise ValueError("the approval's source check did not pass for this URL and binding")
+    if entries is not None:
+        runs = [e for e in entries if e.get("unit") == "m227-approval"]
+        last = next((e for e in reversed(runs) if e.get("event") == "before"), None)
+        after = next(
+            (e for e in runs if e.get("event") == "after" and last
+             and e.get("attempt_id") == last.get("attempt_id")), None,
+        )  # fmt: skip
+        if not (
+            last
+            and url in (last.get("argv") or [])
+            and after
+            and after.get("status") == "ok"
+            and a.get("run") == f"m227-approval__{last['attempt_id'][:12]}"
+        ):
+            raise ValueError("the approval record is not the last m227-approval run's, ok")
+        checked = dt.datetime.fromisoformat(str(a.get("checked_at")))
+        age = (dt.datetime.now(dt.UTC) - checked).total_seconds()
+        if not 0 <= age <= APPROVAL_MAX_AGE_S:
+            raise ValueError("the approval's source check is older than 15 minutes")
     return {**a, "record_sha256": hashlib.sha256(data).hexdigest()}
 
 

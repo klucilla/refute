@@ -123,6 +123,15 @@ def main() -> int:
             bad.append(f"{r} names another manifest")
         if not (rep.get("complete") or rep.get("ok")):
             bad.append(f"{r} did not pass")
+        if r.endswith("collect.json"):
+            pe = rep.get("probe_environment") or {}
+            if not (
+                pe.get("collection_exit") == 0
+                and pe.get("ids_equal_frozen")
+                and pe.get("modules_found")
+                and pe.get("environment_problems") == []
+            ):
+                bad.append(f"{r} lacks a passing check of the probe's environment")  # fmt: skip
     unit = json.loads((ROOT / V / "units" / "m227-probe.json").read_text(encoding="utf-8"))
     if unit.get("order_proof") != f"{V}/manifests/m227-binding.json":
         bad.append("the probe unit does not name this binding in order_proof")

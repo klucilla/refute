@@ -14,7 +14,14 @@
   "collection_exit": 0,
   "collected": 183,
   "ids_equal_frozen": true,
-  "modules_found": true
+  "modules_found": true,
+  "environment_problems": [],
+  "environment": {
+   "distributions_checked": 102,
+   "refute_origin_is_checkout": true,
+   "refute_metadata_version": "0.5.0",
+   "refute_lock_version": "0.5.12"
+  }
  },
  "failures": [],
  "ok": true
