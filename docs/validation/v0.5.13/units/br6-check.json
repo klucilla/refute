@@ -1,0 +1,13 @@
+{
+ "name": "br6-check",
+ "question": "AR2 (#218): do the blind-review package's copies of commit 70119539 (every MANIFEST.md row with a repository source) have, in git, the SHA-256 the manifest gives? Checked against git, not copied.",
+ "choices": "docs/validation/v0.5.13/tools/br6_check.py <the stored MANIFEST.md>; git show reads only; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/br6_check.py"],
+ "identity": ["docs/validation/v0.5.13/tools/br6_check.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"br6-check.json": "docs/plans/v0.5.13-amendment-6-blind-review-result/br6-check.json"}
+}

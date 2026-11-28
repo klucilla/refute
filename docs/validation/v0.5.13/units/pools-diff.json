@@ -1,0 +1,13 @@
+{
+ "name": "pools-diff",
+ "question": "AR3 (#218), the blind review of amendment 6, non-blocking item 2: which stars differ between two committed pool records (for pools.json against pools-r2.json: the four added DEV-T candidates), with their pool, status and reasons. A read-only comparison of committed files.",
+ "choices": "docs/validation/v0.5.13/tools/pools_diff.py <pools A> <pools B>; committed files only; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/pools_diff.py"],
+ "identity": ["docs/validation/v0.5.13/tools/pools_diff.py", "docs/validation/v0.5.13/step3/pools.json", "docs/validation/v0.5.13/step3/pools-r2.json"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"pools-diff.json": "docs/validation/v0.5.13/step3/pools-diff-r1-r2.json"}
+}
