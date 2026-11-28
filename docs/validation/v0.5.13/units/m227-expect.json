@@ -1,0 +1,14 @@
+{
+ "name": "m227-expect",
+ "question": "Step 2 (#227), the approved plan r2 (AD2) with reading A (AD1) and the schema of AE1: write the branch-to-assertion manifest (expected values, their independent derivation and tolerance, the not-determined fields with reasons, the test IDs) from the recipes, the fixtures and the spec only.",
+ "choices": "docs/validation/v0.5.13/tools/m227_expect.py, no arguments; inputs step2/recipes.json, step2/schema.json and tests/v0512_fixtures.py; no src/, no oracle, no case record; seeds removed before any fixture is built. Exit 3 with the stop's text if a tolerance bound cannot support the criterion, a field has no class, or a phase allowance cannot be verified (the maintainer's stop conditions, block AD). A tree unit: each revision of the generator is its own logical unit. Offline; no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/m227_expect.py"],
+ "identity": ["docs/validation/v0.5.13/tools/m227_expect.py", "tests/v0512_fixtures.py", "docs/validation/v0.5.13/step2/recipes.json", "docs/validation/v0.5.13/step2/schema.json"],
+ "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"},
+ "key": "tree",
+ "reserve": {"cpu_s": 600, "disk_bytes": 20000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"manifest.json": "docs/validation/v0.5.13/step2/manifest.json", "manifest-README.md": "docs/validation/v0.5.13/step2/manifest-README.md"}
+}
