@@ -10,7 +10,7 @@
   "disk_bytes": 5000000000
  },
  "charged": {
-  "cpu_s": 7708.987,
+  "cpu_s": 7719.268,
   "download_bytes": 2339099374,
   "disk_peak_bytes": 1199241106
  },
@@ -22910,6 +22910,82 @@
    "download_bytes": 0,
    "write_bytes": 2869,
    "disk_bound_bytes": 70372493,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "stage",
+   "label": null,
+   "attempt": "1bd7181a50b14a9297e2a40e84581536",
+   "start": "2026-11-28T15:07:04Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 50000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 2.109,
+   "download_bytes": 0,
+   "write_bytes": 1507987,
+   "disk_bound_bytes": 71881472,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "commit-check",
+   "label": null,
+   "attempt": "43f2d7773f3c44fbac5b05737b07454f",
+   "start": "2026-11-28T15:07:06Z",
+   "reserve": {
+    "cpu_s": 300,
+    "disk_bytes": 100000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 4.281,
+   "download_bytes": 0,
+   "write_bytes": 5252326,
+   "disk_bound_bytes": 76295423,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "csv-eol-check",
+   "label": null,
+   "attempt": "8fe1acca21154863971631df9bcb4dbd",
+   "start": "2026-11-28T15:07:11Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 1000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 1.938,
+   "download_bytes": 0,
+   "write_bytes": 2617,
+   "disk_bound_bytes": 71059556,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "git-read",
+   "label": null,
+   "attempt": "a2d5e98b7e7841ff815563b54972ff87",
+   "start": "2026-11-28T15:07:36Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 1.953,
+   "download_bytes": 0,
+   "write_bytes": 82,
+   "disk_bound_bytes": 71066512,
    "case_outputs": 0,
    "telemetry_complete": true
   }
