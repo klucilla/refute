@@ -1,0 +1,13 @@
+{
+ "name": "s3-dev-counts",
+ "question": "Step 3 (#224), AN2/AN3 (#218): from the committed per-product evidence (the AN2 output and the v0.5.6 part B records) and the committed TOI, CTOI and host snapshots, how many DEV-H and DEV-T candidates are there, and how many are eligible now under the approved rule (fail-closed where the route (d1) lists or the EB catalogues cannot be read)? AN3's trigger, fixed before the AN2 run: fewer than 40 distinct eligible TICs in DEV-H and DEV-T together stops here.",
+ "choices": "docs/validation/v0.5.13/tools/s3_dev_counts.py; committed files only; no light curve, no Drive path, no network. A data unit, run once.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_dev_counts.py"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_dev_counts.py", "docs/validation/v0.5.13/step3/drive-evidence.json", "docs/validation/v0.5.6/part-b-records.json", "calibration/v0.4/inputs/toi.csv", "calibration/v0.5/inputs/toi.csv", "calibration/pool_snapshot/exofop_toi.csv", "calibration/v0.4/inputs/ctoi.csv", "calibration/v0.4/inputs/pscomppars.csv", "calibration/v0.5/inputs/pscomppars.csv", "calibration/pool_snapshot/pscomppars_host_tic_ids.csv"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 20000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"dev-counts.json": "docs/validation/v0.5.13/step3/dev-counts.json"}
+}
