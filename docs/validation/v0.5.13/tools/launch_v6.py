@@ -23,15 +23,23 @@ approval's consumption under the launcher's lock. For such a unit:
 - ``--approval`` must be a #218 comment URL, and the unit's only argument must be that same URL;
 - no earlier ``before`` entry may carry a consumption with the same binding SHA-256 (one run per
   binding) or the same approval (one run per approval), whatever that attempt's outcome;
-- the ``before`` entry records the consumption: the binding, its SHA-256, the source commit and
-  the approval. Failed and abandoned attempts keep their records.
+- a single-use credential (32 random bytes, hex) is created for the attempt and given to the
+  unit's process only, through its environment (``REFUTE_M227_TOKEN``);
+- the ``before`` entry records the consumption: the binding, its SHA-256, the source commit, the
+  approval, the attempt id, the order-proof receipt and its SHA-256, and the credential's
+  SHA-256 (never the credential). Failed and abandoned attempts keep their records.
+
+The unit spec is located with ``launch_v1.py``'s own argument grammar before anything else is
+loaded. The frozen paths also refuse an ``assume-unchanged`` or ``skip-worktree`` index flag.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import secrets
 import subprocess
 import sys
 import time
@@ -54,6 +62,14 @@ def frozen_problems(binding: dict) -> list[str]:
     """The freeze check shared by launch_v6.py and m227_probe.py's own copy."""
     bad = []
     frozen = binding["frozen_paths"]
+    # An index flag can hide a local change from status and diff (review round 2, finding 1):
+    # assume-unchanged shows as a lowercase tag in ``ls-files -v``, skip-worktree as ``S``/``s``.
+    flags = _git("ls-files", "-v", "--", *frozen)
+    if flags.returncode != 0:
+        return ["git ls-files failed"]
+    for line in flags.stdout.decode("utf-8", "replace").splitlines():
+        if line and (line[0].islower() or line[0] in "Ss"):
+            bad.append(f"an assume-unchanged or skip-worktree flag: {line[2:]}")
     st = _git("status", "--porcelain", "--ignored", "--untracked-files=all", "--", *frozen)
     if st.returncode != 0:
         return ["git status failed"]
@@ -88,11 +104,23 @@ def precheck(spec_rel: str) -> dict | None:
             "source_commit": binding["source_commit"]}  # fmt: skip
 
 
+def _spec_from_argv() -> str:
+    """The unit spec, located with launch_v1.py's own grammar (review round 2, finding 3)."""
+    import argparse  # noqa: PLC0415 - the standard library only, before the launcher loads
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("spec")
+    ap.add_argument("--label", default=None)
+    ap.add_argument("--approval", default=None)
+    ap.add_argument("--retry-of", default=None)
+    ap.add_argument("--retry-reason", default=None)
+    ap.add_argument("--bootstrap", action="store_true")
+    ap.add_argument("extra", nargs="*")
+    return ap.parse_args(sys.argv[1:]).spec
+
+
 def main() -> int:
-    spec_rel = next((x for x in sys.argv[1:] if not x.startswith("-")), None)
-    if spec_rel is None:
-        _refuse("no unit spec")
-    pre = precheck(spec_rel)
+    pre = precheck(_spec_from_argv())
     if pre is not None:
         prefix = ROOT / ".cache" / "v0513" / "pycache" / f"launch-{time.time_ns()}"
         prefix.mkdir(parents=True)
@@ -122,6 +150,12 @@ def main() -> int:
                 if c and c.get("approval") == a.approval:
                     _refuse("this approval was consumed by an earlier launch")
             pre["approval"] = a.approval
+            # A single-use credential for this attempt (review round 2, finding 2): only the
+            # child of this launch receives it, through its environment; the journal keeps its
+            # SHA-256 beside the attempt, the approval and the order-proof receipt's SHA-256.
+            token = secrets.token_hex(32)
+            pre["token_sha256"] = hashlib.sha256(token.encode()).hexdigest()
+            os.environ["REFUTE_M227_TOKEN"] = token
         return inner_retry(spec, a, entries, logical)
 
     v1.check_retry = check_retry
@@ -133,7 +167,16 @@ def main() -> int:
             entry["launcher"] = "launch_v6.py"
             entry["identity_sha256"] = {me: my_sha, **entry.get("identity_sha256", {})}
             if pre is not None and "approval" in pre:
-                entry["consumption"] = dict(pre)
+                proof = entry.get("order_proof") or {}
+                receipt = v1.RECEIPTS / str(proof.get("receipt", ""))
+                if not (proof.get("receipt") and receipt.is_file()):
+                    _refuse("no order-proof receipt in the before entry")
+                entry["consumption"] = {
+                    **pre,
+                    "attempt_id": entry["attempt_id"],
+                    "receipt": proof["receipt"],
+                    "receipt_sha256": hashlib.sha256(receipt.read_bytes()).hexdigest(),
+                }
         inner_log(entry)
 
     v1.append_log = tagged

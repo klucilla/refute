@@ -79,7 +79,14 @@ FROZEN_PATHS = [
     *[
         f"{d}{name}"
         for d in ("", "docs/", "docs/validation/", f"{V}/", f"{V}/step2/")
-        for name in ("conftest.py", "pytest.ini", ".pytest.ini", "tox.ini", "setup.cfg")
+        for name in (
+            "conftest.py",
+            "pytest.ini",
+            ".pytest.ini",
+            "tox.ini",
+            "setup.cfg",
+            "pyproject.toml",
+        )
     ],
 ]
 
@@ -98,6 +105,12 @@ def main() -> int:
     head = git("rev-parse", "HEAD").stdout.decode().strip()
     if git("merge-base", "--is-ancestor", head, "origin/main").returncode != 0:
         bad.append("HEAD is not an ancestor of origin/main: the code is not pushed")
+    flags = git("ls-files", "-v", "--", *FROZEN_PATHS)
+    if flags.returncode != 0:
+        bad.append("git ls-files failed")
+    for line in flags.stdout.decode("utf-8", "replace").splitlines():
+        if line and (line[0].islower() or line[0] in "Ss"):
+            bad.append(f"an assume-unchanged or skip-worktree flag: {line[2:]}")
     st = git("status", "--porcelain", "--ignored", "--untracked-files=all", "--", *FROZEN_PATHS)
     if st.returncode != 0:
         bad.append("git status failed")
