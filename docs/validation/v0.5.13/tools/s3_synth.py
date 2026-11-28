@@ -57,8 +57,9 @@ the ten expected cells and exactly 3,000, 300 and 300 checked rows per cell, fro
 the manifest's bytes, and cites M2's recorded white-only regression. A resumed run reuses a
 batch record only if its hash, the manifest's SHA-256 and its input hashes check, and refuses
 if a batch started without its record (a rerun needs its own approval). A part stops starting
-batches after 25 minutes. Workers: at most 10 in business hours (Monday to Friday, 08:00 to
-18:00 local), at most 20 outside, and never more than the allowed CPUs minus 2.
+batches after 25 minutes. Workers: at most 10 whenever the 30-minute window from the start
+touches business hours (Monday to Friday, 08:00 to 18:00 local), at most 20 otherwise, and
+never more than the allowed CPUs minus 2.
 
 **The rule** (frozen): z = 1.959963984540054 (reported Wilson intervals); every null cell at most
 19 F1 rejections (``fail``) of 3,000 and zero ``not_assessed``; every red-control cell at least 281
@@ -76,7 +77,7 @@ import re
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -302,9 +303,15 @@ def explore_jobs() -> list[tuple[str, str]]:
 def workers() -> int:
     from refute.core.runner import default_workers  # noqa: PLC0415
 
+    def business(t: datetime) -> bool:
+        return t.weekday() < 5 and 8 <= t.hour < 18
+
+    # the cap is 10 whenever the metered window (up to 30 minutes from now) touches business
+    # hours (Codex's manifest S round 2, finding 4)
     now = datetime.now()
-    business = now.weekday() < 5 and 8 <= now.hour < 18
-    return max(1, min(10 if business else 20, default_workers()))
+    window = [now + timedelta(minutes=m) for m in range(0, 31)]
+    limit = 10 if any(business(t) for t in window) else 20
+    return max(1, min(limit, default_workers()))
 
 
 def prior_values() -> tuple[set[str], list[list[int]]]:
