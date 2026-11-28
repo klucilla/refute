@@ -1,0 +1,11 @@
+{
+ "name": "delete-ag3",
+ "question": "Delete, by literal path with a prefix guard, the five untracked files approved in AG3 (#218, block AG): step2/manifest.json, step2/manifest-README.md and step2/codex/manifest-r{1,2,3}-events-usage.txt, after checking with git that none is tracked; list them before and check after that they no longer exist.",
+ "choices": "docs/validation/v0.5.13/tools/delete_ag3.py, no arguments; the five paths are literals in the script. Offline. Nothing is deleted if any check fails. Nothing else outside .cache.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/delete_ag3.py"],
+ "identity": ["docs/validation/v0.5.13/tools/delete_ag3.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 1000000},
+ "network": false,
+ "retry_class": "checker"
+}
