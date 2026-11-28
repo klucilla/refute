@@ -1,0 +1,368 @@
+diff --git a/docs/validation/v0.5.13/manifests/m227-launch-threat-model.md b/docs/validation/v0.5.13/manifests/m227-launch-threat-model.md
+index 9acd9765..b274fd6e 100644
+--- a/docs/validation/v0.5.13/manifests/m227-launch-threat-model.md
++++ b/docs/validation/v0.5.13/manifests/m227-launch-threat-model.md
+@@ -40,11 +40,12 @@ used by `launch_v6.py` before the launcher loads, and by `m227_probe.py` before
+ | In-scope error | The check |
+ | --- | --- |
+ | A wrong, outdated or locally modified file | The whole working tree must be clean, and `HEAD` must be the order-proof receipt's evidence commit (its only parent the bound source commit; its only changes the manifest, its README and the binding). Only the meter's journal and the untracked receipt may differ. No `assume-unchanged` or `skip-worktree` index flag. |
++| An outdated environment | Before the approval is consumed, and again before pytest, `env_problems`, without importing the project, requires: `refute` resolves to the checkout's `src/refute`; `pytest` and the two plugins resolve inside the project's virtual environment; every other installed distribution is pinned in `uv.lock` at its installed version. The editable install's own metadata version (0.5.0 against 0.5.12 in `uv.lock`) is metadata and is reported, since the code is the checkout's. `m227-collect` records this check under the probe's own environment, and the binding requires it. |
+ | A stale bytecode cache | The launcher reads bytecode from a new, empty folder (`sys.pycache_prefix`); pytest's process from its run's own `PYTHONPYCACHEPREFIX`. |
+ | A pytest configuration other than the bound one | The same clean-tree rule covers every configuration and collection file. pytest also runs in a clean environment: no inherited `PYTHON*` or `PYTEST*` variable; no user site; a safe path; no plugin autoload, only `pytest_socket` and `pytest_timeout`; `-c` on the bound `pyproject.toml`. The tools load the shared check from its source, never from bytecode. |
+ | Two runs with one approval | One run per binding, per approval and per comment ID, consumed under the launcher's lock. A single-use credential is given to the run, and a per-binding marker is created exclusively. Before any case, a session fixture in the probe requires the credential and the marker and claims the run exclusively, so a direct or repeated pytest call fails. |
+ | A manifest other than the bound one | Its SHA-256 is checked by the binding, and by `m227_probe.py` before and after the run. Every test checks the bytes it loaded (the manifest and the recipes) against the bound values. |
+-| A misread approval | Exact equality with `https://github.com/klucilla/refute/issues/218#issuecomment-<digits>`, nothing before or after; the same value in the launcher's `--approval`, the tool's argument and the recorded consumption. Before the launch, the unit `m227-approval` checks the comment at its source: on #218, from the maintainer's account, holding the line `APPROVE-PROBE m227 <the binding's SHA-256>` (so an old approval, or another binding's, fails), and created after the order proof's CI run. |
++| A misread approval | Exact equality with `https://github.com/klucilla/refute/issues/218#issuecomment-<digits>`, nothing before or after; the same value in the launcher's `--approval`, the tool's argument and the recorded consumption. Before the launch, the unit `m227-approval` checks the comment at its source: on #218, from the maintainer's account, holding the line `APPROVE-PROBE m227 <the binding's SHA-256>` (so an old approval, or another binding's, fails), and created after the order proof's CI run. Each check replaces the record, so a later failed check invalidates an earlier pass. The launcher accepts the record only from the journal's last `m227-approval` run, for this URL, ended `ok`, at most 15 minutes old. |
+ | The session's own error | All the above. The order-proof receipt is read once: its hash and its validation use the same bytes, and the launcher's order proof is built from that snapshot. |
+ 
+ **The account caveat.** The agent posts on #218 through the maintainer's account. The approval line, which names the binding, is what tells the maintainer's approval apart; the agent never writes that line, completed, in its own comments.
+diff --git a/docs/validation/v0.5.13/step2/collect.json b/docs/validation/v0.5.13/step2/collect.json
+index 2e567707..677c4e8e 100644
+--- a/docs/validation/v0.5.13/step2/collect.json
++++ b/docs/validation/v0.5.13/step2/collect.json
+@@ -14,7 +14,14 @@
+   "collection_exit": 0,
+   "collected": 183,
+   "ids_equal_frozen": true,
+-  "modules_found": true
++  "modules_found": true,
++  "environment_problems": [],
++  "environment": {
++   "distributions_checked": 102,
++   "refute_origin_is_checkout": true,
++   "refute_metadata_version": "0.5.0",
++   "refute_lock_version": "0.5.12"
++  }
+  },
+  "failures": [],
+  "ok": true
+diff --git a/docs/validation/v0.5.13/tools/launch_v6.py b/docs/validation/v0.5.13/tools/launch_v6.py
+index 349f7a85..854ddc76 100644
+--- a/docs/validation/v0.5.13/tools/launch_v6.py
++++ b/docs/validation/v0.5.13/tools/launch_v6.py
+@@ -81,6 +81,7 @@ def precheck(spec: dict) -> dict | None:
+         _refuse(str(exc))
+     binding = json.loads(bdata)
+     bad = chk.tree_problems(binding, name, receipt)
++    bad += chk.env_problems()[0]  # the environment against the checkout and uv.lock
+     if bad:
+         _refuse("; ".join(bad))
+     return {"binding": chk.BINDING, "binding_sha256": bsha,
+@@ -146,7 +147,7 @@ def main() -> int:
+             ):
+                 _refuse("the binding changed after the launch check")
+             try:
+-                appr = chk.approval_snapshot(a.approval, pre["binding_sha256"], pre)
++                appr = chk.approval_snapshot(a.approval, pre["binding_sha256"], pre, entries)
+             except (OSError, ValueError) as exc:
+                 _refuse(str(exc))
+             for e in entries:
+diff --git a/docs/validation/v0.5.13/tools/m227_approval.py b/docs/validation/v0.5.13/tools/m227_approval.py
+index bfa7d5b1..b9ae0adf 100644
+--- a/docs/validation/v0.5.13/tools/m227_approval.py
++++ b/docs/validation/v0.5.13/tools/m227_approval.py
+@@ -2,7 +2,7 @@
+ source, before the probe is launched (the AH3 review, round 1, finding 2; threat model AH1:
+ a misread approval, an old or wrong comment).
+ 
+-    m227_approval.py <the #218 approval comment URL>
++    m227_approval.py <the #218 approval comment URL> [check-<digits>]
+ 
+ It reads the comment once through the GitHub API (``gh api
+ repos/klucilla/refute/issues/comments/<id>``) and passes only if:
+@@ -18,18 +18,24 @@ Note: the agent posts on #218 through the same account, so the author check alon
+ the maintainer from the agent; the approval line, which names the binding, does. The agent never
+ writes that line, completed, in its own comments.
+ 
+-Writes ``.cache/v0513/approvals/<comment id>.json`` (exclusive creation; the folder is ignored by
+-git, so the clean-tree rule is unaffected): the URL, the comment id, the author, the creation
+-time, the SHA-256 of the body, the binding's SHA-256, the receipt's CI run time and ``passed``.
+-``launch_v6.py`` and ``m227_probe.py`` read it once (``m227_launch_check.approval_snapshot``).
+-Exit 0 if it passed, 3 otherwise. Network: one GitHub API read.
++Writes ``.cache/v0513/approvals/<comment id>.json``, REPLACING any earlier record (atomic
++replace; the folder is ignored by git, so the clean-tree rule is unaffected): the check time,
++this run's folder, the URL, the comment id, the author, the creation time, the SHA-256 of the
++body, the binding's SHA-256, the receipt's CI run time, each check and ``passed``. A failed
++check (an API failure included) replaces an earlier pass. ``launch_v6.py`` reads it once, under
++its lock (``m227_launch_check.approval_snapshot``), and accepts it only if it comes from the
++journal's LAST ``m227-approval`` run, for this URL, ended ``ok``, at most 15 minutes old.
++A re-check of the same URL takes a second argument ``check-<digits>`` (identical arguments are
++refused by the launcher). Exit 0 if it passed, 3 otherwise. Network: one GitHub API read.
+ """
+ 
+ from __future__ import annotations
+ 
++import datetime as dt
+ import hashlib
+ import json
+ import os
++import re
+ import subprocess
+ import sys
+ import types
+@@ -43,7 +49,11 @@ exec(compile(Path(chk.__file__).read_text(encoding="utf-8"), chk.__file__, "exec
+ 
+ 
+ def main() -> int:
+-    url = sys.argv[1] if len(sys.argv) == 2 else ""
++    # The optional second argument, ``check-<digits>``, only distinguishes a later re-check of
++    # the same URL for the launcher (identical arguments are refused); it changes nothing.
++    args = sys.argv[1:]
++    ok_args = len(args) == 1 or (len(args) == 2 and re.fullmatch(r"check-[0-9]{1,6}", args[1]))
++    url = args[0] if args and ok_args else ""
+     if not chk.approval_ok(url):
+         print(json.dumps({"passed": False, "why": "not exactly a #218 comment URL"}))
+         return 3
+@@ -54,21 +64,22 @@ def main() -> int:
+         ["gh", "api", f"repos/klucilla/refute/issues/comments/{cid}"],  # noqa: S607
+         cwd=ROOT, capture_output=True, check=False,
+     )  # fmt: skip
+-    if res.returncode != 0:
+-        print(json.dumps({"passed": False, "why": "the API read failed"}))
+-        return 3
+-    c = json.loads(res.stdout)
++    c = json.loads(res.stdout) if res.returncode == 0 else {}
+     body = c.get("body") or ""
+     lines = [ln.strip() for ln in body.replace("\r\n", "\n").split("\n")]
+     checks = {
++        "api_read": res.returncode == 0,
+         "html_url": c.get("html_url") == url,
+         "issue_218": str(c.get("issue_url", "")).endswith("/repos/klucilla/refute/issues/218"),
+         "author": (c.get("user") or {}).get("login") == chk.MAINTAINER,
+         "approval_line": chk.approval_line(bsha) in lines,
+         "after_order_proof": str(c.get("created_at", "")) > str(receipt["ci_run_created_at"]),
+     }
++    out = Path(os.environ.get("REFUTE_RUN_OUT", chk.APPROVALS))
+     rec = {
+-        "schema": "refute-v0513-m227-approval-1",
++        "schema": "refute-v0513-m227-approval-2",
++        "checked_at": dt.datetime.now(dt.UTC).isoformat(),
++        "run": out.parent.name,
+         "url": url,
+         "comment_id": cid,
+         "author": (c.get("user") or {}).get("login"),
+@@ -79,11 +90,14 @@ def main() -> int:
+         "checks": checks,
+         "passed": all(checks.values()),
+     }
++    # Each run REPLACES the record (AH3 review, round 2, finding 2): a later failed check
++    # invalidates an earlier pass. Written to a temporary file, then replaced atomically.
+     chk.APPROVALS.mkdir(parents=True, exist_ok=True)
+-    with open(chk.APPROVALS / f"{cid}.json", "x", encoding="utf-8", newline="\n") as fh:
+-        fh.write(json.dumps(rec, indent=1) + "\n")
+-    out = Path(os.environ.get("REFUTE_RUN_OUT", chk.APPROVALS))
+-    (out / "approval.json").write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8")
++    text = json.dumps(rec, indent=1) + "\n"
++    tmp = chk.APPROVALS / f"{cid}.json.tmp"
++    tmp.write_text(text, encoding="utf-8", newline="\n")
++    os.replace(tmp, chk.APPROVALS / f"{cid}.json")
++    (out / "approval.json").write_text(text, encoding="utf-8", newline="\n")
+     print(json.dumps({"passed": rec["passed"], "checks": checks}))
+     return 0 if rec["passed"] else 3
+ 
+diff --git a/docs/validation/v0.5.13/tools/m227_bind.py b/docs/validation/v0.5.13/tools/m227_bind.py
+index 3ed8c2eb..89478a59 100644
+--- a/docs/validation/v0.5.13/tools/m227_bind.py
++++ b/docs/validation/v0.5.13/tools/m227_bind.py
+@@ -123,6 +123,15 @@ def main() -> int:
+             bad.append(f"{r} names another manifest")
+         if not (rep.get("complete") or rep.get("ok")):
+             bad.append(f"{r} did not pass")
++        if r.endswith("collect.json"):
++            pe = rep.get("probe_environment") or {}
++            if not (
++                pe.get("collection_exit") == 0
++                and pe.get("ids_equal_frozen")
++                and pe.get("modules_found")
++                and pe.get("environment_problems") == []
++            ):
++                bad.append(f"{r} lacks a passing check of the probe's environment")  # fmt: skip
+     unit = json.loads((ROOT / V / "units" / "m227-probe.json").read_text(encoding="utf-8"))
+     if unit.get("order_proof") != f"{V}/manifests/m227-binding.json":
+         bad.append("the probe unit does not name this binding in order_proof")
+diff --git a/docs/validation/v0.5.13/tools/m227_collect.py b/docs/validation/v0.5.13/tools/m227_collect.py
+index d3425fcc..e990d49e 100644
+--- a/docs/validation/v0.5.13/tools/m227_collect.py
++++ b/docs/validation/v0.5.13/tools/m227_collect.py
+@@ -60,11 +60,28 @@ def probe_env_check(out: Path, frozen: list[str]) -> dict:
+     code = ("import importlib.util as u, sys; sys.exit(0 if all(u.find_spec(m) for m in "
+             "('refute', 'pytest_socket', 'pytest_timeout')) else 1)")  # fmt: skip
+     found = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, check=False)  # noqa: S603
++    # The effective environment against the checkout and uv.lock, in pytest's own interpreter
++    # and environment (m227_launch_check.env_problems; AH3 review, round 2, finding 1).
++    ecode = (
++        "import json, sys, types; p = sys.argv[1]; m = types.ModuleType('c'); "
++        "m.__file__ = p; exec(compile(open(p, encoding='utf-8').read(), p, 'exec'), "
++        "m.__dict__); b, i = m.env_problems(); print(json.dumps({'bad': b, 'info': i}))"
++    )
++    er = subprocess.run(  # noqa: S603
++        [sys.executable, "-c", ecode, str(path)], cwd=ROOT, env=env, capture_output=True,
++        text=True, check=False,
++    )  # fmt: skip
++    try:
++        envchk = json.loads(er.stdout.strip().splitlines()[-1])
++    except (IndexError, ValueError):
++        envchk = {"bad": ["the environment check did not run"], "info": {}}
+     return {
+         "collection_exit": rc,
+         "collected": len(ids),
+         "ids_equal_frozen": set(ids) == set(frozen) and len(ids) == len(frozen),
+         "modules_found": found.returncode == 0,
++        "environment_problems": envchk["bad"],
++        "environment": envchk["info"],
+     }
+ 
+ 
+@@ -92,7 +109,12 @@ def main() -> int:
+     if leaked:
+         bad.append(f"the default collection collects {len(leaked)} probe test IDs")
+     penv = probe_env_check(out, frozen)
+-    if penv["collection_exit"] != 0 or not penv["ids_equal_frozen"] or not penv["modules_found"]:
++    if (
++        penv["collection_exit"] != 0
++        or not penv["ids_equal_frozen"]
++        or not penv["modules_found"]
++        or penv["environment_problems"]
++    ):
+         bad.append("the probe's own pytest environment does not collect or locate as bound")
+     ids_text = "".join(f"{i}\n" for i in sorted(probe_ids))
+     (out / "probe-ids.txt").write_text(ids_text, encoding="utf-8", newline="\n")
+diff --git a/docs/validation/v0.5.13/tools/m227_launch_check.py b/docs/validation/v0.5.13/tools/m227_launch_check.py
+index aea089fc..bcac085c 100644
+--- a/docs/validation/v0.5.13/tools/m227_launch_check.py
++++ b/docs/validation/v0.5.13/tools/m227_launch_check.py
+@@ -62,14 +62,25 @@ def approval_line(binding_sha: str) -> str:
+     return f"APPROVE-PROBE m227 {binding_sha}"
+ 
+ 
+-def approval_snapshot(url: str, binding_sha: str, receipt: dict) -> dict:
++APPROVAL_MAX_AGE_S = 900
++
++
++def approval_snapshot(
++    url: str, binding_sha: str, receipt: dict, entries: list[dict] | None = None
++) -> dict:
+     """The approval, as checked at its source by the network unit ``m227-approval``
+     (``tools/m227_approval.py``), from ONE read of its record
+-    ``.cache/v0513/approvals/<comment id>.json`` (round 1 of the AH3 review, finding 2):
++    ``.cache/v0513/approvals/<comment id>.json`` (AH3 review, round 1, finding 2):
+     - the comment is on #218, by the maintainer's account, at exactly this URL;
+     - it holds the line ``APPROVE-PROBE m227 <binding SHA-256>`` for THIS binding;
+     - it was created after the order proof's CI run.
++    With ``entries`` (the journal, read under the launcher's lock: AH3 review, round 2,
++    finding 2), the record must also come from the LAST ``m227-approval`` run of the journal,
++    which must be for this URL and have ended ``ok``, and must be at most 15 minutes old: each
++    run of the unit replaces the record, so a later failed check invalidates an earlier pass.
+     Returns the record; the comment id is the canonical consumption key."""
++    import datetime as dt  # noqa: PLC0415
++
+     if not approval_ok(url):
+         raise ValueError("the approval is not exactly a #218 comment URL")
+     cid = url.rsplit("-", 1)[1]
+@@ -83,9 +94,76 @@ def approval_snapshot(url: str, binding_sha: str, receipt: dict) -> dict:
+         and a.get("order_proof_ci_run_created_at") == receipt.get("ci_run_created_at")
+     ):
+         raise ValueError("the approval's source check did not pass for this URL and binding")
++    if entries is not None:
++        runs = [e for e in entries if e.get("unit") == "m227-approval"]
++        last = next((e for e in reversed(runs) if e.get("event") == "before"), None)
++        after = next(
++            (e for e in runs if e.get("event") == "after" and last
++             and e.get("attempt_id") == last.get("attempt_id")), None,
++        )  # fmt: skip
++        if not (
++            last
++            and url in (last.get("argv") or [])
++            and after
++            and after.get("status") == "ok"
++            and a.get("run") == f"m227-approval__{last['attempt_id'][:12]}"
++        ):
++            raise ValueError("the approval record is not the last m227-approval run's, ok")
++        checked = dt.datetime.fromisoformat(str(a.get("checked_at")))
++        age = (dt.datetime.now(dt.UTC) - checked).total_seconds()
++        if not 0 <= age <= APPROVAL_MAX_AGE_S:
++            raise ValueError("the approval's source check is older than 15 minutes")
+     return {**a, "record_sha256": hashlib.sha256(data).hexdigest()}
+ 
+ 
++def _canon(name: str) -> str:
++    return re.sub(r"[-_.]+", "-", name).lower()
++
++
++def env_problems() -> tuple[list[str], dict]:
++    """The effective Python environment against the checkout and ``uv.lock`` (AH3 review,
++    round 2, finding 1), without importing the project:
++    - ``refute`` must resolve (``find_spec``, not executed) to the checkout's
++      ``src/refute/__init__.py``; its code is the checkout's, whatever its installed metadata
++      says (the editable install's ``dist-info`` version is metadata, reported, not used);
++    - ``pytest``, ``pytest_socket`` and ``pytest_timeout`` must resolve inside the project's
++      virtual environment;
++    - every installed distribution other than ``refute`` must be pinned in ``uv.lock`` at its
++      installed version. Run it in the interpreter whose environment is being checked."""
++    import importlib.metadata as md  # noqa: PLC0415
++    import importlib.util as iu  # noqa: PLC0415
++    import tomllib  # noqa: PLC0415
++
++    bad: list[str] = []
++    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
++    pins = {_canon(p["name"]): p.get("version") for p in lock.get("package", [])}
++    spec = iu.find_spec("refute")
++    origin = Path(spec.origin).resolve() if spec and spec.origin else None
++    if origin != (ROOT / "src" / "refute" / "__init__.py").resolve():
++        bad.append("refute does not resolve to the checkout's src/refute")
++    venv = (ROOT / ".venv").resolve()
++    for m in ("pytest", "pytest_socket", "pytest_timeout"):
++        s = iu.find_spec(m)
++        if not (s and s.origin and Path(s.origin).resolve().is_relative_to(venv)):
++            bad.append(f"{m} does not resolve inside the project's virtual environment")
++    installed, own = {}, None
++    for d in md.distributions():
++        name = _canon(d.metadata["Name"] or "")
++        if name == "refute":
++            own = d.version
++            continue
++        installed[name] = d.version
++    for name, ver in sorted(installed.items()):
++        if name not in pins:
++            bad.append(f"installed but not in uv.lock: {name} {ver}")
++        elif pins[name] != ver:
++            bad.append(f"{name} {ver} installed, {pins[name]} in uv.lock")
++    info = {"distributions_checked": len(installed), "refute_origin_is_checkout": not bad
++            or "refute does not resolve to the checkout's src/refute" not in bad,
++            "refute_metadata_version": own, "refute_lock_version": pins.get("refute")}  # fmt: skip
++    return bad, info
++
++
+ def load_source(name: str, path: Path):
+     """A module executed from its source text: no bytecode cache is read (finding 6)."""
+     import types  # noqa: PLC0415
+@@ -110,7 +188,8 @@ def pytest_env(base: dict, out: Path, sums: dict) -> dict:
+         "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+         # PYTEST_ADDOPTS is split POSIX-style: the paths use forward slashes.
+         "PYTEST_ADDOPTS": (f"-c {(ROOT / 'pyproject.toml').as_posix()} --rootdir={ROOT.as_posix()} "
+-                           "-p pytest_socket -p pytest_timeout -o xfail_strict=true"),
++                           "--noconftest -p pytest_socket -p pytest_timeout "
++                           "-o xfail_strict=true"),
+         "REFUTE_M227_MANIFEST_SHA256": sums["manifest"],
+         "REFUTE_M227_RECIPES_SHA256": sums["recipes"],
+         "REFUTE_M227_BINDING_SHA256": sums["binding"],
+diff --git a/docs/validation/v0.5.13/tools/m227_probe.py b/docs/validation/v0.5.13/tools/m227_probe.py
+index 23d2d124..c8a91bbb 100644
+--- a/docs/validation/v0.5.13/tools/m227_probe.py
++++ b/docs/validation/v0.5.13/tools/m227_probe.py
+@@ -123,12 +123,13 @@ def refusals(approval: object, out: Path, bdata: bytes, bsha: str) -> list[str]:
+     except (OSError, ValueError) as exc:
+         return [*bad, str(exc)]
+     bad += chk.tree_problems(b, rname, receipt)
++    bad += chk.env_problems()[0]
++    entries, own, live = this_attempt(out)
+     try:
+-        appr = chk.approval_snapshot(approval, bsha, receipt)
++        appr = chk.approval_snapshot(approval, bsha, receipt, entries)
+     except (OSError, ValueError) as exc:
+         bad.append(str(exc))
+         appr = {}
+-    entries, own, live = this_attempt(out)
+     c = (own or {}).get("consumption") or {}
+     token = os.environ.get("REFUTE_M227_TOKEN", "")
+     if not live:
