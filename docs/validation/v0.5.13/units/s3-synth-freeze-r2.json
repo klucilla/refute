@@ -1,9 +1,9 @@
 {
  "name": "s3-synth-freeze-r2",
- "question": "Step 3 (#224), Part S (AM, AO7, #218): manifest S's content frozen again because the Part S tool changed before its Codex review (the approval gate, exclusive batch markers and hash-checked batch records, following Codex's screening round 2, findings 5 and 6). The same cells, seeds, pairing, control depths and 36,000 input SHA-256 values are expected; no F1 call.",
- "choices": "docs/validation/v0.5.13/tools/s3_synth.py freeze; as s3-synth-freeze; offline. A data unit, run once.",
+ "question": "Step 3 (#224), Part S (AM, AO7, #218): manifest S's content frozen once more after the tool changed in review (Codex's screening rounds 2 and 3 on the shared gate; Codex's manifest S round 1: the explorations' inputs rebuilt and compared, the nested seed ranges, the background drawn once per pair, the batch, decision and timing fixes). It refuses, and writes no manifest, unless every cell's depths and ordered input hashes equal the pinned first freeze (step3/codex/synth-r1-manifest.json). No F1 call.",
+ "choices": "docs/validation/v0.5.13/tools/s3_synth.py freeze --expect docs/validation/v0.5.13/step3/codex/synth-r1-manifest.json; offline. A data unit, run once.",
  "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_synth.py"],
- "identity": ["docs/validation/v0.5.13/tools/s3_synth.py", "docs/validation/v0.5.13/tools/s3_gate.py", "docs/validation/v0.5.12/step1/m1_common.py", "docs/validation/v0.5.12/step4/explore_candidate3.py", "src/refute/packs/tess/screen_d5.py", "src/refute/packs/tess/synthetic.py"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_synth.py", "docs/validation/v0.5.13/tools/s3_gate.py", "docs/validation/v0.5.12/step1/m1_common.py", "docs/validation/v0.5.12/step4/explore_candidate3.py", "docs/validation/v0.5.12/step4/explore_candidate.py", "docs/validation/v0.5.12/step4/explore_candidate2.py", "src/refute/packs/tess/screen_d5.py", "src/refute/packs/tess/synthetic.py", "docs/validation/v0.5.13/step3/codex/synth-r1-manifest.json"],
  "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"},
  "key": "data",
  "reserve": {"cpu_s": 1800, "disk_bytes": 50000000},

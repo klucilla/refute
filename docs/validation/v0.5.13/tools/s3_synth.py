@@ -35,8 +35,12 @@ and disjoint from every prior range (checked at freeze, from the prior records).
 
 **The input identity:** the SHA-256 of each case's realized (time, flux, flux_err) arrays
 (``m1_common.input_sha256``), frozen before any F1 call and compared with every 64-hex value in
-the prior case records (M1, M2 and its control, the explore-candidate records, v0.5.11's
-recount); a collision refuses the freeze.
+the prior case records (M1, M2 and its control, v0.5.11's recount) and with the realized inputs
+of the three v0.5.12 explorations, rebuilt from their archived recipes with no score; every seed
+range in the prior records (nested keys included) must be disjoint; a collision, a duplicate or
+an overlap refuses the freeze, which then writes no manifest. ``freeze --expect <first
+manifest>`` also refuses unless every cell's depths and ordered input hashes, by arm, equal the
+pinned first freeze's. A control pair's background is drawn once and both arms are built from it.
 
 **The run** starts only if the code files of ``code_sha256`` are unchanged and
 ``s3_gate.check("synth", <manifest>)`` passes: the committed approval record written by
@@ -44,13 +48,17 @@ recount); a collision refuses the freeze.
 ``APPROVE-S3-SYNTH <manifest S's SHA-256>`` alone on a line, and manifest S's passed order-proof
 receipt. F1 (``refute.packs.tess.screen_d5.f1_box``) at the injected ephemeris (P, T0, T).
 Batches of 500 cases (cell, role, chunk); each batch is marked by an exclusive, fsynced
-``<batch>.started`` before its first F1 call, rebuilds its cases, refuses on any input-hash
-difference from the manifest, and writes ``<batch>.json`` atomically with the SHA-256 of its
-content and the manifest's SHA-256. A resumed run reuses a batch record only if its hash, the
-manifest's SHA-256 and its input hashes check, and refuses if a batch started without its record
-(a rerun needs its own approval). A part stops starting batches after
-25 minutes. Workers: at most 10 in business hours (Monday to Friday, 08:00 to 18:00 local), at
-most 20 outside, and never more than the allowed CPUs minus 2.
+``<batch>.started``, rebuilds all its cases and refuses on any input-hash difference BEFORE its
+first F1 call, appends each scored row to ``<batch>.partial.jsonl`` as it goes, and writes
+``<batch>.json`` atomically with the SHA-256 of its content and the manifest's SHA-256. Each
+worker checks that the manifest's bytes still have the gated SHA-256. The part dispatches no
+further wave after a refusal, and takes one snapshot of the worker limit. The decision requires
+the ten expected cells and exactly 3,000, 300 and 300 checked rows per cell, from one snapshot of
+the manifest's bytes, and cites M2's recorded white-only regression. A resumed run reuses a
+batch record only if its hash, the manifest's SHA-256 and its input hashes check, and refuses
+if a batch started without its record (a rerun needs its own approval). A part stops starting
+batches after 25 minutes. Workers: at most 10 in business hours (Monday to Friday, 08:00 to
+18:00 local), at most 20 outside, and never more than the allowed CPUs minus 2.
 
 **The rule** (frozen): z = 1.959963984540054 (reported Wilson intervals); every null cell at most
 19 F1 rejections (``fail``) of 3,000 and zero ``not_assessed``; every red-control cell at least 281
@@ -116,11 +124,15 @@ CODE = [
     "docs/validation/v0.5.13/tools/s3_gate.py",
     "docs/validation/v0.5.12/step1/m1_common.py",
     "docs/validation/v0.5.12/step4/explore_candidate3.py",
+    "docs/validation/v0.5.12/step4/explore_candidate.py",
+    "docs/validation/v0.5.12/step4/explore_candidate2.py",
     "src/refute/packs/tess/screen_d5.py",
     "src/refute/packs/tess/synthetic.py",
     "uv.lock",
 ]
 HEX64 = re.compile(r"\b[0-9a-f]{64}\b")
+M2_SUMMARY = "docs/validation/v0.5.12/step4/m2-summary.json"
+EXPECTED_N = {"null": N_NULL, "white": N_PAIRS, "red": N_PAIRS}
 
 
 # --- the noise -----------------------------------------------------------------------------------
@@ -211,13 +223,22 @@ def roles(c: int) -> list[tuple[str, list[int]]]:
     ]
 
 
-def case(g, cell, labels, depths, role, seed):
+def background(g, cell, labels, seed):
+    """The white (M1 recipe) plus red background of one seed, drawn once."""
     t, f, s = mc.curve(g, cell["family"], seed)
-    f = f + red_noise(g, cell, labels, seed)
+    return t, f + red_noise(g, cell, labels, seed), s
+
+
+def arm(g, bg, depths, role):
+    t, f, s = bg
     if role != "null":
         k = np.floor((t - mc.T0) / mc.P + 0.5)
         f = f - np.where(g["intr"] & (np.mod(k, 2) == 1), depths[role], 0.0)
     return t, f, s
+
+
+def case(g, cell, labels, depths, role, seed):
+    return arm(g, background(g, cell, labels, seed), depths, role)
 
 
 def freeze_cell(c: int) -> dict:
@@ -226,12 +247,56 @@ def freeze_cell(c: int) -> dict:
     labels = labels_for(g, cell["kind"])
     depths = control_depths(g, cell, labels)
     out = {"cell": cell, "index": c, "depths": depths, "roles": {}}
-    for role, seeds in roles(c):
-        hashes = [mc.input_sha256(*case(g, cell, labels, depths, role, s)) for s in seeds]
-        out["roles"][role] = {"seeds": [seeds[0], seeds[-1]], "input_sha256": hashes}
+    rs = dict(roles(c))
+    nulls = [mc.input_sha256(*case(g, cell, labels, depths, "null", s)) for s in rs["null"]]
+    white, red = [], []
+    for s in rs["white"]:
+        bg = background(g, cell, labels, s)
+        white.append(mc.input_sha256(*arm(g, bg, depths, "white")))
+        red.append(mc.input_sha256(*arm(g, bg, depths, "red")))
+    for role, hashes in (("null", nulls), ("white", white), ("red", red)):
+        out["roles"][role] = {"seeds": [rs[role][0], rs[role][-1]], "input_sha256": hashes}
     if labels is not None:
         out["blocks"] = int(labels.max()) + 1
     return out
+
+
+def explore_job(args) -> tuple[str, str, list[str]]:
+    """The realized-input SHA-256 of every case of one v0.5.12 exploration and family, rebuilt
+    from its archived recipe (no score is computed)."""
+    import explore_candidate as ec1  # noqa: PLC0415
+    import explore_candidate2 as ec2  # noqa: PLC0415
+
+    which, fam = args
+    g = mc.geometry()
+    k = np.floor((g["t"] - mc.T0) / mc.P + 0.5)
+    odd_in = g["intr"] & (np.mod(k, 2) == 1)
+    even_in = g["intr"] & (np.mod(k, 2) == 0)
+    hashes = []
+    if which in ("explore-candidate", "explore-candidate2"):
+        mod = ec1 if which == "explore-candidate" else ec2
+        w = 1.0 / mc.sigmas(g, fam) ** 2
+        extra = 5.0 * math.sqrt(1.0 / w[odd_in].sum() + 1.0 / w[even_in].sum())
+        for seeds, depth in ((mod.NULL_SEEDS, None), (mod.SENS_SEEDS, extra)):
+            for s in seeds:
+                hashes.append(mc.input_sha256(*mc.curve(g, fam, s, depth_odd_extra=depth)))
+    else:
+        labels = ec3.blocks(g)
+        w = 1.0 / ec3.sigmas(g, fam) ** 2
+        extra = 5.0 * math.sqrt(1.0 / w[odd_in].sum() + 1.0 / w[even_in].sum())
+        for j, red in enumerate(ec3.RED):
+            for seeds, depth in ((ec3.null_seeds(j), None), (ec3.sens_seeds(j), extra)):
+                for s in seeds:
+                    hashes.append(mc.input_sha256(*ec3.curve(g, labels, fam, s, red, depth)))
+    return which, fam, hashes
+
+
+def explore_jobs() -> list[tuple[str, str]]:
+    return [
+        *(("explore-candidate", f) for f in mc.FAMILIES),
+        *(("explore-candidate2", f) for f in mc.FAMILIES),
+        *(("explore-candidate3", f) for f in ec3.FAMILIES),
+    ]
 
 
 def workers() -> int:
@@ -245,19 +310,19 @@ def workers() -> int:
 def prior_values() -> tuple[set[str], list[list[int]]]:
     hexes, ranges = set(), []
 
-    def walk(node, key=""):
+    def walk(node, path=()):
         if isinstance(node, dict):
             for k, v in node.items():
-                walk(v, k)
+                walk(v, (*path, str(k)))
         elif isinstance(node, list):
             if (
-                "seed" in key.lower()
+                any("seed" in p.lower() for p in path)
                 and len(node) == 2
                 and all(isinstance(x, int) and not isinstance(x, bool) for x in node)
             ):
                 ranges.append([node[0], node[1]])
             for v in node:
-                walk(v, key)
+                walk(v, path)
 
     for rel in PRIOR:
         text = (ROOT / rel).read_text(encoding="utf-8")
@@ -270,12 +335,39 @@ def sha_file(rel: str) -> str:
     return hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
 
 
-def freeze() -> int:
-    with ProcessPoolExecutor(max_workers=workers()) as pool:
+def freeze(expect_rel: str | None = None) -> int:
+    n = workers()
+    with ProcessPoolExecutor(max_workers=n) as pool:
         cells = list(pool.map(freeze_cell, range(len(CELLS))))
+        explored = list(pool.map(explore_job, explore_jobs()))
     hexes, ranges = prior_values()
+    explore = {}
+    for which, fam, hs in explored:
+        e = explore.setdefault(which, {"cases": 0, "families": [], "hashes": []})
+        e["cases"] += len(hs)
+        e["families"].append(fam)
+        e["hashes"] += hs
+    explore_hexes = {h for e in explore.values() for h in e["hashes"]}
+    explore_report = {
+        k: {
+            "cases": v["cases"],
+            "families": v["families"],
+            "hashes_sha256": hashlib.sha256("\n".join(v["hashes"]).encode()).hexdigest(),
+        }
+        for k, v in explore.items()
+    }
     mine = [h for c in cells for r in c["roles"].values() for h in r["input_sha256"]]
-    collisions = sorted(set(mine) & hexes)
+    collisions = sorted(set(mine) & (hexes | explore_hexes))
+    mismatch = None
+    if expect_rel:
+        first = json.loads((ROOT / expect_rel).read_text(encoding="utf-8"))
+        for a, b in zip(first["cells"], cells, strict=True):
+            for role in ("null", "white", "red"):
+                if a["roles"][role] != b["roles"][role] or a["depths"] != b["depths"]:
+                    mismatch = f"{a['cell']['id']} {role}"
+                    break
+            if mismatch:
+                break
     dup = len(mine) - len(set(mine))
     lo, hi = BASE, BASE + CELL_STRIDE * len(CELLS) - 1
     overlap = [r for r in ranges if not (r[1] < lo or r[0] > hi)]
@@ -309,18 +401,32 @@ def freeze() -> int:
             "duplicates_within": dup,
             "prior_seed_ranges": ranges,
             "overlapping_prior_ranges": overlap,
+            "explorations_rebuilt": explore_report,
+            "explorations_rule": "the realized inputs of the three v0.5.12 explorations, rebuilt "
+            "from their archived recipes (no score), compared with every case of this manifest",
+        },
+        "same_as_first_freeze": {"pinned": expect_rel, "mismatch": mismatch},
+        "white_only_regression": {
+            "rule": "M2's recorded U and B6 results are cited, not run again",
+            "record": M2_SUMMARY,
+            "record_sha256": sha_file(M2_SUMMARY),
         },
         "batch": {"size": BATCH, "part_seconds": PART_SECONDS},
         "cells": cells,
     }
-    ok = not collisions and dup == 0 and not overlap
+    ok = not collisions and dup == 0 and not overlap and mismatch is None
+    ok = ok and all(v["cases"] > 0 for v in explore.values()) and len(explore) == 3
+    print(json.dumps({"cases": len(mine), "collisions": len(collisions), "duplicates": dup,
+                      "overlapping_prior_ranges": overlap, "explorations":
+                      {k: v["cases"] for k, v in explore.items()}, "mismatch": mismatch,
+                      "ok": ok}))  # fmt: skip
+    if not ok:
+        return 3
     out = Path(os.environ["REFUTE_RUN_OUT"])
     (out / "s3-manifest-s.json").write_text(
         json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n"
     )
-    print(json.dumps({"cases": len(mine), "collisions": len(collisions), "duplicates": dup,
-                      "overlapping_prior_ranges": overlap, "ok": ok}))  # fmt: skip
-    return 0 if ok else 3
+    return 0
 
 
 # --- the run and the decision -------------------------------------------------------------------
@@ -362,16 +468,24 @@ def run_batch(args) -> dict:
         return {"batch": name, "refused": "batch already started"}
     os.fsync(fd)
     os.close(fd)
-    rows = []
+    # every input is rebuilt and checked before the first F1 call of the batch
+    cases = []
     for i, want in enumerate(expected):
         seed = first + start + i
         t, f, s = case(g, cell, labels, depths, role, seed)
-        got = mc.input_sha256(t, f, s)
-        if got != want:
-            return {"batch": name, "refused": f"input hash differs at seed {seed}"}
-        res = f1_box(t, f, s, mc.P, mc.T0, mc.T)
-        rows.append({"seed": seed, "input_sha256": got, "state": res["state"],
-                     "oe_box": res["metrics"].get("oe_box"), "reason": res["reason"]})  # fmt: skip
+        if mc.input_sha256(t, f, s) != want:
+            return {"batch": name, "refused": f"input hash differs at seed {seed} (no F1 call)"}
+        cases.append((seed, want, t, f, s))
+    rows = []
+    partial = Path(folder, f"{name}.partial.jsonl")
+    with partial.open("a", encoding="utf-8", newline="\n") as fh:
+        for seed, want, t, f, s in cases:
+            res = f1_box(t, f, s, mc.P, mc.T0, mc.T)
+            row = {"seed": seed, "input_sha256": want, "state": res["state"],
+                   "oe_box": res["metrics"].get("oe_box"), "reason": res["reason"]}  # fmt: skip
+            fh.write(json.dumps(row) + "\n")
+            fh.flush()
+            rows.append(row)
     doc = {"batch": name, "manifest_sha256": gated_sha, "cell": cell["id"],
            "role": role, "rows": rows}  # fmt: skip
     body = json.dumps(doc, sort_keys=True)
@@ -437,11 +551,15 @@ def run(man_rel: str, part: str) -> int:
         todo.append((str(man_path), man_sha, c, role, start, str(folder)))
     t0 = time.monotonic()
     results = []
-    with ProcessPoolExecutor(max_workers=workers()) as pool:
+    n = workers()  # one snapshot of the worker limit for the whole part
+    with ProcessPoolExecutor(max_workers=n) as pool:
         pending = list(todo)
         while pending and time.monotonic() - t0 < PART_SECONDS:
-            wave, pending = pending[: workers()], pending[workers() :]
-            results.extend(pool.map(run_batch, wave))
+            wave, pending = pending[:n], pending[n:]
+            got = list(pool.map(run_batch, wave))
+            results.extend(got)
+            if any("refused" in r for r in got):
+                break  # no further wave after a refusal
     refused = [r for r in results if "refused" in r]
     print(json.dumps({"part": part, "batches_run": len(results), "left": len(pending),
                       "refused": refused}))  # fmt: skip
@@ -458,13 +576,24 @@ def wilson(k: int, n: int) -> list[float]:
 
 def decide(man_rel: str) -> int:
     man_path = ROOT / man_rel
-    man = json.loads(man_path.read_text(encoding="utf-8"))
-    man_sha = man_sha_of(man_path)
+    man_bytes = man_path.read_bytes()  # one snapshot of the manifest
+    man_sha = hashlib.sha256(man_bytes).hexdigest()
+    man = json.loads(man_bytes.decode("utf-8"))
     folder = ROOT / ".cache" / "v0513" / "s3-synth" / man_sha[:16]
+    ids = [c["cell"]["id"] for c in man.get("cells", [])]
+    if ids != [c["id"] for c in CELLS]:
+        print(json.dumps({"refused": "the manifest does not hold the ten expected cells"}))
+        return 4
     cells, ok_all = [], True
     for c in man["cells"]:
         row = {"cell": c["cell"]["id"]}
+        if sorted(c["roles"]) != sorted(EXPECTED_N):
+            print(json.dumps({"refused": f"{row['cell']}: roles differ"}))
+            return 4
         for role, r in c["roles"].items():
+            if len(r["input_sha256"]) != EXPECTED_N[role]:
+                print(json.dumps({"refused": f"{row['cell']} {role}: not {EXPECTED_N[role]}"}))
+                return 4
             rows = []
             for start in range(0, len(r["input_sha256"]), BATCH):
                 p = folder / f"{batch_name(c['index'], role, start)}.json"
@@ -488,9 +617,10 @@ def decide(man_rel: str) -> int:
         "schema": "refute-v0513-s3-result-s-1",
         "labels": ["exploratory", "method_status: not_validated"],
         "manifest": man_rel,
-        "manifest_sha256": hashlib.sha256(man_path.read_bytes()).hexdigest(),
+        "manifest_sha256": man_sha,
         "cells": cells,
         "part_s_passes": ok_all,
+        "white_only_regression": man.get("white_only_regression"),
     }
     out = Path(os.environ["REFUTE_RUN_OUT"])
     (out / "s3-result-s.json").write_text(
@@ -502,8 +632,10 @@ def decide(man_rel: str) -> int:
 
 def main() -> int:
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
-    if mode == "freeze":
+    if mode == "freeze" and len(sys.argv) == 2:
         return freeze()
+    if mode == "freeze" and len(sys.argv) == 4 and sys.argv[2] == "--expect":
+        return freeze(sys.argv[3])
     if mode == "run" and len(sys.argv) == 4:
         return run(sys.argv[2], sys.argv[3])
     if mode == "decide" and len(sys.argv) == 3:

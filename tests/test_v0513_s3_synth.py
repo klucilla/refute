@@ -57,6 +57,19 @@ def test_seeds_disjoint_and_paired():
     assert len(ss.CELLS) == 10
 
 
+def test_prior_seed_ranges_nested(tmp_path, monkeypatch):
+    rec = tmp_path / "r.json"
+    rec.write_text(
+        '{"seeds": {"null": [500001, 501000], "sensitivity": [600001, 600300]},'
+        ' "m2_seeds": [100001, 103000], "other": [1, 2]}',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(ss, "ROOT", tmp_path)
+    monkeypatch.setattr(ss, "PRIOR", ["r.json"])
+    _, ranges = ss.prior_values()
+    assert sorted(ranges) == [[100001, 103000], [500001, 501000], [600001, 600300]]
+
+
 def test_case_arms_share_background():
     g = ss.mc.geometry()
     cell = ss.CELLS[0]

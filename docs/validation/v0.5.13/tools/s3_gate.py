@@ -11,7 +11,8 @@ A run of kind ``screen`` or ``synth`` may start only if all of these hold:
 - the manifest's order-proof receipt ``order-proofs/<SHA-256>.v2.json`` exists, has passed, names
   the same manifest path and SHA-256, its evidence commit is an ancestor of HEAD, and that
   commit's blob of the manifest has the same SHA-256;
-- the comment was created after the receipt's CI run.
+- the comment was created after the passed receipt was written (its ``utc``: the time its CI
+  run was verified complete).
 The SHA-256 is that of the very bytes the caller loaded, when the caller passes it. The approval
 line is written only by the maintainer; the agent never writes it. Declared limit (as in the
 m227 threat model): the agent posts on #218 through the maintainer's account, so the author test
@@ -86,6 +87,6 @@ def check(kind: str, manifest_rel: str, manifest_sha: str | None = None) -> str 
     )
     if blob.returncode != 0 or hashlib.sha256(blob.stdout).hexdigest() != sha:
         return "the evidence commit's blob of the manifest has another SHA-256"
-    if str(rec.get("created_at") or "") <= str(receipt.get("ci_run_created_at") or "~"):
-        return "the approval comment does not postdate the order proof's CI run"
+    if str(rec.get("created_at") or "") <= str(receipt.get("utc") or "~"):
+        return "the approval comment does not postdate the passed order-proof receipt"
     return None
