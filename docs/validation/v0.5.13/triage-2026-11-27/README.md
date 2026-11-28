@@ -171,3 +171,22 @@ The decision block X is recorded on #218, comment 7230555918. It answers the sto
 | 195 | X3: kept open as Part B's item | Renamed "Part B (version 5): end-to-end verify_promotion binding (from #195, item 4)", and commented: what revision 8 covers (items 1 to 3, sections 2, 3 and 5) and what is left (item 4). No new issue was created. | https://github.com/klucilla/refute/issues/195#issuecomment-7230617834 |
 | 212 | X4: kept open; the rerun is not approved now | Commented: the proposed procedure, left to Part B or v0.6. No CI job was created. | https://github.com/klucilla/refute/issues/212#issuecomment-7230618516 |
 | 135 | X5: part A (the maintainer) and A5 (the agent) | Part A ran 2026-11-27, 20:56 to 20:58 Brasília time. A1's EXIT=0 is a recorded deviation: `Transcripts` is empty at its source. A5 gave **problems 0**: 2 files (RefuteVm-backup 1, pssc 1, Transcripts 0), equal by relative path and SHA-256 in A4's CSV, the staging folder and the Drive copy, read back. Parts B, C and D are not started. | `vm-archive/manifest-admin-copy.tsv` (SHA-256 `9dc2a9b9226a323696460ffc9101dd8c3144add8b6d83eb8e419ffb220935fcc`), `summary-admin-copy.json`, and A4's CSV beside them. The `.reg` backup's hash equals the one recorded at its creation (`docs/validation/v0.3/wp6-results/jea-registration.md`, section 2). Comment: https://github.com/klucilla/refute/issues/135#issuecomment-7230619153 |
+
+## Maintainer's block AA (2026-11-28)
+
+Block AA is recorded on #218, comment 7240923686, with the decisions D1 and D2. Every read and
+every GitHub operation went through the meter (units `gh4`, `vm-d0-compare`, `vm-d0-archive` and
+`vm-cleanup`).
+
+**Counts, read on GitHub after the block's actions:**
+- **41 open.**
+- **26 closed by the triage:**
+  - 4 under V;
+  - 19 under W;
+  - 1 under X (#207);
+  - 2 under AA (#135 and #171).
+
+| # | Decision | What was done | Evidence |
+| --- | --- | --- | --- |
+| 135 | AA1 to AA4: **closed** (resolved) | The maintainer ran parts B, C and D on 2026-11-28, 11:30 to 11:44 Brasília time. The agent did three things: AA2, the comparison of D0, gave problems 0; AA3 archived D0's CSV with a third manifest; and part E deleted 66 files and 11 folders inside `.cache`. `ssh` and `gnupg` stay. | `vm-archive/d0-compare.json`, `manifest-d0.tsv` (SHA-256 `0a58d0946aca80848e25bcffdfa8bb371ff27dfcdf70b9b845989433a69d945c`), `summary-d0.json`, `vm-cleanup-check.json` and `vm-cleanup-delete.json`, at commit `a96b65d864fcfc9ef7f4cf121d503c7e0f3d28a8`. Record and closing comment: https://github.com/klucilla/refute/issues/135#issuecomment-7241150066 |
+| 171 | AA4: **closed** under (c) | The VM is removed, and no future runner is planned. If one is, the quota returns as a new item. | https://github.com/klucilla/refute/issues/171#issuecomment-7241151728 |
