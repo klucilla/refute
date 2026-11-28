@@ -1,0 +1,13 @@
+{
+ "name": "s3-drive-evidence",
+ "question": "Step 3 (#224), AN2 (#218): do the five Drive archives named in AN1 match their repository records, and which per-product exposure evidence (TIC, sector, SPOC 2-minute light curve and its SHA-256, with the archive member it came from) do they hold? 'inventory' lists members only; 'extract' takes evidence from data/manifest.json members only. Fixed before the run: AN3's trigger is evaluated on the eligible count after the derivation; activity classes are not known before the screening reads, so AN3 stops here only if fewer than 40 distinct eligible TICs remain in DEV-H and DEV-T together (20 quiet and 20 active then cannot be reached), and otherwise the class count is the screening log's.",
+ "choices": "docs/validation/v0.5.13/tools/s3_drive_evidence.py inventory|extract; only the five literal Drive paths of AN1; each archive read once, hashed, opened in memory; nothing extracted to disk, nothing written on the Drive, nothing downloaded by the tool (Drive for desktop may stream the files: about 41 MB, not metered as a download). Expected hashes parsed at run time from the committed records named in the tool. Offline.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_drive_evidence.py"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_drive_evidence.py", "calibration/v0.4/runs/reproduce_archives.json", "docs/validation/v0.5.2/archive/manifest-v04-cache-2026-11-08.json", "docs/maintenance/cache-archive-2026-11-24/b/manifest-b.json"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 20000000},
+ "timeout_s": 1200,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"drive-inventory.json": "docs/validation/v0.5.13/step3/drive-inventory.json", "drive-evidence.json": "docs/validation/v0.5.13/step3/drive-evidence.json"}
+}
