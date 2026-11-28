@@ -1,0 +1,13 @@
+{
+ "name": "s3-screen-manifest-r3",
+ "question": "Step 3 (#224): the screening manifest's content from the committed step3/pools-r3.json, after Codex's screening round 2 (the approval gate, the resumption rules and the outer limit frozen in it). No light curve is read.",
+ "choices": "docs/validation/v0.5.13/tools/s3_screen.py manifest; committed files only; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_screen.py"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_screen.py", "docs/validation/v0.5.13/tools/s3_gate.py", "docs/validation/v0.5.13/step3/pools-r3.json", "src/refute/packs/tess/adapter.py", "uv.lock"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 20000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"s3-screening-manifest.json": "docs/validation/v0.5.13/manifests/s3-screening-manifest.json"}
+}

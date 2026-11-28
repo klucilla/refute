@@ -46,7 +46,7 @@ def test_records_are_hash_checked(tmp_path):
     assert sc.read_record(p) is None
 
 
-def test_preflight_requires_the_approval_record(tmp_path, monkeypatch):
+def test_preflight_checks_code_parts_and_the_gate(tmp_path, monkeypatch):
     monkeypatch.setattr(sc, "ROOT", tmp_path)
     for rel in sc.CODE:
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -56,16 +56,43 @@ def test_preflight_requires_the_approval_record(tmp_path, monkeypatch):
         "code_sha256": {r: sc.sha_file(r) for r in sc.CODE},
         "parts": sc.PARTS,
     }
-    assert sc.preflight(man, "a" * 64, "part-1") == "no committed approval record"
-    appr = tmp_path / sc.APPROVAL
-    appr.parent.mkdir(parents=True, exist_ok=True)
-    appr.write_text('{"screening_manifest_sha256": "' + "b" * 64 + '"}', encoding="utf-8")
-    assert sc.preflight(man, "a" * 64, "part-1") == "the approval record names another manifest"
-    appr.write_text('{"screening_manifest_sha256": "' + "a" * 64 + '"}', encoding="utf-8")
-    assert sc.preflight(man, "a" * 64, "part-1") is None
-    assert sc.preflight(man, "a" * 64, "part-99") == "not a frozen part ID"
-    (tmp_path / sc.CODE[1]).write_text("changed", encoding="utf-8")
-    assert "differs" in sc.preflight(man, "a" * 64, "part-1")
+    calls = []
+
+    def refuse(kind, rel):
+        calls.append((kind, rel))
+        return "the approval record is not committed"
+
+    assert sc.preflight(man, "m.json", "part-1", refuse) == "the approval record is not committed"
+    assert calls == [("screen", "m.json")]
+    assert sc.preflight(man, "m.json", "part-1", lambda k, r: None) is None
+    assert sc.preflight(man, "m.json", "part-99", lambda k, r: None) == "not a frozen part ID"
+    (tmp_path / sc.CODE[2]).write_text("changed", encoding="utf-8")
+    assert "differs" in sc.preflight(man, "m.json", "part-1", lambda k, r: None)
+
+
+def test_parts_run_in_order_and_once(tmp_path):
+    parts = ["part-1", "part-2", "part-3"]
+    assert sc.part_may_start(tmp_path, parts, "part-1") is None
+    assert "has not run" in sc.part_may_start(tmp_path, parts, "part-2")
+    assert sc.create_exclusive(tmp_path / "part-1.started", "x")
+    assert not sc.create_exclusive(tmp_path / "part-1.started", "y")
+    assert "without ending" in sc.part_may_start(tmp_path, parts, "part-2")
+    assert "already started" in sc.part_may_start(tmp_path, parts, "part-1")
+    (tmp_path / "part-1.ended").write_text("x", encoding="utf-8")
+    assert sc.part_may_start(tmp_path, parts, "part-2") is None
+
+
+def test_record_matches():
+    row = {"product": {"sha256": "c" * 64}}
+    rec = {"manifest_sha256": "a" * 64, "pool": "DEV-H", "tic": 5, "class": "quiet",
+           "product": {"sha256": "c" * 64}}  # fmt: skip
+    assert sc.record_matches(rec, "a" * 64, "DEV-H", 5, row)
+    assert not sc.record_matches(rec, "b" * 64, "DEV-H", 5, row)
+    assert not sc.record_matches(rec, "a" * 64, "DEV-T", 5, row)
+    assert not sc.record_matches(
+        {**rec, "product": {"sha256": "d" * 64}}, "a" * 64, "DEV-H", 5, row
+    )
+    assert not sc.record_matches({**rec, "class": "x"}, "a" * 64, "DEV-H", 5, row)
 
 
 def test_walk_fills_from_dev_t_only_for_shortfall():

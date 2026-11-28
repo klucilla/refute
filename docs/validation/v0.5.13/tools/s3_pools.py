@@ -31,15 +31,27 @@ The rules:
   while such rows exist, fails closed.
 - **Pools:** a TIC in any TOI snapshot is DEV-T; a TIC in no TOI, CTOI or host snapshot and in
   ``funnel.accepted`` is DEV-H; the v0.4 controls are out by their record.
-- **AO4, per (TIC, sector), fail closed:** a product is eligible only with explicit evidence that it
-  was read by a completed run with no window left hidden:
-  - stage 1: the file has ``n_cadences_used > 0`` in the anchored manifest, and the anchored
-    ``verdict.json`` has ``status`` "OK", a final ``verdict`` and every ``holdout_rounds`` entry
-    with a recorded ``status``;
-  - v0.5.6 part B: the sector is in the record's ``light_curve_sectors``, its ``status`` is "OK",
-    its ``outcome`` is recorded, and the record holds no hidden-window or holdout field;
+- **AO4, per (TIC, sector), fail closed** (revised after Codex's round 2): a product is eligible
+  only with recorded evidence that it was read AND that it was released (or that no protection
+  applied to it):
+  - stage 1, read: ``n_cadences_used > 0`` in the anchored manifest, the anchored ``verdict.json``
+    with ``status`` "OK", a final ``verdict`` and every ``holdout_rounds`` entry with a status;
+    released: the file's recorded ``year`` was never a ``hidden_year`` of the run, or every round
+    of that hidden year recorded an access (``access_log`` not empty);
+  - v0.5.6 part B, read: the sector in ``light_curve_sectors``, ``status`` "OK", the ``outcome``
+    recorded; no protection applied: the record enumerates its tests, none a holdout or
+    hidden-window test, there is no hidden or holdout field, and
+    ``src/refute/packs/tess/battery.py`` states that none of its functions is ever given to the
+    blind holdout;
   - a Drive dossier: its ``verdict.json`` content is not in the evidence, so its products are
-    unresolved and fail closed.
+    unresolved and fail closed. A Drive product counts only from a canonical
+    ``.../TIC-<n>/data/manifest.json`` member, listed in the inventory, whose archive SHA-256 is
+    the same in the inventory and the evidence.
+- **The census rows without a TIC** (``census_links``): the route (d1) ones are linked by count to
+  the transiting, not TOI-named planets without a TIC in the 2026-11-04 PSCompPars snapshot (a
+  mismatch fails every candidate closed) and vetoed by position; the Kepler ones exclude every
+  candidate inside the Kepler-field region (the box of the snapshot's ``Kepler-<n>`` hosts,
+  widened by 1 degree).
   Also excluded: the TIC in either census file (all rows); a sector above 107, the last sector
   recorded as available (``calibration/v0.5/inputs.json``, ``s_max``).
 - **Masks:** DEV-T, every TOI row of the TIC in ``calibration/v0.5/inputs/toi.csv`` (ExoFOP; the
@@ -109,6 +121,12 @@ CAP = 40
 BJD_OFFSET = 2457000.0
 MATCH_ARCSEC = 60.0
 HOLDOUT_KEYS = re.compile(r'"(hidden|holdout)[a-z_]*"\s*:')
+HOLDOUT_NAME = re.compile(r"hidden|holdout|blind", re.IGNORECASE)
+BATTERY = "src/refute/packs/tess/battery.py"
+BATTERY_STATEMENT = "None of these functions is ever\ngiven to the blind holdout."
+KEPLER_HOST = re.compile(r"^Kepler-\d+")
+CANON_MEMBER = re.compile(r"^(?:[^/!]+/)*TIC-(\d+)/data/manifest\.json$")
+KEPLER_MARGIN_DEG = 1.0
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -286,16 +304,27 @@ def stage1(members: dict) -> tuple[dict, dict]:
             ):
                 continue
             n_used = f.get("n_cadences_used")
+            read = bool(complete and isinstance(n_used, int) and n_used > 0)
+            year = f.get("year")
+            hidden = [r for r in rounds if r.get("hidden_year") == year]
+            if not isinstance(year, int):
+                released, why = False, "no recorded year: release unresolved"
+            elif not hidden:
+                released, why = True, f"year {year} was never a hidden year of this run"
+            elif all(r.get("access_log") for r in hidden):
+                released, why = True, f"hidden year {year} was accessed (access_log recorded)"
+            else:
+                released, why = False, f"hidden year {year} has no recorded access: not released"
             files.append(
                 {
                     "file": name,
                     "sector": int(lm.group(2)),
                     "sha256": f["sha256"],
                     "source": f"{STAGE1}/{folder.name}/data/manifest.json",
-                    "revealed": bool(complete and isinstance(n_used, int) and n_used > 0),
-                    "reveal_evidence": f"stage-1 manifest n_cadences_used={n_used}; verdict status "
-                    f"{verdict.get('status')}, verdict {verdict.get('verdict')}, "
-                    f"{len(rounds)} holdout rounds all with a status: {complete}",
+                    "revealed": read and released,
+                    "reveal_evidence": f"read: n_cadences_used={n_used}, verdict status "
+                    f"{verdict.get('status')}, verdict {verdict.get('verdict')}, every holdout "
+                    f"round with a status: {complete}; release: {why}",
                 }
             )
         star = man.get("star") or {}
@@ -362,6 +391,61 @@ def covers_every_phase(masks: list[dict] | None) -> bool:
     return bool(masks) and any(2.0 * m["half_width_days"] >= m["period_days"] for m in masks)
 
 
+def census_links() -> tuple[dict, dict]:
+    """The census rows without a TIC, resolved from the committed PSCompPars snapshot
+    (``calibration/v0.5/inputs/pscomppars.csv``, retrieved 2026-11-04):
+    - Kepler census (certified FPs and planets of the Kepler field): a region, the bounding box of
+      the snapshot's ``Kepler-<n>`` hosts widened by 1 degree; a candidate inside is excluded;
+    - route (d1) census (``pscomppars where tran_flag=1``, discoveries other than TESS): its rows
+      without a TIC are linked by count to the snapshot's transiting planets without a TIC whose
+      name is not a TOI designation; those are vetoed by position (60 arcsec). A count mismatch
+      fails every candidate closed."""
+    rel = "calibration/v0.5/inputs/pscomppars.csv"
+    with (ROOT / rel).open(encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    kep = [
+        (angle(r.get("ra"), hours=False), angle(r.get("dec"), hours=False))
+        for r in rows
+        if KEPLER_HOST.match(r.get("hostname") or "")
+    ]
+    kep = [(a, b) for a, b in kep if a is not None and b is not None]
+    box = {
+        "source": rel,
+        "hosts": len(kep),
+        "ra": [
+            min(a for a, _ in kep) - KEPLER_MARGIN_DEG,
+            max(a for a, _ in kep) + KEPLER_MARGIN_DEG,
+        ],
+        "dec": [
+            min(b for _, b in kep) - KEPLER_MARGIN_DEG,
+            max(b for _, b in kep) + KEPLER_MARGIN_DEG,
+        ],
+    }
+    no_tic = [
+        r
+        for r in rows
+        if not TIC_FIELD.match(r.get("tic_id") or "")
+        and str(r.get("tran_flag")).strip() == "1"
+        and not str(r.get("pl_name") or "").startswith("TOI-")
+    ]
+    link = {
+        "source": rel,
+        "snapshot_transiting_no_tic_not_toi": [
+            {
+                "pl_name": r.get("pl_name"),
+                "ra": angle(r.get("ra"), False),
+                "dec": angle(r.get("dec"), False),
+            }
+            for r in no_tic
+        ],  # fmt: skip
+    }
+    return box, link
+
+
+def in_box(pos, box) -> bool:
+    return box["ra"][0] <= pos[0] <= box["ra"][1] and box["dec"][0] <= pos[1] <= box["dec"][1]
+
+
 def order_key(tic: int) -> tuple[str, int]:
     return sha256_bytes(f"{ORDER_PREFIX}{tic}".encode("ascii")), tic
 
@@ -385,9 +469,12 @@ def main() -> int:
         hosts |= got
         unresolved += bad
     no_position = [u for u in unresolved if u["position"] is None]
+    kepler_box, d1_link = census_links()
     accepted = set(json.loads((ROOT / SELECTION).read_text(encoding="utf-8"))["funnel"]["accepted"])
     members = json.loads((ROOT / REPRO).read_text(encoding="utf-8"))["stage1"]["members"]
     census_report, census = load_census()
+    d1_missing = sum(census_report["d1"]["rows_without_tic"].values())
+    kepler_missing = sum(census_report["kepler"]["rows_without_tic"].values())
     s1, s1_counts = stage1(members)
     masks_toi = toi_rows()
 
@@ -418,12 +505,21 @@ def main() -> int:
         for a in inventory["archives"]
         if a.get("verified")
     }
+    inv_sha = {a["name"]: a.get("sha256") for a in inventory["archives"] if a.get("verified")}
     ev = json.loads((ROOT / EVIDENCE).read_text(encoding="utf-8"))
     for a in ev["archives"]:
         if not a["verified"] or a["name"] not in inv_members:
             continue
+        if inv_sha.get(a["name"]) != a.get("sha256"):
+            continue
         for p in a.get("products", []):
-            if p.get("source") != "data manifest" or p["member"] not in inv_members[a["name"]]:
+            canon = CANON_MEMBER.match(p["member"])
+            if (
+                p.get("source") != "data manifest"
+                or p["member"] not in inv_members[a["name"]]
+                or not canon
+                or int(canon.group(1)) != p["tic"]
+            ):
                 continue
             add(
                 p["tic"],
@@ -440,14 +536,21 @@ def main() -> int:
             if p["member"].startswith("controls-s2/"):
                 stars[p["tic"]]["controls"] = True
 
+    battery_text = (ROOT / BATTERY).read_text(encoding="utf-8")
+    battery_no_holdout = BATTERY_STATEMENT in battery_text
     part_b = json.loads((ROOT / PART_B).read_text(encoding="utf-8"))
     for rec in part_b["records"]:
         c = rec["content"]
         tic = int(c["tic_id"])
         text = json.dumps(c)
-        complete = (
-            c.get("status") == "OK" and bool(c.get("outcome")) and not HOLDOUT_KEYS.search(text)
+        tests = sorted((c.get("tests") or {}).keys())
+        no_protection = (
+            battery_no_holdout
+            and bool(tests)
+            and not any(HOLDOUT_NAME.search(t) for t in tests)
+            and not HOLDOUT_KEYS.search(text)
         )
+        complete = c.get("status") == "OK" and bool(c.get("outcome")) and no_protection
         sectors = set(c.get("light_curve_sectors") or [])
         for f in c.get("light_curve_manifest") or []:
             base = str(f.get("name") or "").rsplit("/", 1)[-1]
@@ -465,9 +568,11 @@ def main() -> int:
                     "sha256": f["sha256"],
                     "source": f"{PART_B}:{rec['file']}",
                     "revealed": complete and sector in sectors,
-                    "reveal_evidence": f"part B status {c.get('status')}, outcome "
-                    f"{c.get('outcome')}, sector in light_curve_sectors: {sector in sectors}, "
-                    f"no hidden or holdout field: {not HOLDOUT_KEYS.search(text)}",
+                    "reveal_evidence": f"read: part B status {c.get('status')}, outcome "
+                    f"{c.get('outcome')}, sector in light_curve_sectors: {sector in sectors}; "
+                    f"release (no protection applies): the record enumerates its tests {tests}, "
+                    f"none a holdout or hidden-window test, and {BATTERY} states its functions "
+                    f"are never given to the blind holdout: {no_protection}",
                 },
             )
         if star(tic)["position"] is None:
@@ -505,6 +610,13 @@ def main() -> int:
         elif tic in census:
             reasons.append("protected: in an AO1 census file (AO4)")
         pos = s["position"]
+        if d1_missing != len(d1_link["snapshot_transiting_no_tic_not_toi"]):
+            reasons.append("the route (d1) rows without a TIC are not linked by count: fail closed")
+        if kepler_missing:
+            if not pos or None in pos:
+                reasons.append("no position to test the Kepler-field region: fail closed")
+            elif in_box(pos, kepler_box):
+                reasons.append("inside the Kepler-field region (Kepler census rows without a TIC)")
         if unresolved:
             if no_position:
                 reasons.append("unresolved catalogue rows without a position: fail closed")
@@ -581,11 +693,22 @@ def main() -> int:
         "declared_limits": [
             "the stage-1 data manifests have no recorded hash of their own; they are anchored "
             "only through their folder's verdict.json",
-            "the census rows without a TIC are not in the census files; they are resolved only "
-            "by position through the committed host, TOI and CTOI snapshots",
+            "the census rows without a TIC are not in the census files: the route (d1) ones are "
+            "linked by count to the transiting planets without a TIC (not TOI-named) of the "
+            "2026-11-04 PSCompPars snapshot and vetoed by position; the Kepler ones by the "
+            "Kepler-field region; planets added to the archive between 2026-11-04 and the "
+            "census (2026-11-24) are covered only by that count check",
+            "a stage-1 product in a hidden year counts as released only if that year's holdout "
+            "round recorded an access",
         ],
         "s_max": s_max,
         "census": census_report,
+        "census_links": {
+            "d1_rows_without_tic": d1_missing,
+            "d1_link": d1_link,
+            "kepler_rows_without_tic": kepler_missing,
+            "kepler_region": kepler_box,
+        },
         "unresolved_catalogue_rows": {
             "count": len(unresolved),
             "without_position": len(no_position),
@@ -603,6 +726,7 @@ def main() -> int:
         "inputs_sha256": {
             r: rel_sha(r)
             for r in [
+                BATTERY,
                 CLEANUP,
                 *CENSUS_SUMMARY.values(),
                 REPRO,
@@ -651,6 +775,12 @@ def main() -> int:
         )
     }
     brief["census_used"] = {k: v.get("used") for k, v in census_report.items()}
+    brief["census_links"] = [
+        d1_missing,
+        [x["pl_name"] for x in d1_link["snapshot_transiting_no_tic_not_toi"]],
+        kepler_missing,
+        kepler_box,
+    ]
     brief["unresolved_rows"] = [len(unresolved), len(no_position)]
     brief["stage1"] = [s1_counts["folders"], s1_counts["anchored"]]
     brief["screened_counts"] = {k: len(v) for k, v in out["screened"].items()}

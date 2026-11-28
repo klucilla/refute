@@ -38,11 +38,17 @@ and disjoint from every prior range (checked at freeze, from the prior records).
 the prior case records (M1, M2 and its control, the explore-candidate records, v0.5.11's
 recount); a collision refuses the freeze.
 
-**The run:** F1 (``refute.packs.tess.screen_d5.f1_box``) at the injected ephemeris
-(P, T0, T). Batches of 500 cases (cell, role, chunk); each batch rebuilds its cases, refuses on
-any input-hash difference from the manifest, writes ``<batch>.started`` before its first F1 call
-and ``<batch>.json`` after its last. A resumed run skips complete batches and refuses if a batch
-started without finishing (a rerun needs its own approval). A part stops starting batches after
+**The run** starts only if the code files of ``code_sha256`` are unchanged and
+``s3_gate.check("synth", <manifest>)`` passes: the committed approval record written by
+``s3_approval.py`` from the maintainer's unedited #218 comment holding
+``APPROVE-S3-SYNTH <manifest S's SHA-256>`` alone on a line, and manifest S's passed order-proof
+receipt. F1 (``refute.packs.tess.screen_d5.f1_box``) at the injected ephemeris (P, T0, T).
+Batches of 500 cases (cell, role, chunk); each batch is marked by an exclusive, fsynced
+``<batch>.started`` before its first F1 call, rebuilds its cases, refuses on any input-hash
+difference from the manifest, and writes ``<batch>.json`` atomically with the SHA-256 of its
+content and the manifest's SHA-256. A resumed run reuses a batch record only if its hash, the
+manifest's SHA-256 and its input hashes check, and refuses if a batch started without its record
+(a rerun needs its own approval). A part stops starting batches after
 25 minutes. Workers: at most 10 in business hours (Monday to Friday, 08:00 to 18:00 local), at
 most 20 outside, and never more than the allowed CPUs minus 2.
 
@@ -70,6 +76,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "docs" / "validation" / "v0.5.12" / "step1"))
 sys.path.insert(0, str(ROOT / "docs" / "validation" / "v0.5.12" / "step4"))
+sys.path.insert(0, str(ROOT / "docs" / "validation" / "v0.5.13" / "tools"))
 import explore_candidate3 as ec3  # noqa: E402
 import m1_common as mc  # noqa: E402
 
@@ -106,6 +113,7 @@ PRIOR = [
 ]
 CODE = [
     "docs/validation/v0.5.13/tools/s3_synth.py",
+    "docs/validation/v0.5.13/tools/s3_gate.py",
     "docs/validation/v0.5.12/step1/m1_common.py",
     "docs/validation/v0.5.12/step4/explore_candidate3.py",
     "src/refute/packs/tess/screen_d5.py",
@@ -345,7 +353,12 @@ def run_batch(args) -> dict:
     first = r["seeds"][0]
     expected = r["input_sha256"][start : start + BATCH]
     name = batch_name(c, role, start)
-    Path(folder, f"{name}.started").write_text("", encoding="utf-8")
+    try:
+        fd = os.open(Path(folder, f"{name}.started"), os.O_WRONLY | os.O_CREAT | os.O_EXCL)
+    except FileExistsError:
+        return {"batch": name, "refused": "batch already started"}
+    os.fsync(fd)
+    os.close(fd)
     rows = []
     for i, want in enumerate(expected):
         seed = first + start + i
@@ -356,34 +369,65 @@ def run_batch(args) -> dict:
         res = f1_box(t, f, s, mc.P, mc.T0, mc.T)
         rows.append({"seed": seed, "input_sha256": got, "state": res["state"],
                      "oe_box": res["metrics"].get("oe_box"), "reason": res["reason"]})  # fmt: skip
-    doc = {"batch": name, "cell": cell["id"], "role": role, "rows": rows}
-    text = json.dumps(doc, indent=1) + "\n"
-    Path(folder, f"{name}.json").write_text(text, encoding="utf-8", newline="\n")
+    doc = {"batch": name, "manifest_sha256": man_sha_of(man_path), "cell": cell["id"],
+           "role": role, "rows": rows}  # fmt: skip
+    body = json.dumps(doc, sort_keys=True)
+    out = {"record": doc, "record_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest()}
+    tmp = Path(folder, f"{name}.tmp")
+    tmp.write_text(json.dumps(out) + "\n", encoding="utf-8", newline="\n")
+    os.replace(tmp, Path(folder, f"{name}.json"))
     return {"batch": name, "n": len(rows)}
 
 
+def man_sha_of(man_path) -> str:
+    return hashlib.sha256(Path(man_path).read_bytes()).hexdigest()
+
+
+def read_batch(path: Path, man_sha: str, expected: list[str]) -> list[dict] | None:
+    """A batch record's rows, only if its hash, manifest and input hashes all check."""
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    rec = doc.get("record") or {}
+    body = json.dumps(rec, sort_keys=True)
+    if hashlib.sha256(body.encode("utf-8")).hexdigest() != doc.get("record_sha256"):
+        return None
+    if rec.get("manifest_sha256") != man_sha:
+        return None
+    rows = rec.get("rows") or []
+    return rows if [x["input_sha256"] for x in rows] == expected else None
+
+
 def run(man_rel: str, part: str) -> int:
+    import s3_gate  # noqa: PLC0415
+
     man_path = ROOT / man_rel
     man = json.loads(man_path.read_text(encoding="utf-8"))
-    if man.get("schema") != SCHEMA or man.get("code_sha256", {}).get(CODE[0]) != sha_file(CODE[0]):
-        print(json.dumps({"refused": "the manifest does not bind this tool's bytes"}))
+    if man.get("schema") != SCHEMA:
+        print(json.dumps({"refused": "not a manifest S of this schema"}))
         return 2
-    folder = (
-        ROOT
-        / ".cache"
-        / "v0513"
-        / "s3-synth"
-        / hashlib.sha256(man_path.read_bytes()).hexdigest()[:16]
-    )
+    for rel in CODE:
+        if man.get("code_sha256", {}).get(rel) != sha_file(rel):
+            print(json.dumps({"refused": f"{rel} differs from the manifest"}))
+            return 2
+    why = s3_gate.check("synth", man_rel)
+    if why:
+        print(json.dumps({"refused": why}))
+        return 2
+    man_sha = man_sha_of(man_path)
+    folder = ROOT / ".cache" / "v0513" / "s3-synth" / man_sha[:16]
     folder.mkdir(parents=True, exist_ok=True)
     todo = []
     for c, role, start in batches(man):
         name = batch_name(c, role, start)
-        done = (folder / f"{name}.json").is_file()
-        started = (folder / f"{name}.started").is_file()
-        if done:
+        expected = man["cells"][c]["roles"][role]["input_sha256"][start : start + BATCH]
+        if (folder / f"{name}.json").is_file():
+            if read_batch(folder / f"{name}.json", man_sha, expected) is None:
+                print(json.dumps({"refused": f"batch {name}: a record that does not check"}))
+                return 4
             continue
-        if started:
+        if (folder / f"{name}.started").exists():
             print(json.dumps({"refused": f"batch {name} started without finishing"}))
             return 4
         todo.append((str(man_path), c, role, start, str(folder)))
@@ -411,13 +455,8 @@ def wilson(k: int, n: int) -> list[float]:
 def decide(man_rel: str) -> int:
     man_path = ROOT / man_rel
     man = json.loads(man_path.read_text(encoding="utf-8"))
-    folder = (
-        ROOT
-        / ".cache"
-        / "v0513"
-        / "s3-synth"
-        / hashlib.sha256(man_path.read_bytes()).hexdigest()[:16]
-    )
+    man_sha = man_sha_of(man_path)
+    folder = ROOT / ".cache" / "v0513" / "s3-synth" / man_sha[:16]
     cells, ok_all = [], True
     for c in man["cells"]:
         row = {"cell": c["cell"]["id"]}
@@ -425,10 +464,11 @@ def decide(man_rel: str) -> int:
             rows = []
             for start in range(0, len(r["input_sha256"]), BATCH):
                 p = folder / f"{batch_name(c['index'], role, start)}.json"
-                if not p.is_file():
-                    print(json.dumps({"refused": f"missing batch {p.name}"}))
+                got = read_batch(p, man_sha, r["input_sha256"][start : start + BATCH])
+                if got is None:
+                    print(json.dumps({"refused": f"missing or unchecked batch {p.name}"}))
                     return 4
-                rows.extend(json.loads(p.read_text(encoding="utf-8"))["rows"])
+                rows.extend(got)
             if [x["input_sha256"] for x in rows] != r["input_sha256"]:
                 print(json.dumps({"refused": f"{c['cell']['id']} {role}: hashes differ"}))
                 return 4

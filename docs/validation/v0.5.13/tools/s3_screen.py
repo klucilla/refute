@@ -1,11 +1,11 @@
 """Step 3 (#224), Part R's screening (the approved plan, sections 3 and 8 items 2 and 3; AO1 to
-AO5, #218), revised after Codex's round 1 on the screening manifest.
+AO5, #218), revised after Codex's rounds 1 and 2 on the screening manifest.
 
-    s3_screen.py manifest                  # the screening manifest, from step3/pools.json
+    s3_screen.py manifest                  # the screening manifest, from step3/pools-r3.json
     s3_screen.py screen <manifest> <part>  # the MAST reads and the activity classification
                                            # (only after the maintainer's approval)
 
-**The manifest** freezes, from the committed ``step3/pools-r2.json`` (its SHA-256 recorded): the
+**The manifest** freezes, from the committed ``step3/pools-r3.json`` (its SHA-256 recorded): the
 DEV-H and DEV-T screening lists (at most 40 each, in the frozen order); for each star its chosen
 product and every eligible product with its provenance, its masks (DEV-T from the dated ExoFOP
 snapshot; DEV-H from its stage-1 verdict, the rule adopted by the maintainer in AO5), whether a
@@ -14,12 +14,14 @@ the activity and selection rules, the frozen part IDs, and the code SHA-256 of t
 adapter and ``uv.lock``.
 
 **The screening** runs only if all of these hold, checked before any access:
-- the committed approval record ``step3/prereg-approval.json`` names this manifest's exact
-  SHA-256 (it is written only after the maintainer's approval in #218; the launcher separately
-  requires the manifest's order-proof receipt);
-- the tool, the adapter and ``uv.lock`` have the manifest's SHA-256;
-- the part is one of the manifest's frozen part IDs and has never started (a part that started
-  cannot run again without an approval).
+- ``s3_gate.check("screen", <manifest>)``: the committed approval record, written by
+  ``s3_approval.py`` from the maintainer's unedited #218 comment holding
+  ``APPROVE-S3-SCREEN <this manifest's SHA-256>`` alone on a line, and this manifest's passed
+  order-proof receipt (the launcher also requires it);
+- the tool, the gate, the adapter and ``uv.lock`` have the manifest's SHA-256;
+- the part is one of the manifest's frozen part IDs; parts run in their frozen order; a part is
+  marked started by an exclusive, fsynced file, and a part that started cannot run again without
+  an approval.
 
 It walks DEV-H in its frozen order, then DEV-T for a class shortfall only:
 - a star whose masks cover every phase is classified ``unusable`` with no access (every cadence
@@ -42,7 +44,8 @@ It walks DEV-H in its frozen order, then DEV-T for a class shortfall only:
   both classes are filled or its 40 stars are screened; then DEV-T for the short class(es) only,
   until filled or its 40 stars are screened. A class shortfall leaves the real-curve check unmet.
 Each star's record is written atomically with the SHA-256 of its content; a resumed part trusts a
-record only if that hash checks. A part stops starting stars after 25 minutes. Downloads are
+record only if that hash checks and it matches the manifest's SHA-256, the pool, the TIC and the
+product's SHA-256. A part stops starting stars after 25 minutes. Downloads are
 sequential. The inbound bytes are written to ``transfer.json``. The selection log is pushed with
 its order proof before manifest R and before any F1 call on a real curve. Labels: exploratory,
 method_status: not_validated.
@@ -64,9 +67,9 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[4]
-POOLS = "docs/validation/v0.5.13/step3/pools-r2.json"
-APPROVAL = "docs/validation/v0.5.13/step3/prereg-approval.json"
-SCHEMA = "refute-v0513-s3-screening-manifest-2"
+POOLS = "docs/validation/v0.5.13/step3/pools-r3.json"
+APPROVAL = "docs/validation/v0.5.13/step3/prereg-approval-screen.json"
+SCHEMA = "refute-v0513-s3-screening-manifest-3"
 CAP = 40
 GOAL = 20
 BIN_DAYS = 2.0 / 24.0
@@ -79,6 +82,7 @@ PARTS = [f"part-{i}" for i in range(1, 13)]
 MAST = "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:TESS/product/"
 CODE = [
     "docs/validation/v0.5.13/tools/s3_screen.py",
+    "docs/validation/v0.5.13/tools/s3_gate.py",
     "src/refute/packs/tess/adapter.py",
     "uv.lock",
 ]
@@ -234,9 +238,16 @@ def manifest() -> int:
         "order_rule": "SHA-256 of 'v0513-f1-real-20261126/<TIC>' ascending, then numeric TIC",
         "approval_gate": {
             "record": APPROVAL,
-            "rule": "the screening runs only if this committed record names this manifest's "
-            "exact SHA-256 (written after the maintainer's approval in #218)",
+            "rule": "s3_gate.check('screen'): the record committed and equal to HEAD, written by "
+            "s3_approval.py from an unedited #218 comment by the maintainer holding "
+            "'APPROVE-S3-SCREEN <this manifest's SHA-256>' alone on a line; this manifest's "
+            "order-proof receipt passed, with its evidence commit an ancestor of HEAD",
         },
+        "resumption": "parts run in their frozen order; each part and each star's access is "
+        "marked by an exclusive, fsynced start file; a started part or star without its end "
+        "or record refuses the run (a rerun needs an approval); a reused record must match "
+        "the manifest's SHA-256, the pool, the TIC and the product's SHA-256",
+        "outer_limit": "the unit's timeout is 1,800 s; a part starts no star after 1,500 s",
         "parts": PARTS,
         "read": {
             "source": MAST + "<file>",
@@ -279,21 +290,58 @@ def manifest() -> int:
 # --- the screening -------------------------------------------------------------------------------
 
 
-def preflight(man: dict, man_sha: str, part: str) -> str | None:
+def preflight(man: dict, man_rel: str, part: str, gate_check=None) -> str | None:
     if man.get("schema") != SCHEMA:
         return "not a screening manifest of this schema"
     for rel in CODE:
         if man["code_sha256"].get(rel) != sha_file(rel):
             return f"{rel} differs from the manifest"
-    appr = ROOT / APPROVAL
-    if not appr.is_file():
-        return "no committed approval record"
-    rec = json.loads(appr.read_text(encoding="utf-8"))
-    if rec.get("screening_manifest_sha256") != man_sha:
-        return "the approval record names another manifest"
     if part not in man["parts"]:
         return "not a frozen part ID"
+    if gate_check is None:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import s3_gate  # noqa: PLC0415
+
+        gate_check = s3_gate.check
+    return gate_check("screen", man_rel)
+
+
+def create_exclusive(path: Path, text: str) -> bool:
+    """Create ``path`` durably, only if it does not exist; False if it existed."""
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL)
+    except FileExistsError:
+        return False
+    try:
+        os.write(fd, text.encode("utf-8"))
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    return True
+
+
+def part_may_start(parts_dir: Path, parts: list[str], part: str) -> str | None:
+    k = parts.index(part)
+    for earlier in parts[:k]:
+        if not (parts_dir / f"{earlier}.started").exists():
+            return f"{earlier} has not run: parts run in their frozen order"
+        if not (parts_dir / f"{earlier}.ended").exists():
+            return f"{earlier} started without ending (a rerun needs an approval)"
+    for later in parts[k:]:
+        if (parts_dir / f"{later}.started").exists():
+            return f"{later} already started (a rerun needs an approval)"
     return None
+
+
+def record_matches(rec: dict | None, man_sha: str, pool: str, tic: int, row: dict | None) -> bool:
+    if rec is None or rec.get("manifest_sha256") != man_sha:
+        return False
+    if rec.get("pool") != pool or rec.get("tic") != tic:
+        return False
+    if rec.get("class") not in ("quiet", "active", "intermediate", "unusable"):
+        return False
+    prod = rec.get("product")
+    return prod is None or (row is not None and prod.get("sha256") == row["product"]["sha256"])
 
 
 def screen(man_rel: str, part: str) -> int:
@@ -303,18 +351,17 @@ def screen(man_rel: str, part: str) -> int:
     man_bytes = man_path.read_bytes()
     man_sha = sha_bytes(man_bytes)
     man = json.loads(man_bytes.decode("utf-8"))
-    why = preflight(man, man_sha, part)
+    why = preflight(man, man_rel, part)
     if why:
         print(json.dumps({"refused": why}))
         return 2
     folder = ROOT / ".cache" / "v0513" / "s3-screen" / man_sha[:16]
     (folder / "stars").mkdir(parents=True, exist_ok=True)
     (folder / "parts").mkdir(parents=True, exist_ok=True)
-    part_marker = folder / "parts" / f"{part}.started"
-    if part_marker.exists():
-        print(json.dumps({"refused": f"{part} already started (a rerun needs an approval)"}))
+    why = part_may_start(folder / "parts", man["parts"], part)
+    if why or not create_exclusive(folder / "parts" / f"{part}.started", now() + "\n"):
+        print(json.dumps({"refused": why or f"{part} already started"}))
         return 4
-    part_marker.write_text(now() + "\n", encoding="utf-8")
     lc_dir = ROOT / ".cache" / "v0513" / "s3-screen" / "lc"
     lc_dir.mkdir(parents=True, exist_ok=True)
     log = folder / "log.jsonl"
@@ -338,31 +385,35 @@ def screen(man_rel: str, part: str) -> int:
         nonlocal inbound
         rec_path = folder / "stars" / f"{pool}-{tic}.json"
         started = folder / "stars" / f"{pool}-{tic}.started"
-        rec = read_record(rec_path) if rec_path.is_file() else None
-        if rec is not None:
+        row = rows[pool].get(tic)
+        if rec_path.is_file():
+            rec = read_record(rec_path)
+            if not record_matches(rec, man_sha, pool, tic, row):
+                raise StartedError(f"{pool} {tic}: a record that does not check")
             return rec["class"]
         if started.exists():
             raise StartedError(f"{pool} {tic}")
         if time.monotonic() - t0 > PART_SECONDS:
             raise PartTimeError
-        row = rows[pool].get(tic)
         if row is None:
             append({"utc": now(), "part": part, "pool": pool, "tic": tic, "decision": "refused",
                     "reason": "not in the pushed screening manifest"})  # fmt: skip
             return "refused"
+        base = {"manifest_sha256": man_sha, "pool": pool, "tic": tic}
         if row["mask_covers_every_phase"]:
-            append({"utc": now(), "part": part, "pool": pool, "tic": tic,
-                    "decision": "no access", "reason": "a mask covers every phase"})  # fmt: skip
-            write_record(rec_path, {"pool": pool, "tic": tic, "class": "unusable",
+            append({"utc": now(), "part": part, **base, "decision": "no access",
+                    "reason": "a mask covers every phase"})  # fmt: skip
+            write_record(rec_path, {**base, "class": "unusable",
                                     "reason": "a mask covers every phase (no access)"})  # fmt: skip
             return "unusable"
         prod = row["product"]
-        started.write_text(now() + "\n", encoding="utf-8")
-        append({"utc": now(), "part": part, "pool": pool, "tic": tic, "decision": "read",
-                "reason": "listed and eligible in the pushed screening manifest; approval "
-                "record and code hashes checked",
-                "manifest_sha256": man_sha, "product": prod["file"],
-                "sha256": prod["sha256"]})  # fmt: skip
+        if not create_exclusive(started, now() + "\n"):
+            raise StartedError(f"{pool} {tic}")
+        append({"utc": now(), "part": part, **base, "decision": "read",
+                "reason": "listed and eligible in the pushed screening manifest; approval gate "
+                "and code hashes checked at the start of the part",
+                "product": prod["file"], "sha256": prod["sha256"],
+                "eligibility_evidence": prod.get("evidence")})  # fmt: skip
         path = lc_dir / f"{prod['sha256']}.fits"
         data = path.read_bytes() if path.is_file() else b""
         if sha_bytes(data) != prod["sha256"]:
@@ -370,7 +421,7 @@ def screen(man_rel: str, part: str) -> int:
                 data = resp.read()
             inbound += len(data)
             if sha_bytes(data) != prod["sha256"]:
-                write_record(rec_path, {"pool": pool, "tic": tic, "class": "unusable",
+                write_record(rec_path, {**base, "product": prod, "class": "unusable",
                              "reason": "the file's SHA-256 differs (fail closed)"})  # fmt: skip
                 return "unusable"
             path.write_bytes(data)
@@ -380,9 +431,8 @@ def screen(man_rel: str, part: str) -> int:
         t, f, s = t[good], f[good], s[good]
         keep = apply_masks(t, row["mask"])
         res = activity(t[keep], f[keep], s[keep])
-        write_record(rec_path, {"pool": pool, "tic": tic, "product": prod,
-                                "cadences": int(t.size), "masked_out": int((~keep).sum()),
-                                **res})  # fmt: skip
+        write_record(rec_path, {**base, "product": prod, "cadences": int(t.size),
+                                "masked_out": int((~keep).sum()), **res})  # fmt: skip
         return res["class"]
 
     order_h = [r["tic"] for r in man["lists"]["DEV-H"]]

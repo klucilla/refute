@@ -1,16 +1,16 @@
 {
  "name": "s3-synth-run",
- "question": "Step 3 (#224), Part S: F1 on every case of the pushed manifest S, in resumable batches of 500 (a part stops starting batches after 25 minutes). Runs only after the maintainer's approval at the pre-registration (AO7).",
+ "question": "Step 3 (#224), Part S: F1 on every case of the pushed manifest S, in resumable batches of 500 (a part stops starting batches after 25 minutes). Runs only after the maintainer's approval at the pre-registration (AO7), checked by s3_gate (the committed approval record and the order-proof receipt).",
  "choices": "docs/validation/v0.5.13/tools/s3_synth.py run <manifest> <part>; batch records under .cache/v0513/s3-synth/; a started batch without its record refuses the run (a rerun needs its own approval). Offline.",
  "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_synth.py", "run", "docs/validation/v0.5.13/manifests/s3-manifest-s.json"],
- "identity": ["docs/validation/v0.5.13/tools/s3_synth.py", "docs/validation/v0.5.12/step1/m1_common.py", "docs/validation/v0.5.12/step4/explore_candidate3.py", "src/refute/packs/tess/screen_d5.py", "src/refute/packs/tess/synthetic.py"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_synth.py", "docs/validation/v0.5.13/tools/s3_gate.py", "docs/validation/v0.5.12/step1/m1_common.py", "docs/validation/v0.5.12/step4/explore_candidate3.py", "src/refute/packs/tess/screen_d5.py", "src/refute/packs/tess/synthetic.py"],
  "order_proof": "docs/validation/v0.5.13/manifests/s3-manifest-s.json",
  "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"},
  "key": "data",
  "scientific": true,
  "emits_case_values": true,
  "reserve": {"cpu_s": 3600, "disk_bytes": 200000000},
- "timeout_s": 2100,
+ "timeout_s": 1800,
  "network": false,
  "retry_class": "checker"
 }
