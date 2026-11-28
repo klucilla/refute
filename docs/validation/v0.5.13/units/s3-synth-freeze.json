@@ -1,0 +1,14 @@
+{
+ "name": "s3-synth-freeze",
+ "question": "Step 3 (#224), Part S (AM, AO7, #218): manifest S's content before any F1 call: the ten cells, the seeds by cell and role, the control pairing, the white and red control depths from the fixed weights and the generating covariance, and every case's realized-input SHA-256 (36,000 cases), checked against the prior case records and seed ranges. No F1 call.",
+ "choices": "docs/validation/v0.5.13/tools/s3_synth.py freeze; the frozen M1 geometry and white recipes; a process pool (at most 10 workers in business hours, 20 outside, never more than the allowed CPUs minus 2); offline. A data unit, run once; a collision or a range overlap exits 3 and writes the manifest for inspection only.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_synth.py"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_synth.py", "docs/validation/v0.5.12/step1/m1_common.py", "docs/validation/v0.5.12/step4/explore_candidate3.py", "src/refute/packs/tess/screen_d5.py", "src/refute/packs/tess/synthetic.py"],
+ "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"},
+ "key": "data",
+ "reserve": {"cpu_s": 1800, "disk_bytes": 50000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"s3-manifest-s.json": "docs/validation/v0.5.13/manifests/s3-manifest-s.json"}
+}

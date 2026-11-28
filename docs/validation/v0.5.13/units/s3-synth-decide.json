@@ -1,0 +1,14 @@
+{
+ "name": "s3-synth-decide",
+ "question": "Step 3 (#224), Part S: the frozen rule of manifest S, from the complete batch records only (null at most 19 of 3,000 and zero not_assessed per cell; red control at least 281 of 300 and zero not_assessed per cell; white control reported).",
+ "choices": "docs/validation/v0.5.13/tools/s3_synth.py decide <manifest>; reads the batch records only; no F1 call. Offline.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_synth.py", "decide", "docs/validation/v0.5.13/manifests/s3-manifest-s.json"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_synth.py"],
+ "order_proof": "docs/validation/v0.5.13/manifests/s3-manifest-s.json",
+ "key": "data",
+ "reserve": {"cpu_s": 300, "disk_bytes": 20000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"s3-result-s.json": "docs/validation/v0.5.13/step3/s3-result-s.json"}
+}
