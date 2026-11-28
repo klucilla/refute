@@ -1,0 +1,15 @@
+{
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "manifest_sha256": "516dc54daffb01b7c63bc5328c32b80f4469827e07daa95140d5252b13bbdf0f",
+ "frozen_test_ids": 183,
+ "probe_collected": 183,
+ "probe_ids_equal_frozen": true,
+ "probe_ids_sha256": "7aac4f4107848f2f05189c9781275f60e205f14865c3e578c6153ad6b06929ad",
+ "default_collection_total": 5368,
+ "default_collection_probe_ids": 0,
+ "failures": [],
+ "ok": true
+}

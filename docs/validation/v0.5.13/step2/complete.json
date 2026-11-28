@@ -1,0 +1,37 @@
+{
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "manifest_sha256": "516dc54daffb01b7c63bc5328c32b80f4469827e07daa95140d5252b13bbdf0f",
+ "cases": 47,
+ "assertions": 183,
+ "guard": {
+  "exit_code": 0,
+  "opened_in_project": [
+   "docs/validation/v0.5.13/step2/recipes.json",
+   "docs/validation/v0.5.13/step2/schema.json",
+   "docs/validation/v0.5.13/tools/__pycache__/m227_expect.cpython-313.pyc",
+   "docs/validation/v0.5.13/tools/m227_expect.py",
+   "tests/__pycache__/v0512_fixtures.cpython-313.pyc",
+   "tests/v0512_fixtures.py"
+  ],
+  "opened_classes": [
+   "<python>",
+   "<scratch>",
+   "<venv>"
+  ],
+  "opened_elsewhere": [],
+  "forbidden_imports_attempted": [],
+  "forbidden_modules_loaded": [],
+  "generator_uses_the_wrapped_fixtures": true,
+  "fixtures_built": 8,
+  "fixtures_built_with_a_seed": 0,
+  "byte_identical": {
+   "manifest.json": true,
+   "manifest-README.md": true
+  }
+ },
+ "failures": [],
+ "complete": true
+}
