@@ -1,0 +1,284 @@
+diff --git a/docs/validation/v0.5.13/tools/launch_v6.py b/docs/validation/v0.5.13/tools/launch_v6.py
+index a0ffc732..9cd16ad1 100644
+--- a/docs/validation/v0.5.13/tools/launch_v6.py
++++ b/docs/validation/v0.5.13/tools/launch_v6.py
+@@ -23,15 +23,23 @@ approval's consumption under the launcher's lock. For such a unit:
+ - ``--approval`` must be a #218 comment URL, and the unit's only argument must be that same URL;
+ - no earlier ``before`` entry may carry a consumption with the same binding SHA-256 (one run per
+   binding) or the same approval (one run per approval), whatever that attempt's outcome;
+-- the ``before`` entry records the consumption: the binding, its SHA-256, the source commit and
+-  the approval. Failed and abandoned attempts keep their records.
++- a single-use credential (32 random bytes, hex) is created for the attempt and given to the
++  unit's process only, through its environment (``REFUTE_M227_TOKEN``);
++- the ``before`` entry records the consumption: the binding, its SHA-256, the source commit, the
++  approval, the attempt id, the order-proof receipt and its SHA-256, and the credential's
++  SHA-256 (never the credential). Failed and abandoned attempts keep their records.
++
++The unit spec is located with ``launch_v1.py``'s own argument grammar before anything else is
++loaded. The frozen paths also refuse an ``assume-unchanged`` or ``skip-worktree`` index flag.
+ """
+ 
+ from __future__ import annotations
+ 
+ import hashlib
+ import json
++import os
+ import re
++import secrets
+ import subprocess
+ import sys
+ import time
+@@ -54,6 +62,14 @@ def frozen_problems(binding: dict) -> list[str]:
+     """The freeze check shared by launch_v6.py and m227_probe.py's own copy."""
+     bad = []
+     frozen = binding["frozen_paths"]
++    # An index flag can hide a local change from status and diff (review round 2, finding 1):
++    # assume-unchanged shows as a lowercase tag in ``ls-files -v``, skip-worktree as ``S``/``s``.
++    flags = _git("ls-files", "-v", "--", *frozen)
++    if flags.returncode != 0:
++        return ["git ls-files failed"]
++    for line in flags.stdout.decode("utf-8", "replace").splitlines():
++        if line and (line[0].islower() or line[0] in "Ss"):
++            bad.append(f"an assume-unchanged or skip-worktree flag: {line[2:]}")
+     st = _git("status", "--porcelain", "--ignored", "--untracked-files=all", "--", *frozen)
+     if st.returncode != 0:
+         return ["git status failed"]
+@@ -88,11 +104,23 @@ def precheck(spec_rel: str) -> dict | None:
+             "source_commit": binding["source_commit"]}  # fmt: skip
+ 
+ 
++def _spec_from_argv() -> str:
++    """The unit spec, located with launch_v1.py's own grammar (review round 2, finding 3)."""
++    import argparse  # noqa: PLC0415 - the standard library only, before the launcher loads
++
++    ap = argparse.ArgumentParser()
++    ap.add_argument("spec")
++    ap.add_argument("--label", default=None)
++    ap.add_argument("--approval", default=None)
++    ap.add_argument("--retry-of", default=None)
++    ap.add_argument("--retry-reason", default=None)
++    ap.add_argument("--bootstrap", action="store_true")
++    ap.add_argument("extra", nargs="*")
++    return ap.parse_args(sys.argv[1:]).spec
++
++
+ def main() -> int:
+-    spec_rel = next((x for x in sys.argv[1:] if not x.startswith("-")), None)
+-    if spec_rel is None:
+-        _refuse("no unit spec")
+-    pre = precheck(spec_rel)
++    pre = precheck(_spec_from_argv())
+     if pre is not None:
+         prefix = ROOT / ".cache" / "v0513" / "pycache" / f"launch-{time.time_ns()}"
+         prefix.mkdir(parents=True)
+@@ -122,6 +150,12 @@ def main() -> int:
+                 if c and c.get("approval") == a.approval:
+                     _refuse("this approval was consumed by an earlier launch")
+             pre["approval"] = a.approval
++            # A single-use credential for this attempt (review round 2, finding 2): only the
++            # child of this launch receives it, through its environment; the journal keeps its
++            # SHA-256 beside the attempt, the approval and the order-proof receipt's SHA-256.
++            token = secrets.token_hex(32)
++            pre["token_sha256"] = hashlib.sha256(token.encode()).hexdigest()
++            os.environ["REFUTE_M227_TOKEN"] = token
+         return inner_retry(spec, a, entries, logical)
+ 
+     v1.check_retry = check_retry
+@@ -133,7 +167,16 @@ def main() -> int:
+             entry["launcher"] = "launch_v6.py"
+             entry["identity_sha256"] = {me: my_sha, **entry.get("identity_sha256", {})}
+             if pre is not None and "approval" in pre:
+-                entry["consumption"] = dict(pre)
++                proof = entry.get("order_proof") or {}
++                receipt = v1.RECEIPTS / str(proof.get("receipt", ""))
++                if not (proof.get("receipt") and receipt.is_file()):
++                    _refuse("no order-proof receipt in the before entry")
++                entry["consumption"] = {
++                    **pre,
++                    "attempt_id": entry["attempt_id"],
++                    "receipt": proof["receipt"],
++                    "receipt_sha256": hashlib.sha256(receipt.read_bytes()).hexdigest(),
++                }
+         inner_log(entry)
+ 
+     v1.append_log = tagged
+diff --git a/docs/validation/v0.5.13/tools/m227_bind.py b/docs/validation/v0.5.13/tools/m227_bind.py
+index 16474e1d..9929adbb 100644
+--- a/docs/validation/v0.5.13/tools/m227_bind.py
++++ b/docs/validation/v0.5.13/tools/m227_bind.py
+@@ -79,7 +79,14 @@ FROZEN_PATHS = [
+     *[
+         f"{d}{name}"
+         for d in ("", "docs/", "docs/validation/", f"{V}/", f"{V}/step2/")
+-        for name in ("conftest.py", "pytest.ini", ".pytest.ini", "tox.ini", "setup.cfg")
++        for name in (
++            "conftest.py",
++            "pytest.ini",
++            ".pytest.ini",
++            "tox.ini",
++            "setup.cfg",
++            "pyproject.toml",
++        )
+     ],
+ ]
+ 
+@@ -98,6 +105,12 @@ def main() -> int:
+     head = git("rev-parse", "HEAD").stdout.decode().strip()
+     if git("merge-base", "--is-ancestor", head, "origin/main").returncode != 0:
+         bad.append("HEAD is not an ancestor of origin/main: the code is not pushed")
++    flags = git("ls-files", "-v", "--", *FROZEN_PATHS)
++    if flags.returncode != 0:
++        bad.append("git ls-files failed")
++    for line in flags.stdout.decode("utf-8", "replace").splitlines():
++        if line and (line[0].islower() or line[0] in "Ss"):
++            bad.append(f"an assume-unchanged or skip-worktree flag: {line[2:]}")
+     st = git("status", "--porcelain", "--ignored", "--untracked-files=all", "--", *FROZEN_PATHS)
+     if st.returncode != 0:
+         bad.append("git status failed")
+diff --git a/docs/validation/v0.5.13/tools/m227_probe.py b/docs/validation/v0.5.13/tools/m227_probe.py
+index f6b2a0ab..fa85041a 100644
+--- a/docs/validation/v0.5.13/tools/m227_probe.py
++++ b/docs/validation/v0.5.13/tools/m227_probe.py
+@@ -25,8 +25,14 @@ approved plan, ``step2/plan-proposed-r2.md``, section 3, unit 8, and section 4).
+   [:16]>.json`` does not exist. It creates the marker exclusively before pytest starts. A
+   re-probe needs a new binding with a new order proof and its own approval (plan r2, section 4);
+   failed and abandoned attempts keep their records.
+-- the frozen paths have no ignored file but ``__pycache__`` entries, and pytest's process reads
+-  and writes bytecode only under this run's ``PYTHONPYCACHEPREFIX``.
++- the frozen paths have no ignored file but ``__pycache__`` entries and no ``assume-unchanged``
++  or ``skip-worktree`` flag, and pytest's process reads and writes bytecode only under this
++  run's ``PYTHONPYCACHEPREFIX``;
++- the run holds the single-use credential that ``launch_v6.py`` gave this attempt
++  (``REFUTE_M227_TOKEN``, whose SHA-256 the journal keeps), and the order-proof receipt has the
++  SHA-256 the launcher recorded and passes for this binding;
++- every check, the marker and the decision use one snapshot of the binding's bytes; the binding
++  and the manifest must still have those bytes after the run, or the decision is ``fail``.
+ 
+ **What.** ``scripts/run_tests_affinity.ps1`` (threads 8 to 31) runs pytest on
+ ``docs/validation/v0.5.13/step2/probe_m227.py`` alone, with ``--junitxml`` into this run's folder
+@@ -84,7 +90,7 @@ def this_attempt(out: Path) -> tuple[list[dict], dict | None, bool]:
+     if tag and folder.name == f"m227-probe__{tag}" and out.resolve().name == "out":
+         own = next((e for e in entries if e.get("event") == "before"
+                     and e.get("unit") == "m227-probe"
+-                    and e["attempt_id"].startswith(tag)), None)  # fmt: skip
++                    and len(tag) == 12 and e["attempt_id"][:12] == tag), None)  # fmt: skip
+     live = bool(
+         own
+         and entries[-1] is own
+@@ -99,6 +105,12 @@ def this_attempt(out: Path) -> tuple[list[dict], dict | None, bool]:
+ def frozen_problems(b: dict) -> list[str]:
+     """The same freeze check as launch_v6.py's, repeated here (AG2, finding 4)."""
+     bad = []
++    flags = git("ls-files", "-v", "--", *b["frozen_paths"])
++    if flags.returncode != 0:
++        return ["git ls-files failed"]
++    for line in flags.stdout.splitlines():
++        if line and (line[0].islower() or line[0] in "Ss"):
++            bad.append(f"an assume-unchanged or skip-worktree flag: {line[2:]}")
+     st = git(
+         "status", "--porcelain", "--ignored", "--untracked-files=all", "--", *b["frozen_paths"]
+     )
+@@ -116,11 +128,19 @@ def frozen_problems(b: dict) -> list[str]:
+     return bad
+ 
+ 
+-def refusals(approval: str | None, out: Path) -> list[str]:
++def refusals(approval: str | None, out: Path, bdata: bytes) -> list[str]:
++    """Every check before the run, on ONE snapshot of the binding's bytes (``bdata``), the same
++    snapshot that the marker and the decision use (review round 2, finding 2)."""
+     bad = []
+     if not approval or not APPROVAL.match(approval):
+         bad.append("no #218 approval comment URL")
+-    b = json.loads(BINDING.read_text(encoding="utf-8"))
++    b = json.loads(bdata)
++    blob = subprocess.run(  # noqa: S603 - bytes, no newline translation
++        ["git", "show", f"HEAD:{BINDING.relative_to(ROOT).as_posix()}"],  # noqa: S607
++        cwd=ROOT, capture_output=True, check=False,
++    )  # fmt: skip
++    if blob.returncode != 0 or blob.stdout != bdata:
++        bad.append("the binding is not committed at HEAD with these bytes")
+     files = {
+         b["manifest"]["path"]: b["manifest"]["sha256"],
+         b["manifest_readme"]["path"]: b["manifest_readme"]["sha256"],
+@@ -137,14 +157,28 @@ def refusals(approval: str | None, out: Path) -> list[str]:
+     # lock and recorded the consumption in this run's before entry; this run must be that live
+     # entry, with the same binding and approval, and no other entry may consume either.
+     entries, own, live = this_attempt(out)
+-    bsha = hashlib.sha256(BINDING.read_bytes()).hexdigest()
++    bsha = hashlib.sha256(bdata).hexdigest()
+     c = (own or {}).get("consumption") or {}
++    token = os.environ.get("REFUTE_M227_TOKEN", "")
++    receipt = V / "order-proofs" / str(c.get("receipt", ""))
+     if not live:
+         bad.append("this is not the live run of a launched m227-probe attempt")
+     elif own.get("launcher") != "launch_v6.py" or own.get("approval_or_trigger") != approval:
+         bad.append("the run was not launched by launch_v6.py with this same approval")
+     elif c.get("binding_sha256") != bsha or c.get("approval") != approval:
+         bad.append("the launcher's consumption names another binding or approval")
++    elif c.get("attempt_id") != own["attempt_id"]:
++        bad.append("the consumption names another attempt")
++    elif not token or hashlib.sha256(token.encode()).hexdigest() != c.get("token_sha256"):
++        bad.append("no single-use credential of this attempt from its launcher")
++    elif not (c.get("receipt") and receipt.is_file()) or (
++        hashlib.sha256(receipt.read_bytes()).hexdigest() != c.get("receipt_sha256")
++    ):
++        bad.append("the order-proof receipt differs from the one the launcher checked")
++    else:
++        r = json.loads(receipt.read_text(encoding="utf-8"))
++        if not r.get("passed") or r.get("manifest_sha256") != bsha:
++            bad.append("the order-proof receipt does not pass for this binding")
+     for e in entries:
+         oc = e.get("consumption") if e.get("event") == "before" else None
+         if (
+@@ -165,19 +199,26 @@ def consumed_marker(binding_sha: str) -> Path:
+ def main() -> int:
+     out = Path(os.environ["REFUTE_RUN_OUT"])
+     approval = sys.argv[1] if len(sys.argv) > 1 else None
+-    bad = refusals(approval, out)
++    bdata = BINDING.read_bytes()  # the one snapshot of the binding
++    bad = refusals(approval, out, bdata)
+     if bad:
+         sys.stdout.write(json.dumps({"refused": bad}) + "\n")
+         return 2
+-    binding = json.loads(BINDING.read_text(encoding="utf-8"))
+-    # Consume the lock before anything runs: an exclusive creation, so a second launch is
+-    # refused even if the journal were not read.
++    binding = json.loads(bdata)
++    bsha = hashlib.sha256(bdata).hexdigest()
++    # Consume the lock before anything runs: an exclusive creation, so a second use of the
++    # credential or the binding is refused even if the journal were not read.
+     _, own, _ = this_attempt(out)
+-    bsha = hashlib.sha256(BINDING.read_bytes()).hexdigest()
++    token_sha = hashlib.sha256(os.environ["REFUTE_M227_TOKEN"].encode()).hexdigest()
+     with open(consumed_marker(bsha), "x", encoding="utf-8", newline="\n") as fh:
+         fh.write(json.dumps({"approval": approval, "attempt_id": own["attempt_id"],
+-                             "binding_sha256": bsha}, indent=1) + "\n")  # fmt: skip
+-    manifest = json.loads((ROOT / binding["manifest"]["path"]).read_text(encoding="utf-8"))
++                             "binding_sha256": bsha, "token_sha256": token_sha},
++                            indent=1) + "\n")  # fmt: skip
++    mdata = (ROOT / binding["manifest"]["path"]).read_bytes()
++    if hashlib.sha256(mdata).hexdigest() != binding["manifest"]["sha256"]:
++        sys.stdout.write(json.dumps({"refused": ["the manifest changed after the checks"]}))
++        return 2
++    manifest = json.loads(mdata)
+     frozen = [f"test_m227[{a['id']}]" for a in manifest["assertions"]]
+     if [f"{PROBE}::{n}" for n in frozen] != binding["test_ids"]:
+         sys.stdout.write(json.dumps({"refused": ["the manifest's IDs differ from the binding"]}))
+@@ -221,8 +262,16 @@ def main() -> int:
+         extra = sorted(set(names) - set(frozen))
+         twice = sorted(n for n, k in names.items() if k != 1)
+         not_passed = sorted(n for n, s in status.items() if s != "passed")
++        # The snapshot again: the binding and the manifest the run read must be the bytes that
++        # were checked before it (a change during the run fails the decision).
++        unchanged = (
++            BINDING.read_bytes() == bdata
++            and (ROOT / binding["manifest"]["path"]).read_bytes() == mdata
++        )
++        doc["inputs_unchanged_after_run"] = unchanged
+         ok = (
+-            not (missing or extra or twice or not_passed or wrong_class)
++            unchanged
++            and not (missing or extra or twice or not_passed or wrong_class)
+             and len(cases) == len(frozen)
+             and totals == {"tests": len(frozen), "failures": 0, "errors": 0, "skipped": 0}
+             and res.returncode == 0
