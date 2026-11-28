@@ -10,6 +10,12 @@
  "probe_ids_sha256": "7aac4f4107848f2f05189c9781275f60e205f14865c3e578c6153ad6b06929ad",
  "default_collection_total": 5368,
  "default_collection_probe_ids": 0,
+ "probe_environment": {
+  "collection_exit": 0,
+  "collected": 183,
+  "ids_equal_frozen": true,
+  "modules_found": true
+ },
  "failures": [],
  "ok": true
 }
