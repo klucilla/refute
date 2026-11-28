@@ -108,7 +108,8 @@ def pytest_env(base: dict, out: Path, sums: dict) -> dict:
         "PYTHONSAFEPATH": "1",
         "PYTHONPYCACHEPREFIX": str(out / "pycache"),
         "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
-        "PYTEST_ADDOPTS": (f"-c {ROOT / 'pyproject.toml'} --rootdir={ROOT} "
+        # PYTEST_ADDOPTS is split POSIX-style: the paths use forward slashes.
+        "PYTEST_ADDOPTS": (f"-c {(ROOT / 'pyproject.toml').as_posix()} --rootdir={ROOT.as_posix()} "
                            "-p pytest_socket -p pytest_timeout -o xfail_strict=true"),
         "REFUTE_M227_MANIFEST_SHA256": sums["manifest"],
         "REFUTE_M227_RECIPES_SHA256": sums["recipes"],
