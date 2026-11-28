@@ -51,6 +51,7 @@ IDENTITY = [
     f"{V}/tools/m227_guard.py",
     f"{V}/tools/m227_collect.py",
     f"{V}/tools/launch_v5.py",
+    f"{V}/tools/launch_v6.py",
     f"{V}/tools/order_proof_v2.py",
     "tests/v0512_case_eval.py",
     "tests/v0512_fixtures.py",
@@ -71,6 +72,15 @@ FROZEN_PATHS = [
     f"{V}/step2/probe_m227.py",
     f"{V}/step2/recipes.json",
     f"{V}/units/m227-probe.json",
+    # The launcher's runner, loaded by launch_v1.py (AG2 review, thread 01a2235f, finding 2).
+    "docs/validation/v0.5.12/tools/jobrun.py",
+    # pytest's configuration and collection points in the probe's ancestors (the same review):
+    # absent today, so any one created later is refused as untracked or changed.
+    *[
+        f"{d}{name}"
+        for d in ("", "docs/", "docs/validation/", f"{V}/", f"{V}/step2/")
+        for name in ("conftest.py", "pytest.ini", ".pytest.ini", "tox.ini", "setup.cfg")
+    ],
 ]
 
 
@@ -88,8 +98,12 @@ def main() -> int:
     head = git("rev-parse", "HEAD").stdout.decode().strip()
     if git("merge-base", "--is-ancestor", head, "origin/main").returncode != 0:
         bad.append("HEAD is not an ancestor of origin/main: the code is not pushed")
-    if git("status", "--porcelain", "--untracked-files=all", "--", *FROZEN_PATHS).stdout.strip():
-        bad.append("the frozen paths have local changes or untracked files")
+    st = git("status", "--porcelain", "--ignored", "--untracked-files=all", "--", *FROZEN_PATHS)
+    if st.returncode != 0:
+        bad.append("git status failed")
+    for line in st.stdout.decode("utf-8", "replace").splitlines():
+        if not (line.startswith("!! ") and "__pycache__" in Path(line[3:]).parts):
+            bad.append(f"a frozen path is changed, untracked or ignored: {line[3:]}")
     identity = {}
     for p in IDENTITY + REPORTS:
         blob = git("show", f"HEAD:{p}")
@@ -122,7 +136,7 @@ def main() -> int:
         "identity_sha256": identity,
         "commands": {
             "probe": (
-                ".venv/Scripts/python.exe -I -B docs/validation/v0.5.13/tools/launch_v5.py "
+                ".venv/Scripts/python.exe -I -B docs/validation/v0.5.13/tools/launch_v6.py "
                 "docs/validation/v0.5.13/units/m227-probe.json --approval <the #218 "
                 "approval comment URL> -- <the same URL>"
             ),

@@ -16,11 +16,17 @@ approved plan, ``step2/plan-proposed-r2.md``, section 3, unit 8, and section 4).
   ``tests/``, ``scripts/``, ``pyproject.toml``, ``uv.lock``, the phase's tools, the probe file,
   the recipes and the probe unit) have no local change or untracked file and are identical to
   the bound source commit (AG2, finding 4);
-- **one approval, one run** (AG2, finding 5): the journal holds exactly one ``before`` entry of
-  ``m227-probe``, this run's, whose ``--approval`` is this same URL; and the consumption marker
-  ``step2/m227-probe-consumed.json`` does not exist. The tool creates the marker exclusively
-  before pytest starts, so the lock is consumed by the first launch, whatever its outcome. A
-  re-probe needs a new binding with a new order proof and its own approval (plan r2, section 4).
+- **one approval, one run, per binding** (AG2, finding 5): the unit is launched only by
+  ``launch_v6.py``, which consumes the approval under its lock and records the consumption
+  (binding SHA-256 and approval) in the ``before`` entry. This tool requires that it is that
+  entry's live run (the exact run folder; the entry is the journal's last, with no ``after`` or
+  ``abandoned`` entry), with the same approval and binding; that no other entry consumed this
+  binding or this approval; and that the marker ``step2/m227-probe-consumed-<binding SHA-256
+  [:16]>.json`` does not exist. It creates the marker exclusively before pytest starts. A
+  re-probe needs a new binding with a new order proof and its own approval (plan r2, section 4);
+  failed and abandoned attempts keep their records.
+- the frozen paths have no ignored file but ``__pycache__`` entries, and pytest's process reads
+  and writes bytecode only under this run's ``PYTHONPYCACHEPREFIX``.
 
 **What.** ``scripts/run_tests_affinity.ps1`` (threads 8 to 31) runs pytest on
 ``docs/validation/v0.5.13/step2/probe_m227.py`` alone, with ``--junitxml`` into this run's folder
@@ -54,7 +60,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 V = ROOT / "docs" / "validation" / "v0.5.13"
 BINDING = V / "manifests" / "m227-binding.json"
-CONSUMED = V / "step2" / "m227-probe-consumed.json"
 PROBE = "docs/validation/v0.5.13/step2/probe_m227.py"
 CLASSNAME = "docs.validation.v0.5.13.step2.probe_m227"
 APPROVAL = re.compile(r"^https://github\.com/klucilla/refute/issues/218#issuecomment-\d+$")
@@ -64,15 +69,51 @@ def git(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=False)  # noqa: S603, S607
 
 
-def this_attempt(out: Path) -> tuple[list[dict], dict | None]:
-    """Every journal ``before`` entry of this unit, and this run's own (the launcher names the
-    run folder ``m227-probe__<first 12 characters of the attempt id>``)."""
+def this_attempt(out: Path) -> tuple[list[dict], dict | None, bool]:
+    """The journal's entries, this run's own ``before`` entry, and whether it is open and last.
+
+    The launcher names the run folder ``.cache/v0513/runs/m227-probe__<attempt id[:12]>`` and
+    appends the ``before`` entry just before it starts the tool, under its lock: while this run
+    is live, that entry is the journal's last, with no ``after`` or ``abandoned`` entry."""
     log = V / "log.jsonl"
     entries = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines() if x.strip()]
-    mine = [e for e in entries if e.get("event") == "before" and e.get("unit") == "m227-probe"]
-    tag = out.parent.name.rsplit("__", 1)[-1]
-    own = next((e for e in mine if e["attempt_id"].startswith(tag)), None)
-    return mine, own
+    runs = (ROOT / ".cache" / "v0513" / "runs").resolve()
+    folder = out.resolve().parent
+    tag = folder.name.rsplit("__", 1)[-1] if folder.parent == runs else None
+    own = None
+    if tag and folder.name == f"m227-probe__{tag}" and out.resolve().name == "out":
+        own = next((e for e in entries if e.get("event") == "before"
+                    and e.get("unit") == "m227-probe"
+                    and e["attempt_id"].startswith(tag)), None)  # fmt: skip
+    live = bool(
+        own
+        and entries[-1] is own
+        and not any(
+            e.get("event") in ("after", "abandoned") and e.get("attempt_id") == own["attempt_id"]
+            for e in entries
+        )  # fmt: skip
+    )
+    return entries, own, live
+
+
+def frozen_problems(b: dict) -> list[str]:
+    """The same freeze check as launch_v6.py's, repeated here (AG2, finding 4)."""
+    bad = []
+    st = git(
+        "status", "--porcelain", "--ignored", "--untracked-files=all", "--", *b["frozen_paths"]
+    )
+    if st.returncode != 0:
+        return ["git status failed"]
+    for line in st.stdout.splitlines():
+        path = line[3:]
+        if line.startswith("!! ") and "__pycache__" in Path(path).parts:
+            continue
+        bad.append(f"a frozen path is changed, untracked or ignored: {path}")
+    if git("merge-base", "--is-ancestor", b["source_commit"], "HEAD").returncode != 0:
+        bad.append("HEAD does not descend from the bound source commit")
+    if git("diff", "--quiet", b["source_commit"], "--", *b["frozen_paths"]).returncode != 0:
+        bad.append("the frozen paths differ from the bound source commit (or git diff failed)")
+    return bad
 
 
 def refusals(approval: str | None, out: Path) -> list[str]:
@@ -88,27 +129,37 @@ def refusals(approval: str | None, out: Path) -> list[str]:
     for path, want in files.items():
         if hashlib.sha256((ROOT / path).read_bytes()).hexdigest() != want:
             bad.append(f"{path} differs from the binding")
-    # Codex round 3 of thread 01a2233b, finding 4 (AG2): the executable inputs (src/ and the
-    # rest of the frozen paths) must be clean and identical to the bound source commit; a
-    # descendant commit or a local change there is refused.
-    frozen = b["frozen_paths"]
-    if git("merge-base", "--is-ancestor", b["source_commit"], "HEAD").returncode != 0:
-        bad.append("HEAD does not descend from the bound source commit")
-    if git("status", "--porcelain", "--untracked-files=all", "--", *frozen).stdout.strip():
-        bad.append("the frozen paths have local changes or untracked files")
-    if git("diff", "--quiet", b["source_commit"], "--", *frozen).returncode != 0:
-        bad.append("the frozen paths differ from the bound source commit")
-    # Finding 5 (AG2): one approval launches at most ONE run. The lock is consumed by the
-    # first launch: the journal may hold only this run's before entry for this unit, with this
-    # same approval; and the consumption marker must not exist yet.
-    mine, own = this_attempt(out)
-    if own is None or len(mine) != 1:
-        bad.append("the probe was launched before: the approval is consumed")
-    elif own.get("approval_or_trigger") != approval:
-        bad.append("the launcher's --approval differs from the tool's approval")
-    if CONSUMED.exists():
-        bad.append("the consumption marker exists: the approval is consumed")
+    # AG2, finding 4: the executable inputs must be clean (no change, untracked or ignored file
+    # but __pycache__, which pytest's PYTHONPYCACHEPREFIX makes unread) and identical to the
+    # bound source commit.
+    bad += frozen_problems(b)
+    # AG2, finding 5: one approval, one run, per binding. launch_v6.py consumed it under its
+    # lock and recorded the consumption in this run's before entry; this run must be that live
+    # entry, with the same binding and approval, and no other entry may consume either.
+    entries, own, live = this_attempt(out)
+    bsha = hashlib.sha256(BINDING.read_bytes()).hexdigest()
+    c = (own or {}).get("consumption") or {}
+    if not live:
+        bad.append("this is not the live run of a launched m227-probe attempt")
+    elif own.get("launcher") != "launch_v6.py" or own.get("approval_or_trigger") != approval:
+        bad.append("the run was not launched by launch_v6.py with this same approval")
+    elif c.get("binding_sha256") != bsha or c.get("approval") != approval:
+        bad.append("the launcher's consumption names another binding or approval")
+    for e in entries:
+        oc = e.get("consumption") if e.get("event") == "before" else None
+        if (
+            oc
+            and e is not own
+            and (oc.get("binding_sha256") == bsha or oc.get("approval") == approval)
+        ):
+            bad.append("this binding or approval was consumed by an earlier launch")
+    if consumed_marker(bsha).exists():
+        bad.append("the consumption marker of this binding exists")
     return bad
+
+
+def consumed_marker(binding_sha: str) -> Path:
+    return V / "step2" / f"m227-probe-consumed-{binding_sha[:16]}.json"
 
 
 def main() -> int:
@@ -121,11 +172,11 @@ def main() -> int:
     binding = json.loads(BINDING.read_text(encoding="utf-8"))
     # Consume the lock before anything runs: an exclusive creation, so a second launch is
     # refused even if the journal were not read.
-    _, own = this_attempt(out)
-    with open(CONSUMED, "x", encoding="utf-8", newline="\n") as fh:
+    _, own, _ = this_attempt(out)
+    bsha = hashlib.sha256(BINDING.read_bytes()).hexdigest()
+    with open(consumed_marker(bsha), "x", encoding="utf-8", newline="\n") as fh:
         fh.write(json.dumps({"approval": approval, "attempt_id": own["attempt_id"],
-                             "binding_sha256": hashlib.sha256(BINDING.read_bytes()).hexdigest()},
-                            indent=1) + "\n")  # fmt: skip
+                             "binding_sha256": bsha}, indent=1) + "\n")  # fmt: skip
     manifest = json.loads((ROOT / binding["manifest"]["path"]).read_text(encoding="utf-8"))
     frozen = [f"test_m227[{a['id']}]" for a in manifest["assertions"]]
     if [f"{PROBE}::{n}" for n in frozen] != binding["test_ids"]:
@@ -137,7 +188,10 @@ def main() -> int:
            "-Tests", PROBE]  # fmt: skip
     # Finding 3 (AG2): the launcher's env allow-list refuses PYTEST_ADDOPTS in the unit, so this
     # versioned wrapper sets it for pytest's process only.
-    env = {**os.environ, "PYTEST_ADDOPTS": "-o xfail_strict=true"}
+    # PYTHONPYCACHEPREFIX: pytest's process reads and writes bytecode only in this run's own
+    # new folder, never a __pycache__ of the tree (AG2, finding 4).
+    env = {**os.environ, "PYTEST_ADDOPTS": "-o xfail_strict=true",
+           "PYTHONPYCACHEPREFIX": str(out / "pycache")}  # fmt: skip
     res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False, env=env)  # noqa: S603
     doc: dict = {
         "labels": ["exploratory", "method_status: not_validated"],
