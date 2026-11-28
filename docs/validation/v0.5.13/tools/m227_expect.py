@@ -322,8 +322,12 @@ def noise_laws(g):
     return res
 
 
-def law_summary(laws) -> list[dict]:
-    return [{k: v for k, v in law.items() if k != "base"} for law in laws]
+def law_summary(laws) -> dict:
+    """The envelope of the noise-law parameters over the variants (baseline masks and free
+    bin-edge assignments): [min, max] of each, and the number of variants."""
+    keys = [k for k in laws[0] if k != "base"]
+    env = {k: [min(law[k] for law in laws), max(law[k] for law in laws)] for k in keys}
+    return {"variants": len(laws), "envelope": env}
 
 
 # ---------------------------------------------------------------- the MES series (section 5)
@@ -496,11 +500,18 @@ def mes_assertions(g, case_id, secondary, null=False):
                     reach = True
                 if reach:
                     acc.add(k)
+                margin = max(c["cell_hi"] - c["best_lo"] for c in per_corner)
                 rows.append({"cell": k, "phase": k * step, "delta_bound": list(dbound[k]),
-                             "corners": per_corner, "accepted": reach})  # fmt: skip
+                             "corners": per_corner, "accepted": reach,
+                             "margin": margin})  # fmt: skip
+            # The table, compact: every candidate's largest margin (its upper MES minus the best
+            # cell's lower MES, over the corners; >= 0 means accepted), and the full corner rows
+            # of the accepted cells and of the three closest cells left out.
+            near = sorted((r for r in rows if not r["accepted"]), key=lambda r: -r["margin"])[:3]
             calc.append({"variant": v, "best_cell": best, "noise_corners": corners,
                          "tail_delta_per_cell": a3 / n_el, "tail_noise": a3,
-                         "cells": rows})  # fmt: skip
+                         "margins": [[r["cell"], r["margin"]] for r in rows],
+                         "rows": [r for r in rows if r["accepted"]] + near})  # fmt: skip
         acc_l = sorted(acc)
         if not set(acc_l) & set(adm_cells):
             raise Stop(f"{case_id}: no admissible cell is among the accepted cells (outside AF1)")
