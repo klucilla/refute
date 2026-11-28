@@ -71,6 +71,7 @@ Labels: exploratory, method_status: not_validated.
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -194,8 +195,9 @@ def bin_extremes(g, base: np.ndarray) -> dict:
     - lam_b (max): Σ n_k (μ_k − μ̄)² / σ² = (Σ S_k²/n_k − (ΣS)²/N) / σ²;
     - mean(1/n_k) (min), for the upper bound of σ_r²;
     - Σ n_k² (max), hence C·σ² = (N² − Σ n_k²)/N (min).
-    Retention (n_k >= 2) must not depend on the assignment, and no edge cadence may border a bin
-    that is not retained; otherwise the unit stops."""
+    An edge cadence next to a bin whose retention (n_k >= 2) is not certain changes N, ΣS and M:
+    those edges (at most 12) are enumerated, and each assignment is its own variant, with the
+    dynamic programming over the other edges. Returns the list of variants."""
     t, f = g["t"], g["f"]
     u = (t - t[0]) / g["T"]
     r = np.rint(u)
@@ -225,23 +227,47 @@ def bin_extremes(g, base: np.ndarray) -> dict:
             out.append((len(pick), float(sum(pick)), len(vals), float(sum(vals))))
         return out
 
-    ch = {e: choices(e) for e in range(lo_k, hi_k + 2)}
+    ch_all = {e: choices(e) for e in range(lo_k, hi_k + 2)}
 
     def content(k, left, right):
         n = n0[k] + left[0] + (right[2] - right[0])
         s = s0[k] + left[1] + (right[3] - right[1])
         return n, s
 
+    # The free edges: an edge cadence next to a bin whose retention is not certain (it may hold
+    # fewer than 2 points) changes N, ΣS and M. Those edges are enumerated, each assignment its
+    # own variant; the other edge cadences lie between two bins that are always retained, and
+    # are covered by the dynamic programming.
+    sure_keep = {}
+    for k in range(lo_k, hi_k + 1):
+        ns = {content(k, a, b)[0] for a in ch_all[k] for b in ch_all[k + 1]}
+        sure_keep[k] = min(ns) >= 2
+    free = sorted(e for e in edges if not (sure_keep.get(e - 1) and sure_keep.get(e)))
+    if len(free) > 12:
+        raise Stop("more than 12 bin-edge cadences border a bin of uncertain retention")
+    variants = []
+    for combo in itertools.product(*[range(len(ch_all[e])) for e in free]):
+        ch = dict(ch_all)
+        for e, i in zip(free, combo, strict=True):
+            ch[e] = [ch_all[e][i]]
+        variants.append(chain_extremes(ch, content, lo_k, hi_k, g["sigma"]))
+    for v in variants:
+        v["edge_cadences"] = int(tie.sum())
+        v["free_edges"] = len(free)
+    return variants
+
+
+def chain_extremes(ch, content, lo_k, hi_k, sigma):
+    """The extremes of the bin quantities over the assignments left free in ``ch``."""
     retained = {}
     for k in range(lo_k, hi_k + 1):
-        ns = {content(k, a, b)[0] for a in ch[k] for b in ch[k + 1]}
-        keep = {n >= 2 for n in ns}
+        keep = {content(k, a, b)[0] >= 2 for a in ch[k] for b in ch[k + 1]}
         if len(keep) > 1:
-            raise Stop("a bin's retention depends on a bin-edge rounding")
+            raise Stop("a bin's retention depends on a bin-edge rounding left free")
         retained[k] = keep.pop()
-    for e in edges:
-        if not (retained.get(e - 1, False) and retained.get(e, False)):
-            raise Stop("a bin-edge cadence borders a bin that is not retained")
+    for e in range(lo_k + 1, hi_k + 1):
+        if len(ch[e]) > 1 and not (retained[e - 1] and retained[e]):
+            raise Stop("a free bin-edge cadence borders a bin that is not retained")
     n_tot = sum(content(k, ch[k][0], ch[k + 1][0])[0] for k in retained if retained[k])
     s_tot = sum(content(k, ch[k][0], ch[k + 1][0])[1] for k in retained if retained[k])
 
@@ -262,10 +288,10 @@ def bin_extremes(g, base: np.ndarray) -> dict:
     sq_max = chain(lambda n, s: s * s / n, +1)
     inv_min = chain(lambda n, s: 1.0 / n, -1)
     n2_max = chain(lambda n, s: float(n * n), +1)
-    lam_b = max(0.0, (sq_max - s_tot * s_tot / n_tot) / g["sigma"] ** 2)
+    lam_b = max(0.0, (sq_max - s_tot * s_tot / n_tot) / sigma**2)
+    c_sig2 = (n_tot * n_tot - n2_max) / n_tot
     return {"M": m_bins, "sum_nk": float(n_tot), "lam_b": lam_b,
-            "mean_inv_nk": inv_min / m_bins, "c_sig2": (n_tot * n_tot - n2_max) / n_tot,
-            "edge_cadences": int(tie.sum())}  # fmt: skip
+            "mean_inv_nk": inv_min / m_bins, "c_sig2": c_sig2}  # fmt: skip
 
 
 def noise_laws(g):
@@ -276,7 +302,8 @@ def noise_laws(g):
         f0 = g["f"][base]
         nb = int(base.sum())
         lam_w = float(np.sum((f0 - f0.mean()) ** 2) / g["sigma"] ** 2)
-        res.append({"base": base, "nb": nb, "lam_w": lam_w, **bin_extremes(g, base)})
+        for bins in bin_extremes(g, base):
+            res.append({"base": base, "nb": nb, "lam_w": lam_w, **bins})
     if any(r["M"] < 3 for r in res):
         raise Stop("fewer than 3 retained bins")
     return res
@@ -348,10 +375,12 @@ def mes_assertions(g, case_id, secondary, null=False):
     T, p, sigma = g["T"], g["p"], g["sigma"]
     step = (T / 4.0) / p
     laws = noise_laws(g)
-    per_variant = []
+    per_variant, by_base = [], {}
     for law in laws:
-        cs = cells(g, law["base"])
-        per_variant.append((law, cs))
+        key = id(law["base"])
+        if key not in by_base:
+            by_base[key] = cells(g, law["base"])
+        per_variant.append((law, by_base[key]))
     m = len(per_variant[0][1])
     elig = [
         all(pv[1][j]["elig"][0] and pv[1][j]["elig"][1] for pv in per_variant) for j in range(m)
