@@ -1,0 +1,337 @@
+{
+ "schema": "refute-v0513-s3-result-s-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "manifest": "docs/validation/v0.5.13/manifests/s3-manifest-s.json",
+ "manifest_sha256": "4a234cf34bcb8f52c92ea770b2781586ba8f2291a922816b5efd170e01878d04",
+ "cells": [
+  {
+   "cell": "U-ar1-0.0003-1h",
+   "null": {
+    "n": 3000,
+    "fail": 10,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.0018116337615376188,
+     0.006125355972286172
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 18,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.03828636952469205,
+     0.09283944515290843
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 291,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.943977460858359,
+     0.9841381461905676
+    ]
+   },
+   "null_ok": true,
+   "red_ok": true
+  },
+  {
+   "cell": "U-ar1-0.0003-6h",
+   "null": {
+    "n": 3000,
+    "fail": 14,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.0027819139335313083,
+     0.007818332203691613
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 11,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.02059530516285303,
+     0.06445384817189295
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 294,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.9570603791821393,
+     0.9908023684422964
+    ]
+   },
+   "null_ok": true,
+   "red_ok": true
+  },
+  {
+   "cell": "U-ar1-0.001-1h",
+   "null": {
+    "n": 3000,
+    "fail": 7,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.0011307320906370833,
+     0.004808815340637359
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 0,
+    "not_assessed": 0,
+    "wilson_95": [
+     8.563957084937438e-19,
+     0.012642971224546036
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 290,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.9397381741959452,
+     0.9817950526611452
+    ]
+   },
+   "null_ok": true,
+   "red_ok": true
+  },
+  {
+   "cell": "U-ar1-0.001-6h",
+   "null": {
+    "n": 3000,
+    "fail": 13,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.0025342196904608117,
+     0.0074002123459123255
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 0,
+    "not_assessed": 0,
+    "wilson_95": [
+     8.563957084937438e-19,
+     0.012642971224546036
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 293,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.9526280277317246,
+     0.9886523397008747
+    ]
+   },
+   "null_ok": true,
+   "red_ok": true
+  },
+  {
+   "cell": "B6-ar1-0.0003-1h",
+   "null": {
+    "n": 3000,
+    "fail": 16,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.003285575625371497,
+     0.008646298713550988
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 37,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.09081731429366795,
+     0.1653737240288234
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 242,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.7582162445043987,
+     0.8473627331445462
+    ]
+   },
+   "null_ok": true,
+   "red_ok": false
+  },
+  {
+   "cell": "B6-ar1-0.0003-6h",
+   "null": {
+    "n": 3000,
+    "fail": 30,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.007013704253986817,
+     0.014239567496832629
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 22,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.04892399383922858,
+     0.10853134160571734
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 276,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.8837267595665261,
+     0.9456531446048552
+    ]
+   },
+   "null_ok": false,
+   "red_ok": false
+  },
+  {
+   "cell": "B6-ar1-0.001-1h",
+   "null": {
+    "n": 3000,
+    "fail": 33,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.007843338161892116,
+     0.015407375891476676
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 4,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.005196961739358858,
+     0.03377553025253262
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 262,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.8309188299507383,
+     0.9063077515349339
+    ]
+   },
+   "null_ok": false,
+   "red_ok": false
+  },
+  {
+   "cell": "B6-ar1-0.001-6h",
+   "null": {
+    "n": 3000,
+    "fail": 34,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.008121612371847138,
+     0.015794915782371438
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 3,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.003406618437715286,
+     0.02898349336233983
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 277,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.8875898961498251,
+     0.9483723882133924
+    ]
+   },
+   "null_ok": false,
+   "red_ok": false
+  },
+  {
+   "cell": "B6-blocks-aligned-0.001",
+   "null": {
+    "n": 3000,
+    "fail": 37,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.008961127098019293,
+     0.01695284335874863
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 5,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.007139477350633333,
+     0.0384153948330945
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 277,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.8875898961498251,
+     0.9483723882133924
+    ]
+   },
+   "null_ok": false,
+   "red_ok": false
+  },
+  {
+   "cell": "B6-blocks-anchored-0.001",
+   "null": {
+    "n": 3000,
+    "fail": 71,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.018805828331833658,
+     0.02974582155382688
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 5,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.007139477350633333,
+     0.0384153948330945
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 273,
+    "not_assessed": 0,
+    "wilson_95": [
+     0.8722229892013517,
+     0.9374097743945206
+    ]
+   },
+   "null_ok": false,
+   "red_ok": false
+  }
+ ],
+ "part_s_passes": false,
+ "white_only_regression": {
+  "rule": "M2's recorded U and B6 results are cited, not run again",
+  "record": "docs/validation/v0.5.12/step4/m2-summary.json",
+  "record_sha256": "7926d28c25f23546cdda2496603361b184d70d4dd1cda83b2179be8f135fb798"
+ }
+}
