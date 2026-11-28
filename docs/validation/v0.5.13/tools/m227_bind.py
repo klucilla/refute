@@ -47,6 +47,8 @@ MANIFEST = f"{V}/manifests/m227-manifest.json"
 README = f"{V}/manifests/m227-manifest-README.md"
 IDENTITY = [
     f"{V}/manifests/m227-launch-threat-model.md",
+    f"{V}/tools/m227_approval.py",
+    f"{V}/units/m227-approval.json",
     f"{V}/step2/probe_m227.py",
     f"{V}/tools/m227_probe.py",
     f"{V}/tools/m227_launch_check.py",
@@ -109,8 +111,12 @@ def main() -> int:
         if blob.returncode != 0 or blob.stdout != disk:
             bad.append(f"{p} is not committed at HEAD with the bytes on disk")
         identity[p] = hashlib.sha256(disk).hexdigest()
-    manifest_sha = sha(MANIFEST)
-    manifest = json.loads((ROOT / MANIFEST).read_text(encoding="utf-8"))
+    # The manifest is read ONCE; its hash and its metadata come from those same bytes (AH3
+    # review, round 1, finding 4).
+    mbytes = (ROOT / MANIFEST).read_bytes()
+    manifest_sha = hashlib.sha256(mbytes).hexdigest()
+    manifest = json.loads(mbytes)
+    readme_sha = sha(README)
     for r in REPORTS:
         rep = json.loads((ROOT / r).read_text(encoding="utf-8"))
         if rep.get("manifest_sha256") != manifest_sha:
@@ -128,20 +134,28 @@ def main() -> int:
         "labels": ["exploratory", "method_status: not_validated"],
         "plan": f"{V}/step2/plan-proposed-r2.md (AD2), reading A (AD1), AF1, AH (#218)",
         "manifest": {"path": MANIFEST, "sha256": manifest_sha},
-        "manifest_readme": {"path": README, "sha256": sha(README)},
+        "manifest_readme": {"path": README, "sha256": readme_sha},
         "source_commit": head,
         "launch_rule": "AH2 (tools/m227_launch_check.py): HEAD is the order-proof receipt's "
         "evidence commit, whose only parent is source_commit and whose only changes are the "
         "manifest, its README and this binding; the whole working tree is clean but the meter's "
         "journal and the untracked receipt; no assume-unchanged or skip-worktree flag; the "
-        "approval is exactly a #218 comment URL; the receipt is read once; one run per binding "
-        "and per approval. Threat model: manifests/m227-launch-threat-model.md (AH1)",
+        "approval is exactly a #218 comment URL, checked at its source by m227-approval (the "
+        "maintainer's account, the line 'APPROVE-PROBE m227 <this binding's SHA-256>', created "
+        "after the order proof's CI run); the receipt is read once; one run per binding, per "
+        "approval and per comment id; pytest in a clean environment with the bound "
+        "configuration and plugins. Threat model: manifests/m227-launch-threat-model.md (AH1)",
         "identity_sha256": identity,
         "commands": {
             "probe": (
                 ".venv/Scripts/python.exe -I -B docs/validation/v0.5.13/tools/launch_v6.py "
                 "docs/validation/v0.5.13/units/m227-probe.json --approval <the #218 "
                 "approval comment URL> -- <the same URL>"
+            ),
+            "approval_check": (
+                ".venv/Scripts/python.exe -I -B docs/validation/v0.5.13/tools/launch_v5.py "
+                "docs/validation/v0.5.13/units/m227-approval.json -- <the #218 approval "
+                "comment URL>"
             ),
             "probe_unit_argv": unit["argv"],
             "order_proof": (

@@ -22,6 +22,7 @@ import json
 import os
 import subprocess
 import sys
+import types
 from collections import Counter
 from pathlib import Path
 
@@ -30,13 +31,36 @@ STEP2 = ROOT / "docs" / "validation" / "v0.5.13" / "step2"
 PROBE = "docs/validation/v0.5.13/step2/probe_m227.py"
 
 
-def collect(args: list[str]) -> tuple[int, list[str]]:
+def collect(args: list[str], env: dict | None = None) -> tuple[int, list[str]]:
     # The project's addopts already carry one -q, which lists node IDs; a second -q would list
     # only counts per file.
     cmd = [sys.executable, "-m", "pytest", "--collect-only", "-p", "no:cacheprovider", *args]
-    res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False)  # noqa: S603
+    res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False, env=env)  # noqa: S603
     ids = [ln.strip() for ln in res.stdout.splitlines() if "::" in ln]
     return res.returncode, ids
+
+
+def probe_env_check(out: Path, frozen: list[str]) -> dict:
+    """The probe's own pytest environment (``m227_launch_check.pytest_env``: no inherited PYTHON*
+    or PYTEST* variable, no user site, safe path, no plugin autoload, only pytest_socket and
+    pytest_timeout, ``-c`` on the bound pyproject.toml): the probe's collection under it must give
+    the frozen IDs, and ``refute``, ``pytest_socket`` and ``pytest_timeout`` must be found
+    (``importlib.util.find_spec``: located, not executed). No case runs."""
+    path = ROOT / "docs" / "validation" / "v0.5.13" / "tools" / "m227_launch_check.py"
+    chk = types.ModuleType("m227_launch_check")
+    chk.__file__ = str(path)
+    exec(compile(path.read_text(encoding="utf-8"), str(path), "exec"), chk.__dict__)  # noqa: S102
+    env = chk.pytest_env(dict(os.environ), out, {"manifest": "-", "recipes": "-", "binding": "-"})
+    rc, ids = collect([PROBE], env)
+    code = ("import importlib.util as u, sys; sys.exit(0 if all(u.find_spec(m) for m in "
+            "('refute', 'pytest_socket', 'pytest_timeout')) else 1)")  # fmt: skip
+    found = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, check=False)  # noqa: S603
+    return {
+        "collection_exit": rc,
+        "collected": len(ids),
+        "ids_equal_frozen": set(ids) == set(frozen) and len(ids) == len(frozen),
+        "modules_found": found.returncode == 0,
+    }
 
 
 def main() -> int:
@@ -62,6 +86,9 @@ def main() -> int:
         bad.append("the default collection listed no test ID: the leak check examined nothing")
     if leaked:
         bad.append(f"the default collection collects {len(leaked)} probe test IDs")
+    penv = probe_env_check(out, frozen)
+    if penv["collection_exit"] != 0 or not penv["ids_equal_frozen"] or not penv["modules_found"]:
+        bad.append("the probe's own pytest environment does not collect or locate as bound")
     ids_text = "".join(f"{i}\n" for i in sorted(probe_ids))
     (out / "probe-ids.txt").write_text(ids_text, encoding="utf-8", newline="\n")
     doc = {
@@ -73,6 +100,7 @@ def main() -> int:
         "probe_ids_sha256": hashlib.sha256(ids_text.encode("utf-8")).hexdigest(),
         "default_collection_total": len(default_ids),
         "default_collection_probe_ids": len(leaked),
+        "probe_environment": penv,
         "failures": bad,
         "ok": not bad,
     }

@@ -53,6 +53,70 @@ def approval_ok(url: object) -> bool:
     return isinstance(url, str) and _APPROVAL.fullmatch(url) is not None
 
 
+APPROVALS = ROOT / ".cache" / "v0513" / "approvals"
+MAINTAINER = "klucilla"
+
+
+def approval_line(binding_sha: str) -> str:
+    """The line the maintainer's approval comment must hold, alone on a line."""
+    return f"APPROVE-PROBE m227 {binding_sha}"
+
+
+def approval_snapshot(url: str, binding_sha: str, receipt: dict) -> dict:
+    """The approval, as checked at its source by the network unit ``m227-approval``
+    (``tools/m227_approval.py``), from ONE read of its record
+    ``.cache/v0513/approvals/<comment id>.json`` (round 1 of the AH3 review, finding 2):
+    - the comment is on #218, by the maintainer's account, at exactly this URL;
+    - it holds the line ``APPROVE-PROBE m227 <binding SHA-256>`` for THIS binding;
+    - it was created after the order proof's CI run.
+    Returns the record; the comment id is the canonical consumption key."""
+    if not approval_ok(url):
+        raise ValueError("the approval is not exactly a #218 comment URL")
+    cid = url.rsplit("-", 1)[1]
+    data = (APPROVALS / f"{cid}.json").read_bytes()
+    a = json.loads(data)
+    if not (
+        a.get("passed") is True
+        and a.get("url") == url
+        and a.get("comment_id") == cid
+        and a.get("binding_sha256") == binding_sha
+        and a.get("order_proof_ci_run_created_at") == receipt.get("ci_run_created_at")
+    ):
+        raise ValueError("the approval's source check did not pass for this URL and binding")
+    return {**a, "record_sha256": hashlib.sha256(data).hexdigest()}
+
+
+def load_source(name: str, path: Path):
+    """A module executed from its source text: no bytecode cache is read (finding 6)."""
+    import types  # noqa: PLC0415
+
+    mod = types.ModuleType(name)
+    mod.__file__ = str(path)
+    exec(compile(path.read_text(encoding="utf-8"), str(path), "exec"), mod.__dict__)  # noqa: S102
+    return mod
+
+
+def pytest_env(base: dict, out: Path, sums: dict) -> dict:
+    """pytest's environment for the probe (finding 1): no inherited PYTHON* or PYTEST* variable;
+    no user site; the current folder not on the path; plugins not autoloaded, only the two the
+    bound configuration needs; the bound ``pyproject.toml`` named with ``-c`` and the root fixed;
+    strict xfail; bytecode only in this run's own folder; and the bound hashes the tests check."""
+    env = {k: v for k, v in base.items()
+           if not k.upper().startswith(("PYTHON", "PYTEST"))}  # fmt: skip
+    env.update({
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONSAFEPATH": "1",
+        "PYTHONPYCACHEPREFIX": str(out / "pycache"),
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+        "PYTEST_ADDOPTS": (f"-c {ROOT / 'pyproject.toml'} --rootdir={ROOT} "
+                           "-p pytest_socket -p pytest_timeout -o xfail_strict=true"),
+        "REFUTE_M227_MANIFEST_SHA256": sums["manifest"],
+        "REFUTE_M227_RECIPES_SHA256": sums["recipes"],
+        "REFUTE_M227_BINDING_SHA256": sums["binding"],
+    })  # fmt: skip
+    return env
+
+
 def binding_snapshot() -> tuple[bytes, str]:
     """The binding's bytes, read once, which must be its committed blob at HEAD."""
     data = (ROOT / BINDING).read_bytes()

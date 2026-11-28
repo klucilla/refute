@@ -10,9 +10,14 @@ the receipt check passes (the approved plan, ``step2/plan-proposed-r2.md``, sect
 through the v0.5.12 evaluator ``tests/v0512_case_eval.py``, imported only inside the test, so
 that collection runs no case and imports no ``src/`` module.
 
-**The manifest's identity.** The file is read once at import; every test first checks that the
-SHA-256 of those bytes equals the binding's (``manifests/m227-binding.json``), and fails
-otherwise (AH2, item 4).
+**The inputs' identity.** The manifest and the recipes are each read once at import; every test
+first checks that the SHA-256 of those bytes equals the bound values that ``m227_probe.py``
+passes after validating the binding, and fails otherwise (AH2, item 4).
+
+**One run.** A session fixture, before the first case, requires the launch's single-use
+credential and the wrapper's consumption marker for the bound binding, and claims the run
+exclusively; a direct or repeated pytest call fails every test before any case is evaluated.
+Collection (``--collect-only``) runs no fixture.
 
 **The checks, by the manifest's kind:**
 - ``equal``: a text equal to the expected one (the state ``computed`` of F2 and U1 where the
@@ -37,6 +42,7 @@ import copy
 import hashlib
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -45,19 +51,39 @@ import pytest
 STEP2 = Path(__file__).resolve().parent
 ROOT = STEP2.parents[3]
 MANIFEST_PATH = STEP2.parent / "manifests" / "m227-manifest.json"
-BINDING_PATH = STEP2.parent / "manifests" / "m227-binding.json"
-# The manifest is read ONCE; its SHA-256 is computed on those same bytes, and every test fails
-# unless it equals the binding's (AH2, item 4). Collection needs no binding (m227-collect runs
-# before it exists); the check runs in each test.
+# The manifest and the recipes are each read ONCE; their SHA-256 are computed on those same
+# bytes, and every test fails unless they equal the bound values that m227_probe.py, after
+# validating the binding, passes in REFUTE_M227_MANIFEST_SHA256 and REFUTE_M227_RECIPES_SHA256
+# (AH2, item 4; AH3 review, round 1, finding 4). Collection needs none of this.
 MANIFEST_BYTES = MANIFEST_PATH.read_bytes()
 MANIFEST_SHA256 = hashlib.sha256(MANIFEST_BYTES).hexdigest()
 MANIFEST = json.loads(MANIFEST_BYTES)
-RECIPES = {
-    c["id"]: c for c in json.loads((STEP2 / "recipes.json").read_text(encoding="utf-8"))["cases"]
-}
+RECIPES_BYTES = (STEP2 / "recipes.json").read_bytes()
+RECIPES_SHA256 = hashlib.sha256(RECIPES_BYTES).hexdigest()
+RECIPES = {c["id"]: c for c in json.loads(RECIPES_BYTES)["cases"]}
 ASSERTIONS = MANIFEST["assertions"]
 _CACHE: dict = {}
 PHASE_TOL = 1e-9
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _claim():
+    """Before the first case is evaluated (AH3 review, round 1, finding 5): this pytest process
+    must be the run that m227_probe.py started for a live launch. It needs the launch's
+    single-use credential and the bound binding SHA-256 in its environment, the wrapper's
+    consumption marker for that binding with that credential, and it claims the run exclusively
+    (``<marker>.claim``); a direct or repeated pytest call fails every test before any case.
+    ``--collect-only`` runs no fixture."""
+    token = os.environ.get("REFUTE_M227_TOKEN", "")
+    bsha = os.environ.get("REFUTE_M227_BINDING_SHA256", "")
+    assert token and len(bsha) == 64, "not started by m227_probe.py for a live launch"
+    marker = STEP2 / f"m227-probe-consumed-{bsha[:16]}.json"
+    m = json.loads(marker.read_bytes())
+    tsha = hashlib.sha256(token.encode()).hexdigest()
+    assert m.get("binding_sha256") == bsha and m.get("token_sha256") == tsha, "not this launch"
+    with open(marker.with_suffix(".claim"), "x", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps({"pid": os.getpid(), "token_sha256": tsha}) + "\n")
+    yield
 
 
 def _records(case_id: str) -> dict:
@@ -104,8 +130,12 @@ def _cell(phase, step: float, n_cells: int) -> int:
 
 @pytest.mark.parametrize("a", ASSERTIONS, ids=[a["id"] for a in ASSERTIONS])
 def test_m227(a):
-    bound = json.loads(BINDING_PATH.read_bytes())["manifest"]["sha256"]
-    assert MANIFEST_SHA256 == bound, "the manifest this test loaded is not the bound one"
+    assert MANIFEST_SHA256 == os.environ.get("REFUTE_M227_MANIFEST_SHA256"), (
+        "the manifest this test loaded is not the bound one"
+    )
+    assert RECIPES_SHA256 == os.environ.get("REFUTE_M227_RECIPES_SHA256"), (
+        "the recipes this test loaded are not the bound ones"
+    )
     record = _records(a["case"]).get(a["record"])
     assert isinstance(record, dict), "the record is absent"
     value = _get(record, a["key"])

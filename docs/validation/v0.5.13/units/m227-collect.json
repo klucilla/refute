@@ -1,9 +1,9 @@
 {
  "name": "m227-collect",
- "question": "Step 2 (#227), plan r2 section 3, unit 4 (AD2): does the probe's collection, which executes no case, yield exactly the manifest's frozen test IDs, each once; and does the project's default collection (as CI collects) yield none of them?",
- "choices": "docs/validation/v0.5.13/tools/m227_collect.py, no arguments; two pytest --collect-only runs (the probe file alone; the default testpaths), -p no:cacheprovider. Exit 3 on any mismatch. A tree unit. Offline; no case runs; no case value.",
+ "question": "Step 2 (#227), plan r2 section 3, unit 4 (AD2): does the probe's collection, which executes no case, yield exactly the manifest's frozen test IDs, each once; does the project's default collection (as CI collects) yield none of them; and does the probe's own pytest environment (AH3 review round 1, finding 1) collect the same IDs and locate refute and the two bound plugins?",
+ "choices": "docs/validation/v0.5.13/tools/m227_collect.py, no arguments; three pytest --collect-only runs (the probe file alone; the default testpaths; the probe file under m227_launch_check.pytest_env), -p no:cacheprovider, and one importlib.util.find_spec check (located, not executed). Exit 3 on any mismatch. A tree unit. Offline; no case runs; no case value.",
  "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/m227_collect.py"],
- "identity": ["docs/validation/v0.5.13/tools/m227_collect.py", "docs/validation/v0.5.13/step2/probe_m227.py", "docs/validation/v0.5.13/step2/recipes.json", "pyproject.toml"],
+ "identity": ["docs/validation/v0.5.13/tools/m227_collect.py", "docs/validation/v0.5.13/tools/m227_launch_check.py", "docs/validation/v0.5.13/step2/probe_m227.py", "docs/validation/v0.5.13/step2/recipes.json", "pyproject.toml"],
  "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"},
  "key": "tree",
  "reserve": {"cpu_s": 900, "disk_bytes": 50000000},

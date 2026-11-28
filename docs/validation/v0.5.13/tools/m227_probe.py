@@ -50,11 +50,11 @@ run exits 2 and runs nothing. Labels: exploratory, method_status: not_validated.
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import os
 import subprocess
 import sys
+import types
 import xml.etree.ElementTree as ET  # noqa: N817 - the standard alias
 from collections import Counter
 from pathlib import Path
@@ -65,9 +65,12 @@ V = ROOT / "docs" / "validation" / "v0.5.13"
 PROBE = "docs/validation/v0.5.13/step2/probe_m227.py"
 CLASSNAME = "docs.validation.v0.5.13.step2.probe_m227"
 
-_spec = importlib.util.spec_from_file_location("m227_launch_check", HERE / "m227_launch_check.py")
-chk = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(chk)
+
+# The shared check, executed from its source text: no bytecode cache is read (AH3 review,
+# round 1, finding 6).
+chk = types.ModuleType("m227_launch_check")
+chk.__file__ = str(HERE / "m227_launch_check.py")
+exec(compile(Path(chk.__file__).read_text(encoding="utf-8"), chk.__file__, "exec"), chk.__dict__)  # noqa: S102
 
 
 def this_attempt(out: Path) -> tuple[list[dict], dict | None, bool]:
@@ -120,6 +123,11 @@ def refusals(approval: object, out: Path, bdata: bytes, bsha: str) -> list[str]:
     except (OSError, ValueError) as exc:
         return [*bad, str(exc)]
     bad += chk.tree_problems(b, rname, receipt)
+    try:
+        appr = chk.approval_snapshot(approval, bsha, receipt)
+    except (OSError, ValueError) as exc:
+        bad.append(str(exc))
+        appr = {}
     entries, own, live = this_attempt(out)
     c = (own or {}).get("consumption") or {}
     token = os.environ.get("REFUTE_M227_TOKEN", "")
@@ -135,12 +143,21 @@ def refusals(approval: object, out: Path, bdata: bytes, bsha: str) -> list[str]:
         bad.append("no single-use credential of this attempt from its launcher")
     elif (c.get("receipt"), c.get("receipt_sha256")) != (rname, rsha):
         bad.append("the receipt differs from the one the launcher validated")
+    elif (c.get("comment_id"), c.get("approval_record_sha256")) != (
+        appr.get("comment_id"),
+        appr.get("record_sha256"),
+    ):
+        bad.append("the approval record differs from the one the launcher checked")
     for e in entries:
         oc = e.get("consumption") if e.get("event") == "before" else None
         if (
             oc
             and e is not own
-            and (oc.get("binding_sha256") == bsha or oc.get("approval") == approval)
+            and (
+                oc.get("binding_sha256") == bsha
+                or oc.get("approval") == approval
+                or (appr and oc.get("comment_id") == appr.get("comment_id"))
+            )
         ):
             bad.append("this binding or approval was consumed by an earlier launch")
     if consumed_marker(bsha).exists():
@@ -181,8 +198,12 @@ def main() -> int:
     cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
            str(ROOT / "scripts" / "run_tests_affinity.ps1"), "-Junit", str(junit),
            "-Tests", PROBE]  # fmt: skip
-    env = {**os.environ, "PYTEST_ADDOPTS": "-o xfail_strict=true",
-           "PYTHONPYCACHEPREFIX": str(out / "pycache")}  # fmt: skip
+    sums = {
+        "manifest": binding["manifest"]["sha256"],
+        "recipes": binding["identity_sha256"]["docs/validation/v0.5.13/step2/recipes.json"],
+        "binding": bsha,
+    }
+    env = chk.pytest_env(dict(os.environ), out, sums)
     res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False, env=env)  # noqa: S603
     doc: dict = {
         "labels": ["exploratory", "method_status: not_validated"],

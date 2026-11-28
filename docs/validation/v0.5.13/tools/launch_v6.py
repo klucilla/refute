@@ -25,8 +25,14 @@ unit:
 **Under the launcher's lock** (in ``check_retry``, which reads the journal under the lock):
 - ``--approval`` must be exactly a #218 comment URL (``fullmatch``, ASCII digits, nothing before
   or after), and the unit's only argument must be equal to it;
-- no earlier ``before`` entry may carry a consumption with the same binding SHA-256 or the same
-  approval, whatever that attempt's outcome;
+- the approval must have passed its source check (unit ``m227-approval``; its record in
+  ``.cache/v0513/approvals/<comment id>.json``, read once): the maintainer's account, the line
+  ``APPROVE-PROBE m227 <binding SHA-256>``, created after the order proof's CI run;
+- no earlier ``before`` entry may carry a consumption with the same binding SHA-256, the same
+  approval or the same comment id, whatever that attempt's outcome;
+- the order proof of the ``before`` entry is built from the launch check's snapshot of the
+  receipt; ``launch_v2.py``'s check, which would read the receipt again, is not called for this
+  unit;
 - a single-use credential is created for the attempt and given to the unit's process only,
   through its environment (``REFUTE_M227_TOKEN``);
 - the ``before`` entry records the consumption: the binding and its SHA-256, the source and
@@ -80,6 +86,8 @@ def precheck(spec: dict) -> dict | None:
     return {"binding": chk.BINDING, "binding_sha256": bsha,
             "source_commit": binding["source_commit"],
             "evidence_commit": receipt["evidence_commit"],
+            "ci_run_id": receipt.get("ci_run_id"),
+            "ci_run_created_at": receipt.get("ci_run_created_at"),
             "receipt": name, "receipt_sha256": rsha}  # fmt: skip
 
 
@@ -113,6 +121,20 @@ def main() -> int:
     me = Path(__file__).resolve().relative_to(v1.ROOT).as_posix()
     my_sha = v1.committed_sha256(me)
     inner_retry = v1.check_retry
+    v2 = v5.v4.v2
+    inner_proof = v2.check_order_proof
+
+    def check_order_proof(spec: dict) -> dict | None:
+        """For the probe, the order proof is the snapshot the launch check validated (one read
+        of the receipt; AH3 review round 1, finding 3): no second read of the receipt."""
+        if spec.get("consume_approval"):
+            return {"manifest": pre["binding"], "manifest_sha256": pre["binding_sha256"],
+                    "receipt": pre["receipt"], "receipt_sha256": pre["receipt_sha256"],
+                    "evidence_commit": pre["evidence_commit"],
+                    "ci_run_id": pre["ci_run_id"]}  # fmt: skip
+        return inner_proof(spec)
+
+    v2.check_order_proof = check_order_proof  # launch_v2.main installs it in launch_v1
 
     def check_retry(spec: dict, a, entries: list[dict], logical: str):
         if spec.get("consume_approval"):
@@ -123,13 +145,20 @@ def main() -> int:
                 != pre["binding_sha256"]
             ):
                 _refuse("the binding changed after the launch check")
+            try:
+                appr = chk.approval_snapshot(a.approval, pre["binding_sha256"], pre)
+            except (OSError, ValueError) as exc:
+                _refuse(str(exc))
             for e in entries:
                 c = e.get("consumption") if e.get("event") == "before" else None
                 if c and c.get("binding_sha256") == pre["binding_sha256"]:
                     _refuse("this binding was consumed by an earlier launch")
-                if c and c.get("approval") == a.approval:
+                if c and (c.get("approval") == a.approval
+                          or c.get("comment_id") == appr["comment_id"]):  # fmt: skip
                     _refuse("this approval was consumed by an earlier launch")
             pre["approval"] = a.approval
+            pre["comment_id"] = appr["comment_id"]
+            pre["approval_record_sha256"] = appr["record_sha256"]
             token = secrets.token_hex(32)
             pre["token_sha256"] = hashlib.sha256(token.encode()).hexdigest()
             os.environ["REFUTE_M227_TOKEN"] = token
