@@ -1,0 +1,13 @@
+{
+ "name": "s3-census-rows",
+ "question": "Step 3 (#224), AP3 (#218): the 11 census rows without a TIC (2 route (d1) planets, 9 Kepler certified FPs), identified line by line from the four census source tables (each used only if its SHA-256 equals the v0.5.10 cleanup record), and resolved by position against the step 3 candidates of pools-r3.json. Used only for that; no light curve is read.",
+ "choices": "docs/validation/v0.5.13/tools/s3_census_rows.py; the four tables at the Drive path recorded in docs/validation/v0.5.10/cleanup/manifest.json; committed files; no network; nothing written on the Drive. A data unit, run once.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_census_rows.py"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_census_rows.py", "docs/validation/v0.5.10/cleanup/manifest.json", "docs/validation/v0.5.13/step3/pools-r3.json", "calibration/v0.5/inputs/pscomppars.csv"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 20000000},
+ "timeout_s": 900,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"census-rows.json": "docs/validation/v0.5.13/step3/census-rows.json"}
+}
