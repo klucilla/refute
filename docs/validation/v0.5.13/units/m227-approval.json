@@ -1,7 +1,7 @@
 {
  "name": "m227-approval",
- "question": "Step 2 (#227), AH3 review round 1 finding 2: is the given #218 comment the maintainer's approval of THIS binding's probe (exact URL on #218, the maintainer's account, the line APPROVE-PROBE m227 <binding SHA-256>, created after the order proof's CI run)?",
- "choices": "docs/validation/v0.5.13/tools/m227_approval.py <the comment URL>; one GitHub API read (gh api GET of the comment); writes .cache/v0513/approvals/<comment id>.json by exclusive creation. Exit 3 if a check fails. Runs after the maintainer's approval comment and before the probe's launch. A data unit: identical arguments are refused. No case value.",
+ "question": "Step 2 (#227): an OPTIONAL preview, with no effect on the lock (AI1, item 2): would the given #218 comment pass the launcher's approval check (exact URL on #218, the maintainer's account, the line APPROVE-PROBE m227 <binding SHA-256>, created after the order proof's CI run, never edited)?",
+ "choices": "docs/validation/v0.5.13/tools/m227_approval.py <the comment URL> [check-<digits>]; one GitHub API read (gh api GET of the comment); writes approval.json in its run folder only. Exit 3 if it would not pass. The check that counts is launch_v6.py's, under its lock. A data unit. No case value.",
  "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/m227_approval.py"],
  "identity": ["docs/validation/v0.5.13/tools/m227_approval.py", "docs/validation/v0.5.13/tools/m227_launch_check.py"],
  "key": "data",

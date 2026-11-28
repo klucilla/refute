@@ -25,9 +25,11 @@ unit:
 **Under the launcher's lock** (in ``check_retry``, which reads the journal under the lock):
 - ``--approval`` must be exactly a #218 comment URL (``fullmatch``, ASCII digits, nothing before
   or after), and the unit's only argument must be equal to it;
-- the approval must have passed its source check (unit ``m227-approval``; its record in
-  ``.cache/v0513/approvals/<comment id>.json``, read once): the maintainer's account, the line
-  ``APPROVE-PROBE m227 <binding SHA-256>``, created after the order proof's CI run;
+- the approval is read at its source, ONCE, by this launcher under its lock, just before the
+  consumption is written (AI1, item 2; ``m227_launch_check.approval_query``, one GitHub API
+  read): the comment on #218 at exactly this URL, from the maintainer's account, holding the
+  line ``APPROVE-PROBE m227 <binding SHA-256>``, created after the order proof's CI run, never
+  edited; its snapshot (without the body text) is recorded in the consumption;
 - no earlier ``before`` entry may carry a consumption with the same binding SHA-256, the same
   approval or the same comment id, whatever that attempt's outcome;
 - the order proof of the ``before`` entry is built from the launch check's snapshot of the
@@ -146,10 +148,15 @@ def main() -> int:
                 != pre["binding_sha256"]
             ):
                 _refuse("the binding changed after the launch check")
+            # AI1, item 2: the final query of the approval at its source, under this lock, just
+            # before the consumption is written (one GitHub API read).
             try:
-                appr = chk.approval_snapshot(a.approval, pre["binding_sha256"], pre, entries)
+                appr = chk.approval_query(a.approval, pre["binding_sha256"], pre)
             except (OSError, ValueError) as exc:
                 _refuse(str(exc))
+            if not appr["passed"]:
+                failed = sorted(k for k, v in appr["checks"].items() if not v)
+                _refuse(f"the approval does not pass at its source: {failed}")
             for e in entries:
                 c = e.get("consumption") if e.get("event") == "before" else None
                 if c and c.get("binding_sha256") == pre["binding_sha256"]:
@@ -159,7 +166,7 @@ def main() -> int:
                     _refuse("this approval was consumed by an earlier launch")
             pre["approval"] = a.approval
             pre["comment_id"] = appr["comment_id"]
-            pre["approval_record_sha256"] = appr["record_sha256"]
+            pre["approval_check"] = appr
             token = secrets.token_hex(32)
             pre["token_sha256"] = hashlib.sha256(token.encode()).hexdigest()
             os.environ["REFUTE_M227_TOKEN"] = token

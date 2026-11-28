@@ -65,55 +65,97 @@ def approval_line(binding_sha: str) -> str:
 APPROVAL_MAX_AGE_S = 900
 
 
-def approval_snapshot(
-    url: str, binding_sha: str, receipt: dict, entries: list[dict] | None = None
-) -> dict:
-    """The approval, as checked at its source by the network unit ``m227-approval``
-    (``tools/m227_approval.py``), from ONE read of its record
-    ``.cache/v0513/approvals/<comment id>.json`` (AH3 review, round 1, finding 2):
-    - the comment is on #218, by the maintainer's account, at exactly this URL;
-    - it holds the line ``APPROVE-PROBE m227 <binding SHA-256>`` for THIS binding;
-    - it was created after the order proof's CI run.
-    With ``entries`` (the journal, read under the launcher's lock: AH3 review, round 2,
-    finding 2), the record must also come from the LAST ``m227-approval`` run of the journal,
-    which must be for this URL and have ended ``ok``, and must be at most 15 minutes old: each
-    run of the unit replaces the record, so a later failed check invalidates an earlier pass.
-    Returns the record; the comment id is the canonical consumption key."""
+def _read_comment(cid: str) -> tuple[int, dict]:
+    res = subprocess.run(  # noqa: S603
+        ["gh", "api", f"repos/klucilla/refute/issues/comments/{cid}"],  # noqa: S607
+        cwd=ROOT, capture_output=True, check=False,
+    )  # fmt: skip
+    try:
+        return res.returncode, (json.loads(res.stdout) if res.returncode == 0 else {})
+    except ValueError:
+        return res.returncode or 1, {}
+
+
+def approval_query(url: str, binding_sha: str, receipt: dict) -> dict:
+    """The approval, read ONCE at its source through the GitHub API (AI1, item 2: the final
+    query is made by ``launch_v6.py`` under the launcher's lock, just before the consumption
+    is written; the AH3 review's round 3, finding 2). It passes only if:
+    - the URL is exactly a #218 comment URL, and the API's ``html_url`` is that URL, on #218;
+    - the author is the maintainer's account;
+    - the body holds, alone on a line, ``APPROVE-PROBE m227 <binding SHA-256>`` for THIS
+      binding;
+    - the comment was created after the order proof's CI run;
+    - it was never edited (``updated_at`` equal to ``created_at``).
+    Returns the snapshot (no body text: its SHA-256), recorded in the consumption."""
     import datetime as dt  # noqa: PLC0415
 
     if not approval_ok(url):
         raise ValueError("the approval is not exactly a #218 comment URL")
     cid = url.rsplit("-", 1)[1]
-    data = (APPROVALS / f"{cid}.json").read_bytes()
-    a = json.loads(data)
+    rc, c = _read_comment(cid)
+    body = c.get("body") or ""
+    lines = [ln.strip() for ln in body.replace("\r\n", "\n").split("\n")]
+    checks = {
+        "api_read": rc == 0,
+        "html_url": c.get("html_url") == url,
+        "issue_218": str(c.get("issue_url", "")).endswith("/repos/klucilla/refute/issues/218"),
+        "author": (c.get("user") or {}).get("login") == MAINTAINER,
+        "approval_line": approval_line(binding_sha) in lines,
+        "after_order_proof": str(c.get("created_at", "")) > str(receipt["ci_run_created_at"]),
+        "not_edited": bool(c.get("created_at")) and c.get("updated_at") == c.get("created_at"),
+    }
+    return {
+        "checked_at": dt.datetime.now(dt.UTC).isoformat(),
+        "url": url,
+        "comment_id": cid,
+        "author": (c.get("user") or {}).get("login"),
+        "created_at": c.get("created_at"),
+        "updated_at": c.get("updated_at"),
+        "body_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest(),
+        "binding_sha256": binding_sha,
+        "order_proof_ci_run_created_at": receipt["ci_run_created_at"],
+        "checks": checks,
+        "passed": all(checks.values()),
+    }
+
+
+def approval_snapshot_ok(snap: dict, url: str, binding_sha: str, receipt: dict) -> list[str]:
+    """The wrapper's check of the snapshot the launcher recorded in the consumption: it passed,
+    for this URL, binding and order proof, and was taken at most 15 minutes ago."""
+    import datetime as dt  # noqa: PLC0415
+
+    bad = []
     if not (
-        a.get("passed") is True
-        and a.get("url") == url
-        and a.get("comment_id") == cid
-        and a.get("binding_sha256") == binding_sha
-        and a.get("order_proof_ci_run_created_at") == receipt.get("ci_run_created_at")
+        snap.get("passed") is True
+        and snap.get("url") == url
+        and snap.get("binding_sha256") == binding_sha
+        and snap.get("order_proof_ci_run_created_at") == receipt.get("ci_run_created_at")
     ):
-        raise ValueError("the approval's source check did not pass for this URL and binding")
-    if entries is not None:
-        runs = [e for e in entries if e.get("unit") == "m227-approval"]
-        last = next((e for e in reversed(runs) if e.get("event") == "before"), None)
-        after = next(
-            (e for e in runs if e.get("event") == "after" and last
-             and e.get("attempt_id") == last.get("attempt_id")), None,
-        )  # fmt: skip
-        if not (
-            last
-            and url in (last.get("argv") or [])
-            and after
-            and after.get("status") == "ok"
-            and a.get("run") == f"m227-approval__{last['attempt_id'][:12]}"
-        ):
-            raise ValueError("the approval record is not the last m227-approval run's, ok")
-        checked = dt.datetime.fromisoformat(str(a.get("checked_at")))
-        age = (dt.datetime.now(dt.UTC) - checked).total_seconds()
-        if not 0 <= age <= APPROVAL_MAX_AGE_S:
-            raise ValueError("the approval's source check is older than 15 minutes")
-    return {**a, "record_sha256": hashlib.sha256(data).hexdigest()}
+        bad.append("the launcher's approval snapshot does not pass for this URL and binding")
+    try:
+        age = dt.datetime.now(dt.UTC) - dt.datetime.fromisoformat(snap["checked_at"])
+        if not 0 <= age.total_seconds() <= APPROVAL_MAX_AGE_S:
+            bad.append("the launcher's approval snapshot is older than 15 minutes")
+    except (KeyError, TypeError, ValueError):
+        bad.append("the launcher's approval snapshot has no valid time")
+    return bad
+
+
+def approval_after_run(snap: dict) -> dict:
+    """AI2: after the run, the comment is read again; it must still exist, never edited
+    (``updated_at`` equal to ``created_at``), with the body's SHA-256 read at the launch."""
+    import datetime as dt  # noqa: PLC0415
+
+    rc, c = _read_comment(snap["comment_id"])
+    body = c.get("body") or ""
+    checks = {
+        "exists": rc == 0 and c.get("html_url") == snap["url"],
+        "not_edited": bool(c.get("created_at")) and c.get("updated_at") == c.get("created_at"),
+        "same_created_at": c.get("created_at") == snap.get("created_at"),
+        "same_body": hashlib.sha256(body.encode("utf-8")).hexdigest() == snap["body_sha256"],
+    }
+    return {"checked_at": dt.datetime.now(dt.UTC).isoformat(), "checks": checks,
+            "unchanged": all(checks.values()), "updated_at": c.get("updated_at")}  # fmt: skip
 
 
 def _canon(name: str) -> str:
@@ -127,7 +169,8 @@ def env_problems() -> tuple[list[str], dict]:
       ``src/refute/__init__.py``; its code is the checkout's, whatever its installed metadata
       says (the editable install's ``dist-info`` version is metadata, reported, not used);
     - ``pytest``, ``pytest_socket`` and ``pytest_timeout`` must resolve inside the project's
-      virtual environment;
+      virtual environment, each to a file of its single distribution, at the pinned version;
+    - no distribution may have two metadata entries under one normalized name;
     - every installed distribution other than ``refute`` must be pinned in ``uv.lock`` at its
       installed version. Run it in the interpreter whose environment is being checked."""
     import importlib.metadata as md  # noqa: PLC0415
@@ -142,17 +185,39 @@ def env_problems() -> tuple[list[str], dict]:
     if origin != (ROOT / "src" / "refute" / "__init__.py").resolve():
         bad.append("refute does not resolve to the checkout's src/refute")
     venv = (ROOT / ".venv").resolve()
+    # AI1, item 1 (the AH3 review's round 3, finding 1): no distribution may have two metadata
+    # entries under one normalized name, and each module pytest needs must belong to its single
+    # distribution, at the pinned version.
+    seen: dict[str, list] = {}
+    for d in md.distributions():
+        seen.setdefault(_canon(d.metadata["Name"] or ""), []).append(d)
+    for name, ds in sorted(seen.items()):
+        if len(ds) > 1:
+            bad.append(f"{len(ds)} metadata entries for one distribution: {name}")
+    providers = md.packages_distributions()
     for m in ("pytest", "pytest_socket", "pytest_timeout"):
         s = iu.find_spec(m)
-        if not (s and s.origin and Path(s.origin).resolve().is_relative_to(venv)):
+        origin_m = Path(s.origin).resolve() if s and s.origin else None
+        if not (origin_m and origin_m.is_relative_to(venv)):
             bad.append(f"{m} does not resolve inside the project's virtual environment")
-    installed, own = {}, None
-    for d in md.distributions():
-        name = _canon(d.metadata["Name"] or "")
-        if name == "refute":
-            own = d.version
             continue
-        installed[name] = d.version
+        names = {_canon(n) for n in providers.get(m, [])}
+        ds = seen.get(next(iter(names)), []) if len(names) == 1 else []
+        if len(ds) != 1:
+            bad.append(f"{m} does not belong to a single distribution")
+            continue
+        d = ds[0]
+        if pins.get(_canon(d.metadata["Name"])) != d.version:
+            bad.append(f"{m}'s distribution is not at the version pinned in uv.lock")
+        files = {(Path(d.locate_file(f))).resolve() for f in (d.files or [])}
+        if origin_m not in files:
+            bad.append(f"{m}'s module file is not one of its distribution's files")
+    installed, own = {}, None
+    for name, ds in seen.items():
+        if name == "refute":
+            own = ds[0].version
+            continue
+        installed[name] = ds[0].version
     for name, ver in sorted(installed.items()):
         if name not in pins:
             bad.append(f"installed but not in uv.lock: {name} {ver}")

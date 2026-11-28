@@ -42,9 +42,20 @@ the XML only:
 - pytest exited 0;
 - the binding and the manifest still have the checked bytes after the run.
 
-Writes ``$REFUTE_RUN_OUT/junit.xml`` and ``probe-result.json`` (the counts, the IDs that failed and
-the decision: ``pass`` only if all hold). Exit 0 on ``pass``, 3 otherwise; a refusal before the
-run exits 2 and runs nothing. Labels: exploratory, method_status: not_validated.
+**After the run (AI2).** The approval comment is read again on GitHub: it must still exist, never
+edited (``updated_at`` equal to ``created_at``), with the body SHA-256 that the launcher read. If
+not, the result is marked (``marked: true``) and the tool exits 4: the work stops for the
+maintainer. The decision itself is not changed by the mark.
+
+**The approval at launch (AI1, item 2).** ``launch_v6.py`` reads the comment on GitHub under its
+lock, just before it writes the consumption; this tool checks the snapshot recorded there
+(``m227_launch_check.approval_snapshot_ok``). The unit is declared a GitHub network unit for
+those two reads; pytest itself runs with ``--disable-socket``.
+
+Writes ``$REFUTE_RUN_OUT/junit.xml`` and ``probe-result.json`` (the counts, the IDs that failed,
+the decision: ``pass`` only if all hold, and the mark). Exit 0 on ``pass``, 3 otherwise, 4 if
+marked; a refusal before the run exits 2 and runs nothing. Labels: exploratory,
+method_status: not_validated.
 """
 
 from __future__ import annotations
@@ -125,12 +136,10 @@ def refusals(approval: object, out: Path, bdata: bytes, bsha: str) -> list[str]:
     bad += chk.tree_problems(b, rname, receipt)
     bad += chk.env_problems()[0]
     entries, own, live = this_attempt(out)
-    try:
-        appr = chk.approval_snapshot(approval, bsha, receipt, entries)
-    except (OSError, ValueError) as exc:
-        bad.append(str(exc))
-        appr = {}
     c = (own or {}).get("consumption") or {}
+    # The approval snapshot that launch_v6.py took under its lock (AI1, item 2).
+    appr = c.get("approval_check") or {}
+    bad += chk.approval_snapshot_ok(appr, approval, bsha, receipt)
     token = os.environ.get("REFUTE_M227_TOKEN", "")
     if not live:
         bad.append("this is not the live run of a launched m227-probe attempt")
@@ -144,11 +153,8 @@ def refusals(approval: object, out: Path, bdata: bytes, bsha: str) -> list[str]:
         bad.append("no single-use credential of this attempt from its launcher")
     elif (c.get("receipt"), c.get("receipt_sha256")) != (rname, rsha):
         bad.append("the receipt differs from the one the launcher validated")
-    elif (c.get("comment_id"), c.get("approval_record_sha256")) != (
-        appr.get("comment_id"),
-        appr.get("record_sha256"),
-    ):
-        bad.append("the approval record differs from the one the launcher checked")
+    elif c.get("comment_id") != appr.get("comment_id"):
+        bad.append("the consumption's comment id differs from its approval snapshot")
     for e in entries:
         oc = e.get("consumption") if e.get("event") == "before" else None
         if (
@@ -260,9 +266,21 @@ def main() -> int:
             "decision": "pass" if ok else "fail",
             "pass": ok,
         })  # fmt: skip
+    # AI2: after the run, the approval comment is read again on GitHub; it must still exist,
+    # never edited (updated_at equal to created_at), with the body SHA-256 read at the launch.
+    # If not, the result is MARKED (exit 4): the work stops for the maintainer.
+    snap = (own.get("consumption") or {}).get("approval_check") or {}
+    after = chk.approval_after_run(snap)
+    doc["approval_after_run"] = after
+    doc["marked"] = not after["unchanged"]
+    if doc["marked"]:
+        doc["mark"] = ("AI2: the approval comment was edited or deleted after the launch's "
+                       "check; the result is marked and the work stops")  # fmt: skip
     text = json.dumps(doc, indent=1) + "\n"
     (out / "probe-result.json").write_text(text, encoding="utf-8", newline="\n")
-    sys.stdout.write(json.dumps({k: doc[k] for k in ("decision", "pass")}) + "\n")
+    sys.stdout.write(json.dumps({k: doc[k] for k in ("decision", "pass", "marked")}) + "\n")
+    if doc["marked"]:
+        return 4
     return 0 if doc["pass"] else 3
 
 

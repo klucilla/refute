@@ -149,9 +149,11 @@ def main() -> int:
         "evidence commit, whose only parent is source_commit and whose only changes are the "
         "manifest, its README and this binding; the whole working tree is clean but the meter's "
         "journal and the untracked receipt; no assume-unchanged or skip-worktree flag; the "
-        "approval is exactly a #218 comment URL, checked at its source by m227-approval (the "
-        "maintainer's account, the line 'APPROVE-PROBE m227 <this binding's SHA-256>', created "
-        "after the order proof's CI run); the receipt is read once; one run per binding, per "
+        "approval is exactly a #218 comment URL, read at its source by launch_v6.py under its "
+        "lock just before the consumption (the maintainer's account, the line 'APPROVE-PROBE "
+        "m227 <this binding's SHA-256>', created after the order proof's CI run, never edited), "
+        "and read again after the run (AI2: an edited or deleted comment marks the result); "
+        "no duplicate distribution metadata; the receipt is read once; one run per binding, per "
         "approval and per comment id; pytest in a clean environment with the bound "
         "configuration and plugins. Threat model: manifests/m227-launch-threat-model.md (AH1)",
         "identity_sha256": identity,
@@ -161,7 +163,7 @@ def main() -> int:
                 "docs/validation/v0.5.13/units/m227-probe.json --approval <the #218 "
                 "approval comment URL> -- <the same URL>"
             ),
-            "approval_check": (
+            "approval_preview_optional": (
                 ".venv/Scripts/python.exe -I -B docs/validation/v0.5.13/tools/launch_v5.py "
                 "docs/validation/v0.5.13/units/m227-approval.json -- <the #218 approval "
                 "comment URL>"
