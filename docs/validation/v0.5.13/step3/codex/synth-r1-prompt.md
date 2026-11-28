@@ -2,8 +2,20 @@
 
 This is a fresh conversation, for manifest S only, with up to 3 rounds. You are a read-only reviewer. Do not edit any file, and do not run anything that writes or uses the network. Do not open `K:\Meu Drive\Pessoal\Segurança` or any Drive path.
 
+## Note on the state
+The manifest in the working tree was frozen by the unit `s3-synth-freeze` from an earlier version of the tool, so its `code_sha256` values are stale. The tool has changed since, from Codex's screening rounds 2 and 3 on the shared parts:
+- the approval gate, `tools\s3_gate.py`, binds the run to the loaded bytes, to the evidence commit's blob and to the receipt;
+- the batch markers are exclusive and fsynced;
+- the batch records are hash-checked;
+- the workers check the manifest's bytes.
+
+Review the tool as it is now, and the manifest's content: its cells, seeds, depths and identity check. After your rounds, the manifest is frozen once more by `s3-synth-freeze-r2`, and its 36,000 input hashes must equal the first freeze's.
+
+Declared limit (as in the m227 threat model): the agent posts on #218 through the maintainer's account, so the gate's author test alone does not tell them apart. The approval line, which only the maintainer writes, and its timing (after the receipt's CI run) do. Deliberate tampering by the operator is out of scope.
+
 ## Read
 - **The manifest under review:** `C:\Projetos\refute\docs\validation\v0.5.13\manifests\s3-manifest-s.json`. It is large: read its top-level fields and one cell fully.
+- **The gate and the approval record:** `tools\s3_gate.py` and `tools\s3_approval.py`.
 - **The tool:** `docs\validation\v0.5.13\tools\s3_synth.py` (freeze, run, decide).
 - **The tool's units:**
   - `units\s3-synth-freeze.json`;

@@ -342,8 +342,11 @@ def batch_name(c: int, role: str, start: int) -> str:
 def run_batch(args) -> dict:
     from refute.packs.tess.screen_d5 import f1_box  # noqa: PLC0415
 
-    man_path, c, role, start, folder = args
-    man = json.loads(Path(man_path).read_text(encoding="utf-8"))
+    man_path, gated_sha, c, role, start, folder = args
+    man_bytes = Path(man_path).read_bytes()
+    if hashlib.sha256(man_bytes).hexdigest() != gated_sha:
+        return {"batch": batch_name(c, role, start), "refused": "manifest bytes changed"}
+    man = json.loads(man_bytes.decode("utf-8"))
     cell_doc = man["cells"][c]
     cell = cell_doc["cell"]
     g = mc.geometry()
@@ -369,7 +372,7 @@ def run_batch(args) -> dict:
         res = f1_box(t, f, s, mc.P, mc.T0, mc.T)
         rows.append({"seed": seed, "input_sha256": got, "state": res["state"],
                      "oe_box": res["metrics"].get("oe_box"), "reason": res["reason"]})  # fmt: skip
-    doc = {"batch": name, "manifest_sha256": man_sha_of(man_path), "cell": cell["id"],
+    doc = {"batch": name, "manifest_sha256": gated_sha, "cell": cell["id"],
            "role": role, "rows": rows}  # fmt: skip
     body = json.dumps(doc, sort_keys=True)
     out = {"record": doc, "record_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest()}
@@ -403,7 +406,9 @@ def run(man_rel: str, part: str) -> int:
     import s3_gate  # noqa: PLC0415
 
     man_path = ROOT / man_rel
-    man = json.loads(man_path.read_text(encoding="utf-8"))
+    man_bytes = man_path.read_bytes()
+    man_sha = hashlib.sha256(man_bytes).hexdigest()
+    man = json.loads(man_bytes.decode("utf-8"))
     if man.get("schema") != SCHEMA:
         print(json.dumps({"refused": "not a manifest S of this schema"}))
         return 2
@@ -411,11 +416,10 @@ def run(man_rel: str, part: str) -> int:
         if man.get("code_sha256", {}).get(rel) != sha_file(rel):
             print(json.dumps({"refused": f"{rel} differs from the manifest"}))
             return 2
-    why = s3_gate.check("synth", man_rel)
+    why = s3_gate.check("synth", man_rel, man_sha)
     if why:
         print(json.dumps({"refused": why}))
         return 2
-    man_sha = man_sha_of(man_path)
     folder = ROOT / ".cache" / "v0513" / "s3-synth" / man_sha[:16]
     folder.mkdir(parents=True, exist_ok=True)
     todo = []
@@ -430,7 +434,7 @@ def run(man_rel: str, part: str) -> int:
         if (folder / f"{name}.started").exists():
             print(json.dumps({"refused": f"batch {name} started without finishing"}))
             return 4
-        todo.append((str(man_path), c, role, start, str(folder)))
+        todo.append((str(man_path), man_sha, c, role, start, str(folder)))
     t0 = time.monotonic()
     results = []
     with ProcessPoolExecutor(max_workers=workers()) as pool:
