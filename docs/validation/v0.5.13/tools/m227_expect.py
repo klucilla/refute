@@ -43,8 +43,12 @@ nonzero eigenvalues are equal:
 - **Exact quantities** (counts, FA1 and FA2, the star's radius) have no tolerance, except the
   interval between both roundings of a cadence lying exactly on a boundary.
 - **The phase allowance.** It is verified against every competing cell under simultaneous bounds.
-  If it cannot be verified, or a bound cannot support the criterion, the unit stops (exit 3) and
-  publishes nothing.
+  If it cannot be verified, AF1 applies (the maintainer's decision of 2026-11-28, #218): the phase
+  is realization-dependent, the accepted cells are computed (every eligible candidate whose upper
+  bound reaches the lower bound of the best cell), and δ and MES stay asserted at the returned
+  cell, failing outside the accepted cells. If AF1 does not fit (no admissible cell accepted, or an
+  accepted secondary cell near the primary), or a bound cannot support the criterion, the unit
+  stops (exit 3) and publishes nothing.
 
 **Ties.** A cadence within 1e-9 d of a set boundary (T/2, T or 2T) may fall either way under
 floating-point rounding:
@@ -310,12 +314,56 @@ def mes_assertions(g, case_id, secondary):
 
     failed: list = []
 
+    def accepted_set(adm_cells, candidates, allowed):
+        """AF1 (the maintainer's decision, #218): when the allowance cannot be verified, the
+        accepted cells are every eligible candidate whose upper bound reaches the lower bound of
+        the best cell, under the same simultaneous bounds and shared noise corners as ``wins``.
+        The best cell maximizes its lowest MES over the corners. The set is the union over the
+        tie variants; the computation is returned with it."""
+        acc, calc = set(), []
+        for v, (law, cs) in enumerate(per_variant):
+            wl, wh, rh = sigma_bounds(law, sigma, a3, a3)
+            corners = [(w, r) for w in (wl, wh) for r in (0.0, rh)]
+            dbound = {j: mes_bounds(cs[j], sigma, wl, wh, rh, a3 / n_el)[:2] for j in candidates}
+
+            def s_tr(j, w, r, cs=cs):
+                return math.sqrt(w / max(cs[j]["ne"][0], 1) + r / max(cs[j]["N"][0], 1))
+
+            lo = {j: min(dbound[j][0] / s_tr(j, w, r) for w, r in corners) for j in candidates}
+            best = max(candidates, key=lambda j: (lo[j], -j))
+            rows = []
+            for k in candidates:
+                per_corner = []
+                reach = False
+                for w, r in corners:
+                    b_lo = dbound[best][0] / s_tr(best, w, r)
+                    dhi = dbound[k][1]
+                    k_hi = dhi / s_tr(k, w, r)
+                    per_corner.append({"best_lo": b_lo, "cell_hi": k_hi})
+                    if dbound[best][0] <= 0 or (dhi > 0 and k_hi >= b_lo):
+                        reach = True
+                if k == best:
+                    reach = True
+                if reach:
+                    acc.add(k)
+                rows.append({"cell": k, "phase": k * step, "delta_bound": list(dbound[k]),
+                             "corners": per_corner, "accepted": reach})  # fmt: skip
+            calc.append({"variant": v, "best_cell": best, "noise_corners": corners,
+                         "tail_delta_per_cell": a3 / n_el, "tail_noise": a3,
+                         "cells": rows})  # fmt: skip
+        acc_l = sorted(acc)
+        if not set(acc_l) & set(adm_cells):
+            raise Stop(f"{case_id}: no admissible cell is among the accepted cells (outside AF1)")
+        if not set(acc_l) <= set(allowed):
+            raise Stop(f"{case_id}: an accepted cell lies near the primary (outside AF1)")
+        return acc_l, calc
+
+    accepted: dict = {}
     pri_adm = adm["pri"]
-    if not wins(pri_adm, [j for j in range(m) if elig[j] and j not in pri_adm]):
-        raise Stop(
-            f"{case_id}: the primary's phase allowance cannot be verified; "
-            f"grid step {step:.6f}; " + json.dumps(failed[-1])
-        )
+    pri_comp = [j for j in range(m) if elig[j] and j not in pri_adm]
+    if not wins(pri_adm, pri_comp):
+        cand = [j for j in range(m) if elig[j]]
+        accepted["pri"] = accepted_set(pri_adm, cand, cand) + (failed[-1],)
     if secondary is not None:
         sec_adm = adm["sec"]
         far = [j for j in range(m) if elig[j]
@@ -325,15 +373,14 @@ def mes_assertions(g, case_id, secondary):
         if not set(sec_adm) <= set(far):
             raise Stop(f"{case_id}: an admissible secondary cell is near the primary")
         if not wins(sec_adm, [j for j in far + maybe if j not in sec_adm]):
-            raise Stop(
-                f"{case_id}: the secondary's phase allowance cannot be verified; "
-                f"grid step {step:.6f}; " + json.dumps(failed[-1])
-            )
+            cand = sorted(set(far + maybe) | set(sec_adm))
+            accepted["sec"] = accepted_set(sec_adm, cand, far) + (failed[-1],)
     out = []
     for name, ph in targets:
         cellmap = {}
-        a_cell = ALPHA / len(adm[name])
-        for j in adm[name]:
+        cells_used = accepted[name][0] if name in accepted else adm[name]
+        a_cell = ALPHA / len(cells_used)
+        for j in cells_used:
             dlo, dhi, mlo, mhi = math.inf, -math.inf, math.inf, -math.inf
             for law, cs in per_variant:
                 wl, wh, rh = sigma_bounds(law, sigma, a_cell / 3, a_cell / 3)
@@ -349,8 +396,12 @@ def mes_assertions(g, case_id, secondary):
                 "n_reference": list(c0["nr"]),
                 "epochs": list(c0["N"]),
             }
-        out.append({"event": name, "injected_phase": ph, "grid_step": step,
-                    "admissible_cells": cellmap})  # fmt: skip
+        ev = {"event": name, "injected_phase": ph, "grid_step": step, "n_cells": m,
+              "admissible": list(adm[name]), "admissible_cells": cellmap}  # fmt: skip
+        if name in accepted:
+            acc_l, calc, lost = accepted[name]
+            ev["af1"] = {"accepted_cells": acc_l, "allowance_check": lost, "computation": calc}
+        out.append(ev)
     cov = {"eligible_cells": int(sum(elig)), "cells_with_data": int(sum(data))}
     return out, cov, {"n_cells": m, "lambda_w": [lw["lam_w"] for lw in laws]}
 
@@ -534,6 +585,23 @@ def main() -> int:
     except Stop as stop:
         print(json.dumps({"stop": str(stop)}))
         return 3
+    limits = []
+    for cid, rec, ev, acc, step in AF1_CASES:
+        if (cid, rec) not in FIXED:
+            continue
+        cells_txt = ", ".join(f"{j} (phase {j * step:.6f})" for j in acc)
+        if (cid, ev) == ("C04", "sec"):
+            text = ("C04's secondary phase is not asserted at one grid step, because the model "
+                    f"cannot guarantee it at 5σ (cells within the frozen bounds: {cells_txt}); "
+                    "this reduces #227's coverage of the secondary phase to C03.")  # fmt: skip
+        else:
+            word = {"pri": "primary", "sec": "secondary"}[ev]
+            text = (
+                f"{cid}'s {word} phase is not asserted at one grid step, because the model "
+                f"cannot guarantee it at 5σ (cells within the frozen bounds: {cells_txt})."
+            )
+        limits.append({"case": cid, "record": rec, "event": ev, "accepted_cells": acc,
+                       "text": text})  # fmt: skip
     doc = {
         "schema": "refute-v0513-m227-manifest-1",
         "labels": ["exploratory", "method_status: not_validated"],
@@ -545,6 +613,13 @@ def main() -> int:
             for name in ("recipes.json", "schema.json")
         },  # fmt: skip
         "probe": PROBE,
+        "af1_rule": "AF1 (#218, the maintainer's decision of 2026-11-28): where a phase allowance "
+        "cannot be verified, the phase is realization-dependent; the accepted cells are every "
+        "eligible candidate whose upper bound reaches the lower bound of the best cell (the "
+        "cell with the highest lowest MES), under the frozen simultaneous bounds at the shared "
+        "noise corners; delta and MES stay asserted at the returned cell, each with its own "
+        "cell's 5-sigma interval split over the accepted cells, and fail outside them",
+        "declared_limits": limits,
         "strict_expected_failures": [],
         "counts": {
             "cases": len(cases_out),
@@ -564,6 +639,7 @@ def main() -> int:
     return 0
 
 
+AF1_CASES: list = []
 LEGACY_TEXT = ("asserted by tests/test_v0512_223_cases.py (the legacy state, reason and isolation "
                "checks, kept)")  # fmt: skip
 CONSTANT_TEXT = "a constant of the spec (a label or a paper threshold), not a value of the model"
@@ -664,23 +740,49 @@ def mes_field(cid, rec, key, mes, mcov, g):
     for ev in ("pri", "sec"):
         if name in (f"phase_{ev}", f"delta_{ev}", f"MES_{ev}") and ev in events:
             e = events[ev]
+            af1 = e.get("af1")
             if name.startswith("phase"):
+                if af1:
+                    AF1_CASES.append((cid, rec, ev, af1["accepted_cells"], e["grid_step"]))
+                    return {
+                        "class": "realization-dependent",
+                        "assert": False,
+                        "reason": "AF1: the model cannot guarantee the returned cell within one "
+                        "grid step at 5 sigma; the cells within the frozen bounds are "
+                        f"{af1['accepted_cells']} (computed; see accepted_cells and the "
+                        "computation in the event's record); delta and MES stay asserted, bound "
+                        "to the returned cell, and fail outside these cells",
+                        "accepted_cells": af1["accepted_cells"],
+                        "admissible_cells": e["admissible"],
+                        "injected": e["injected_phase"],
+                        "grid_step": e["grid_step"],
+                    }
                 return {
                     "class": "model interval",
                     "assert": True,
                     "kind": "phase",
                     "injected": e["injected_phase"],
                     "grid_step": e["grid_step"],
+                    "n_cells": e["n_cells"],
                     "cells": sorted(int(j) for j in e["admissible_cells"]),
                     "basis": "one circular grid step of the injected phase; the allowance "
                     "is verified against every competing cell under simultaneous bounds",
                 }
             which = "delta" if name.startswith("delta") else "MES"
-            return {"class": "model interval", "assert": True, "kind": "cell",
+            spec = {"class": "model interval", "assert": True, "kind": "cell",
                     "phase_key": f"metrics.phase_{ev}", "grid_step": e["grid_step"],
+                    "n_cells": e["n_cells"],
                     "by_cell": {j: v[which] for j, v in e["admissible_cells"].items()},
                     "basis": f"{which} at the returned cell: the noiseless profile under reading "
                     "A, with exact laws, split over the admissible cells"}  # fmt: skip
+            if af1:
+                spec["basis"] = (
+                    f"{which} at the returned cell (AF1): the noiseless profile under "
+                    "reading A, with exact laws, split over the accepted cells "
+                    f"{af1['accepted_cells']}; a returned cell outside them fails"
+                )
+                spec["af1_accepted_cells"] = af1["accepted_cells"]
+            return spec
     return {
         "class": "realization-dependent",
         "assert": False,
@@ -708,6 +810,16 @@ def legacy_value(cid, rec, name, recipe, g):
 def readme(doc) -> str:
     a = {x["id"]: x for x in doc["assertions"]}
     c04 = {k: a.get(f"C04-F2-metrics.{k}") for k in ("phase_sec", "delta_sec", "MES_sec")}
+    c04_case = next((c for c in doc["cases"] if c["id"] == "C04"), None)
+    c04_ps = c04_case["fields"]["F2"]["metrics.phase_sec"] if c04_case else None
+    if c04_ps and c04_ps.get("assert"):
+        c04_phase = f"asserted, cells {c04_ps['cells']}, injected {c04_ps['injected']}"
+    elif c04_ps:
+        c04_phase = (f"realization-dependent (AF1), accepted cells {c04_ps['accepted_cells']}, "
+                     f"admissible cells {c04_ps['admissible_cells']}, injected "
+                     f"{c04_ps['injected']}")  # fmt: skip
+    else:
+        c04_phase = "absent"
     lines = [
         "# #227: the branch-to-assertion manifest (step 2 of v0.5.13, Part A)",
         "",
@@ -744,7 +856,8 @@ def readme(doc) -> str:
         "- Phases: one circular grid step of the injected phase; the allowance is verified "
         "under simultaneous bounds (every eligible cell) before the manifest is written: the "
         "lowest MES of the best admissible cell exceeds the highest MES of every competing "
-        "cell. delta and MES are bound to the returned cell (its phase).",
+        "cell. delta and MES are bound to the returned cell (its phase). Where the allowance "
+        "cannot be verified, AF1 applies (below).",
         "- Exact: counts, FA1 = FA2 = sqrt(2) erfcinv(T/P), the star's radius; a cadence on a "
         "boundary (within 1e-9 d of T/2, T or 2T) is taken both ways and every value is the "
         "envelope; the bin edges likewise.",
@@ -769,12 +882,21 @@ def readme(doc) -> str:
         "- Strict expected failures: none.",
         "",
         "## C04's secondary (reading A)",
-        f"- phase_sec: cells {c04['phase_sec']['cells'] if c04['phase_sec'] else None}, "
-        f"injected {c04['phase_sec']['injected'] if c04['phase_sec'] else None}.",
+        f"- phase_sec: {c04_phase}.",
         f"- delta_sec by cell: {c04['delta_sec']['by_cell'] if c04['delta_sec'] else None}.",
         f"- MES_sec by cell: {c04['MES_sec']['by_cell'] if c04['MES_sec'] else None}.",
         "",
-        "## The declared limit",
+        "## AF1: phases the model cannot guarantee at one grid step",
+        f"- The rule: {doc['af1_rule']}.",
+        *[
+            f"- {x['case']} {x['record']} ({x['event']}): accepted cells {x['accepted_cells']}."
+            for x in doc["declared_limits"]
+        ],
+        "",
+        "## The declared limits",
+        *[f"- {x['text']}" for x in doc["declared_limits"] if x["record"] == "F2"],
+        "",
+        "## The declared limit of the plan (section 5)",
         "#227's model assertions were written after the agent had seen part of the v0.5.12 "
         "oracle values (V5, 2026-11-27) and the C03 value in the v0.5.12 gate review "
         "(section 3, row 4); the expected values come only from a recipe-only input, and the "
