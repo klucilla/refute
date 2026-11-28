@@ -1,0 +1,15 @@
+{
+ "name": "s3-screen",
+ "question": "Step 3 (#224): the MAST reads of the pushed screening manifest's products only, each refused unless its SHA-256 equals the manifest's, the activity classification and the selection log. Runs only after the maintainer's approval at the pre-registration (AO7).",
+ "choices": "docs/validation/v0.5.13/tools/s3_screen.py screen <manifest> <part>; sequential downloads; parts of at most 25 minutes, resumable by star record; the decision and reason of each read logged before the access.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_screen.py", "screen", "docs/validation/v0.5.13/manifests/s3-screening-manifest.json"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_screen.py", "src/refute/packs/tess/adapter.py"],
+ "order_proof": "docs/validation/v0.5.13/manifests/s3-screening-manifest.json",
+ "key": "data",
+ "scientific": true,
+ "reserve": {"cpu_s": 900, "disk_bytes": 400000000},
+ "timeout_s": 2100,
+ "network": {"kind": "mast", "endpoints": ["mast.stsci.edu:443"], "operations": ["GET Download/file of the manifest's SPOC 2-minute light curves"], "inbound_estimate_bytes": 300000000},
+ "retry_class": "checker",
+ "outputs": {"s3-screening-log.json": "docs/validation/v0.5.13/step3/s3-screening-log.json"}
+}
