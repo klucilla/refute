@@ -291,12 +291,31 @@ def mes_assertions(g, case_id, secondary):
                 return all((dlo_j / s_tr(j, w, r)) > (dhi_k / s_tr(k, w, r)) for w, r in corners)
 
             if not any(all(beats(j, k) for k in comp_cells) for j in adm_cells):
+                lost = {}
+                for j in adm_cells:
+                    bad = [k for k in comp_cells if not beats(j, k)]
+                    lost[j] = [
+                        {"cell": k, "phase": round(k * step, 6),
+                         "delta_noiseless": round(cs[k]["d_lo"], 8),
+                         "delta_bound": [round(x, 8) for x in dbound[k]]}
+                        for k in bad[:3]
+                    ]  # fmt: skip
+                    head = {"admissible_cell": j, "phase": round(j * step, 6),
+                            "delta_noiseless": round(cs[j]["d_lo"], 8),
+                            "delta_bound": [round(x, 8) for x in dbound[j]]}  # fmt: skip
+                    lost[j].insert(0, head)
+                failed.append(lost)
                 return False
         return True
 
+    failed: list = []
+
     pri_adm = adm["pri"]
     if not wins(pri_adm, [j for j in range(m) if elig[j] and j not in pri_adm]):
-        raise Stop(f"{case_id}: the primary's phase allowance cannot be verified")
+        raise Stop(
+            f"{case_id}: the primary's phase allowance cannot be verified; "
+            f"grid step {step:.6f}; " + json.dumps(failed[-1])
+        )
     if secondary is not None:
         sec_adm = adm["sec"]
         far = [j for j in range(m) if elig[j]
@@ -306,7 +325,10 @@ def mes_assertions(g, case_id, secondary):
         if not set(sec_adm) <= set(far):
             raise Stop(f"{case_id}: an admissible secondary cell is near the primary")
         if not wins(sec_adm, [j for j in far + maybe if j not in sec_adm]):
-            raise Stop(f"{case_id}: the secondary's phase allowance cannot be verified")
+            raise Stop(
+                f"{case_id}: the secondary's phase allowance cannot be verified; "
+                f"grid step {step:.6f}; " + json.dumps(failed[-1])
+            )
     out = []
     for name, ph in targets:
         cellmap = {}
