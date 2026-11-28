@@ -1,0 +1,119 @@
+{
+ "schema": "refute-v0513-s3-kic-positions-1",
+ "mode": "exploratory",
+ "method_status": "not_validated",
+ "decision": "AQ2 (#218)",
+ "source": "MAST Kepler Input Catalog, version 10 (kic10/search.php)",
+ "documentation": "https://archive.stsci.edu/kepler/manuals/archive_manual.htm (read 2026-11-28)",
+ "rows": "docs/validation/v0.5.13/step3/census-rows.json",
+ "results": [
+  {
+   "koi": "K02682.01",
+   "kic": 2436378,
+   "url": "https://archive.stsci.edu/kepler/kic10/search.php?action=Search&kic_kepler_id=2436378&selectedColumnsCsv=kic_kepler_id%2Ckic_degree_ra%2Ckic_dec&outputformat=CSV&max_records=5",
+   "utc": "2026-11-28T23:08:50Z",
+   "http_status": 200,
+   "bytes": 82,
+   "sha256": "b5fad80d38265fb2501d62df01279cc1085cb5e87de5948549c986e80474f714",
+   "position_deg_j2000": null,
+   "parse": "0 rows for the KIC",
+   "response": "Kepler ID,RA (J2000),Dec (J2000)\ninteger,ra,dec\n2436378,19 20 34.020,+37 44 28.92\n"
+  },
+  {
+   "koi": "K03855.01",
+   "kic": 2558370,
+   "url": "https://archive.stsci.edu/kepler/kic10/search.php?action=Search&kic_kepler_id=2558370&selectedColumnsCsv=kic_kepler_id%2Ckic_degree_ra%2Ckic_dec&outputformat=CSV&max_records=5",
+   "utc": "2026-11-28T23:08:51Z",
+   "http_status": 200,
+   "bytes": 82,
+   "sha256": "e0cc716f0e46452214591a11c3dce5320906808cd6c6ea94deb353f553126ee5",
+   "position_deg_j2000": null,
+   "parse": "0 rows for the KIC",
+   "response": "Kepler ID,RA (J2000),Dec (J2000)\ninteger,ra,dec\n2558370,19 08 32.629,+37 50 17.90\n"
+  },
+  {
+   "koi": "K04035.01",
+   "kic": 3247404,
+   "url": "https://archive.stsci.edu/kepler/kic10/search.php?action=Search&kic_kepler_id=3247404&selectedColumnsCsv=kic_kepler_id%2Ckic_degree_ra%2Ckic_dec&outputformat=CSV&max_records=5",
+   "utc": "2026-11-28T23:08:51Z",
+   "http_status": 200,
+   "bytes": 82,
+   "sha256": "88ed37f4ac43f968714f4d6320b301f8eac1f6439ec8aa4b04aeb84750ebab31",
+   "position_deg_j2000": null,
+   "parse": "0 rows for the KIC",
+   "response": "Kepler ID,RA (J2000),Dec (J2000)\ninteger,ra,dec\n3247404,19 37 50.951,+38 22 54.89\n"
+  },
+  {
+   "koi": "K03628.01",
+   "kic": 3542574,
+   "url": "https://archive.stsci.edu/kepler/kic10/search.php?action=Search&kic_kepler_id=3542574&selectedColumnsCsv=kic_kepler_id%2Ckic_degree_ra%2Ckic_dec&outputformat=CSV&max_records=5",
+   "utc": "2026-11-28T23:08:52Z",
+   "http_status": 200,
+   "bytes": 82,
+   "sha256": "59167fbfa3acb90dcbaca49c8b31ff7e7a7c86d33d358edba98b8bc493cf2bc4",
+   "position_deg_j2000": null,
+   "parse": "0 rows for the KIC",
+   "response": "Kepler ID,RA (J2000),Dec (J2000)\ninteger,ra,dec\n3542574,19 23 26.234,+38 38 11.73\n"
+  },
+  {
+   "koi": "K03899.01",
+   "kic": 3556229,
+   "url": "https://archive.stsci.edu/kepler/kic10/search.php?action=Search&kic_kepler_id=3556229&selectedColumnsCsv=kic_kepler_id%2Ckic_degree_ra%2Ckic_dec&outputformat=CSV&max_records=5",
+   "utc": "2026-11-28T23:08:52Z",
+   "http_status": 200,
+   "bytes": 82,
+   "sha256": "e185c632203dd1b999f5c2b8a85fbc72dc94ac54712488442e0b4d97bc870161",
+   "position_deg_j2000": null,
+   "parse": "0 rows for the KIC",
+   "response": "Kepler ID,RA (J2000),Dec (J2000)\ninteger,ra,dec\n3556229,19 37 24.467,+38 36 16.93\n"
+  },
+  {
+   "koi": "K03679.01",
+   "kic": 5021174,
+   "url": "https://archive.stsci.edu/kepler/kic10/search.php?action=Search&kic_kepler_id=5021174&selectedColumnsCsv=kic_kepler_id%2Ckic_degree_ra%2Ckic_dec&outputformat=CSV&max_records=5",
+   "utc": "2026-11-28T23:08:53Z",
+   "http_status": 200,
+   "bytes": 82,
+   "sha256": "21b9c300e1ab23ba92de32893cd27f381e47395b89582ce15b94e6998948b6b2",
+   "position_deg_j2000": null,
+   "parse": "0 rows for the KIC",
+   "response": "Kepler ID,RA (J2000),Dec (J2000)\ninteger,ra,dec\n5021174,19 38 21.115,+40 10 01.44\n"
+  },
+  {
+   "koi": "K03637.01",
+   "kic": 5193384,
+   "url": "https://archive.stsci.edu/kepler/kic10/search.php?action=Search&kic_kepler_id=5193384&selectedColumnsCsv=kic_kepler_id%2Ckic_degree_ra%2Ckic_dec&outputformat=CSV&max_records=5",
+   "utc": "2026-11-28T23:08:53Z",
+   "http_status": 200,
+   "bytes": 82,
+   "sha256": "d211acfd71484ea3f63782af7e89e8c4a22763cdf59e718e287947871dea2753",
+   "position_deg_j2000": null,
+   "parse": "0 rows for the KIC",
+   "response": "Kepler ID,RA (J2000),Dec (J2000)\ninteger,ra,dec\n5193384,19 34 38.375,+40 21 42.99\n"
+  },
+  {
+   "koi": "K03772.01",
+   "kic": 5481426,
+   "url": "https://archive.stsci.edu/kepler/kic10/search.php?action=Search&kic_kepler_id=5481426&selectedColumnsCsv=kic_kepler_id%2Ckic_degree_ra%2Ckic_dec&outputformat=CSV&max_records=5",
+   "utc": "2026-11-28T23:08:54Z",
+   "http_status": 200,
+   "bytes": 82,
+   "sha256": "29a3af09640392a894cb5e10ae23fc9062f02aa72fb8d45401dc07b7c51132c2",
+   "position_deg_j2000": null,
+   "parse": "0 rows for the KIC",
+   "response": "Kepler ID,RA (J2000),Dec (J2000)\ninteger,ra,dec\n5481426,19 58 34.765,+40 41 26.17\n"
+  },
+  {
+   "koi": "K03790.01",
+   "kic": 7296094,
+   "url": "https://archive.stsci.edu/kepler/kic10/search.php?action=Search&kic_kepler_id=7296094&selectedColumnsCsv=kic_kepler_id%2Ckic_degree_ra%2Ckic_dec&outputformat=CSV&max_records=5",
+   "utc": "2026-11-28T23:08:54Z",
+   "http_status": 200,
+   "bytes": 82,
+   "sha256": "221223c2d1e0d1a6730577d2c9bd77c20c056b78469ca77a9313d0494d75f6f9",
+   "position_deg_j2000": null,
+   "parse": "0 rows for the KIC",
+   "response": "Kepler ID,RA (J2000),Dec (J2000)\ninteger,ra,dec\n7296094,19 43 09.146,+42 50 46.88\n"
+  }
+ ]
+}
