@@ -1,0 +1,40 @@
+{
+ "schema": "refute-v0513-order-proof-2",
+ "utc": "2026-11-28T21:11:37Z",
+ "manifest": "docs/validation/v0.5.13/manifests/s3-costprobe-manifest.json",
+ "manifest_sha256": "0bdb1d95c989d6ff479a2e67d5e74fa02878cdaac81e0f67f6b5fdcb42178bc6",
+ "evidence_commit": "d7538a4df030d83bb82f6fcb2c5962da93425a59",
+ "evidence_files": [
+  "docs/validation/v0.5.13/manifests/s3-costprobe-manifest.json"
+ ],
+ "ci_run_id": 46190233023,
+ "ci_run_created_at": "2026-11-28T21:10:44Z",
+ "ci_jobs": [
+  {
+   "conclusion": "success",
+   "name": "plan",
+   "status": "completed"
+  },
+  {
+   "conclusion": "skipped",
+   "name": "${{ matrix.pair.os }} / Python ${{ matrix.pair.python }} / ${{ matrix.shard }}",
+   "status": "completed"
+  },
+  {
+   "conclusion": "skipped",
+   "name": "${{ matrix.pair.os }} / Python ${{ matrix.pair.python }} / recorded-values",
+   "status": "completed"
+  }
+ ],
+ "checks": {
+  "one_parent": true,
+  "trailer": true,
+  "only_manifests": true,
+  "pushed_to_origin_main": true,
+  "ci_push_run_found_before_now": true,
+  "ci_run_completed": true,
+  "plan_job_succeeded": true,
+  "record_only_other_jobs_all_skipped": true
+ },
+ "passed": true
+}
