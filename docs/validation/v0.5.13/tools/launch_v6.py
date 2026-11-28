@@ -1,111 +1,90 @@
 """The metered launcher of v0.5.13, version 6: launch_v5.py, unchanged, with a consumable approval
-and a pre-load freeze check for the units that declare ``"consume_approval": true`` (only
+and a pre-load launch check for the units that declare ``"consume_approval": true`` (only
 ``m227-probe``). Every other unit runs exactly as under ``launch_v5.py``.
 
     .venv/Scripts/python.exe -I -B docs/validation/v0.5.13/tools/launch_v6.py <unit spec> [...]
 
-The maintainer's decision AG2 (#218, block AG, 2026-11-28) approved the fixes of the three
-launch findings of Codex's round 3 (thread 01a2233b); the fresh review of those fixes (thread
-01a2235f, round 1) asked for the freeze check before the launcher loads its runner, and for the
-approval's consumption under the launcher's lock. For such a unit:
+**The threat model** is the maintainer's (AH1, #218, block AH; recorded in
+``docs/validation/v0.5.13/manifests/m227-launch-threat-model.md``). This lock is a defence
+against accidental errors, not against deliberate tampering by the machine's operator.
+
+**The rule** (AH2) is ``tools/m227_launch_check.py``'s, shared with ``m227_probe.py``. For such a
+unit:
 
 **Before anything of the launcher is loaded** (``launch_v5.py`` to ``launch_v1.py`` and
 ``docs/validation/v0.5.12/tools/jobrun.py``):
+- the unit spec is located with ``launch_v1.py``'s own argument grammar;
 - the bytecode cache is redirected to a new, empty folder (``sys.pycache_prefix``), so no
-  ``.pyc`` in the tree is read;
-- the binding named in ``order_proof`` must be committed at ``HEAD`` with the bytes on disk;
-- its frozen paths (which include the launcher files, ``jobrun.py``, ``src/`` and the pytest
-  configuration and collection points) must have no change, untracked file or ignored file other
-  than a ``__pycache__`` entry, and must be identical to the bound source commit, which ``HEAD``
-  must descend from. Any ``git`` failure refuses.
+  ``.pyc`` of the tree is read;
+- the binding (named in ``order_proof``) is read once and must be committed at ``HEAD`` with
+  those bytes;
+- the order-proof receipt is read once; its validation and its SHA-256 use those bytes;
+- the whole working tree must be clean and ``HEAD`` must be the receipt's evidence commit
+  (``m227_launch_check.tree_problems``).
 
 **Under the launcher's lock** (in ``check_retry``, which reads the journal under the lock):
-- ``--approval`` must be a #218 comment URL, and the unit's only argument must be that same URL;
-- no earlier ``before`` entry may carry a consumption with the same binding SHA-256 (one run per
-  binding) or the same approval (one run per approval), whatever that attempt's outcome;
-- a single-use credential (32 random bytes, hex) is created for the attempt and given to the
-  unit's process only, through its environment (``REFUTE_M227_TOKEN``);
-- the ``before`` entry records the consumption: the binding, its SHA-256, the source commit, the
-  approval, the attempt id, the order-proof receipt and its SHA-256, and the credential's
-  SHA-256 (never the credential). Failed and abandoned attempts keep their records.
-
-The unit spec is located with ``launch_v1.py``'s own argument grammar before anything else is
-loaded. The frozen paths also refuse an ``assume-unchanged`` or ``skip-worktree`` index flag.
+- ``--approval`` must be exactly a #218 comment URL (``fullmatch``, ASCII digits, nothing before
+  or after), and the unit's only argument must be equal to it;
+- no earlier ``before`` entry may carry a consumption with the same binding SHA-256 or the same
+  approval, whatever that attempt's outcome;
+- a single-use credential is created for the attempt and given to the unit's process only,
+  through its environment (``REFUTE_M227_TOKEN``);
+- the ``before`` entry records the consumption: the binding and its SHA-256, the source and
+  evidence commits, the approval, the attempt id, the receipt's name and the SHA-256 of the bytes
+  that were validated, and the credential's SHA-256 (never the credential). The receipt that the
+  version-2 order-proof check names must be that same file. Failed and abandoned attempts keep
+  their records.
 """
 
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import os
-import re
 import secrets
-import subprocess
 import sys
 import time
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
 ROOT = _HERE.parents[3]
-APPROVAL = re.compile(r"^https://github\.com/klucilla/refute/issues/218#issuecomment-\d+$")
 
-
-def _git(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=False)  # noqa: S603, S607
+chk = None  # tools/m227_launch_check.py, loaded after the bytecode cache is redirected
 
 
 def _refuse(why: str) -> None:
     raise SystemExit(f"refused (launch_v6): {why}")
 
 
-def frozen_problems(binding: dict) -> list[str]:
-    """The freeze check shared by launch_v6.py and m227_probe.py's own copy."""
-    bad = []
-    frozen = binding["frozen_paths"]
-    # An index flag can hide a local change from status and diff (review round 2, finding 1):
-    # assume-unchanged shows as a lowercase tag in ``ls-files -v``, skip-worktree as ``S``/``s``.
-    flags = _git("ls-files", "-v", "--", *frozen)
-    if flags.returncode != 0:
-        return ["git ls-files failed"]
-    for line in flags.stdout.decode("utf-8", "replace").splitlines():
-        if line and (line[0].islower() or line[0] in "Ss"):
-            bad.append(f"an assume-unchanged or skip-worktree flag: {line[2:]}")
-    st = _git("status", "--porcelain", "--ignored", "--untracked-files=all", "--", *frozen)
-    if st.returncode != 0:
-        return ["git status failed"]
-    for line in st.stdout.decode("utf-8", "replace").splitlines():
-        path = line[3:]
-        if line.startswith("!! ") and "__pycache__" in Path(path).parts:
-            continue
-        bad.append(f"a frozen path is changed, untracked or ignored: {path}")
-    anc = _git("merge-base", "--is-ancestor", binding["source_commit"], "HEAD").returncode
-    if anc != 0:
-        bad.append("HEAD does not descend from the bound source commit")
-    diff = _git("diff", "--quiet", binding["source_commit"], "--", *frozen).returncode
-    if diff != 0:
-        bad.append("the frozen paths differ from the bound source commit (or git diff failed)")
-    return bad
+def _load(name: str):
+    spec = importlib.util.spec_from_file_location(name, _HERE / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
 
 
-def precheck(spec_rel: str) -> dict | None:
-    spec = json.loads((ROOT / spec_rel).read_text(encoding="utf-8"))
-    if not spec.get("consume_approval"):
-        return None
-    rel = spec["order_proof"]
-    data = (ROOT / rel).read_bytes()
-    blob = _git("show", f"HEAD:{rel}")
-    if blob.returncode != 0 or blob.stdout != data:
-        _refuse(f"{rel} is not committed at HEAD with the bytes on disk")
-    binding = json.loads(data)
-    bad = frozen_problems(binding)
+def precheck(spec: dict) -> dict | None:
+    if spec.get("order_proof") != chk.BINDING:
+        _refuse("the unit's order_proof is not the m227 binding")
+    try:
+        bdata, bsha = chk.binding_snapshot()
+        name, rsha, receipt = chk.receipt_snapshot(bsha)
+    except (OSError, ValueError) as exc:
+        _refuse(str(exc))
+    binding = json.loads(bdata)
+    bad = chk.tree_problems(binding, name, receipt)
     if bad:
         _refuse("; ".join(bad))
-    return {"binding": rel, "binding_sha256": hashlib.sha256(data).hexdigest(),
-            "source_commit": binding["source_commit"]}  # fmt: skip
+    return {"binding": chk.BINDING, "binding_sha256": bsha,
+            "source_commit": binding["source_commit"],
+            "evidence_commit": receipt["evidence_commit"],
+            "receipt": name, "receipt_sha256": rsha}  # fmt: skip
 
 
 def _spec_from_argv() -> str:
-    """The unit spec, located with launch_v1.py's own grammar (review round 2, finding 3)."""
+    """The unit spec, located with launch_v1.py's own grammar."""
     import argparse  # noqa: PLC0415 - the standard library only, before the launcher loads
 
     ap = argparse.ArgumentParser()
@@ -120,17 +99,16 @@ def _spec_from_argv() -> str:
 
 
 def main() -> int:
-    pre = precheck(_spec_from_argv())
-    if pre is not None:
+    global chk
+    spec = json.loads((ROOT / _spec_from_argv()).read_text(encoding="utf-8"))
+    pre = None
+    if spec.get("consume_approval"):
         prefix = ROOT / ".cache" / "v0513" / "pycache" / f"launch-{time.time_ns()}"
         prefix.mkdir(parents=True)
         sys.pycache_prefix = str(prefix)
-    import importlib.util  # noqa: PLC0415 - after the freeze check, by design
-
-    spec5 = importlib.util.spec_from_file_location("launch_v5", _HERE / "launch_v5.py")
-    v5 = importlib.util.module_from_spec(spec5)
-    sys.modules["launch_v5"] = v5
-    spec5.loader.exec_module(v5)
+        chk = _load("m227_launch_check")
+        pre = precheck(spec)
+    v5 = _load("launch_v5")
     v1 = v5.v1
     me = Path(__file__).resolve().relative_to(v1.ROOT).as_posix()
     my_sha = v1.committed_sha256(me)
@@ -138,11 +116,13 @@ def main() -> int:
 
     def check_retry(spec: dict, a, entries: list[dict], logical: str):
         if spec.get("consume_approval"):
-            if not a.approval or not APPROVAL.match(a.approval) or list(a.extra) != [a.approval]:
-                _refuse("--approval must be a #218 comment URL, and the unit's only argument")
-            now = hashlib.sha256((ROOT / pre["binding"]).read_bytes()).hexdigest()
-            if now != pre["binding_sha256"]:
-                _refuse("the binding changed after the freeze check")
+            if not chk.approval_ok(a.approval) or list(a.extra) != [a.approval]:
+                _refuse("--approval must be exactly a #218 comment URL, and the only argument")
+            if (
+                hashlib.sha256((ROOT / chk.BINDING).read_bytes()).hexdigest()
+                != pre["binding_sha256"]
+            ):
+                _refuse("the binding changed after the launch check")
             for e in entries:
                 c = e.get("consumption") if e.get("event") == "before" else None
                 if c and c.get("binding_sha256") == pre["binding_sha256"]:
@@ -150,9 +130,6 @@ def main() -> int:
                 if c and c.get("approval") == a.approval:
                     _refuse("this approval was consumed by an earlier launch")
             pre["approval"] = a.approval
-            # A single-use credential for this attempt (review round 2, finding 2): only the
-            # child of this launch receives it, through its environment; the journal keeps its
-            # SHA-256 beside the attempt, the approval and the order-proof receipt's SHA-256.
             token = secrets.token_hex(32)
             pre["token_sha256"] = hashlib.sha256(token.encode()).hexdigest()
             os.environ["REFUTE_M227_TOKEN"] = token
@@ -168,15 +145,9 @@ def main() -> int:
             entry["identity_sha256"] = {me: my_sha, **entry.get("identity_sha256", {})}
             if pre is not None and "approval" in pre:
                 proof = entry.get("order_proof") or {}
-                receipt = v1.RECEIPTS / str(proof.get("receipt", ""))
-                if not (proof.get("receipt") and receipt.is_file()):
-                    _refuse("no order-proof receipt in the before entry")
-                entry["consumption"] = {
-                    **pre,
-                    "attempt_id": entry["attempt_id"],
-                    "receipt": proof["receipt"],
-                    "receipt_sha256": hashlib.sha256(receipt.read_bytes()).hexdigest(),
-                }
+                if proof.get("receipt") != pre["receipt"]:
+                    _refuse("the order-proof check named another receipt")
+                entry["consumption"] = {**pre, "attempt_id": entry["attempt_id"]}
         inner_log(entry)
 
     v1.append_log = tagged

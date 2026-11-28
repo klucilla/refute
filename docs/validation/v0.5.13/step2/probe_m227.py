@@ -10,6 +10,10 @@ the receipt check passes (the approved plan, ``step2/plan-proposed-r2.md``, sect
 through the v0.5.12 evaluator ``tests/v0512_case_eval.py``, imported only inside the test, so
 that collection runs no case and imports no ``src/`` module.
 
+**The manifest's identity.** The file is read once at import; every test first checks that the
+SHA-256 of those bytes equals the binding's (``manifests/m227-binding.json``), and fails
+otherwise (AH2, item 4).
+
 **The checks, by the manifest's kind:**
 - ``equal``: a text equal to the expected one (the state ``computed`` of F2 and U1 where the
   legacy test does not check it);
@@ -30,6 +34,7 @@ Labels: exploratory, method_status: not_validated.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import math
 import sys
@@ -40,7 +45,13 @@ import pytest
 STEP2 = Path(__file__).resolve().parent
 ROOT = STEP2.parents[3]
 MANIFEST_PATH = STEP2.parent / "manifests" / "m227-manifest.json"
-MANIFEST = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+BINDING_PATH = STEP2.parent / "manifests" / "m227-binding.json"
+# The manifest is read ONCE; its SHA-256 is computed on those same bytes, and every test fails
+# unless it equals the binding's (AH2, item 4). Collection needs no binding (m227-collect runs
+# before it exists); the check runs in each test.
+MANIFEST_BYTES = MANIFEST_PATH.read_bytes()
+MANIFEST_SHA256 = hashlib.sha256(MANIFEST_BYTES).hexdigest()
+MANIFEST = json.loads(MANIFEST_BYTES)
 RECIPES = {
     c["id"]: c for c in json.loads((STEP2 / "recipes.json").read_text(encoding="utf-8"))["cases"]
 }
@@ -93,6 +104,8 @@ def _cell(phase, step: float, n_cells: int) -> int:
 
 @pytest.mark.parametrize("a", ASSERTIONS, ids=[a["id"] for a in ASSERTIONS])
 def test_m227(a):
+    bound = json.loads(BINDING_PATH.read_bytes())["manifest"]["sha256"]
+    assert MANIFEST_SHA256 == bound, "the manifest this test loaded is not the bound one"
     record = _records(a["case"]).get(a["record"])
     assert isinstance(record, dict), "the record is absent"
     value = _get(record, a["key"])

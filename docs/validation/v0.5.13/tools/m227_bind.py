@@ -5,18 +5,23 @@ plan, ``step2/plan-proposed-r2.md``, section 2, item 7, and section 3, unit 7).
 
 Writes ``$REFUTE_RUN_OUT/m227-binding.json``, copied to
 ``docs/validation/v0.5.13/manifests/m227-binding.json``. It is committed with the manifest and its
-README in ONE evidence commit that touches only ``docs/validation/v0.5.13/manifests/``, with the
-trailer ``CI: order-proof``, and pushed alone (``order_proof_v2.py`` checks that commit). The
-probe unit names this file in ``order_proof``, so the launcher refuses the probe without a
-passing receipt for it, and ``m227_probe.py`` refuses if any bound hash differs.
+README in ONE evidence commit whose only parent is the source commit, that touches only those
+three files under ``docs/validation/v0.5.13/manifests/``, with the trailer ``CI: order-proof``,
+and pushed alone (``order_proof_v2.py`` checks that commit). The probe unit names this file in
+``order_proof``; ``launch_v6.py`` and ``m227_probe.py`` refuse the probe unless the receipt passes
+and ``HEAD`` is that evidence commit with a clean working tree (``tools/m227_launch_check.py``;
+AH2), and ``m227_probe.py`` refuses if any bound hash differs.
 
 **What it binds:**
 - the manifest and its README (SHA-256 of the files to be committed);
 - the source commit: ``HEAD``, which must be an ancestor of ``origin/main`` (the code is pushed),
   with every identity file below committed at ``HEAD`` with the same bytes as on disk;
-- the frozen paths (``src/`` and the other executable inputs), which must be clean now; the
-  probe refuses unless they are still clean and identical to the source commit (AG2);
-- the identity: the SHA-256 of every file the probe and its decision depend on;
+- the launch rule: the whole working tree clean and equal to the bound commit (AH2, item 1); it
+  is checked here already: ``git status`` may show only the meter's journal (``log.jsonl``,
+  ``caps-ledger.json``) modified and the manifest and its README untracked, and no index entry
+  may carry an ``assume-unchanged`` or ``skip-worktree`` flag;
+- the identity: the SHA-256 of every file the probe, its launch and its decision depend on,
+  including the threat model of AH1;
 - the commands: the probe unit's argv and the launcher's command line, and the order-proof unit;
 - the case IDs, the test IDs and the strict expected failures, read from the manifest;
 - the reports of ``m227-complete`` and ``m227-collect``, which must name this manifest's SHA-256
@@ -41,8 +46,10 @@ V = "docs/validation/v0.5.13"
 MANIFEST = f"{V}/manifests/m227-manifest.json"
 README = f"{V}/manifests/m227-manifest-README.md"
 IDENTITY = [
+    f"{V}/manifests/m227-launch-threat-model.md",
     f"{V}/step2/probe_m227.py",
     f"{V}/tools/m227_probe.py",
+    f"{V}/tools/m227_launch_check.py",
     f"{V}/units/m227-probe.json",
     f"{V}/step2/recipes.json",
     f"{V}/step2/schema.json",
@@ -53,6 +60,7 @@ IDENTITY = [
     f"{V}/tools/launch_v5.py",
     f"{V}/tools/launch_v6.py",
     f"{V}/tools/order_proof_v2.py",
+    "docs/validation/v0.5.12/tools/jobrun.py",
     "tests/v0512_case_eval.py",
     "tests/v0512_fixtures.py",
     "scripts/run_tests_affinity.ps1",
@@ -60,35 +68,12 @@ IDENTITY = [
     "uv.lock",
 ]
 REPORTS = [f"{V}/step2/complete.json", f"{V}/step2/collect.json"]
-# The executable inputs that must stay identical to the source commit until the probe runs
-# (AG2, finding 4): m227_probe.py refuses any local change, untracked file or difference there.
-FROZEN_PATHS = [
-    "src",
-    "tests",
-    "scripts",
-    "pyproject.toml",
-    "uv.lock",
-    f"{V}/tools",
-    f"{V}/step2/probe_m227.py",
-    f"{V}/step2/recipes.json",
-    f"{V}/units/m227-probe.json",
-    # The launcher's runner, loaded by launch_v1.py (AG2 review, thread 01a2235f, finding 2).
-    "docs/validation/v0.5.12/tools/jobrun.py",
-    # pytest's configuration and collection points in the probe's ancestors (the same review):
-    # absent today, so any one created later is refused as untracked or changed.
-    *[
-        f"{d}{name}"
-        for d in ("", "docs/", "docs/validation/", f"{V}/", f"{V}/step2/")
-        for name in (
-            "conftest.py",
-            "pytest.ini",
-            ".pytest.ini",
-            "tox.ini",
-            "setup.cfg",
-            "pyproject.toml",
-        )
-    ],
-]
+ALLOWED_NOW = {
+    f" M {V}/log.jsonl",
+    f" M {V}/caps-ledger.json",
+    f"?? {MANIFEST}",
+    f"?? {README}",
+}
 
 
 def git(*args: str) -> subprocess.CompletedProcess:
@@ -105,18 +90,18 @@ def main() -> int:
     head = git("rev-parse", "HEAD").stdout.decode().strip()
     if git("merge-base", "--is-ancestor", head, "origin/main").returncode != 0:
         bad.append("HEAD is not an ancestor of origin/main: the code is not pushed")
-    flags = git("ls-files", "-v", "--", *FROZEN_PATHS)
+    flags = git("ls-files", "-v")
     if flags.returncode != 0:
         bad.append("git ls-files failed")
     for line in flags.stdout.decode("utf-8", "replace").splitlines():
         if line and (line[0].islower() or line[0] in "Ss"):
             bad.append(f"an assume-unchanged or skip-worktree flag: {line[2:]}")
-    st = git("status", "--porcelain", "--ignored", "--untracked-files=all", "--", *FROZEN_PATHS)
+    st = git("status", "--porcelain", "--untracked-files=all")
     if st.returncode != 0:
         bad.append("git status failed")
     for line in st.stdout.decode("utf-8", "replace").splitlines():
-        if not (line.startswith("!! ") and "__pycache__" in Path(line[3:]).parts):
-            bad.append(f"a frozen path is changed, untracked or ignored: {line[3:]}")
+        if line not in ALLOWED_NOW:
+            bad.append(f"the working tree is not clean: {line}")
     identity = {}
     for p in IDENTITY + REPORTS:
         blob = git("show", f"HEAD:{p}")
@@ -139,13 +124,18 @@ def main() -> int:
         sys.stdout.write(json.dumps({"refused": bad}) + "\n")
         return 3
     doc = {
-        "schema": "refute-v0513-m227-binding-1",
+        "schema": "refute-v0513-m227-binding-2",
         "labels": ["exploratory", "method_status: not_validated"],
-        "plan": f"{V}/step2/plan-proposed-r2.md (AD2), reading A (AD1), AF1 (#218)",
+        "plan": f"{V}/step2/plan-proposed-r2.md (AD2), reading A (AD1), AF1, AH (#218)",
         "manifest": {"path": MANIFEST, "sha256": manifest_sha},
         "manifest_readme": {"path": README, "sha256": sha(README)},
         "source_commit": head,
-        "frozen_paths": FROZEN_PATHS,
+        "launch_rule": "AH2 (tools/m227_launch_check.py): HEAD is the order-proof receipt's "
+        "evidence commit, whose only parent is source_commit and whose only changes are the "
+        "manifest, its README and this binding; the whole working tree is clean but the meter's "
+        "journal and the untracked receipt; no assume-unchanged or skip-worktree flag; the "
+        "approval is exactly a #218 comment URL; the receipt is read once; one run per binding "
+        "and per approval. Threat model: manifests/m227-launch-threat-model.md (AH1)",
         "identity_sha256": identity,
         "commands": {
             "probe": (
@@ -154,7 +144,6 @@ def main() -> int:
                 "approval comment URL> -- <the same URL>"
             ),
             "probe_unit_argv": unit["argv"],
-            "probe_unit_env": unit.get("env", {}),
             "order_proof": (
                 ".venv/Scripts/python.exe -I -B docs/validation/v0.5.13/tools/"
                 "launch_v5.py docs/validation/v0.5.13/units/order-proof-v2.json -- "

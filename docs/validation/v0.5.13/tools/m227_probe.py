@@ -3,76 +3,71 @@ approved plan, ``step2/plan-proposed-r2.md``, section 3, unit 8, and section 4).
 
     m227_probe.py <the #218 approval comment URL>
 
-**When.** Only after the maintainer approves the probe in #218, and only if:
-- the launcher's order-proof check passes: the unit names the binding
-  ``manifests/m227-binding.json`` in ``order_proof``, so the launcher refuses to start without a
-  passing receipt of ``order_proof_v2.py`` for its committed blob (the evidence commit touches
-  only ``manifests/``, is on ``origin/main``, carries the trailer ``CI: order-proof``, and its
-  push run of ``ci.yml`` was created before now and is record-only);
-- its one argument is a #218 comment URL (the approval; the launcher records it with
-  ``--approval``);
-- the manifest's, its README's and every identity file's SHA-256 equal the binding's;
-- ``HEAD`` descends from the bound source commit, and the binding's frozen paths (``src/``,
-  ``tests/``, ``scripts/``, ``pyproject.toml``, ``uv.lock``, the phase's tools, the probe file,
-  the recipes and the probe unit) have no local change or untracked file and are identical to
-  the bound source commit (AG2, finding 4);
-- **one approval, one run, per binding** (AG2, finding 5): the unit is launched only by
-  ``launch_v6.py``, which consumes the approval under its lock and records the consumption
-  (binding SHA-256 and approval) in the ``before`` entry. This tool requires that it is that
-  entry's live run (the exact run folder; the entry is the journal's last, with no ``after`` or
-  ``abandoned`` entry), with the same approval and binding; that no other entry consumed this
-  binding or this approval; and that the marker ``step2/m227-probe-consumed-<binding SHA-256
-  [:16]>.json`` does not exist. It creates the marker exclusively before pytest starts. A
-  re-probe needs a new binding with a new order proof and its own approval (plan r2, section 4);
-  failed and abandoned attempts keep their records.
-- the frozen paths have no ignored file but ``__pycache__`` entries and no ``assume-unchanged``
-  or ``skip-worktree`` flag, and pytest's process reads and writes bytecode only under this
-  run's ``PYTHONPYCACHEPREFIX``;
-- the run holds the single-use credential that ``launch_v6.py`` gave this attempt
-  (``REFUTE_M227_TOKEN``, whose SHA-256 the journal keeps), and the order-proof receipt has the
-  SHA-256 the launcher recorded and passes for this binding;
-- every check, the marker and the decision use one snapshot of the binding's bytes; the binding
-  and the manifest must still have those bytes after the run, or the decision is ``fail``.
+**The threat model** is the maintainer's (AH1, #218, block AH; recorded in
+``docs/validation/v0.5.13/manifests/m227-launch-threat-model.md``): these checks defend against
+accidental errors, not against deliberate tampering by the machine's operator.
+
+**When.** Only after the maintainer approves the probe in #218, launched by ``launch_v6.py``, and
+only if, with the rule of ``tools/m227_launch_check.py`` (AH2), shared with the launcher:
+- its one argument is exactly a #218 comment URL (exact equality: ``fullmatch``, ASCII digits,
+  nothing before or after), equal to the launcher's ``--approval`` and to its recorded
+  consumption;
+- the binding is read once, and that snapshot is its committed blob at ``HEAD``; the manifest's,
+  its README's and every identity file's SHA-256 equal the binding's;
+- the order-proof receipt is read once, and its SHA-256 (equal to the one the launcher
+  recorded), its schema, its ``passed`` and its binding come from those same bytes;
+- the whole working tree is clean and ``HEAD`` is the receipt's evidence commit, whose only
+  parent is the bound source commit and whose only changes are the three evidence files; only
+  the meter's journal (``log.jsonl``, ``caps-ledger.json``) and the untracked receipt may differ;
+  no ``assume-unchanged`` or ``skip-worktree`` flag;
+- **one approval, one run, per binding:** this is the live run of the launch (the exact folder
+  ``.cache/v0513/runs/m227-probe__<attempt id[:12]>/out``; its ``before`` entry is the journal's
+  last, with no ``after`` or ``abandoned`` entry), it holds the single-use credential that
+  ``launch_v6.py`` gave this attempt (``REFUTE_M227_TOKEN``, whose SHA-256 the journal keeps),
+  no other entry consumed this binding or this approval, and the marker
+  ``step2/m227-probe-consumed-<binding SHA-256[:16]>.json`` does not exist. The tool creates the
+  marker exclusively before pytest starts. A re-probe needs a new binding with a new order proof
+  and its own approval (plan r2, section 4); failed and abandoned attempts keep their records.
 
 **What.** ``scripts/run_tests_affinity.ps1`` (threads 8 to 31) runs pytest on
-``docs/validation/v0.5.13/step2/probe_m227.py`` alone, with ``--junitxml`` into this run's folder
-and ``PYTEST_ADDOPTS=-o xfail_strict=true`` set by this tool for pytest's process (the
-launcher's allow-list refuses it in the unit; AG2, finding 3). Then, from the XML only:
+``docs/validation/v0.5.13/step2/probe_m227.py`` alone, with ``--junitxml`` into this run's folder,
+``PYTEST_ADDOPTS=-o xfail_strict=true`` and ``PYTHONPYCACHEPREFIX`` (this run's own folder: no
+``.pyc`` of the tree is read), both set by this tool for pytest's process. The probe file itself
+checks the SHA-256 of the manifest bytes it loads against the binding (AH2, item 4). Then, from
+the XML only:
 - every frozen test ID occurs exactly once, with the probe module's class name, and no other test
   case occurs;
-- every one passed: zero failures, errors, skips and expected failures (pytest writes an expected
-  failure as a skip, and a strict unexpected pass as a failure);
+- every one passed: zero failures, errors, skips and expected failures;
 - the suite's own totals agree (tests = frozen; failures, errors and skipped = 0);
-- pytest exited 0.
+- pytest exited 0;
+- the binding and the manifest still have the checked bytes after the run.
 
 Writes ``$REFUTE_RUN_OUT/junit.xml`` and ``probe-result.json`` (the counts, the IDs that failed and
 the decision: ``pass`` only if all hold). Exit 0 on ``pass``, 3 otherwise; a refusal before the
-run exits 2 and runs nothing. Failed attempts are kept, as the plan requires.
-Labels: exploratory, method_status: not_validated.
+run exits 2 and runs nothing. Labels: exploratory, method_status: not_validated.
 """
 
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import os
-import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET  # noqa: N817 - the standard alias
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[4]
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[3]
 V = ROOT / "docs" / "validation" / "v0.5.13"
-BINDING = V / "manifests" / "m227-binding.json"
 PROBE = "docs/validation/v0.5.13/step2/probe_m227.py"
 CLASSNAME = "docs.validation.v0.5.13.step2.probe_m227"
-APPROVAL = re.compile(r"^https://github\.com/klucilla/refute/issues/218#issuecomment-\d+$")
 
-
-def git(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=False)  # noqa: S603, S607
+_spec = importlib.util.spec_from_file_location("m227_launch_check", HERE / "m227_launch_check.py")
+chk = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(chk)
 
 
 def this_attempt(out: Path) -> tuple[list[dict], dict | None, bool]:
@@ -87,10 +82,10 @@ def this_attempt(out: Path) -> tuple[list[dict], dict | None, bool]:
     folder = out.resolve().parent
     tag = folder.name.rsplit("__", 1)[-1] if folder.parent == runs else None
     own = None
-    if tag and folder.name == f"m227-probe__{tag}" and out.resolve().name == "out":
+    if tag and len(tag) == 12 and folder.name == f"m227-probe__{tag}" and out.name == "out":
         own = next((e for e in entries if e.get("event") == "before"
                     and e.get("unit") == "m227-probe"
-                    and len(tag) == 12 and e["attempt_id"][:12] == tag), None)  # fmt: skip
+                    and e["attempt_id"][:12] == tag), None)  # fmt: skip
     live = bool(
         own
         and entries[-1] is own
@@ -102,45 +97,16 @@ def this_attempt(out: Path) -> tuple[list[dict], dict | None, bool]:
     return entries, own, live
 
 
-def frozen_problems(b: dict) -> list[str]:
-    """The same freeze check as launch_v6.py's, repeated here (AG2, finding 4)."""
-    bad = []
-    flags = git("ls-files", "-v", "--", *b["frozen_paths"])
-    if flags.returncode != 0:
-        return ["git ls-files failed"]
-    for line in flags.stdout.splitlines():
-        if line and (line[0].islower() or line[0] in "Ss"):
-            bad.append(f"an assume-unchanged or skip-worktree flag: {line[2:]}")
-    st = git(
-        "status", "--porcelain", "--ignored", "--untracked-files=all", "--", *b["frozen_paths"]
-    )
-    if st.returncode != 0:
-        return ["git status failed"]
-    for line in st.stdout.splitlines():
-        path = line[3:]
-        if line.startswith("!! ") and "__pycache__" in Path(path).parts:
-            continue
-        bad.append(f"a frozen path is changed, untracked or ignored: {path}")
-    if git("merge-base", "--is-ancestor", b["source_commit"], "HEAD").returncode != 0:
-        bad.append("HEAD does not descend from the bound source commit")
-    if git("diff", "--quiet", b["source_commit"], "--", *b["frozen_paths"]).returncode != 0:
-        bad.append("the frozen paths differ from the bound source commit (or git diff failed)")
-    return bad
+def consumed_marker(binding_sha: str) -> Path:
+    return V / "step2" / f"m227-probe-consumed-{binding_sha[:16]}.json"
 
 
-def refusals(approval: str | None, out: Path, bdata: bytes) -> list[str]:
-    """Every check before the run, on ONE snapshot of the binding's bytes (``bdata``), the same
-    snapshot that the marker and the decision use (review round 2, finding 2)."""
+def refusals(approval: object, out: Path, bdata: bytes, bsha: str) -> list[str]:
+    """Every check before the run, on ONE snapshot of the binding's bytes."""
     bad = []
-    if not approval or not APPROVAL.match(approval):
-        bad.append("no #218 approval comment URL")
+    if not chk.approval_ok(approval):
+        bad.append("the argument is not exactly a #218 approval comment URL")
     b = json.loads(bdata)
-    blob = subprocess.run(  # noqa: S603 - bytes, no newline translation
-        ["git", "show", f"HEAD:{BINDING.relative_to(ROOT).as_posix()}"],  # noqa: S607
-        cwd=ROOT, capture_output=True, check=False,
-    )  # fmt: skip
-    if blob.returncode != 0 or blob.stdout != bdata:
-        bad.append("the binding is not committed at HEAD with these bytes")
     files = {
         b["manifest"]["path"]: b["manifest"]["sha256"],
         b["manifest_readme"]["path"]: b["manifest_readme"]["sha256"],
@@ -149,36 +115,26 @@ def refusals(approval: str | None, out: Path, bdata: bytes) -> list[str]:
     for path, want in files.items():
         if hashlib.sha256((ROOT / path).read_bytes()).hexdigest() != want:
             bad.append(f"{path} differs from the binding")
-    # AG2, finding 4: the executable inputs must be clean (no change, untracked or ignored file
-    # but __pycache__, which pytest's PYTHONPYCACHEPREFIX makes unread) and identical to the
-    # bound source commit.
-    bad += frozen_problems(b)
-    # AG2, finding 5: one approval, one run, per binding. launch_v6.py consumed it under its
-    # lock and recorded the consumption in this run's before entry; this run must be that live
-    # entry, with the same binding and approval, and no other entry may consume either.
+    try:
+        rname, rsha, receipt = chk.receipt_snapshot(bsha)
+    except (OSError, ValueError) as exc:
+        return [*bad, str(exc)]
+    bad += chk.tree_problems(b, rname, receipt)
     entries, own, live = this_attempt(out)
-    bsha = hashlib.sha256(bdata).hexdigest()
     c = (own or {}).get("consumption") or {}
     token = os.environ.get("REFUTE_M227_TOKEN", "")
-    receipt = V / "order-proofs" / str(c.get("receipt", ""))
     if not live:
         bad.append("this is not the live run of a launched m227-probe attempt")
     elif own.get("launcher") != "launch_v6.py" or own.get("approval_or_trigger") != approval:
-        bad.append("the run was not launched by launch_v6.py with this same approval")
+        bad.append("the run was not launched by launch_v6.py with exactly this approval")
     elif c.get("binding_sha256") != bsha or c.get("approval") != approval:
         bad.append("the launcher's consumption names another binding or approval")
     elif c.get("attempt_id") != own["attempt_id"]:
         bad.append("the consumption names another attempt")
     elif not token or hashlib.sha256(token.encode()).hexdigest() != c.get("token_sha256"):
         bad.append("no single-use credential of this attempt from its launcher")
-    elif not (c.get("receipt") and receipt.is_file()) or (
-        hashlib.sha256(receipt.read_bytes()).hexdigest() != c.get("receipt_sha256")
-    ):
-        bad.append("the order-proof receipt differs from the one the launcher checked")
-    else:
-        r = json.loads(receipt.read_text(encoding="utf-8"))
-        if not r.get("passed") or r.get("manifest_sha256") != bsha:
-            bad.append("the order-proof receipt does not pass for this binding")
+    elif (c.get("receipt"), c.get("receipt_sha256")) != (rname, rsha):
+        bad.append("the receipt differs from the one the launcher validated")
     for e in entries:
         oc = e.get("consumption") if e.get("event") == "before" else None
         if (
@@ -192,22 +148,20 @@ def refusals(approval: str | None, out: Path, bdata: bytes) -> list[str]:
     return bad
 
 
-def consumed_marker(binding_sha: str) -> Path:
-    return V / "step2" / f"m227-probe-consumed-{binding_sha[:16]}.json"
-
-
 def main() -> int:
     out = Path(os.environ["REFUTE_RUN_OUT"])
-    approval = sys.argv[1] if len(sys.argv) > 1 else None
-    bdata = BINDING.read_bytes()  # the one snapshot of the binding
-    bad = refusals(approval, out, bdata)
+    approval = sys.argv[1] if len(sys.argv) == 2 else None
+    try:
+        bdata, bsha = chk.binding_snapshot()  # the one snapshot of the binding
+    except (OSError, ValueError) as exc:
+        sys.stdout.write(json.dumps({"refused": [str(exc)]}) + "\n")
+        return 2
+    bad = refusals(approval, out, bdata, bsha)
     if bad:
         sys.stdout.write(json.dumps({"refused": bad}) + "\n")
         return 2
     binding = json.loads(bdata)
-    bsha = hashlib.sha256(bdata).hexdigest()
-    # Consume the lock before anything runs: an exclusive creation, so a second use of the
-    # credential or the binding is refused even if the journal were not read.
+    # Consume the lock before anything runs: an exclusive creation.
     _, own, _ = this_attempt(out)
     token_sha = hashlib.sha256(os.environ["REFUTE_M227_TOKEN"].encode()).hexdigest()
     with open(consumed_marker(bsha), "x", encoding="utf-8", newline="\n") as fh:
@@ -227,10 +181,6 @@ def main() -> int:
     cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
            str(ROOT / "scripts" / "run_tests_affinity.ps1"), "-Junit", str(junit),
            "-Tests", PROBE]  # fmt: skip
-    # Finding 3 (AG2): the launcher's env allow-list refuses PYTEST_ADDOPTS in the unit, so this
-    # versioned wrapper sets it for pytest's process only.
-    # PYTHONPYCACHEPREFIX: pytest's process reads and writes bytecode only in this run's own
-    # new folder, never a __pycache__ of the tree (AG2, finding 4).
     env = {**os.environ, "PYTEST_ADDOPTS": "-o xfail_strict=true",
            "PYTHONPYCACHEPREFIX": str(out / "pycache")}  # fmt: skip
     res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False, env=env)  # noqa: S603
@@ -262,13 +212,9 @@ def main() -> int:
         extra = sorted(set(names) - set(frozen))
         twice = sorted(n for n, k in names.items() if k != 1)
         not_passed = sorted(n for n, s in status.items() if s != "passed")
-        # The snapshot again: the binding and the manifest the run read must be the bytes that
-        # were checked before it (a change during the run fails the decision).
-        unchanged = (
-            BINDING.read_bytes() == bdata
-            and (ROOT / binding["manifest"]["path"]).read_bytes() == mdata
-        )
-        doc["inputs_unchanged_after_run"] = unchanged
+        unchanged = (ROOT / chk.BINDING).read_bytes() == bdata and (
+            ROOT / binding["manifest"]["path"]
+        ).read_bytes() == mdata
         ok = (
             unchanged
             and not (missing or extra or twice or not_passed or wrong_class)
@@ -288,6 +234,7 @@ def main() -> int:
             "more_than_once": twice,
             "wrong_class": wrong_class,
             "not_passed": not_passed,
+            "inputs_unchanged_after_run": unchanged,
             "decision": "pass" if ok else "fail",
             "pass": ok,
         })  # fmt: skip
