@@ -265,28 +265,37 @@ def mes_assertions(g, case_id, secondary):
     targets = [("pri", 0.0)] + ([("sec", secondary)] if secondary is not None else [])
     adm = {name: [j for j in range(m) if circ(j * step, ph) <= step * (1 + 1e-12) and elig[j]]
            for name, ph in targets}  # fmt: skip
-    # the phase allowance, verified under simultaneous bounds over every eligible cell
+    # The phase allowance, verified under simultaneous bounds (the tail split over the deltas of
+    # every eligible cell and the two shared noise components). sigma_w^2 and sigma_r^2 are
+    # SHARED by every cell, so a winner and a competitor are compared at the same noise point,
+    # over the corners of the noise box (the ratio of two sigma_tr is quasi-linear in them).
     n_el = sum(elig)
+    a3 = ALPHA / 3.0
 
-    def bounds_all(a_total, n_cells):
-        a3 = a_total / 3.0
-        res = {}
+    def wins(adm_cells, comp_cells) -> bool:
         for law, cs in per_variant:
             wl, wh, rh = sigma_bounds(law, sigma, a3, a3)
-            for c in cs:
-                if not elig[c["j"]]:
-                    continue
-                dl, dh, ml, mh = mes_bounds(c, sigma, wl, wh, rh, a3 / n_cells)
-                cur = res.get(c["j"])
-                res[c["j"]] = (min(dl, cur[0]), max(dh, cur[1]), min(ml, cur[2]),
-                               max(mh, cur[3])) if cur else (dl, dh, ml, mh)  # fmt: skip
-        return res
+            corners = [(w, r) for w in (wl, wh) for r in (0.0, rh)]
+            dbound = {j: mes_bounds(cs[j], sigma, wl, wh, rh, a3 / n_el)[:2] for j in range(m)
+                      if elig[j]}  # fmt: skip
 
-    sim = bounds_all(ALPHA, n_el)
+            def s_tr(j, w, r, cs=cs):
+                return math.sqrt(w / max(cs[j]["ne"][0], 1) + r / max(cs[j]["N"][0], 1))
+
+            def beats(j, k, dbound=dbound, corners=corners, s_tr=s_tr) -> bool:
+                dlo_j, dhi_k = dbound[j][0], dbound[k][1]
+                if dlo_j <= 0:
+                    return False
+                if dhi_k <= 0:
+                    return True
+                return all((dlo_j / s_tr(j, w, r)) > (dhi_k / s_tr(k, w, r)) for w, r in corners)
+
+            if not any(all(beats(j, k) for k in comp_cells) for j in adm_cells):
+                return False
+        return True
+
     pri_adm = adm["pri"]
-    best_lo = max(sim[j][2] for j in pri_adm)
-    others = [sim[j][3] for j in range(m) if elig[j] and j not in pri_adm]
-    if not others or best_lo <= max(others):
+    if not wins(pri_adm, [j for j in range(m) if elig[j] and j not in pri_adm]):
         raise Stop(f"{case_id}: the primary's phase allowance cannot be verified")
     if secondary is not None:
         sec_adm = adm["sec"]
@@ -296,9 +305,7 @@ def mes_assertions(g, case_id, secondary):
                  and any(circ(j * step, i * step) * p >= 2 * T for i in pri_adm)]  # fmt: skip
         if not set(sec_adm) <= set(far):
             raise Stop(f"{case_id}: an admissible secondary cell is near the primary")
-        best = max(sim[j][2] for j in sec_adm)
-        comp = [sim[j][3] for j in far + maybe if j not in sec_adm]
-        if comp and best <= max(comp):
+        if not wins(sec_adm, [j for j in far + maybe if j not in sec_adm]):
             raise Stop(f"{case_id}: the secondary's phase allowance cannot be verified")
     out = []
     for name, ph in targets:
