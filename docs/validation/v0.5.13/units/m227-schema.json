@@ -1,0 +1,14 @@
+{
+ "name": "m227-schema",
+ "question": "AE1 (#218, recorded at comment 7241935163), exploratory, post hoc schema discovery: what are the names and types of the fields that the screen's records emit? (quais são os nomes e tipos dos campos que os registros emitem)",
+ "choices": "docs/validation/v0.5.13/tools/m227_schema.py, no arguments, run once, revised after Codex's round (REFUTED, five findings applied). It imports src/ through tests/v0512_case_eval.py (src/ is never opened for reading) and runs seven NEW fixtures, none of the 47 #223 cases; seeds 901 to 907, and recipes normalized without the seed, checked against step2/recipes.json before any run. S1 compute_screen: box depth 3e-3, secondary 1.7 d depth 1e-3, star (aims: F1 assessed; F1_trap, F2, U1, F3 computed). S2 compute_screen: trapezoid depth 0.03, q 0.03, q_in 0.2, sigma 2e-5, star (F3, F4 computed). S3 compute_screen: trapezoid depth 0.02, q 0.03, q_in 0.5, sigma 2e-5, no star (F3 unavailable beside F1_trap computed; F4 unavailable). S4 compute_screen: box depth 2e-3, duration 0.5 d (F2 unavailable, U1 computed). S5 compute_screen with a failing gate: box depth 2.5e-3 (ineligible: outcome null, empty core). S6 compute_screen: box depth 2e-3, duration 3.0 d (F1 not_assessed; F2, U1 unavailable). S7 compute_screen: trapezoid depth 0.03, q 0.03, q_in 0.15, sigma 1e-6, star, two odd fit cadences kept (F1_trap unavailable; F3 computed). Each aim is checked in memory by the record's state and only its boolean is published. Output: only fixed names, boolean aims, key paths and types (number, bool, text, null, list, dict(empty), object), checked by position by a guard that refuses any number or value text; file descriptors 1 and 2 go to the null device before any non-standard import, any exception publishes nothing and writes only 'refused'. The guard is proved by tests/test_v0513_m227_schema_guard.py (20 tests) before the run. Allowed metadata: the journal's pre-registered parameters (these recipes and seeds) and the launcher's telemetry (CPU, bytes, times) are not field values. No recorded result is replaced; the destination step2/schema.json must not exist. Offline; no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/m227_schema.py"],
+ "identity": ["docs/validation/v0.5.13/tools/m227_schema.py", "tests/v0512_case_eval.py", "tests/v0512_fixtures.py", "docs/validation/v0.5.13/step2/recipes.json"],
+ "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"},
+ "key": "data",
+ "reserve": {"cpu_s": 300, "disk_bytes": 5000000},
+ "timeout_s": 900,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"schema.json": "docs/validation/v0.5.13/step2/schema.json"}
+}

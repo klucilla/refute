@@ -1,0 +1,1004 @@
+{
+ "schema": "refute-v0513-m227-recipes-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "source": "docs/validation/v0.5.12/step2/cases.json, keys id, recipe, branches, entry, patches",
+ "cases": [
+  {
+   "id": "C01",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "star": {
+     "disposition": null,
+     "radius_rsun": 2.0,
+     "radius_err_rsun": 0.1
+    }
+   },
+   "branches": [],
+   "entry": "compute_screen",
+   "patches": []
+  },
+  {
+   "id": "C02",
+   "recipe": {
+    "model": "box",
+    "depth": 0.005,
+    "depth_odd": 0.01,
+    "seed": 12
+   },
+   "branches": [],
+   "entry": "f1_box",
+   "patches": []
+  },
+  {
+   "id": "C03",
+   "recipe": {
+    "model": "box",
+    "depth": 0.01,
+    "seed": 13,
+    "secondary": {
+     "offset_days": 1.6,
+     "depth": 0.004
+    }
+   },
+   "branches": [],
+   "entry": "report_only",
+   "patches": []
+  },
+  {
+   "id": "C04",
+   "recipe": {
+    "model": "box",
+    "depth": 0.01,
+    "seed": 14,
+    "secondary": {
+     "offset_days": 1.85,
+     "depth": 0.0005
+    }
+   },
+   "branches": [],
+   "entry": "report_only",
+   "patches": []
+  },
+  {
+   "id": "C05",
+   "recipe": {
+    "model": "trapezoid",
+    "trapezoid": {
+     "depth": 0.05,
+     "q": 0.03,
+     "q_in": 0.45,
+     "f0": 1.0
+    },
+    "sigma": 1e-07,
+    "seed": 15
+   },
+   "branches": [],
+   "entry": "report_only",
+   "patches": []
+  },
+  {
+   "id": "C06",
+   "recipe": {
+    "model": "trapezoid",
+    "trapezoid": {
+     "depth": 0.04,
+     "q": 0.03,
+     "q_in": 0.1,
+     "f0": 1.0
+    },
+    "sigma": 5e-05,
+    "seed": 16,
+    "star": {
+     "disposition": null,
+     "radius_rsun": 2.0,
+     "radius_err_rsun": 0.1
+    }
+   },
+   "branches": [],
+   "entry": "compute_screen",
+   "patches": []
+  },
+  {
+   "id": "C07",
+   "recipe": {
+    "model": "trapezoid",
+    "trapezoid": {
+     "depth": 0.04,
+     "q": 0.03,
+     "q_in": 0.1,
+     "f0": 1.0
+    },
+    "sigma": 5e-05,
+    "seed": 16
+   },
+   "branches": [],
+   "entry": "compute_screen",
+   "patches": []
+  },
+  {
+   "id": "C08",
+   "recipe": {
+    "seed": 18
+   },
+   "branches": [],
+   "entry": "compute_screen",
+   "patches": []
+  },
+  {
+   "id": "N01",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "t0": 3.700000000000133e+16
+   },
+   "branches": [
+    "B01",
+    "B02"
+   ],
+   "entry": "f1_box",
+   "patches": []
+  },
+  {
+   "id": "N02",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "period": NaN
+   },
+   "branches": [
+    "B03"
+   ],
+   "entry": "f1_box",
+   "patches": []
+  },
+  {
+   "id": "N03",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "mods": [
+     {
+      "name": "sigma_at",
+      "index": 7,
+      "value": 2000.0
+     }
+    ]
+   },
+   "branches": [
+    "B04"
+   ],
+   "entry": "f1_box",
+   "patches": []
+  },
+  {
+   "id": "N04",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "mods": [
+     {
+      "name": "first",
+      "count": 15
+     }
+    ]
+   },
+   "branches": [
+    "B05"
+   ],
+   "entry": "f1_box",
+   "patches": []
+  },
+  {
+   "id": "N05",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "duration": 3.5
+   },
+   "branches": [
+    "B06",
+    "B12",
+    "B13"
+   ],
+   "entry": "report_only+f1_box",
+   "patches": []
+  },
+  {
+   "id": "N06",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "mods": [
+     {
+      "name": "window",
+      "start": 1326.0708333333332,
+      "end": 1326.3520833333332
+     }
+    ]
+   },
+   "branches": [
+    "B06"
+   ],
+   "entry": "f1_box",
+   "patches": []
+  },
+  {
+   "id": "N07",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "mods": [
+     {
+      "name": "constant_baseline"
+     }
+    ]
+   },
+   "branches": [
+    "B06"
+   ],
+   "entry": "f1_box",
+   "patches": []
+  },
+  {
+   "id": "N08",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "mods": [
+     {
+      "name": "set",
+      "where": "baseline_first",
+      "flux": 1e+300,
+      "sigma": 1e-12
+     }
+    ]
+   },
+   "branches": [
+    "B06"
+   ],
+   "entry": "f1_box",
+   "patches": []
+  },
+  {
+   "id": "N10",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "mods": [
+     {
+      "name": "drop",
+      "where": "odd_in"
+     }
+    ]
+   },
+   "branches": [
+    "B10"
+   ],
+   "entry": "f1_box",
+   "patches": []
+  },
+  {
+   "id": "N11",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "mods": [
+     {
+      "name": "drop",
+      "where": "even_in"
+     }
+    ]
+   },
+   "branches": [
+    "B10"
+   ],
+   "entry": "f1_box",
+   "patches": []
+  },
+  {
+   "id": "N12",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "mods": [
+     {
+      "name": "set",
+      "where": "odd_in",
+      "flux": 1e+300,
+      "sigma": 1e-12
+     }
+    ]
+   },
+   "branches": [
+    "B11"
+   ],
+   "entry": "f1_box",
+   "patches": []
+  },
+  {
+   "id": "N13",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "mods": [
+     {
+      "name": "set",
+      "where": "even_in",
+      "flux": 1e+300,
+      "sigma": 1e-12
+     }
+    ]
+   },
+   "branches": [
+    "B11"
+   ],
+   "entry": "f1_box",
+   "patches": []
+  },
+  {
+   "id": "N14",
+   "recipe": {
+    "model": "null",
+    "sigma": 1e-12,
+    "mods": [
+     {
+      "name": "set",
+      "where": "all",
+      "flux": 0.0
+     },
+     {
+      "name": "set",
+      "where": "baseline_first",
+      "flux": 3e-162
+     }
+    ]
+   },
+   "branches": [
+    "B08"
+   ],
+   "entry": "f1_box",
+   "patches": []
+  },
+  {
+   "id": "N15",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "mods": [
+     {
+      "name": "set",
+      "where": "odd_in",
+      "flux": -1.6e+308,
+      "sigma": 1000.0
+     },
+     {
+      "name": "set",
+      "where": "even_in",
+      "flux": 1.6e+308,
+      "sigma": 1000.0
+     }
+    ]
+   },
+   "branches": [
+    "B09"
+   ],
+   "entry": "f1_box",
+   "patches": []
+  },
+  {
+   "id": "R14",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "duration": 0.03,
+    "mods": [
+     {
+      "name": "first",
+      "count": 400
+     }
+    ]
+   },
+   "branches": [
+    "B14",
+    "B15"
+   ],
+   "entry": "report_only",
+   "patches": []
+  },
+  {
+   "id": "R16",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "duration": 1.0571428571428572
+   },
+   "branches": [
+    "B16",
+    "B17"
+   ],
+   "entry": "report_only",
+   "patches": []
+  },
+  {
+   "id": "R20",
+   "recipe": {
+    "model": "box",
+    "depth": 0.006,
+    "seed": 20,
+    "duration": 0.371,
+    "model_duration": 0.371,
+    "secondary": {
+     "offset_days": 1.0,
+     "depth": 0.003
+    }
+   },
+   "branches": [
+    "B20"
+   ],
+   "entry": "report_only",
+   "patches": []
+  },
+  {
+   "id": "R21",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "star": {
+     "disposition": null,
+     "radius_rsun": 2.0,
+     "radius_err_rsun": 0.1
+    },
+    "mods": [
+     {
+      "name": "drop",
+      "where": "near_transit"
+     }
+    ]
+   },
+   "branches": [
+    "B21",
+    "B25",
+    "B28"
+   ],
+   "entry": "report_only",
+   "patches": []
+  },
+  {
+   "id": "R22",
+   "recipe": {
+    "model": "trapezoid",
+    "trapezoid": {
+     "depth": 0.04,
+     "q": 0.03,
+     "q_in": 0.1,
+     "f0": 1.0
+    },
+    "sigma": 1e-07,
+    "seed": 22,
+    "mods": [
+     {
+      "name": "drop_odd_fit_but",
+      "keep": 3
+     }
+    ]
+   },
+   "branches": [
+    "B22"
+   ],
+   "entry": "report_only",
+   "patches": []
+  },
+  {
+   "id": "R23",
+   "recipe": {
+    "model": "trapezoid",
+    "trapezoid": {
+     "depth": 0.04,
+     "q": 0.03,
+     "q_in": 0.1,
+     "f0": 1.0
+    },
+    "sigma": 1e-07,
+    "seed": 23
+   },
+   "branches": [
+    "B23"
+   ],
+   "entry": "report_only",
+   "patches": [
+    {
+     "target": "_parity_fit",
+     "returns": {
+      "odd": [
+       1326.3,
+       0.04,
+       0.0,
+       0.0
+      ],
+      "even": [
+       1326.3,
+       0.04,
+       0.0,
+       0.0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R24",
+   "recipe": {
+    "model": "trapezoid",
+    "trapezoid": {
+     "depth": 0.04,
+     "q": 0.03,
+     "q_in": 0.1,
+     "f0": 1.0
+    },
+    "sigma": 1e-07,
+    "seed": 24
+   },
+   "branches": [
+    "B24"
+   ],
+   "entry": "report_only",
+   "patches": [
+    {
+     "target": "_parity_fit",
+     "returns": {
+      "odd": [
+       1e+308,
+       0.04,
+       1.0,
+       1.0
+      ],
+      "even": [
+       -1e+308,
+       0.04,
+       1.0,
+       1.0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "R26",
+   "recipe": {
+    "model": "trapezoid",
+    "trapezoid": {
+     "depth": 0.04,
+     "q": 0.03,
+     "q_in": 0.1,
+     "f0": 1.0
+    },
+    "sigma": 1e-07,
+    "seed": 26
+   },
+   "branches": [
+    "B26"
+   ],
+   "entry": "report_only",
+   "patches": []
+  },
+  {
+   "id": "R27",
+   "recipe": {
+    "model": "trapezoid",
+    "trapezoid": {
+     "depth": 0.04,
+     "q": 0.03,
+     "q_in": 0.1,
+     "f0": 1.0
+    },
+    "sigma": 1e-07,
+    "seed": 27,
+    "star": {
+     "disposition": null,
+     "radius_rsun": 1.7e+308,
+     "radius_err_rsun": 1.7e+306
+    }
+   },
+   "branches": [
+    "B27"
+   ],
+   "entry": "report_only",
+   "patches": []
+  },
+  {
+   "id": "R29",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11
+   },
+   "branches": [
+    "B29"
+   ],
+   "entry": "report_only",
+   "patches": [
+    {
+     "target": "_trapezoid",
+     "returns": {
+      "t0": 1326.3,
+      "depth": 0.01,
+      "q": 0.03,
+      "q_in": 0.5,
+      "f0": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "R30",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11
+   },
+   "branches": [
+    "B30"
+   ],
+   "entry": "report_only",
+   "patches": [
+    {
+     "target": "_trapezoid",
+     "returns": {
+      "t0": 1326.3012999999999,
+      "depth": 0.01,
+      "q": 1e-06,
+      "q_in": 0.2,
+      "f0": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "R31",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11
+   },
+   "branches": [
+    "B31"
+   ],
+   "entry": "report_only",
+   "patches": [
+    {
+     "target": "_trapezoid",
+     "returns": {
+      "t0": 1325.6944444444443,
+      "depth": 0.01,
+      "q": 1e-320,
+      "q_in": 0.0,
+      "f0": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "R32",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11
+   },
+   "branches": [
+    "B32"
+   ],
+   "entry": "report_only",
+   "patches": [
+    {
+     "target": "_trapezoid",
+     "returns": {
+      "t0": 1326.3,
+      "depth": 0.01,
+      "q": 0.03,
+      "q_in": 0.0,
+      "f0": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "R33",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11
+   },
+   "branches": [
+    "B33"
+   ],
+   "entry": "report_only",
+   "patches": [
+    {
+     "target": "_trapezoid",
+     "returns": {
+      "t0": 1326.3,
+      "depth": 0.25,
+      "q": 0.03,
+      "q_in": 0.1,
+      "f0": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "R34",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11
+   },
+   "branches": [
+    "B34",
+    "B35"
+   ],
+   "entry": "report_only",
+   "patches": [
+    {
+     "target": "_noise",
+     "raises": "ValueError"
+    }
+   ]
+  },
+  {
+   "id": "R36",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "star": {
+     "disposition": null,
+     "radius_rsun": 2.0,
+     "radius_err_rsun": 0.1
+    }
+   },
+   "branches": [
+    "B36",
+    "B57",
+    "B58"
+   ],
+   "entry": "report_only",
+   "patches": [
+    {
+     "target": "_trapezoid",
+     "raises": "ValueError"
+    }
+   ]
+  },
+  {
+   "id": "R37",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11
+   },
+   "branches": [
+    "B37",
+    "B38"
+   ],
+   "entry": "report_only",
+   "patches": [
+    {
+     "target": "_mes",
+     "raises": "ValueError"
+    }
+   ]
+  },
+  {
+   "id": "R39",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11
+   },
+   "branches": [
+    "B39"
+   ],
+   "entry": "report_only",
+   "patches": [
+    {
+     "target": "_trapezoid",
+     "returns": {
+      "t0": 1326.3,
+      "depth": 0.01,
+      "q": 0.03,
+      "q_in": 0.2,
+      "f0": 1.0
+     }
+    },
+    {
+     "target": "_parity_fit",
+     "raises": "ValueError"
+    }
+   ]
+  },
+  {
+   "id": "R40",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "star": {
+     "disposition": null,
+     "radius_rsun": 2.0,
+     "radius_err_rsun": 0.1
+    }
+   },
+   "branches": [
+    "B40"
+   ],
+   "entry": "report_only",
+   "patches": [
+    {
+     "target": "_trapezoid",
+     "returns": {
+      "t0": 1326.3,
+      "depth": 0.01,
+      "q": 0.03,
+      "q_in": 0.2,
+      "f0": 1.0
+     }
+    },
+    {
+     "target": "_reliable_radius",
+     "raises": "ValueError"
+    }
+   ]
+  },
+  {
+   "id": "R41",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11
+   },
+   "branches": [
+    "B41"
+   ],
+   "entry": "report_only",
+   "patches": [
+    {
+     "target": "_trapezoid",
+     "returns": {
+      "t0": 1326.3,
+      "depth": 0.01,
+      "q": 0.03,
+      "q_in": null,
+      "f0": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "R42",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "period": NaN
+   },
+   "branches": [
+    "B42",
+    "B43",
+    "B44",
+    "B45",
+    "B46"
+   ],
+   "entry": "report_only",
+   "patches": []
+  },
+  {
+   "id": "R47",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "mods": [
+     {
+      "name": "sigma_at",
+      "index": 7,
+      "value": 2000.0
+     }
+    ]
+   },
+   "branches": [
+    "B47",
+    "B48",
+    "B49",
+    "B50",
+    "B51"
+   ],
+   "entry": "report_only",
+   "patches": []
+  },
+  {
+   "id": "R52",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "mods": [
+     {
+      "name": "first",
+      "count": 15
+     }
+    ]
+   },
+   "branches": [
+    "B52",
+    "B53",
+    "B54",
+    "B55",
+    "B56"
+   ],
+   "entry": "report_only",
+   "patches": []
+  },
+  {
+   "id": "R59",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11
+   },
+   "branches": [
+    "B59",
+    "B60",
+    "B61",
+    "B62",
+    "B63",
+    "B64"
+   ],
+   "entry": "compute_screen:no_curve",
+   "patches": []
+  },
+  {
+   "id": "R65",
+   "recipe": {
+    "model": "box",
+    "depth": 0.002,
+    "seed": 11,
+    "mods": [
+     {
+      "name": "flux_text",
+      "index": 5
+     }
+    ]
+   },
+   "branches": [
+    "B65",
+    "B66",
+    "B67",
+    "B68",
+    "B69"
+   ],
+   "entry": "compute_screen",
+   "patches": []
+  }
+ ]
+}
