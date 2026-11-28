@@ -31,11 +31,16 @@ STEP2 = ROOT / "docs" / "validation" / "v0.5.13" / "step2"
 PROBE = "docs/validation/v0.5.13/step2/probe_m227.py"
 
 
-def collect(args: list[str], env: dict | None = None) -> tuple[int, list[str]]:
+def collect(
+    args: list[str], env: dict | None = None, log: Path | None = None
+) -> tuple[int, list[str]]:
     # The project's addopts already carry one -q, which lists node IDs; a second -q would list
     # only counts per file.
     cmd = [sys.executable, "-m", "pytest", "--collect-only", "-p", "no:cacheprovider", *args]
     res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False, env=env)  # noqa: S603
+    if log is not None:  # collection output only: node IDs and errors, no case runs
+        log.write_text(res.stdout[-20000:] + "\n--- stderr ---\n" + res.stderr[-20000:],
+                       encoding="utf-8", newline="\n")  # fmt: skip
     ids = [ln.strip() for ln in res.stdout.splitlines() if "::" in ln]
     return res.returncode, ids
 
@@ -51,7 +56,7 @@ def probe_env_check(out: Path, frozen: list[str]) -> dict:
     chk.__file__ = str(path)
     exec(compile(path.read_text(encoding="utf-8"), str(path), "exec"), chk.__dict__)  # noqa: S102
     env = chk.pytest_env(dict(os.environ), out, {"manifest": "-", "recipes": "-", "binding": "-"})
-    rc, ids = collect([PROBE], env)
+    rc, ids = collect([PROBE], env, out / "probe-env-collect.txt")
     code = ("import importlib.util as u, sys; sys.exit(0 if all(u.find_spec(m) for m in "
             "('refute', 'pytest_socket', 'pytest_timeout')) else 1)")  # fmt: skip
     found = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, check=False)  # noqa: S603
