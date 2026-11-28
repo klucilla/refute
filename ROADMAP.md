@@ -209,6 +209,19 @@ how later work is done.
     - the adopted text `docs/validation/v0.5.13/step2/declaration-adopted.md`;
     - the Codex rounds in `docs/validation/v0.5.13/step2/codex/`.
   - Part A goes on to step 3 (#224).
+- **Amendment 6, revision 3, is adopted** (#218, block AT, item AT1), at
+  `0d2183975c861d38cb06976e31e9171e2b89a277` (SHA-256
+  `b4d9ddc65e804d38d8d5b00d92438c5cc3043191c04337ad8dc00c91fcaa577e`):
+  [docs/plans/v0.5.13-charter-amendment-6-rev3.md](docs/plans/v0.5.13-charter-amendment-6-rev3.md).
+  - DEV-T's screening cap is 120 stars, in the frozen order, with the position rule and every
+    recorded TOI masked.
+  - Its blind review is in
+    [docs/plans/v0.5.13-amendment-6-blind-review-result/](docs/plans/v0.5.13-amendment-6-blind-review-result/README.md).
+  - The screening reads no curve until the F1 correction is adopted (AT1, AT2).
+- **Step 3 (#224), in progress:** Part S ran once (#218, comment 7247334194) and the frozen rule
+  gave `part_s_passes: false` (`docs/validation/v0.5.13/step3/s3-result-s.json`), so #224 is
+  not met in that measurement, whatever the real panel gives. The F1 correction path follows the
+  charter (AS5).
 - **Records:** `docs/validation/v0.5.13/`.
 - **Labels:** `exploratory`, `method_status: not_validated`.
 
