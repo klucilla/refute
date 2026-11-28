@@ -1,0 +1,13 @@
+{
+ "name": "br6-check-2",
+ "question": "AR2 (#218): the same check as br6-check (the blind-review package's copies of commit 70119539 against git), run as a new unit because br6-check's disk reservation (5 MB) was too small for the git reads of the large records: the meter stopped it on 'disk allowance' after it had printed 19 of 19 equal, so its record was not copied. Verification, not a rerun of a recorded result.",
+ "choices": "docs/validation/v0.5.13/tools/br6_check.py <the stored MANIFEST.md>; git show reads only; offline; disk reservation 60 MB. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/br6_check.py"],
+ "identity": ["docs/validation/v0.5.13/tools/br6_check.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 60000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"br6-check.json": "docs/plans/v0.5.13-amendment-6-blind-review-result/br6-check.json"}
+}

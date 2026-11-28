@@ -1,0 +1,60 @@
+{
+ "A": "docs/validation/v0.5.13/step3/pools.json",
+ "B": "docs/validation/v0.5.13/step3/pools-r2.json",
+ "stars": {
+  "A": 419,
+  "B": 423
+ },
+ "dev_t_rows": {
+  "A": 317,
+  "B": 321
+ },
+ "only_in_B": [
+  {
+   "tic": 260298958,
+   "B": {
+    "pool": "DEV-T",
+    "status": "excluded",
+    "reasons": [
+     "protected: no product read by a completed run at sector <= 107 (AO4)"
+    ],
+    "sources": null
+   }
+  },
+  {
+   "tic": 264303333,
+   "B": {
+    "pool": "DEV-T",
+    "status": "excluded",
+    "reasons": [
+     "protected: no product read by a completed run at sector <= 107 (AO4)"
+    ],
+    "sources": null
+   }
+  },
+  {
+   "tic": 271900960,
+   "B": {
+    "pool": "DEV-T",
+    "status": "excluded",
+    "reasons": [
+     "protected: no product read by a completed run at sector <= 107 (AO4)"
+    ],
+    "sources": null
+   }
+  },
+  {
+   "tic": 271971130,
+   "B": {
+    "pool": "DEV-T",
+    "status": "excluded",
+    "reasons": [
+     "protected: no product read by a completed run at sector <= 107 (AO4)"
+    ],
+    "sources": null
+   }
+  }
+ ],
+ "only_in_A": [],
+ "pool_changed": []
+}
