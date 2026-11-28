@@ -1,0 +1,137 @@
+diff --git a/docs/validation/v0.5.13/step2/plan-proposed.md b/docs/validation/v0.5.13/step2/plan-proposed-r2.md
+index bba9d330..9e9559f7 100644
+--- a/docs/validation/v0.5.13/step2/plan-proposed.md
++++ b/docs/validation/v0.5.13/step2/plan-proposed-r2.md
+@@ -1,6 +1,18 @@
+-# v0.5.13, Part A, step 2 (#227): the proposed plan (not the manifest)
++# v0.5.13, Part A, step 2 (#227): the proposed plan, revision 2 (not the manifest)
+ 
+-Written under the maintainer's decision AB2 (#218, block AB, recorded at comment 7241202507), and
+-revised once after Codex's round: verdict `WEAKENED`, six findings, all applied. Codex's
+-replacement texts are quoted as written where they set a rule. Labels: `exploratory`,
++**Revision 1** was written under the maintainer's decision AB2 (#218, block AB, recorded at
++comment 7241202507). It was revised once after Codex's round (verdict `WEAKENED`, six findings, all
++applied) and stored as `plan-proposed.md` (commit `b44de698`).
++
++**Revision 2** follows the maintainer's review AC (#218, block AC, recorded at comment 7241590825).
++It changes three things:
++- AC1, the MES reference set: section 2, item 3, now gives the spec's exact text and both
++  readings, and leaves the choice to the maintainer;
++- AC2, the classification of a failure: section 4;
++- the calendar (section 7), for that choice.
++
++Revision 2 was reviewed in Codex's round 2, in the same thread as round 1. The verdict was
++`WEAKENED`, with four findings, all applied below.
++
++Codex's replacement texts are quoted as written where they set a rule. Labels: `exploratory`,
+ `method_status: not_validated`. **Nothing here is written or run yet:** no manifest, no test, no
+@@ -71,3 +83,4 @@ One manifest (JSON) and its README, written by a generator script from a **recip
+        after the sampled parity means are checked.
+-3. **Phase, depth and cell selection** (Codex item 3, as written):
++3. **Phase, depth and cell selection** (Codex item 3, as written, except for the reference set,
++   which r2 replaces by the spec's text below):
+    > Enumerate the specified grid, including wraparound, cell eligibility, 2T/3T exclusions and
+@@ -78,6 +91,63 @@ One manifest (JSON) and its README, written by a generator script from a **recip
+ 
+-   The expectation is the full noiseless profile at each cell. The reference set changes with the
+-   phase, and for the secondary it includes the primary's points. For C04, Codex computes about
+-   `0.000205` at the best secondary cell, against `0.0005` injected. The expected `delta_sec` is
+-   therefore the profile's value at the returned cell, not the injected depth.
++   **The reference set of the MES cells: the spec's exact text** (`docs/plans/v0.5.11-spec.md`,
++   the frozen section 5):
++   - **Line 182 (Shared quantities):** "**The out-of-transit baseline** [choice]: the points with
++     d(t, 0) > T (strict). Every box depth uses this one baseline."
++   - **Line 203 (Report-only MES series):** "**The box depth at phase φ:** δ(φ) = x̄(baseline
++     points with d(t, φ) > T) − x̄(points with d(t, φ) ≤ T/2)."
++
++   No other line defines the MES reference set. Line 209 sets only the counts a cell needs: at
++   least 3 in-event points and 10 reference points.
++
++   Lines 165 to 168 also apply: the valid-point filter comes first.
++
++   **Two readings, and the choice is the maintainer's before the manifest** (AC1). Codex's round
++   2, as written:
++   > Apply the valid-point filter first. The event uses all valid points with `d(t,φ) ≤ T/2`. For
++   > the reference, A applies both `d(t,0) > T` and `d(t,φ) > T`, excluding the primary window. B
++   > applies only `d(t,φ) > T`, allowing the primary window into the secondary reference. The
++   > defined baseline and "Every box depth" favor A. The maintainer chooses and records the
++   > reading before the manifest.
++
++   Revision 1 and Codex's round 1 both used reading B, which shows that line 203 can be read that
++   way. The plan does not choose.
++
++   **C04 under each reading.** The unit `c04-readings` (tool `tools/c04_readings.py`) computed it
++   from the recipe, the fixtures and the spec only (no `src/`, no oracle, no case record):
++   noiseless flux, equal weights, MES = δ·√n/σ with σ = 1e-4 and σ_r = 0. The grid step is
++   0.0070383 in phase, over 143 cells. The secondary event is the same cell in both readings:
++   j = 71, φ = 0.4997185, 105 in-event points.
++
++   | Reading | Reference points at the secondary cell | δ_sec | MES_sec | δ_pri (j = 0) |
++   | --- | --- | --- | --- | --- |
++   | A (primary excluded) | 3,470 | 0.00049048 | 50.26 | 0.00998573 |
++   | B (primary included) | 3,678 | 0.00020499 | 21.01 | 0.00998573 |
++
++   The injected secondary depth is 0.0005. Under A, the shortfall comes from the sampled overlap of
++   the cell's in-event window with the injected box. Under B, the primary's points in the
++   reference lower its mean.
++
++   **The same computation for C03,** for information: the secondary cell is j = 61,
++   φ = 0.4293356, against 0.4324324 injected (one grid step). δ_sec is 0.00358095 under A and
++   0.00329547 under B, against 0.004 injected.
++
++   **What these values are** (Codex's round 2, as written):
++   > The diagnostic uses noise-free flux and the generating white-noise scale `σ = 10⁻⁴`, with
++   > `σ_r = 0`. Under A/B, C04 selects cell 71 with δ = `0.00049048`/`0.00020499` and fixed-scale
++   > MES = `50.26`/`21.01`. C03 selects cell 61 with δ = `0.00358095`/`0.00329547` and fixed-scale
++   > MES = `366.94`/`337.69`. Applying the spec's baseline and bin estimators to the noise-free
++   > flux yields MES ≈ `19.49`/`8.15` for C04 and `17.57`/`16.17` for C03, at the same cells.
++   > These are diagnostic values.
++
++   The values with the spec's estimators are Codex's own computation; the meter did not recompute
++   them. The manifest's MES expectations follow item 4's joint bounds, not these diagnostics.
++
++   **Whichever reading is chosen:**
++   - the expectation is the full noiseless profile at each cell under that reading;
++   - the expected `delta_sec` is the profile's value at the returned cell, not the injected
++     depth.
++
++   **The chosen reading is frozen before the manifest,** recorded in #218 and in the manifest.
++   It is never changed after the probe: a failure on that field is classified under section 4,
++   which preserves the reading.
+ 4. **Noise and tolerances, frozen before any expectation is generated** (Codex item 4, as
+@@ -146,2 +216,20 @@ The units, each committed before its first run:
+     maintainer's approval, then a re-probe approved the same way.
++- **The rules for a classification and a correction** (AC2):
++  1. **When a correction of an expected value (case a) is valid.** Only when it cites the
++     derivation error in the recipe or in the spec, and that error can be shown without the
++     probe's result. The observed difference alone is never a reason.
++  2. **Who decides (a) or (b).** Each classification goes through one Codex round and the
++     maintainer's approval in #218, before any new manifest is written.
++  3. **What a corrected manifest can change.** Only the expected value whose derivation error was
++     shown. No tolerance, field or class changes, and the reading of section 2, item 3, stays.
++  4. **The count.** The report counts the corrections, with the cited error of each.
++  5. **The whole rule** (Codex's round 2, as written):
++     > Freeze the approved reading before the manifest. After a failure, preserve the attempt and
++     > original manifest. Obtain one Codex round and #218 approval for each classification before
++     > corrective work. Correct an expected value only when the cited recipe or specification
++     > demonstrates the derivation error without the probe result. Preserve the reading,
++     > tolerances, fields and classes, and count each correction in the report. If the cause
++     > remains unresolved, keep #227 stopped. Require exact-diff review and approval before a
++     > source correction, stop 4 for any specification correction, and a new order proof plus
++     > separate approval of the exact procedure before any re-probe.
+ - **No target, tolerance or rule changes after the probe.**
+@@ -184,4 +272,5 @@ The existing targets and exit criterion 2 are carried forward unchanged.
+ - **Codex:**
+-  - this plan's round (done, `WEAKENED`);
+-  - a fresh conversation on the manifest, with up to 3 rounds.
++  - this plan's rounds (revision 1: `WEAKENED`; revision 2: in the same thread);
++  - a fresh conversation on the manifest, with up to 3 rounds;
++  - one round for each classification of a failure (AC2).
+ 
+@@ -197,4 +286,4 @@ Codex item 6, as written:
+ | --- | --- | --- |
+-| 2026-11-28 | This plan and Codex's round | **STOP: the plan, for the maintainer** |
+-| 2026-11-29 to 11-30 | The recipe extraction, the generator, the completeness check, the test file (outside discovery) and the units; ruff and static checks; the code push; the fresh Codex review of the map and the tolerances | none, within the approved plan, unless a bound cannot support the criterion (then stop) |
++| 2026-11-28 | This plan and Codex's round; revision 2 under AC | **STOP: the plan and the choice of reading A or B (section 2, item 3), for the maintainer** |
++| 2026-11-29 to 11-30 (after the plan's approval and the choice of reading) | The recipe extraction, the generator, the completeness check, the test file (outside discovery) and the units; ruff and static checks; the code push; the fresh Codex review of the map and the tolerances | Codex's round 2, as written: "Before the fresh blind review, record authorization of its purpose, round count and cost. Stop if a bound cannot support the criterion. Keep the evidence-push checkpoint and probe approval separate, and report any missed checkpoint in #218 that day." The authorization asked for: one fresh Codex conversation, up to 3 rounds, about 50 MB estimated per round. |
+ | 2026-12-01 | The manifest pushed with `CI: order-proof` | **STOP: the pre-registration checkpoint; the maintainer approves the probe** |
