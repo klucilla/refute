@@ -1,0 +1,13 @@
+{
+ "name": "s3-kic-positions",
+ "question": "Step 3 (#224), AQ2 (#218): the positions of the 9 Kepler certified FPs without a TIC, by their recorded KIC IDs, from MAST's Kepler Input Catalog (version 10), with the URL, time and SHA-256 of each response. Nothing else is downloaded; the positions are used only when the screening manifest is rebuilt.",
+ "choices": "docs/validation/v0.5.13/tools/s3_kic_positions.py; 9 sequential GETs to archive.stsci.edu/kepler/kic10/search.php (three columns, CSV, at most 5 records each); measured inbound bytes in transfer.json. A data unit, run once.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_kic_positions.py"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_kic_positions.py", "docs/validation/v0.5.13/step3/census-rows.json"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 5000000},
+ "timeout_s": 1200,
+ "network": {"kind": "mast", "endpoints": ["archive.stsci.edu:443"], "operations": ["GET kepler/kic10/search.php for 9 KIC IDs"], "inbound_estimate_bytes": 1000000},
+ "retry_class": "infra",
+ "outputs": {"kic-positions.json": "docs/validation/v0.5.13/step3/kic-positions.json"}
+}
