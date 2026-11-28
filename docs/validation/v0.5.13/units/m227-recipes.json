@@ -1,0 +1,12 @@
+{
+ "name": "m227-recipes",
+ "question": "Step 2 (#227), the approved plan r2 (section 2, item 1; AD2): extract from v0.5.12's case record only id, recipe, branches, entry and patches of each case into step2/recipes.json, the manifest's recipe-only input, hashed.",
+ "choices": "docs/validation/v0.5.13/tools/m227_recipes.py, no arguments. It drops expect, oracle_values, documented, title and kind; it prints only the case count, the seeds used and the output's SHA-256. Offline; no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/m227_recipes.py"],
+ "identity": ["docs/validation/v0.5.13/tools/m227_recipes.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"recipes.json": "docs/validation/v0.5.13/step2/recipes.json"}
+}
