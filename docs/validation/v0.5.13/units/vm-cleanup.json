@@ -1,0 +1,13 @@
+{
+ "name": "vm-cleanup",
+ "question": "AA3, second part (#218, recorded at comment 7240923686): part E of #135 inside the project. Mode check: list every file of the literal targets (.cache/vm/media, .cache/vm/evidence, the ten top-level scripts and JSON files of .cache/vm, .cache/v0513/vm-admin-copy) and check each is archived on the Drive with the same bytes. Mode delete: the same checks, then delete those literal paths and check that none exists after.",
+ "choices": "docs/validation/v0.5.13/tools/vm_cleanup.py --mode check|delete. Literal targets with a prefix guard inside .cache; .cache/vm/ssh and .cache/vm/gnupg are never targets and are checked to remain; nothing outside the project. Nothing is deleted if any check fails. Offline; no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/vm_cleanup.py"],
+ "identity": ["docs/validation/v0.5.13/tools/vm_cleanup.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"vm-cleanup-check.json": "docs/validation/v0.5.13/vm-archive/vm-cleanup-check.json", "vm-cleanup-delete.json": "docs/validation/v0.5.13/vm-archive/vm-cleanup-delete.json"}
+}

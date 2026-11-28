@@ -1,0 +1,13 @@
+{
+ "name": "vm-d0-compare",
+ "question": "AA2 (#218, recorded at comment 7240923686): does D0's CSV (.cache/v0513/vm-pre-d1-hashes.csv, 7 files) agree, by path and SHA-256, with the two manifests on the Drive (manifest.tsv, programdata rows; manifest-admin-copy.tsv) and with the archived copies hashed again? A verification, not a rerun.",
+ "choices": "docs/validation/v0.5.13/tools/vm_d0_compare.py, no arguments. Read only: the CSV, the committed summaries and the Drive folder vm-decommission-2026-11-27. Offline; no case value. Problems 0 is required; otherwise stop.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/vm_d0_compare.py"],
+ "identity": ["docs/validation/v0.5.13/tools/vm_d0_compare.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"d0-compare.json": "docs/validation/v0.5.13/vm-archive/d0-compare.json"}
+}

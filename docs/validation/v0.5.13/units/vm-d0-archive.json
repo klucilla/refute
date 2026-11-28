@@ -1,0 +1,12 @@
+{
+ "name": "vm-d0-archive",
+ "question": "AA3, first part (#218, recorded at comment 7240923686): archive D0's CSV on the Drive (vm-decommission-2026-11-27), read it back, check A4's CSV already there against its record, and write manifest-d0.tsv and summary-d0.json to the Drive and to the record folder.",
+ "choices": "docs/validation/v0.5.13/tools/vm_d0_archive.py, no arguments; it runs only after AA2 recorded problems 0. It copies and checks; it never deletes, moves or edits an existing file (the two earlier manifests keep their bytes). Writes outside the phase's disk roots (the Drive folder; a declared limit). Offline; no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/vm_d0_archive.py"],
+ "identity": ["docs/validation/v0.5.13/tools/vm_d0_archive.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}

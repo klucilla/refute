@@ -1,0 +1,13 @@
+{
+ "name": "zenodo-check",
+ "question": "D2 (#218, recorded at comment 7240923686): does the public API of Zenodo record 23905113 show, in its description, the dated note of block Y (the whole text, '34 files' and 'b68ec4ff'), and does the record still have exactly one file? Read only.",
+ "choices": "docs/validation/v0.5.13/tools/zenodo_record_check.py <record id> <note file>, through launch_v5.py; one GET with no token or credentials; the raw body stays in the run's .cache folder. Inbound bytes at the declared conservative estimate (decision Z1).",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/zenodo_record_check.py"],
+ "identity": ["docs/validation/v0.5.13/tools/zenodo_record_check.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 300,
+ "network": {"kind": "zenodo", "endpoints": ["zenodo.org:443"], "operations": ["GET /api/records/<record id>"], "inbound_estimate_bytes": 5000000},
+ "retry_class": "infra",
+ "outputs": {"zenodo-check.json": "docs/validation/v0.5.13/aa/zenodo-check.json"}
+}
