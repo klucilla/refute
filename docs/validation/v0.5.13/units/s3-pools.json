@@ -1,0 +1,13 @@
+{
+ "name": "s3-pools",
+ "question": "Step 3 (#224), AO1 to AO5 (#218): which stars are eligible for DEV-H and DEV-T under the approved plan, with the route (d1) census (AO1, used only if its SHA-256 equals the v0.5.10 cleanup record), the stage-1 folders anchored by their verdict.json (AO2), the v0.4 selection record as DEV-H's EB check (AO3), the protected identifiers (AO4) and the masks (DEV-T from the TOI snapshot; DEV-H from the stage-1 verdict.json candidate, AO5); and what is the frozen screening order? No light curve is read.",
+ "choices": "docs/validation/v0.5.13/tools/s3_pools.py; committed files, the local .cache/v04/pilot/stage1/funnel-s1/TIC-*/ folders (verdict.json, data/manifest.json only) and the two census files at the Drive path recorded in docs/validation/v0.5.10/cleanup/manifest.json; nothing written outside the run folder; no network. A data unit, run once.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_pools.py"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_pools.py", "docs/validation/v0.5.10/cleanup/manifest.json", "calibration/v0.4/runs/reproduce_archives.json", "calibration/v0.4/selection/selection.json", "docs/validation/v0.5.13/step3/drive-evidence.json", "docs/validation/v0.5.13/step3/drive-inventory.json", "docs/validation/v0.5.6/part-b-records.json", "calibration/v0.5/inputs.json", "calibration/v0.4/inputs/toi.csv", "calibration/v0.5/inputs/toi.csv", "calibration/pool_snapshot/exofop_toi.csv", "calibration/v0.4/inputs/ctoi.csv", "calibration/v0.4/inputs/pscomppars.csv", "calibration/v0.5/inputs/pscomppars.csv", "calibration/pool_snapshot/pscomppars_host_tic_ids.csv"],
+ "key": "data",
+ "reserve": {"cpu_s": 180, "disk_bytes": 30000000},
+ "timeout_s": 1200,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"pools.json": "docs/validation/v0.5.13/step3/pools.json"}
+}
