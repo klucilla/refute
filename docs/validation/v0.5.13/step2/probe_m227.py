@@ -1,0 +1,107 @@
+"""Step 2 (#227), the probe: every assertion of the frozen branch-to-assertion manifest
+(``step2/manifest.json``), one test ID each.
+
+**Outside automatic discovery.** The project collects only ``tests`` (``testpaths`` in
+``pyproject.toml``), and this file's name does not match ``test_*.py``. It runs only when named
+explicitly, by the unit ``m227-probe``, once, after the maintainer approves the probe in #218 and
+the receipt check passes (the approved plan, ``step2/plan-proposed-r2.md``, section 3).
+
+**What it runs.** Each case of ``step2/recipes.json`` (with its seed: the real #223 case), once,
+through the v0.5.12 evaluator ``tests/v0512_case_eval.py``, imported only inside the test, so
+that collection runs no case and imports no ``src/`` module.
+
+**The checks, by the manifest's kind:**
+- ``count``: an integer within the frozen range (both roundings of a tie);
+- ``rel``: ``|value - expected| <= rtol * |expected|`` (``rtol`` 0 is equality);
+- ``interval``: within the frozen interval;
+- ``phase``: the returned cell, ``j = round(phase / step)`` with ``|phase - j step| <= 1e-9``,
+  modulo the number of cells, is one of the frozen cells;
+- ``cell``: the value at the returned cell (read from ``phase_key`` in the same record) within
+  that cell's frozen interval; a cell outside the frozen ones fails (AF1);
+- ``legacy``: the v0.5.12 rule, ``|value - expected| <= max(atol, rtol * |expected|)``.
+
+Labels: exploratory, method_status: not_validated.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import math
+import sys
+from pathlib import Path
+
+import pytest
+
+STEP2 = Path(__file__).resolve().parent
+ROOT = STEP2.parents[3]
+MANIFEST = json.loads((STEP2 / "manifest.json").read_text(encoding="utf-8"))
+RECIPES = {
+    c["id"]: c for c in json.loads((STEP2 / "recipes.json").read_text(encoding="utf-8"))["cases"]
+}
+ASSERTIONS = MANIFEST["assertions"]
+_CACHE: dict = {}
+PHASE_TOL = 1e-9
+
+
+def _records(case_id: str) -> dict:
+    if case_id not in _CACHE:
+        sys.path.insert(0, str(ROOT / "tests"))
+        import v0512_case_eval as ev  # noqa: PLC0415 - imported only when a test runs
+
+        c = copy.deepcopy(RECIPES[case_id])
+        recs, _ = ev.records({"recipe": c["recipe"], "entry": c["entry"], "patches": c["patches"]})
+        _CACHE[case_id] = recs
+    return _CACHE[case_id]
+
+
+def _get(record, key: str):
+    cur = record
+    for part in key.split("."):
+        assert isinstance(cur, dict) and part in cur, f"missing key {key}"
+        cur = cur[part]
+    return cur
+
+
+def _number(value) -> float:
+    assert not isinstance(value, bool), "a boolean where a number is expected"
+    x = float(value)
+    assert math.isfinite(x), "not finite"
+    return x
+
+
+def _cell(phase, step: float, n_cells: int) -> int:
+    x = _number(phase)
+    j = round(x / step)
+    assert abs(x - j * step) <= PHASE_TOL, "the phase is not a grid phase"
+    return int(j) % n_cells
+
+
+@pytest.mark.parametrize("a", ASSERTIONS, ids=[a["id"] for a in ASSERTIONS])
+def test_m227(a):
+    record = _records(a["case"]).get(a["record"])
+    assert isinstance(record, dict), "the record is absent"
+    value = _get(record, a["key"])
+    kind = a["kind"]
+    if kind == "count":
+        x = _number(value)
+        assert x == round(x), "not an integer"
+        assert a["range"][0] <= x <= a["range"][1]
+    elif kind == "rel":
+        x = _number(value)
+        assert abs(x - a["expected"]) <= a["rtol"] * abs(a["expected"])
+    elif kind == "interval":
+        x = _number(value)
+        assert a["interval"][0] <= x <= a["interval"][1]
+    elif kind == "phase":
+        assert _cell(value, a["grid_step"], a["n_cells"]) in a["cells"]
+    elif kind == "cell":
+        j = _cell(_get(record, a["phase_key"]), a["grid_step"], a["n_cells"])
+        assert str(j) in a["by_cell"], f"the returned cell {j} is outside the frozen cells"
+        lo, hi = a["by_cell"][str(j)]
+        assert lo <= _number(value) <= hi
+    elif kind == "legacy":
+        x = _number(value)
+        assert abs(x - a["expected"]) <= max(a["atol"], a["rtol"] * abs(a["expected"]))
+    else:
+        pytest.fail(f"unknown kind {kind}")

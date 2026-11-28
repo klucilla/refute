@@ -1,0 +1,82 @@
+"""Step 2 (#227), unit ``m227-collect``: the collection that executes no case (the approved plan,
+``step2/plan-proposed-r2.md``, section 3, unit 4).
+
+    m227_collect.py
+
+1. ``pytest --collect-only`` on the probe file alone: its test IDs must equal the manifest's
+   frozen test IDs, each exactly once. Collection imports only the probe module, which reads the
+   manifest and the recipes and runs no case.
+2. ``pytest --collect-only`` with the project's default collection (``testpaths``, as CI collects
+   it): no test ID of the probe may appear.
+
+Both run with ``-p no:cacheprovider`` and ``--disable-socket`` from the project's configuration,
+pinned by the launcher. Writes ``$REFUTE_RUN_OUT/collect.json`` (counts, booleans, the SHA-256 of
+the sorted probe IDs and of the manifest) and the probe's ID list. Exit 3 on any mismatch.
+Labels: exploratory, method_status: not_validated.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[4]
+STEP2 = ROOT / "docs" / "validation" / "v0.5.13" / "step2"
+PROBE = "docs/validation/v0.5.13/step2/probe_m227.py"
+
+
+def collect(args: list[str]) -> tuple[int, list[str]]:
+    cmd = [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider", *args]
+    res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False)  # noqa: S603
+    ids = [ln.strip() for ln in res.stdout.splitlines() if "::" in ln]
+    return res.returncode, ids
+
+
+def main() -> int:
+    out = Path(os.environ["REFUTE_RUN_OUT"])
+    manifest_bytes = (STEP2 / "manifest.json").read_bytes()
+    manifest = json.loads(manifest_bytes)
+    frozen = [a["test_id"] for c in manifest["cases"] for f in c.get("fields", {}).values()
+              for a in f.values() if a.get("assert")]  # fmt: skip
+    rc1, probe_ids = collect([PROBE])
+    counts = Counter(probe_ids)
+    rc2, default_ids = collect([])
+    leaked = [i for i in default_ids if "probe_m227" in i or "test_m227[" in i]
+    bad = []
+    if rc1 != 0:
+        bad.append(f"the probe's collection exited {rc1}")
+    if rc2 != 0:
+        bad.append(f"the default collection exited {rc2}")
+    if any(n != 1 for n in counts.values()):
+        bad.append("a probe test ID is collected more than once")
+    if set(probe_ids) != set(frozen) or len(frozen) != len(set(frozen)):
+        bad.append("the probe's test IDs differ from the manifest's frozen test IDs")
+    if leaked:
+        bad.append(f"the default collection collects {len(leaked)} probe test IDs")
+    ids_text = "".join(f"{i}\n" for i in sorted(probe_ids))
+    (out / "probe-ids.txt").write_text(ids_text, encoding="utf-8", newline="\n")
+    doc = {
+        "labels": ["exploratory", "method_status: not_validated"],
+        "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+        "frozen_test_ids": len(frozen),
+        "probe_collected": len(probe_ids),
+        "probe_ids_equal_frozen": set(probe_ids) == set(frozen),
+        "probe_ids_sha256": hashlib.sha256(ids_text.encode("utf-8")).hexdigest(),
+        "default_collection_total": len(default_ids),
+        "default_collection_probe_ids": len(leaked),
+        "failures": bad,
+        "ok": not bad,
+    }
+    text = json.dumps(doc, indent=1) + "\n"
+    (out / "collect.json").write_text(text, encoding="utf-8", newline="\n")
+    sys.stdout.write(text)
+    return 0 if not bad else 3
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

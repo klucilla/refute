@@ -1,0 +1,14 @@
+{
+ "name": "m227-collect",
+ "question": "Step 2 (#227), plan r2 section 3, unit 4 (AD2): does the probe's collection, which executes no case, yield exactly the manifest's frozen test IDs, each once; and does the project's default collection (as CI collects) yield none of them?",
+ "choices": "docs/validation/v0.5.13/tools/m227_collect.py, no arguments; two pytest --collect-only runs (the probe file alone; the default testpaths), -p no:cacheprovider. Exit 3 on any mismatch. A tree unit. Offline; no case runs; no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/m227_collect.py"],
+ "identity": ["docs/validation/v0.5.13/tools/m227_collect.py", "docs/validation/v0.5.13/step2/probe_m227.py", "docs/validation/v0.5.13/step2/recipes.json", "pyproject.toml"],
+ "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"},
+ "key": "tree",
+ "reserve": {"cpu_s": 900, "disk_bytes": 50000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"collect.json": "docs/validation/v0.5.13/step2/collect.json", "probe-ids.txt": "docs/validation/v0.5.13/step2/probe-ids.txt"}
+}
