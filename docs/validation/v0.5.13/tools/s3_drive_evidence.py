@@ -11,12 +11,16 @@ For each of the five literal paths below, and no other path:
   authorizes no product;
 - a verified archive is opened from that same buffer, in memory. Nothing is extracted to disk,
   and nested archives are opened in memory too (depth at most 2);
-- ``extract`` takes evidence only from ``data/manifest.json`` members (the dossier format of
+- ``extract`` takes evidence from ``data/manifest.json`` members (the dossier format of
   ``refute.packs.tess.pipeline.data_manifest``): a ``files`` entry that is not a target pixel
   file, whose name is a SPOC 2-minute light curve (``tess<13 digits>-s<4>-<16>-<4>-s_lc.fits``),
   whose ``sector`` equals the file name's sector, and whose ``sha256`` is 64 hex digits. The TIC
   of the file name, of the dossier folder (``TIC-<n>``) and of the manifest's ``target_key`` must
-  agree; otherwise the entry is refused with its reason.
+  agree; otherwise the entry is refused with its reason;
+- after the inventory showed that ``v0.4-stage1-verdicts.zip`` holds only ``verdict.json``
+  members, and before any content was parsed, ``extract`` also scans every other JSON member
+  for objects that name such a file with a ``sector`` and a ``sha256``, under the same rules
+  (the dossier folder's TIC must agree). Each product records its source kind.
 
 Nothing is downloaded and nothing is written on the Drive. Output: ``drive-inventory.json`` or
 ``drive-evidence.json`` in the run folder. Labels: exploratory, method_status: not_validated.
@@ -170,10 +174,67 @@ def inventory(data: bytes) -> list[dict]:
     return [{"member": p, "bytes": len(b)} for p, b in walk(data, "", 1)]
 
 
+def file_objects(node, depth=0):
+    """Every dict, at any depth, that names a file and carries a sector and a sha256."""
+    if depth > 12:
+        return
+    if isinstance(node, dict):
+        if ("name" in node or "file" in node) and "sector" in node and "sha256" in node:
+            yield node
+        for v in node.values():
+            yield from file_objects(v, depth + 1)
+    elif isinstance(node, list):
+        for v in node:
+            yield from file_objects(v, depth + 1)
+
+
+def other_json(name: str, path: str, raw: bytes, products: list, refused: list) -> None:
+    """Evidence from a JSON member other than data/manifest.json (for example verdict.json):
+    the same file-name, sector and hash rules, and the dossier folder's TIC must agree."""
+    try:
+        doc = json.loads(raw.decode("utf-8"))
+    except ValueError:
+        return
+    folder = DOSSIER_TIC.findall(path)
+    for f in file_objects(doc):
+        fname = str(f.get("name") or f.get("file") or "")
+        base = fname.rsplit("/", 1)[-1]
+        m = LC.match(base)
+        if not m:
+            continue
+        why = None
+        if f.get("kind") == "target pixel file":
+            why = "target pixel file"
+        elif f.get("sector") != int(m.group(2)):
+            why = "sector differs from the file name"
+        elif not HEX64.match(str(f.get("sha256") or "")):
+            why = "no 64-hex SHA-256"
+        elif not folder or int(folder[-1]) != int(m.group(3)):
+            why = "the dossier folder's TIC differs"
+        if why:
+            refused.append({"member": path, "file": fname, "reason": why})
+            continue
+        products.append(
+            {
+                "tic": int(m.group(3)),
+                "sector": int(m.group(2)),
+                "file": base,
+                "sha256": f["sha256"],
+                "n_cadences_used": f.get("n_cadences_used"),
+                "product": None,
+                "archive": name,
+                "member": path,
+                "source": "json object",
+            }
+        )
+
+
 def evidence(name: str, data: bytes) -> tuple[list[dict], list[dict]]:
     products, refused = [], []
     for path, raw in walk(data, "", 1):
         if not path.endswith("data/manifest.json"):
+            if path.endswith(".json"):
+                other_json(name, path, raw, products, refused)
             continue
         folder = DOSSIER_TIC.findall(path)
         try:
@@ -215,6 +276,7 @@ def evidence(name: str, data: bytes) -> tuple[list[dict], list[dict]]:
                     "product": man.get("product"),
                     "archive": name,
                     "member": path,
+                    "source": "data manifest",
                 }
             )
     return products, refused

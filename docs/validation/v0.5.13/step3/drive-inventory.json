@@ -1,0 +1,5897 @@
+{
+ "archives": [
+  {
+   "bytes": 853618,
+   "members": [
+    {
+     "bytes": 34009,
+     "member": "funnel-s1/TIC-100610422/verdict.json"
+    },
+    {
+     "bytes": 31674,
+     "member": "funnel-s1/TIC-120900130/verdict.json"
+    },
+    {
+     "bytes": 41217,
+     "member": "funnel-s1/TIC-122616851/verdict.json"
+    },
+    {
+     "bytes": 36511,
+     "member": "funnel-s1/TIC-138651299/verdict.json"
+    },
+    {
+     "bytes": 31226,
+     "member": "funnel-s1/TIC-140123544/verdict.json"
+    },
+    {
+     "bytes": 29770,
+     "member": "funnel-s1/TIC-140867523/verdict.json"
+    },
+    {
+     "bytes": 45206,
+     "member": "funnel-s1/TIC-140899383/verdict.json"
+    },
+    {
+     "bytes": 57079,
+     "member": "funnel-s1/TIC-141121044/verdict.json"
+    },
+    {
+     "bytes": 57873,
+     "member": "funnel-s1/TIC-141944911/verdict.json"
+    },
+    {
+     "bytes": 29583,
+     "member": "funnel-s1/TIC-142440081/verdict.json"
+    },
+    {
+     "bytes": 30507,
+     "member": "funnel-s1/TIC-142727252/verdict.json"
+    },
+    {
+     "bytes": 36379,
+     "member": "funnel-s1/TIC-146613141/verdict.json"
+    },
+    {
+     "bytes": 35109,
+     "member": "funnel-s1/TIC-147617419/verdict.json"
+    },
+    {
+     "bytes": 37566,
+     "member": "funnel-s1/TIC-148002142/verdict.json"
+    },
+    {
+     "bytes": 30454,
+     "member": "funnel-s1/TIC-14802455/verdict.json"
+    },
+    {
+     "bytes": 30986,
+     "member": "funnel-s1/TIC-149968737/verdict.json"
+    },
+    {
+     "bytes": 37485,
+     "member": "funnel-s1/TIC-150249543/verdict.json"
+    },
+    {
+     "bytes": 56203,
+     "member": "funnel-s1/TIC-150250788/verdict.json"
+    },
+    {
+     "bytes": 33478,
+     "member": "funnel-s1/TIC-154257406/verdict.json"
+    },
+    {
+     "bytes": 36582,
+     "member": "funnel-s1/TIC-156118042/verdict.json"
+    },
+    {
+     "bytes": 30476,
+     "member": "funnel-s1/TIC-158175179/verdict.json"
+    },
+    {
+     "bytes": 34390,
+     "member": "funnel-s1/TIC-158461758/verdict.json"
+    },
+    {
+     "bytes": 29741,
+     "member": "funnel-s1/TIC-158636944/verdict.json"
+    },
+    {
+     "bytes": 35315,
+     "member": "funnel-s1/TIC-162582602/verdict.json"
+    },
+    {
+     "bytes": 37472,
+     "member": "funnel-s1/TIC-166087356/verdict.json"
+    },
+    {
+     "bytes": 33478,
+     "member": "funnel-s1/TIC-166151416/verdict.json"
+    },
+    {
+     "bytes": 31394,
+     "member": "funnel-s1/TIC-166761808/verdict.json"
+    },
+    {
+     "bytes": 36931,
+     "member": "funnel-s1/TIC-167755099/verdict.json"
+    },
+    {
+     "bytes": 36515,
+     "member": "funnel-s1/TIC-198407396/verdict.json"
+    },
+    {
+     "bytes": 29485,
+     "member": "funnel-s1/TIC-202295593/verdict.json"
+    },
+    {
+     "bytes": 39220,
+     "member": "funnel-s1/TIC-210464356/verdict.json"
+    },
+    {
+     "bytes": 30848,
+     "member": "funnel-s1/TIC-219404837/verdict.json"
+    },
+    {
+     "bytes": 31554,
+     "member": "funnel-s1/TIC-219407250/verdict.json"
+    },
+    {
+     "bytes": 65998,
+     "member": "funnel-s1/TIC-229943561/verdict.json"
+    },
+    {
+     "bytes": 48598,
+     "member": "funnel-s1/TIC-230068646/verdict.json"
+    },
+    {
+     "bytes": 50034,
+     "member": "funnel-s1/TIC-232623880/verdict.json"
+    },
+    {
+     "bytes": 35304,
+     "member": "funnel-s1/TIC-232966887/verdict.json"
+    },
+    {
+     "bytes": 47917,
+     "member": "funnel-s1/TIC-233045207/verdict.json"
+    },
+    {
+     "bytes": 35062,
+     "member": "funnel-s1/TIC-233231885/verdict.json"
+    },
+    {
+     "bytes": 51931,
+     "member": "funnel-s1/TIC-233747343/verdict.json"
+    },
+    {
+     "bytes": 56010,
+     "member": "funnel-s1/TIC-236778955/verdict.json"
+    },
+    {
+     "bytes": 29919,
+     "member": "funnel-s1/TIC-23708215/verdict.json"
+    },
+    {
+     "bytes": 35729,
+     "member": "funnel-s1/TIC-240171830/verdict.json"
+    },
+    {
+     "bytes": 30157,
+     "member": "funnel-s1/TIC-24607925/verdict.json"
+    },
+    {
+     "bytes": 29510,
+     "member": "funnel-s1/TIC-248356317/verdict.json"
+    },
+    {
+     "bytes": 49279,
+     "member": "funnel-s1/TIC-25155713/verdict.json"
+    },
+    {
+     "bytes": 33050,
+     "member": "funnel-s1/TIC-25382939/verdict.json"
+    },
+    {
+     "bytes": 30243,
+     "member": "funnel-s1/TIC-255927008/verdict.json"
+    },
+    {
+     "bytes": 40766,
+     "member": "funnel-s1/TIC-258827696/verdict.json"
+    },
+    {
+     "bytes": 40740,
+     "member": "funnel-s1/TIC-264252839/verdict.json"
+    },
+    {
+     "bytes": 31109,
+     "member": "funnel-s1/TIC-267039954/verdict.json"
+    },
+    {
+     "bytes": 31878,
+     "member": "funnel-s1/TIC-269533563/verdict.json"
+    },
+    {
+     "bytes": 30112,
+     "member": "funnel-s1/TIC-281426580/verdict.json"
+    },
+    {
+     "bytes": 30276,
+     "member": "funnel-s1/TIC-281574170/verdict.json"
+    },
+    {
+     "bytes": 38125,
+     "member": "funnel-s1/TIC-281709735/verdict.json"
+    },
+    {
+     "bytes": 29849,
+     "member": "funnel-s1/TIC-28289264/verdict.json"
+    },
+    {
+     "bytes": 30473,
+     "member": "funnel-s1/TIC-286480954/verdict.json"
+    },
+    {
+     "bytes": 29506,
+     "member": "funnel-s1/TIC-29267852/verdict.json"
+    },
+    {
+     "bytes": 34720,
+     "member": "funnel-s1/TIC-298001089/verdict.json"
+    },
+    {
+     "bytes": 30469,
+     "member": "funnel-s1/TIC-300142911/verdict.json"
+    },
+    {
+     "bytes": 29589,
+     "member": "funnel-s1/TIC-321476318/verdict.json"
+    },
+    {
+     "bytes": 29464,
+     "member": "funnel-s1/TIC-323296004/verdict.json"
+    },
+    {
+     "bytes": 36605,
+     "member": "funnel-s1/TIC-326209514/verdict.json"
+    },
+    {
+     "bytes": 30882,
+     "member": "funnel-s1/TIC-334900819/verdict.json"
+    },
+    {
+     "bytes": 29928,
+     "member": "funnel-s1/TIC-336265633/verdict.json"
+    },
+    {
+     "bytes": 32496,
+     "member": "funnel-s1/TIC-349577085/verdict.json"
+    },
+    {
+     "bytes": 37153,
+     "member": "funnel-s1/TIC-349682621/verdict.json"
+    },
+    {
+     "bytes": 29129,
+     "member": "funnel-s1/TIC-354822931/verdict.json"
+    },
+    {
+     "bytes": 37287,
+     "member": "funnel-s1/TIC-356241506/verdict.json"
+    },
+    {
+     "bytes": 36181,
+     "member": "funnel-s1/TIC-356683052/verdict.json"
+    },
+    {
+     "bytes": 30128,
+     "member": "funnel-s1/TIC-358713436/verdict.json"
+    },
+    {
+     "bytes": 30500,
+     "member": "funnel-s1/TIC-364129259/verdict.json"
+    },
+    {
+     "bytes": 33654,
+     "member": "funnel-s1/TIC-372045060/verdict.json"
+    },
+    {
+     "bytes": 31082,
+     "member": "funnel-s1/TIC-37774136/verdict.json"
+    },
+    {
+     "bytes": 29693,
+     "member": "funnel-s1/TIC-380039482/verdict.json"
+    },
+    {
+     "bytes": 34057,
+     "member": "funnel-s1/TIC-381981543/verdict.json"
+    },
+    {
+     "bytes": 49556,
+     "member": "funnel-s1/TIC-383646543/verdict.json"
+    },
+    {
+     "bytes": 30142,
+     "member": "funnel-s1/TIC-387512509/verdict.json"
+    },
+    {
+     "bytes": 32544,
+     "member": "funnel-s1/TIC-388198210/verdict.json"
+    },
+    {
+     "bytes": 29778,
+     "member": "funnel-s1/TIC-394103866/verdict.json"
+    },
+    {
+     "bytes": 31893,
+     "member": "funnel-s1/TIC-396607112/verdict.json"
+    },
+    {
+     "bytes": 30234,
+     "member": "funnel-s1/TIC-397000139/verdict.json"
+    },
+    {
+     "bytes": 30829,
+     "member": "funnel-s1/TIC-405483372/verdict.json"
+    },
+    {
+     "bytes": 30399,
+     "member": "funnel-s1/TIC-406413408/verdict.json"
+    },
+    {
+     "bytes": 30234,
+     "member": "funnel-s1/TIC-416715793/verdict.json"
+    },
+    {
+     "bytes": 31595,
+     "member": "funnel-s1/TIC-421801900/verdict.json"
+    },
+    {
+     "bytes": 34380,
+     "member": "funnel-s1/TIC-441633615/verdict.json"
+    },
+    {
+     "bytes": 49606,
+     "member": "funnel-s1/TIC-441728473/verdict.json"
+    },
+    {
+     "bytes": 39932,
+     "member": "funnel-s1/TIC-441803025/verdict.json"
+    },
+    {
+     "bytes": 29544,
+     "member": "funnel-s1/TIC-44743595/verdict.json"
+    },
+    {
+     "bytes": 30702,
+     "member": "funnel-s1/TIC-453467954/verdict.json"
+    },
+    {
+     "bytes": 29895,
+     "member": "funnel-s1/TIC-456894260/verdict.json"
+    },
+    {
+     "bytes": 30283,
+     "member": "funnel-s1/TIC-458358301/verdict.json"
+    },
+    {
+     "bytes": 31051,
+     "member": "funnel-s1/TIC-468978941/verdict.json"
+    },
+    {
+     "bytes": 33106,
+     "member": "funnel-s1/TIC-62815027/verdict.json"
+    },
+    {
+     "bytes": 35835,
+     "member": "funnel-s1/TIC-75628092/verdict.json"
+    },
+    {
+     "bytes": 30104,
+     "member": "funnel-s1/TIC-79569472/verdict.json"
+    },
+    {
+     "bytes": 33376,
+     "member": "funnel-s1/TIC-88096786/verdict.json"
+    },
+    {
+     "bytes": 30398,
+     "member": "funnel-s1/TIC-95860790/verdict.json"
+    },
+    {
+     "bytes": 40391,
+     "member": "funnel-s1/TIC-97814880/verdict.json"
+    }
+   ],
+   "name": "v0.4-stage1-verdicts.zip",
+   "path": "K:/Meu Drive/Pessoal/Projetos/refute/v0.4-cache-closing-2026-11-08/p7d/download/v0.4-stage1-verdicts.zip",
+   "reason": "SHA-256 equals every repository record",
+   "records": [
+    {
+     "locator": [
+      [
+       "stage1",
+       "sha256"
+      ]
+     ],
+     "record": "calibration/v0.4/runs/reproduce_archives.json",
+     "sha256": "4737b72fbd2784f70906d6836a45f491e701f71552048a2de95c29242a7eef02"
+    },
+    {
+     "locator": [
+      "path",
+      "p7d/download/v0.4-stage1-verdicts.zip",
+      "sha256"
+     ],
+     "record": "docs/validation/v0.5.2/archive/manifest-v04-cache-2026-11-08.json",
+     "sha256": "4737b72fbd2784f70906d6836a45f491e701f71552048a2de95c29242a7eef02"
+    }
+   ],
+   "sha256": "4737b72fbd2784f70906d6836a45f491e701f71552048a2de95c29242a7eef02",
+   "verified": true
+  },
+  {
+   "bytes": 2874808,
+   "members": [
+    {
+     "bytes": 2385,
+     "member": "controls-s2/TIC-393911494/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "controls-s2/TIC-393911494/REPRODUCE.md"
+    },
+    {
+     "bytes": 3920,
+     "member": "controls-s2/TIC-393911494/SEAL.json"
+    },
+    {
+     "bytes": 268,
+     "member": "controls-s2/TIC-393911494/annexes/case/ANNEX.json"
+    },
+    {
+     "bytes": 12629,
+     "member": "controls-s2/TIC-393911494/annexes/case/case.json"
+    },
+    {
+     "bytes": 552,
+     "member": "controls-s2/TIC-393911494/annexes/export-2/ANNEX.json"
+    },
+    {
+     "bytes": 2802,
+     "member": "controls-s2/TIC-393911494/annexes/export-2/candidate_parameters.json"
+    },
+    {
+     "bytes": 2965,
+     "member": "controls-s2/TIC-393911494/annexes/export-2/candidate_parameters.md"
+    },
+    {
+     "bytes": 1163,
+     "member": "controls-s2/TIC-393911494/annexes/export-2/reexport.json"
+    },
+    {
+     "bytes": 661,
+     "member": "controls-s2/TIC-393911494/annexes/measurements/ANNEX.json"
+    },
+    {
+     "bytes": 471,
+     "member": "controls-s2/TIC-393911494/annexes/measurements/cross_match.json"
+    },
+    {
+     "bytes": 38028,
+     "member": "controls-s2/TIC-393911494/annexes/measurements/records.jsonl"
+    },
+    {
+     "bytes": 242,
+     "member": "controls-s2/TIC-393911494/annexes/measurements/stage1.json"
+    },
+    {
+     "bytes": 1726,
+     "member": "controls-s2/TIC-393911494/annexes/measurements/summary.json"
+    },
+    {
+     "bytes": 814,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction/ANNEX.json"
+    },
+    {
+     "bytes": 129,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction/check-dossier.txt"
+    },
+    {
+     "bytes": 2385,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction/reproduced-MANIFEST.sha256"
+    },
+    {
+     "bytes": 236647,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction/reproduced-verdict.json"
+    },
+    {
+     "bytes": 1136,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction/reproduction.json"
+    },
+    {
+     "bytes": 1020,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction/run.json"
+    },
+    {
+     "bytes": 527,
+     "member": "controls-s2/TIC-393911494/annexes/review-opus-1/ANNEX.json"
+    },
+    {
+     "bytes": 2910,
+     "member": "controls-s2/TIC-393911494/annexes/review-opus-1/prompt.md"
+    },
+    {
+     "bytes": 8999,
+     "member": "controls-s2/TIC-393911494/annexes/review-opus-1/review.md"
+    },
+    {
+     "bytes": 541,
+     "member": "controls-s2/TIC-393911494/annexes/review-opus-1/reviewer.json"
+    },
+    {
+     "bytes": 34364,
+     "member": "controls-s2/TIC-393911494/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 375,
+     "member": "controls-s2/TIC-393911494/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 7891,
+     "member": "controls-s2/TIC-393911494/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 77183,
+     "member": "controls-s2/TIC-393911494/attachments/inputs.json"
+    },
+    {
+     "bytes": 619305,
+     "member": "controls-s2/TIC-393911494/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 87970,
+     "member": "controls-s2/TIC-393911494/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 16017,
+     "member": "controls-s2/TIC-393911494/claim.lock.json"
+    },
+    {
+     "bytes": 9523,
+     "member": "controls-s2/TIC-393911494/claim.yaml"
+    },
+    {
+     "bytes": 8190,
+     "member": "controls-s2/TIC-393911494/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "controls-s2/TIC-393911494/environment/environment.json"
+    },
+    {
+     "bytes": 611,
+     "member": "controls-s2/TIC-393911494/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "controls-s2/TIC-393911494/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "controls-s2/TIC-393911494/environment/uv.lock"
+    },
+    {
+     "bytes": 1885,
+     "member": "controls-s2/TIC-393911494/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 2002,
+     "member": "controls-s2/TIC-393911494/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "controls-s2/TIC-393911494/integrity.json"
+    },
+    {
+     "bytes": 53711,
+     "member": "controls-s2/TIC-393911494/plots/full.png"
+    },
+    {
+     "bytes": 30935,
+     "member": "controls-s2/TIC-393911494/plots/holdout_2020.png"
+    },
+    {
+     "bytes": 28526,
+     "member": "controls-s2/TIC-393911494/plots/holdout_2022.png"
+    },
+    {
+     "bytes": 26681,
+     "member": "controls-s2/TIC-393911494/plots/holdout_2024.png"
+    },
+    {
+     "bytes": 44051,
+     "member": "controls-s2/TIC-393911494/plots/odd_even.png"
+    },
+    {
+     "bytes": 35956,
+     "member": "controls-s2/TIC-393911494/plots/phase.png"
+    },
+    {
+     "bytes": 35110,
+     "member": "controls-s2/TIC-393911494/plots/secondary.png"
+    },
+    {
+     "bytes": 5957,
+     "member": "controls-s2/TIC-393911494/report.md"
+    },
+    {
+     "bytes": 3358,
+     "member": "controls-s2/TIC-393911494/target.json"
+    },
+    {
+     "bytes": 236653,
+     "member": "controls-s2/TIC-393911494/verdict.json"
+    },
+    {
+     "bytes": 2385,
+     "member": "controls-s2/TIC-86396382/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1554,
+     "member": "controls-s2/TIC-86396382/REPRODUCE.md"
+    },
+    {
+     "bytes": 3920,
+     "member": "controls-s2/TIC-86396382/SEAL.json"
+    },
+    {
+     "bytes": 268,
+     "member": "controls-s2/TIC-86396382/annexes/case/ANNEX.json"
+    },
+    {
+     "bytes": 13071,
+     "member": "controls-s2/TIC-86396382/annexes/case/case.json"
+    },
+    {
+     "bytes": 552,
+     "member": "controls-s2/TIC-86396382/annexes/export-2/ANNEX.json"
+    },
+    {
+     "bytes": 2857,
+     "member": "controls-s2/TIC-86396382/annexes/export-2/candidate_parameters.json"
+    },
+    {
+     "bytes": 3019,
+     "member": "controls-s2/TIC-86396382/annexes/export-2/candidate_parameters.md"
+    },
+    {
+     "bytes": 1163,
+     "member": "controls-s2/TIC-86396382/annexes/export-2/reexport.json"
+    },
+    {
+     "bytes": 661,
+     "member": "controls-s2/TIC-86396382/annexes/measurements/ANNEX.json"
+    },
+    {
+     "bytes": 440,
+     "member": "controls-s2/TIC-86396382/annexes/measurements/cross_match.json"
+    },
+    {
+     "bytes": 38601,
+     "member": "controls-s2/TIC-86396382/annexes/measurements/records.jsonl"
+    },
+    {
+     "bytes": 241,
+     "member": "controls-s2/TIC-86396382/annexes/measurements/stage1.json"
+    },
+    {
+     "bytes": 1710,
+     "member": "controls-s2/TIC-86396382/annexes/measurements/summary.json"
+    },
+    {
+     "bytes": 814,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction/ANNEX.json"
+    },
+    {
+     "bytes": 128,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction/check-dossier.txt"
+    },
+    {
+     "bytes": 2385,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction/reproduced-MANIFEST.sha256"
+    },
+    {
+     "bytes": 148098,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction/reproduced-verdict.json"
+    },
+    {
+     "bytes": 1136,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction/reproduction.json"
+    },
+    {
+     "bytes": 1020,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction/run.json"
+    },
+    {
+     "bytes": 527,
+     "member": "controls-s2/TIC-86396382/annexes/review-opus-1/ANNEX.json"
+    },
+    {
+     "bytes": 2909,
+     "member": "controls-s2/TIC-86396382/annexes/review-opus-1/prompt.md"
+    },
+    {
+     "bytes": 9895,
+     "member": "controls-s2/TIC-86396382/annexes/review-opus-1/review.md"
+    },
+    {
+     "bytes": 541,
+     "member": "controls-s2/TIC-86396382/annexes/review-opus-1/reviewer.json"
+    },
+    {
+     "bytes": 34364,
+     "member": "controls-s2/TIC-86396382/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 375,
+     "member": "controls-s2/TIC-86396382/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 7891,
+     "member": "controls-s2/TIC-86396382/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 77183,
+     "member": "controls-s2/TIC-86396382/attachments/inputs.json"
+    },
+    {
+     "bytes": 619305,
+     "member": "controls-s2/TIC-86396382/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 87970,
+     "member": "controls-s2/TIC-86396382/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 16017,
+     "member": "controls-s2/TIC-86396382/claim.lock.json"
+    },
+    {
+     "bytes": 9523,
+     "member": "controls-s2/TIC-86396382/claim.yaml"
+    },
+    {
+     "bytes": 20808,
+     "member": "controls-s2/TIC-86396382/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "controls-s2/TIC-86396382/environment/environment.json"
+    },
+    {
+     "bytes": 447,
+     "member": "controls-s2/TIC-86396382/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "controls-s2/TIC-86396382/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "controls-s2/TIC-86396382/environment/uv.lock"
+    },
+    {
+     "bytes": 1921,
+     "member": "controls-s2/TIC-86396382/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 2037,
+     "member": "controls-s2/TIC-86396382/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "controls-s2/TIC-86396382/integrity.json"
+    },
+    {
+     "bytes": 63994,
+     "member": "controls-s2/TIC-86396382/plots/full.png"
+    },
+    {
+     "bytes": 30778,
+     "member": "controls-s2/TIC-86396382/plots/holdout_2019.png"
+    },
+    {
+     "bytes": 35225,
+     "member": "controls-s2/TIC-86396382/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 33526,
+     "member": "controls-s2/TIC-86396382/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 47709,
+     "member": "controls-s2/TIC-86396382/plots/odd_even.png"
+    },
+    {
+     "bytes": 34763,
+     "member": "controls-s2/TIC-86396382/plots/phase.png"
+    },
+    {
+     "bytes": 44228,
+     "member": "controls-s2/TIC-86396382/plots/secondary.png"
+    },
+    {
+     "bytes": 6337,
+     "member": "controls-s2/TIC-86396382/report.md"
+    },
+    {
+     "bytes": 1514,
+     "member": "controls-s2/TIC-86396382/target.json"
+    },
+    {
+     "bytes": 148104,
+     "member": "controls-s2/TIC-86396382/verdict.json"
+    },
+    {
+     "bytes": 2118,
+     "member": "promoted-s2/TIC-286480954/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1606,
+     "member": "promoted-s2/TIC-286480954/REPRODUCE.md"
+    },
+    {
+     "bytes": 3512,
+     "member": "promoted-s2/TIC-286480954/SEAL.json"
+    },
+    {
+     "bytes": 268,
+     "member": "promoted-s2/TIC-286480954/annexes/case/ANNEX.json"
+    },
+    {
+     "bytes": 13742,
+     "member": "promoted-s2/TIC-286480954/annexes/case/case.json"
+    },
+    {
+     "bytes": 552,
+     "member": "promoted-s2/TIC-286480954/annexes/export-2/ANNEX.json"
+    },
+    {
+     "bytes": 2328,
+     "member": "promoted-s2/TIC-286480954/annexes/export-2/candidate_parameters.json"
+    },
+    {
+     "bytes": 2517,
+     "member": "promoted-s2/TIC-286480954/annexes/export-2/candidate_parameters.md"
+    },
+    {
+     "bytes": 1163,
+     "member": "promoted-s2/TIC-286480954/annexes/export-2/reexport.json"
+    },
+    {
+     "bytes": 661,
+     "member": "promoted-s2/TIC-286480954/annexes/measurements/ANNEX.json"
+    },
+    {
+     "bytes": 1116,
+     "member": "promoted-s2/TIC-286480954/annexes/measurements/cross_match.json"
+    },
+    {
+     "bytes": 42544,
+     "member": "promoted-s2/TIC-286480954/annexes/measurements/records.jsonl"
+    },
+    {
+     "bytes": 240,
+     "member": "promoted-s2/TIC-286480954/annexes/measurements/stage1.json"
+    },
+    {
+     "bytes": 1909,
+     "member": "promoted-s2/TIC-286480954/annexes/measurements/summary.json"
+    },
+    {
+     "bytes": 945,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction/ANNEX.json"
+    },
+    {
+     "bytes": 129,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction/check-dossier.txt"
+    },
+    {
+     "bytes": 21190,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction/dependencies.json"
+    },
+    {
+     "bytes": 2118,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction/reproduced-MANIFEST.sha256"
+    },
+    {
+     "bytes": 32431,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction/reproduced-verdict.json"
+    },
+    {
+     "bytes": 1236,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction/reproduction.json"
+    },
+    {
+     "bytes": 1298,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction/run.json"
+    },
+    {
+     "bytes": 527,
+     "member": "promoted-s2/TIC-286480954/annexes/review-opus-1/ANNEX.json"
+    },
+    {
+     "bytes": 2948,
+     "member": "promoted-s2/TIC-286480954/annexes/review-opus-1/prompt.md"
+    },
+    {
+     "bytes": 11007,
+     "member": "promoted-s2/TIC-286480954/annexes/review-opus-1/review.md"
+    },
+    {
+     "bytes": 541,
+     "member": "promoted-s2/TIC-286480954/annexes/review-opus-1/reviewer.json"
+    },
+    {
+     "bytes": 34364,
+     "member": "promoted-s2/TIC-286480954/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 375,
+     "member": "promoted-s2/TIC-286480954/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 7891,
+     "member": "promoted-s2/TIC-286480954/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 77183,
+     "member": "promoted-s2/TIC-286480954/attachments/inputs.json"
+    },
+    {
+     "bytes": 619305,
+     "member": "promoted-s2/TIC-286480954/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 87970,
+     "member": "promoted-s2/TIC-286480954/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 16017,
+     "member": "promoted-s2/TIC-286480954/claim.lock.json"
+    },
+    {
+     "bytes": 9523,
+     "member": "promoted-s2/TIC-286480954/claim.yaml"
+    },
+    {
+     "bytes": 35298,
+     "member": "promoted-s2/TIC-286480954/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "promoted-s2/TIC-286480954/environment/environment.json"
+    },
+    {
+     "bytes": 755,
+     "member": "promoted-s2/TIC-286480954/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "promoted-s2/TIC-286480954/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "promoted-s2/TIC-286480954/environment/uv.lock"
+    },
+    {
+     "bytes": 1850,
+     "member": "promoted-s2/TIC-286480954/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 1967,
+     "member": "promoted-s2/TIC-286480954/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "promoted-s2/TIC-286480954/integrity.json"
+    },
+    {
+     "bytes": 56736,
+     "member": "promoted-s2/TIC-286480954/plots/full.png"
+    },
+    {
+     "bytes": 40717,
+     "member": "promoted-s2/TIC-286480954/plots/odd_even.png"
+    },
+    {
+     "bytes": 30321,
+     "member": "promoted-s2/TIC-286480954/plots/phase.png"
+    },
+    {
+     "bytes": 29721,
+     "member": "promoted-s2/TIC-286480954/plots/secondary.png"
+    },
+    {
+     "bytes": 5773,
+     "member": "promoted-s2/TIC-286480954/report.md"
+    },
+    {
+     "bytes": 1033,
+     "member": "promoted-s2/TIC-286480954/target.json"
+    },
+    {
+     "bytes": 32437,
+     "member": "promoted-s2/TIC-286480954/verdict.json"
+    },
+    {
+     "bytes": 2118,
+     "member": "promoted-s2/TIC-406413408/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1606,
+     "member": "promoted-s2/TIC-406413408/REPRODUCE.md"
+    },
+    {
+     "bytes": 3512,
+     "member": "promoted-s2/TIC-406413408/SEAL.json"
+    },
+    {
+     "bytes": 268,
+     "member": "promoted-s2/TIC-406413408/annexes/case/ANNEX.json"
+    },
+    {
+     "bytes": 14124,
+     "member": "promoted-s2/TIC-406413408/annexes/case/case.json"
+    },
+    {
+     "bytes": 552,
+     "member": "promoted-s2/TIC-406413408/annexes/export-2/ANNEX.json"
+    },
+    {
+     "bytes": 2302,
+     "member": "promoted-s2/TIC-406413408/annexes/export-2/candidate_parameters.json"
+    },
+    {
+     "bytes": 2491,
+     "member": "promoted-s2/TIC-406413408/annexes/export-2/candidate_parameters.md"
+    },
+    {
+     "bytes": 1163,
+     "member": "promoted-s2/TIC-406413408/annexes/export-2/reexport.json"
+    },
+    {
+     "bytes": 661,
+     "member": "promoted-s2/TIC-406413408/annexes/measurements/ANNEX.json"
+    },
+    {
+     "bytes": 1116,
+     "member": "promoted-s2/TIC-406413408/annexes/measurements/cross_match.json"
+    },
+    {
+     "bytes": 42546,
+     "member": "promoted-s2/TIC-406413408/annexes/measurements/records.jsonl"
+    },
+    {
+     "bytes": 240,
+     "member": "promoted-s2/TIC-406413408/annexes/measurements/stage1.json"
+    },
+    {
+     "bytes": 1912,
+     "member": "promoted-s2/TIC-406413408/annexes/measurements/summary.json"
+    },
+    {
+     "bytes": 945,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction/ANNEX.json"
+    },
+    {
+     "bytes": 129,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction/check-dossier.txt"
+    },
+    {
+     "bytes": 21190,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction/dependencies.json"
+    },
+    {
+     "bytes": 2118,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction/reproduced-MANIFEST.sha256"
+    },
+    {
+     "bytes": 31855,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction/reproduced-verdict.json"
+    },
+    {
+     "bytes": 1236,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction/reproduction.json"
+    },
+    {
+     "bytes": 1298,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction/run.json"
+    },
+    {
+     "bytes": 527,
+     "member": "promoted-s2/TIC-406413408/annexes/review-opus-1/ANNEX.json"
+    },
+    {
+     "bytes": 2948,
+     "member": "promoted-s2/TIC-406413408/annexes/review-opus-1/prompt.md"
+    },
+    {
+     "bytes": 10698,
+     "member": "promoted-s2/TIC-406413408/annexes/review-opus-1/review.md"
+    },
+    {
+     "bytes": 541,
+     "member": "promoted-s2/TIC-406413408/annexes/review-opus-1/reviewer.json"
+    },
+    {
+     "bytes": 34364,
+     "member": "promoted-s2/TIC-406413408/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 375,
+     "member": "promoted-s2/TIC-406413408/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 7891,
+     "member": "promoted-s2/TIC-406413408/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 77183,
+     "member": "promoted-s2/TIC-406413408/attachments/inputs.json"
+    },
+    {
+     "bytes": 619305,
+     "member": "promoted-s2/TIC-406413408/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 87970,
+     "member": "promoted-s2/TIC-406413408/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 16017,
+     "member": "promoted-s2/TIC-406413408/claim.lock.json"
+    },
+    {
+     "bytes": 9523,
+     "member": "promoted-s2/TIC-406413408/claim.yaml"
+    },
+    {
+     "bytes": 6619,
+     "member": "promoted-s2/TIC-406413408/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "promoted-s2/TIC-406413408/environment/environment.json"
+    },
+    {
+     "bytes": 755,
+     "member": "promoted-s2/TIC-406413408/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "promoted-s2/TIC-406413408/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "promoted-s2/TIC-406413408/environment/uv.lock"
+    },
+    {
+     "bytes": 1824,
+     "member": "promoted-s2/TIC-406413408/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 1941,
+     "member": "promoted-s2/TIC-406413408/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "promoted-s2/TIC-406413408/integrity.json"
+    },
+    {
+     "bytes": 68196,
+     "member": "promoted-s2/TIC-406413408/plots/full.png"
+    },
+    {
+     "bytes": 30490,
+     "member": "promoted-s2/TIC-406413408/plots/odd_even.png"
+    },
+    {
+     "bytes": 24643,
+     "member": "promoted-s2/TIC-406413408/plots/phase.png"
+    },
+    {
+     "bytes": 19839,
+     "member": "promoted-s2/TIC-406413408/plots/secondary.png"
+    },
+    {
+     "bytes": 5749,
+     "member": "promoted-s2/TIC-406413408/report.md"
+    },
+    {
+     "bytes": 1035,
+     "member": "promoted-s2/TIC-406413408/target.json"
+    },
+    {
+     "bytes": 31861,
+     "member": "promoted-s2/TIC-406413408/verdict.json"
+    },
+    {
+     "bytes": 2207,
+     "member": "promoted-s2/TIC-88096786/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1603,
+     "member": "promoted-s2/TIC-88096786/REPRODUCE.md"
+    },
+    {
+     "bytes": 3648,
+     "member": "promoted-s2/TIC-88096786/SEAL.json"
+    },
+    {
+     "bytes": 270,
+     "member": "promoted-s2/TIC-88096786/annexes/case-2/ANNEX.json"
+    },
+    {
+     "bytes": 14690,
+     "member": "promoted-s2/TIC-88096786/annexes/case-2/case.json"
+    },
+    {
+     "bytes": 268,
+     "member": "promoted-s2/TIC-88096786/annexes/case/ANNEX.json"
+    },
+    {
+     "bytes": 14315,
+     "member": "promoted-s2/TIC-88096786/annexes/case/case.json"
+    },
+    {
+     "bytes": 552,
+     "member": "promoted-s2/TIC-88096786/annexes/export-2/ANNEX.json"
+    },
+    {
+     "bytes": 2292,
+     "member": "promoted-s2/TIC-88096786/annexes/export-2/candidate_parameters.json"
+    },
+    {
+     "bytes": 2480,
+     "member": "promoted-s2/TIC-88096786/annexes/export-2/candidate_parameters.md"
+    },
+    {
+     "bytes": 1163,
+     "member": "promoted-s2/TIC-88096786/annexes/export-2/reexport.json"
+    },
+    {
+     "bytes": 661,
+     "member": "promoted-s2/TIC-88096786/annexes/measurements/ANNEX.json"
+    },
+    {
+     "bytes": 1115,
+     "member": "promoted-s2/TIC-88096786/annexes/measurements/cross_match.json"
+    },
+    {
+     "bytes": 42737,
+     "member": "promoted-s2/TIC-88096786/annexes/measurements/records.jsonl"
+    },
+    {
+     "bytes": 239,
+     "member": "promoted-s2/TIC-88096786/annexes/measurements/stage1.json"
+    },
+    {
+     "bytes": 1910,
+     "member": "promoted-s2/TIC-88096786/annexes/measurements/summary.json"
+    },
+    {
+     "bytes": 945,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction/ANNEX.json"
+    },
+    {
+     "bytes": 128,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction/check-dossier.txt"
+    },
+    {
+     "bytes": 21190,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction/dependencies.json"
+    },
+    {
+     "bytes": 2207,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction/reproduced-MANIFEST.sha256"
+    },
+    {
+     "bytes": 35117,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction/reproduced-verdict.json"
+    },
+    {
+     "bytes": 1236,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction/reproduction.json"
+    },
+    {
+     "bytes": 1298,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction/run.json"
+    },
+    {
+     "bytes": 527,
+     "member": "promoted-s2/TIC-88096786/annexes/review-opus-1/ANNEX.json"
+    },
+    {
+     "bytes": 2947,
+     "member": "promoted-s2/TIC-88096786/annexes/review-opus-1/prompt.md"
+    },
+    {
+     "bytes": 10024,
+     "member": "promoted-s2/TIC-88096786/annexes/review-opus-1/review.md"
+    },
+    {
+     "bytes": 541,
+     "member": "promoted-s2/TIC-88096786/annexes/review-opus-1/reviewer.json"
+    },
+    {
+     "bytes": 34364,
+     "member": "promoted-s2/TIC-88096786/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 375,
+     "member": "promoted-s2/TIC-88096786/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 7891,
+     "member": "promoted-s2/TIC-88096786/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 77183,
+     "member": "promoted-s2/TIC-88096786/attachments/inputs.json"
+    },
+    {
+     "bytes": 619305,
+     "member": "promoted-s2/TIC-88096786/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 87970,
+     "member": "promoted-s2/TIC-88096786/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 16017,
+     "member": "promoted-s2/TIC-88096786/claim.lock.json"
+    },
+    {
+     "bytes": 9523,
+     "member": "promoted-s2/TIC-88096786/claim.yaml"
+    },
+    {
+     "bytes": 5866,
+     "member": "promoted-s2/TIC-88096786/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "promoted-s2/TIC-88096786/environment/environment.json"
+    },
+    {
+     "bytes": 755,
+     "member": "promoted-s2/TIC-88096786/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "promoted-s2/TIC-88096786/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "promoted-s2/TIC-88096786/environment/uv.lock"
+    },
+    {
+     "bytes": 1814,
+     "member": "promoted-s2/TIC-88096786/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 1930,
+     "member": "promoted-s2/TIC-88096786/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "promoted-s2/TIC-88096786/integrity.json"
+    },
+    {
+     "bytes": 52733,
+     "member": "promoted-s2/TIC-88096786/plots/full.png"
+    },
+    {
+     "bytes": 21418,
+     "member": "promoted-s2/TIC-88096786/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 29580,
+     "member": "promoted-s2/TIC-88096786/plots/odd_even.png"
+    },
+    {
+     "bytes": 24468,
+     "member": "promoted-s2/TIC-88096786/plots/phase.png"
+    },
+    {
+     "bytes": 22961,
+     "member": "promoted-s2/TIC-88096786/plots/secondary.png"
+    },
+    {
+     "bytes": 5876,
+     "member": "promoted-s2/TIC-88096786/report.md"
+    },
+    {
+     "bytes": 1043,
+     "member": "promoted-s2/TIC-88096786/target.json"
+    },
+    {
+     "bytes": 35123,
+     "member": "promoted-s2/TIC-88096786/verdict.json"
+    }
+   ],
+   "name": "v0.4-stage2-originals.zip",
+   "path": "K:/Meu Drive/Pessoal/Projetos/refute/v0.4-cache-closing-2026-11-08/p7d/download/v0.4-stage2-originals.zip",
+   "reason": "SHA-256 equals every repository record",
+   "records": [
+    {
+     "locator": [
+      [
+       "originals",
+       "sha256"
+      ]
+     ],
+     "record": "calibration/v0.4/runs/reproduce_archives.json",
+     "sha256": "003f37c29063bef5b23006ea6f52faf63b35c7770858e34e8e5dfe58ff03024b"
+    },
+    {
+     "locator": [
+      "path",
+      "p7d/download/v0.4-stage2-originals.zip",
+      "sha256"
+     ],
+     "record": "docs/validation/v0.5.2/archive/manifest-v04-cache-2026-11-08.json",
+     "sha256": "003f37c29063bef5b23006ea6f52faf63b35c7770858e34e8e5dfe58ff03024b"
+    }
+   ],
+   "sha256": "003f37c29063bef5b23006ea6f52faf63b35c7770858e34e8e5dfe58ff03024b",
+   "verified": true
+  },
+  {
+   "bytes": 3043817,
+   "members": [
+    {
+     "bytes": 2159,
+     "member": "controls-s2/summary.json"
+    },
+    {
+     "bytes": 1382,
+     "member": "controls-s2/summary.md"
+    },
+    {
+     "bytes": 268,
+     "member": "controls-s2/TIC-393911494/annexes/case/ANNEX.json"
+    },
+    {
+     "bytes": 12629,
+     "member": "controls-s2/TIC-393911494/annexes/case/case.json"
+    },
+    {
+     "bytes": 552,
+     "member": "controls-s2/TIC-393911494/annexes/export-2/ANNEX.json"
+    },
+    {
+     "bytes": 2802,
+     "member": "controls-s2/TIC-393911494/annexes/export-2/candidate_parameters.json"
+    },
+    {
+     "bytes": 2965,
+     "member": "controls-s2/TIC-393911494/annexes/export-2/candidate_parameters.md"
+    },
+    {
+     "bytes": 1163,
+     "member": "controls-s2/TIC-393911494/annexes/export-2/reexport.json"
+    },
+    {
+     "bytes": 661,
+     "member": "controls-s2/TIC-393911494/annexes/measurements/ANNEX.json"
+    },
+    {
+     "bytes": 471,
+     "member": "controls-s2/TIC-393911494/annexes/measurements/cross_match.json"
+    },
+    {
+     "bytes": 38028,
+     "member": "controls-s2/TIC-393911494/annexes/measurements/records.jsonl"
+    },
+    {
+     "bytes": 242,
+     "member": "controls-s2/TIC-393911494/annexes/measurements/stage1.json"
+    },
+    {
+     "bytes": 1726,
+     "member": "controls-s2/TIC-393911494/annexes/measurements/summary.json"
+    },
+    {
+     "bytes": 410,
+     "member": "controls-s2/TIC-393911494/annexes/reproduce-2/ANNEX.json"
+    },
+    {
+     "bytes": 474,
+     "member": "controls-s2/TIC-393911494/annexes/reproduce-2/reproduce-2.json"
+    },
+    {
+     "bytes": 3939,
+     "member": "controls-s2/TIC-393911494/annexes/reproduce-2/REPRODUCE-2.md"
+    },
+    {
+     "bytes": 410,
+     "member": "controls-s2/TIC-393911494/annexes/reproduce-3/ANNEX.json"
+    },
+    {
+     "bytes": 834,
+     "member": "controls-s2/TIC-393911494/annexes/reproduce-3/reproduce-3.json"
+    },
+    {
+     "bytes": 4105,
+     "member": "controls-s2/TIC-393911494/annexes/reproduce-3/REPRODUCE-3.md"
+    },
+    {
+     "bytes": 410,
+     "member": "controls-s2/TIC-393911494/annexes/reproduce-4/ANNEX.json"
+    },
+    {
+     "bytes": 1358,
+     "member": "controls-s2/TIC-393911494/annexes/reproduce-4/reproduce-4.json"
+    },
+    {
+     "bytes": 5243,
+     "member": "controls-s2/TIC-393911494/annexes/reproduce-4/REPRODUCE-4.md"
+    },
+    {
+     "bytes": 814,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction/ANNEX.json"
+    },
+    {
+     "bytes": 129,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction/check-dossier.txt"
+    },
+    {
+     "bytes": 2385,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction/reproduced-MANIFEST.sha256"
+    },
+    {
+     "bytes": 236647,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction/reproduced-verdict.json"
+    },
+    {
+     "bytes": 1136,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction/reproduction.json"
+    },
+    {
+     "bytes": 1020,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction/run.json"
+    },
+    {
+     "bytes": 1069,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction-2/ANNEX.json"
+    },
+    {
+     "bytes": 205,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction-2/check-dossier.txt"
+    },
+    {
+     "bytes": 2037,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction-2/executed.sh"
+    },
+    {
+     "bytes": 1985,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction-2/prepare.json"
+    },
+    {
+     "bytes": 2385,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction-2/reproduced-MANIFEST.sha256"
+    },
+    {
+     "bytes": 236662,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction-2/reproduced-verdict.json"
+    },
+    {
+     "bytes": 633,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction-2/reproduction-2.json"
+    },
+    {
+     "bytes": 314,
+     "member": "controls-s2/TIC-393911494/annexes/reproduction-2/run.json"
+    },
+    {
+     "bytes": 527,
+     "member": "controls-s2/TIC-393911494/annexes/review-opus-1/ANNEX.json"
+    },
+    {
+     "bytes": 2910,
+     "member": "controls-s2/TIC-393911494/annexes/review-opus-1/prompt.md"
+    },
+    {
+     "bytes": 8999,
+     "member": "controls-s2/TIC-393911494/annexes/review-opus-1/review.md"
+    },
+    {
+     "bytes": 541,
+     "member": "controls-s2/TIC-393911494/annexes/review-opus-1/reviewer.json"
+    },
+    {
+     "bytes": 375,
+     "member": "controls-s2/TIC-393911494/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 7891,
+     "member": "controls-s2/TIC-393911494/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 77183,
+     "member": "controls-s2/TIC-393911494/attachments/inputs.json"
+    },
+    {
+     "bytes": 34364,
+     "member": "controls-s2/TIC-393911494/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 619305,
+     "member": "controls-s2/TIC-393911494/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 87970,
+     "member": "controls-s2/TIC-393911494/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 16017,
+     "member": "controls-s2/TIC-393911494/claim.lock.json"
+    },
+    {
+     "bytes": 9523,
+     "member": "controls-s2/TIC-393911494/claim.yaml"
+    },
+    {
+     "bytes": 8190,
+     "member": "controls-s2/TIC-393911494/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "controls-s2/TIC-393911494/environment/environment.json"
+    },
+    {
+     "bytes": 611,
+     "member": "controls-s2/TIC-393911494/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "controls-s2/TIC-393911494/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "controls-s2/TIC-393911494/environment/uv.lock"
+    },
+    {
+     "bytes": 1885,
+     "member": "controls-s2/TIC-393911494/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 2002,
+     "member": "controls-s2/TIC-393911494/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "controls-s2/TIC-393911494/integrity.json"
+    },
+    {
+     "bytes": 2385,
+     "member": "controls-s2/TIC-393911494/MANIFEST.sha256"
+    },
+    {
+     "bytes": 53711,
+     "member": "controls-s2/TIC-393911494/plots/full.png"
+    },
+    {
+     "bytes": 30935,
+     "member": "controls-s2/TIC-393911494/plots/holdout_2020.png"
+    },
+    {
+     "bytes": 28526,
+     "member": "controls-s2/TIC-393911494/plots/holdout_2022.png"
+    },
+    {
+     "bytes": 26681,
+     "member": "controls-s2/TIC-393911494/plots/holdout_2024.png"
+    },
+    {
+     "bytes": 44051,
+     "member": "controls-s2/TIC-393911494/plots/odd_even.png"
+    },
+    {
+     "bytes": 35956,
+     "member": "controls-s2/TIC-393911494/plots/phase.png"
+    },
+    {
+     "bytes": 35110,
+     "member": "controls-s2/TIC-393911494/plots/secondary.png"
+    },
+    {
+     "bytes": 5957,
+     "member": "controls-s2/TIC-393911494/report.md"
+    },
+    {
+     "bytes": 1557,
+     "member": "controls-s2/TIC-393911494/REPRODUCE.md"
+    },
+    {
+     "bytes": 3920,
+     "member": "controls-s2/TIC-393911494/SEAL.json"
+    },
+    {
+     "bytes": 3358,
+     "member": "controls-s2/TIC-393911494/target.json"
+    },
+    {
+     "bytes": 236653,
+     "member": "controls-s2/TIC-393911494/verdict.json"
+    },
+    {
+     "bytes": 268,
+     "member": "controls-s2/TIC-86396382/annexes/case/ANNEX.json"
+    },
+    {
+     "bytes": 13071,
+     "member": "controls-s2/TIC-86396382/annexes/case/case.json"
+    },
+    {
+     "bytes": 552,
+     "member": "controls-s2/TIC-86396382/annexes/export-2/ANNEX.json"
+    },
+    {
+     "bytes": 2857,
+     "member": "controls-s2/TIC-86396382/annexes/export-2/candidate_parameters.json"
+    },
+    {
+     "bytes": 3019,
+     "member": "controls-s2/TIC-86396382/annexes/export-2/candidate_parameters.md"
+    },
+    {
+     "bytes": 1163,
+     "member": "controls-s2/TIC-86396382/annexes/export-2/reexport.json"
+    },
+    {
+     "bytes": 661,
+     "member": "controls-s2/TIC-86396382/annexes/measurements/ANNEX.json"
+    },
+    {
+     "bytes": 440,
+     "member": "controls-s2/TIC-86396382/annexes/measurements/cross_match.json"
+    },
+    {
+     "bytes": 38601,
+     "member": "controls-s2/TIC-86396382/annexes/measurements/records.jsonl"
+    },
+    {
+     "bytes": 241,
+     "member": "controls-s2/TIC-86396382/annexes/measurements/stage1.json"
+    },
+    {
+     "bytes": 1710,
+     "member": "controls-s2/TIC-86396382/annexes/measurements/summary.json"
+    },
+    {
+     "bytes": 410,
+     "member": "controls-s2/TIC-86396382/annexes/reproduce-2/ANNEX.json"
+    },
+    {
+     "bytes": 473,
+     "member": "controls-s2/TIC-86396382/annexes/reproduce-2/reproduce-2.json"
+    },
+    {
+     "bytes": 3939,
+     "member": "controls-s2/TIC-86396382/annexes/reproduce-2/REPRODUCE-2.md"
+    },
+    {
+     "bytes": 410,
+     "member": "controls-s2/TIC-86396382/annexes/reproduce-3/ANNEX.json"
+    },
+    {
+     "bytes": 833,
+     "member": "controls-s2/TIC-86396382/annexes/reproduce-3/reproduce-3.json"
+    },
+    {
+     "bytes": 4105,
+     "member": "controls-s2/TIC-86396382/annexes/reproduce-3/REPRODUCE-3.md"
+    },
+    {
+     "bytes": 410,
+     "member": "controls-s2/TIC-86396382/annexes/reproduce-4/ANNEX.json"
+    },
+    {
+     "bytes": 1357,
+     "member": "controls-s2/TIC-86396382/annexes/reproduce-4/reproduce-4.json"
+    },
+    {
+     "bytes": 5243,
+     "member": "controls-s2/TIC-86396382/annexes/reproduce-4/REPRODUCE-4.md"
+    },
+    {
+     "bytes": 814,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction/ANNEX.json"
+    },
+    {
+     "bytes": 128,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction/check-dossier.txt"
+    },
+    {
+     "bytes": 2385,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction/reproduced-MANIFEST.sha256"
+    },
+    {
+     "bytes": 148098,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction/reproduced-verdict.json"
+    },
+    {
+     "bytes": 1136,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction/reproduction.json"
+    },
+    {
+     "bytes": 1020,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction/run.json"
+    },
+    {
+     "bytes": 1069,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction-2/ANNEX.json"
+    },
+    {
+     "bytes": 201,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction-2/check-dossier.txt"
+    },
+    {
+     "bytes": 2037,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction-2/executed.sh"
+    },
+    {
+     "bytes": 1985,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction-2/prepare.json"
+    },
+    {
+     "bytes": 2385,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction-2/reproduced-MANIFEST.sha256"
+    },
+    {
+     "bytes": 148112,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction-2/reproduced-verdict.json"
+    },
+    {
+     "bytes": 633,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction-2/reproduction-2.json"
+    },
+    {
+     "bytes": 314,
+     "member": "controls-s2/TIC-86396382/annexes/reproduction-2/run.json"
+    },
+    {
+     "bytes": 527,
+     "member": "controls-s2/TIC-86396382/annexes/review-opus-1/ANNEX.json"
+    },
+    {
+     "bytes": 2909,
+     "member": "controls-s2/TIC-86396382/annexes/review-opus-1/prompt.md"
+    },
+    {
+     "bytes": 9895,
+     "member": "controls-s2/TIC-86396382/annexes/review-opus-1/review.md"
+    },
+    {
+     "bytes": 541,
+     "member": "controls-s2/TIC-86396382/annexes/review-opus-1/reviewer.json"
+    },
+    {
+     "bytes": 375,
+     "member": "controls-s2/TIC-86396382/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 7891,
+     "member": "controls-s2/TIC-86396382/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 77183,
+     "member": "controls-s2/TIC-86396382/attachments/inputs.json"
+    },
+    {
+     "bytes": 34364,
+     "member": "controls-s2/TIC-86396382/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 619305,
+     "member": "controls-s2/TIC-86396382/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 87970,
+     "member": "controls-s2/TIC-86396382/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 16017,
+     "member": "controls-s2/TIC-86396382/claim.lock.json"
+    },
+    {
+     "bytes": 9523,
+     "member": "controls-s2/TIC-86396382/claim.yaml"
+    },
+    {
+     "bytes": 20808,
+     "member": "controls-s2/TIC-86396382/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "controls-s2/TIC-86396382/environment/environment.json"
+    },
+    {
+     "bytes": 447,
+     "member": "controls-s2/TIC-86396382/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "controls-s2/TIC-86396382/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "controls-s2/TIC-86396382/environment/uv.lock"
+    },
+    {
+     "bytes": 1921,
+     "member": "controls-s2/TIC-86396382/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 2037,
+     "member": "controls-s2/TIC-86396382/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "controls-s2/TIC-86396382/integrity.json"
+    },
+    {
+     "bytes": 2385,
+     "member": "controls-s2/TIC-86396382/MANIFEST.sha256"
+    },
+    {
+     "bytes": 63994,
+     "member": "controls-s2/TIC-86396382/plots/full.png"
+    },
+    {
+     "bytes": 30778,
+     "member": "controls-s2/TIC-86396382/plots/holdout_2019.png"
+    },
+    {
+     "bytes": 35225,
+     "member": "controls-s2/TIC-86396382/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 33526,
+     "member": "controls-s2/TIC-86396382/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 47709,
+     "member": "controls-s2/TIC-86396382/plots/odd_even.png"
+    },
+    {
+     "bytes": 34763,
+     "member": "controls-s2/TIC-86396382/plots/phase.png"
+    },
+    {
+     "bytes": 44228,
+     "member": "controls-s2/TIC-86396382/plots/secondary.png"
+    },
+    {
+     "bytes": 6337,
+     "member": "controls-s2/TIC-86396382/report.md"
+    },
+    {
+     "bytes": 1554,
+     "member": "controls-s2/TIC-86396382/REPRODUCE.md"
+    },
+    {
+     "bytes": 3920,
+     "member": "controls-s2/TIC-86396382/SEAL.json"
+    },
+    {
+     "bytes": 1514,
+     "member": "controls-s2/TIC-86396382/target.json"
+    },
+    {
+     "bytes": 148104,
+     "member": "controls-s2/TIC-86396382/verdict.json"
+    },
+    {
+     "bytes": 2746,
+     "member": "promoted-s2/summary.json"
+    },
+    {
+     "bytes": 1804,
+     "member": "promoted-s2/summary.md"
+    },
+    {
+     "bytes": 268,
+     "member": "promoted-s2/TIC-286480954/annexes/case/ANNEX.json"
+    },
+    {
+     "bytes": 13742,
+     "member": "promoted-s2/TIC-286480954/annexes/case/case.json"
+    },
+    {
+     "bytes": 552,
+     "member": "promoted-s2/TIC-286480954/annexes/export-2/ANNEX.json"
+    },
+    {
+     "bytes": 2328,
+     "member": "promoted-s2/TIC-286480954/annexes/export-2/candidate_parameters.json"
+    },
+    {
+     "bytes": 2517,
+     "member": "promoted-s2/TIC-286480954/annexes/export-2/candidate_parameters.md"
+    },
+    {
+     "bytes": 1163,
+     "member": "promoted-s2/TIC-286480954/annexes/export-2/reexport.json"
+    },
+    {
+     "bytes": 661,
+     "member": "promoted-s2/TIC-286480954/annexes/measurements/ANNEX.json"
+    },
+    {
+     "bytes": 1116,
+     "member": "promoted-s2/TIC-286480954/annexes/measurements/cross_match.json"
+    },
+    {
+     "bytes": 42544,
+     "member": "promoted-s2/TIC-286480954/annexes/measurements/records.jsonl"
+    },
+    {
+     "bytes": 240,
+     "member": "promoted-s2/TIC-286480954/annexes/measurements/stage1.json"
+    },
+    {
+     "bytes": 1909,
+     "member": "promoted-s2/TIC-286480954/annexes/measurements/summary.json"
+    },
+    {
+     "bytes": 410,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduce-2/ANNEX.json"
+    },
+    {
+     "bytes": 474,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduce-2/reproduce-2.json"
+    },
+    {
+     "bytes": 3939,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduce-2/REPRODUCE-2.md"
+    },
+    {
+     "bytes": 410,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduce-3/ANNEX.json"
+    },
+    {
+     "bytes": 834,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduce-3/reproduce-3.json"
+    },
+    {
+     "bytes": 4105,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduce-3/REPRODUCE-3.md"
+    },
+    {
+     "bytes": 410,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduce-4/ANNEX.json"
+    },
+    {
+     "bytes": 1358,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduce-4/reproduce-4.json"
+    },
+    {
+     "bytes": 5243,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduce-4/REPRODUCE-4.md"
+    },
+    {
+     "bytes": 945,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction/ANNEX.json"
+    },
+    {
+     "bytes": 129,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction/check-dossier.txt"
+    },
+    {
+     "bytes": 21190,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction/dependencies.json"
+    },
+    {
+     "bytes": 2118,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction/reproduced-MANIFEST.sha256"
+    },
+    {
+     "bytes": 32431,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction/reproduced-verdict.json"
+    },
+    {
+     "bytes": 1236,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction/reproduction.json"
+    },
+    {
+     "bytes": 1298,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction/run.json"
+    },
+    {
+     "bytes": 1069,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction-2/ANNEX.json"
+    },
+    {
+     "bytes": 205,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction-2/check-dossier.txt"
+    },
+    {
+     "bytes": 2037,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction-2/executed.sh"
+    },
+    {
+     "bytes": 1985,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction-2/prepare.json"
+    },
+    {
+     "bytes": 2118,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction-2/reproduced-MANIFEST.sha256"
+    },
+    {
+     "bytes": 32446,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction-2/reproduced-verdict.json"
+    },
+    {
+     "bytes": 633,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction-2/reproduction-2.json"
+    },
+    {
+     "bytes": 314,
+     "member": "promoted-s2/TIC-286480954/annexes/reproduction-2/run.json"
+    },
+    {
+     "bytes": 527,
+     "member": "promoted-s2/TIC-286480954/annexes/review-opus-1/ANNEX.json"
+    },
+    {
+     "bytes": 2948,
+     "member": "promoted-s2/TIC-286480954/annexes/review-opus-1/prompt.md"
+    },
+    {
+     "bytes": 11007,
+     "member": "promoted-s2/TIC-286480954/annexes/review-opus-1/review.md"
+    },
+    {
+     "bytes": 541,
+     "member": "promoted-s2/TIC-286480954/annexes/review-opus-1/reviewer.json"
+    },
+    {
+     "bytes": 375,
+     "member": "promoted-s2/TIC-286480954/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 7891,
+     "member": "promoted-s2/TIC-286480954/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 77183,
+     "member": "promoted-s2/TIC-286480954/attachments/inputs.json"
+    },
+    {
+     "bytes": 34364,
+     "member": "promoted-s2/TIC-286480954/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 619305,
+     "member": "promoted-s2/TIC-286480954/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 87970,
+     "member": "promoted-s2/TIC-286480954/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 16017,
+     "member": "promoted-s2/TIC-286480954/claim.lock.json"
+    },
+    {
+     "bytes": 9523,
+     "member": "promoted-s2/TIC-286480954/claim.yaml"
+    },
+    {
+     "bytes": 35298,
+     "member": "promoted-s2/TIC-286480954/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "promoted-s2/TIC-286480954/environment/environment.json"
+    },
+    {
+     "bytes": 755,
+     "member": "promoted-s2/TIC-286480954/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "promoted-s2/TIC-286480954/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "promoted-s2/TIC-286480954/environment/uv.lock"
+    },
+    {
+     "bytes": 1850,
+     "member": "promoted-s2/TIC-286480954/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 1967,
+     "member": "promoted-s2/TIC-286480954/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "promoted-s2/TIC-286480954/integrity.json"
+    },
+    {
+     "bytes": 2118,
+     "member": "promoted-s2/TIC-286480954/MANIFEST.sha256"
+    },
+    {
+     "bytes": 56736,
+     "member": "promoted-s2/TIC-286480954/plots/full.png"
+    },
+    {
+     "bytes": 40717,
+     "member": "promoted-s2/TIC-286480954/plots/odd_even.png"
+    },
+    {
+     "bytes": 30321,
+     "member": "promoted-s2/TIC-286480954/plots/phase.png"
+    },
+    {
+     "bytes": 29721,
+     "member": "promoted-s2/TIC-286480954/plots/secondary.png"
+    },
+    {
+     "bytes": 5773,
+     "member": "promoted-s2/TIC-286480954/report.md"
+    },
+    {
+     "bytes": 1606,
+     "member": "promoted-s2/TIC-286480954/REPRODUCE.md"
+    },
+    {
+     "bytes": 3512,
+     "member": "promoted-s2/TIC-286480954/SEAL.json"
+    },
+    {
+     "bytes": 1033,
+     "member": "promoted-s2/TIC-286480954/target.json"
+    },
+    {
+     "bytes": 32437,
+     "member": "promoted-s2/TIC-286480954/verdict.json"
+    },
+    {
+     "bytes": 268,
+     "member": "promoted-s2/TIC-406413408/annexes/case/ANNEX.json"
+    },
+    {
+     "bytes": 14124,
+     "member": "promoted-s2/TIC-406413408/annexes/case/case.json"
+    },
+    {
+     "bytes": 552,
+     "member": "promoted-s2/TIC-406413408/annexes/export-2/ANNEX.json"
+    },
+    {
+     "bytes": 2302,
+     "member": "promoted-s2/TIC-406413408/annexes/export-2/candidate_parameters.json"
+    },
+    {
+     "bytes": 2491,
+     "member": "promoted-s2/TIC-406413408/annexes/export-2/candidate_parameters.md"
+    },
+    {
+     "bytes": 1163,
+     "member": "promoted-s2/TIC-406413408/annexes/export-2/reexport.json"
+    },
+    {
+     "bytes": 661,
+     "member": "promoted-s2/TIC-406413408/annexes/measurements/ANNEX.json"
+    },
+    {
+     "bytes": 1116,
+     "member": "promoted-s2/TIC-406413408/annexes/measurements/cross_match.json"
+    },
+    {
+     "bytes": 42546,
+     "member": "promoted-s2/TIC-406413408/annexes/measurements/records.jsonl"
+    },
+    {
+     "bytes": 240,
+     "member": "promoted-s2/TIC-406413408/annexes/measurements/stage1.json"
+    },
+    {
+     "bytes": 1912,
+     "member": "promoted-s2/TIC-406413408/annexes/measurements/summary.json"
+    },
+    {
+     "bytes": 410,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduce-2/ANNEX.json"
+    },
+    {
+     "bytes": 474,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduce-2/reproduce-2.json"
+    },
+    {
+     "bytes": 3939,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduce-2/REPRODUCE-2.md"
+    },
+    {
+     "bytes": 410,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduce-3/ANNEX.json"
+    },
+    {
+     "bytes": 834,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduce-3/reproduce-3.json"
+    },
+    {
+     "bytes": 4105,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduce-3/REPRODUCE-3.md"
+    },
+    {
+     "bytes": 410,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduce-4/ANNEX.json"
+    },
+    {
+     "bytes": 1358,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduce-4/reproduce-4.json"
+    },
+    {
+     "bytes": 5243,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduce-4/REPRODUCE-4.md"
+    },
+    {
+     "bytes": 945,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction/ANNEX.json"
+    },
+    {
+     "bytes": 129,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction/check-dossier.txt"
+    },
+    {
+     "bytes": 21190,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction/dependencies.json"
+    },
+    {
+     "bytes": 2118,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction/reproduced-MANIFEST.sha256"
+    },
+    {
+     "bytes": 31855,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction/reproduced-verdict.json"
+    },
+    {
+     "bytes": 1236,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction/reproduction.json"
+    },
+    {
+     "bytes": 1298,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction/run.json"
+    },
+    {
+     "bytes": 1069,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction-2/ANNEX.json"
+    },
+    {
+     "bytes": 205,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction-2/check-dossier.txt"
+    },
+    {
+     "bytes": 2037,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction-2/executed.sh"
+    },
+    {
+     "bytes": 1985,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction-2/prepare.json"
+    },
+    {
+     "bytes": 2118,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction-2/reproduced-MANIFEST.sha256"
+    },
+    {
+     "bytes": 31870,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction-2/reproduced-verdict.json"
+    },
+    {
+     "bytes": 633,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction-2/reproduction-2.json"
+    },
+    {
+     "bytes": 314,
+     "member": "promoted-s2/TIC-406413408/annexes/reproduction-2/run.json"
+    },
+    {
+     "bytes": 527,
+     "member": "promoted-s2/TIC-406413408/annexes/review-opus-1/ANNEX.json"
+    },
+    {
+     "bytes": 2948,
+     "member": "promoted-s2/TIC-406413408/annexes/review-opus-1/prompt.md"
+    },
+    {
+     "bytes": 10698,
+     "member": "promoted-s2/TIC-406413408/annexes/review-opus-1/review.md"
+    },
+    {
+     "bytes": 541,
+     "member": "promoted-s2/TIC-406413408/annexes/review-opus-1/reviewer.json"
+    },
+    {
+     "bytes": 375,
+     "member": "promoted-s2/TIC-406413408/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 7891,
+     "member": "promoted-s2/TIC-406413408/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 77183,
+     "member": "promoted-s2/TIC-406413408/attachments/inputs.json"
+    },
+    {
+     "bytes": 34364,
+     "member": "promoted-s2/TIC-406413408/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 619305,
+     "member": "promoted-s2/TIC-406413408/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 87970,
+     "member": "promoted-s2/TIC-406413408/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 16017,
+     "member": "promoted-s2/TIC-406413408/claim.lock.json"
+    },
+    {
+     "bytes": 9523,
+     "member": "promoted-s2/TIC-406413408/claim.yaml"
+    },
+    {
+     "bytes": 6619,
+     "member": "promoted-s2/TIC-406413408/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "promoted-s2/TIC-406413408/environment/environment.json"
+    },
+    {
+     "bytes": 755,
+     "member": "promoted-s2/TIC-406413408/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "promoted-s2/TIC-406413408/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "promoted-s2/TIC-406413408/environment/uv.lock"
+    },
+    {
+     "bytes": 1824,
+     "member": "promoted-s2/TIC-406413408/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 1941,
+     "member": "promoted-s2/TIC-406413408/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "promoted-s2/TIC-406413408/integrity.json"
+    },
+    {
+     "bytes": 2118,
+     "member": "promoted-s2/TIC-406413408/MANIFEST.sha256"
+    },
+    {
+     "bytes": 68196,
+     "member": "promoted-s2/TIC-406413408/plots/full.png"
+    },
+    {
+     "bytes": 30490,
+     "member": "promoted-s2/TIC-406413408/plots/odd_even.png"
+    },
+    {
+     "bytes": 24643,
+     "member": "promoted-s2/TIC-406413408/plots/phase.png"
+    },
+    {
+     "bytes": 19839,
+     "member": "promoted-s2/TIC-406413408/plots/secondary.png"
+    },
+    {
+     "bytes": 5749,
+     "member": "promoted-s2/TIC-406413408/report.md"
+    },
+    {
+     "bytes": 1606,
+     "member": "promoted-s2/TIC-406413408/REPRODUCE.md"
+    },
+    {
+     "bytes": 3512,
+     "member": "promoted-s2/TIC-406413408/SEAL.json"
+    },
+    {
+     "bytes": 1035,
+     "member": "promoted-s2/TIC-406413408/target.json"
+    },
+    {
+     "bytes": 31861,
+     "member": "promoted-s2/TIC-406413408/verdict.json"
+    },
+    {
+     "bytes": 268,
+     "member": "promoted-s2/TIC-88096786/annexes/case/ANNEX.json"
+    },
+    {
+     "bytes": 14315,
+     "member": "promoted-s2/TIC-88096786/annexes/case/case.json"
+    },
+    {
+     "bytes": 270,
+     "member": "promoted-s2/TIC-88096786/annexes/case-2/ANNEX.json"
+    },
+    {
+     "bytes": 14690,
+     "member": "promoted-s2/TIC-88096786/annexes/case-2/case.json"
+    },
+    {
+     "bytes": 552,
+     "member": "promoted-s2/TIC-88096786/annexes/export-2/ANNEX.json"
+    },
+    {
+     "bytes": 2292,
+     "member": "promoted-s2/TIC-88096786/annexes/export-2/candidate_parameters.json"
+    },
+    {
+     "bytes": 2480,
+     "member": "promoted-s2/TIC-88096786/annexes/export-2/candidate_parameters.md"
+    },
+    {
+     "bytes": 1163,
+     "member": "promoted-s2/TIC-88096786/annexes/export-2/reexport.json"
+    },
+    {
+     "bytes": 661,
+     "member": "promoted-s2/TIC-88096786/annexes/measurements/ANNEX.json"
+    },
+    {
+     "bytes": 1115,
+     "member": "promoted-s2/TIC-88096786/annexes/measurements/cross_match.json"
+    },
+    {
+     "bytes": 42737,
+     "member": "promoted-s2/TIC-88096786/annexes/measurements/records.jsonl"
+    },
+    {
+     "bytes": 239,
+     "member": "promoted-s2/TIC-88096786/annexes/measurements/stage1.json"
+    },
+    {
+     "bytes": 1910,
+     "member": "promoted-s2/TIC-88096786/annexes/measurements/summary.json"
+    },
+    {
+     "bytes": 410,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduce-2/ANNEX.json"
+    },
+    {
+     "bytes": 473,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduce-2/reproduce-2.json"
+    },
+    {
+     "bytes": 3939,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduce-2/REPRODUCE-2.md"
+    },
+    {
+     "bytes": 410,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduce-3/ANNEX.json"
+    },
+    {
+     "bytes": 833,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduce-3/reproduce-3.json"
+    },
+    {
+     "bytes": 4105,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduce-3/REPRODUCE-3.md"
+    },
+    {
+     "bytes": 410,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduce-4/ANNEX.json"
+    },
+    {
+     "bytes": 1357,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduce-4/reproduce-4.json"
+    },
+    {
+     "bytes": 5243,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduce-4/REPRODUCE-4.md"
+    },
+    {
+     "bytes": 945,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction/ANNEX.json"
+    },
+    {
+     "bytes": 128,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction/check-dossier.txt"
+    },
+    {
+     "bytes": 21190,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction/dependencies.json"
+    },
+    {
+     "bytes": 2207,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction/reproduced-MANIFEST.sha256"
+    },
+    {
+     "bytes": 35117,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction/reproduced-verdict.json"
+    },
+    {
+     "bytes": 1236,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction/reproduction.json"
+    },
+    {
+     "bytes": 1298,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction/run.json"
+    },
+    {
+     "bytes": 1069,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction-2/ANNEX.json"
+    },
+    {
+     "bytes": 201,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction-2/check-dossier.txt"
+    },
+    {
+     "bytes": 2037,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction-2/executed.sh"
+    },
+    {
+     "bytes": 1985,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction-2/prepare.json"
+    },
+    {
+     "bytes": 2207,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction-2/reproduced-MANIFEST.sha256"
+    },
+    {
+     "bytes": 35131,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction-2/reproduced-verdict.json"
+    },
+    {
+     "bytes": 633,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction-2/reproduction-2.json"
+    },
+    {
+     "bytes": 314,
+     "member": "promoted-s2/TIC-88096786/annexes/reproduction-2/run.json"
+    },
+    {
+     "bytes": 527,
+     "member": "promoted-s2/TIC-88096786/annexes/review-opus-1/ANNEX.json"
+    },
+    {
+     "bytes": 2947,
+     "member": "promoted-s2/TIC-88096786/annexes/review-opus-1/prompt.md"
+    },
+    {
+     "bytes": 10024,
+     "member": "promoted-s2/TIC-88096786/annexes/review-opus-1/review.md"
+    },
+    {
+     "bytes": 541,
+     "member": "promoted-s2/TIC-88096786/annexes/review-opus-1/reviewer.json"
+    },
+    {
+     "bytes": 375,
+     "member": "promoted-s2/TIC-88096786/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 7891,
+     "member": "promoted-s2/TIC-88096786/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 77183,
+     "member": "promoted-s2/TIC-88096786/attachments/inputs.json"
+    },
+    {
+     "bytes": 34364,
+     "member": "promoted-s2/TIC-88096786/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 619305,
+     "member": "promoted-s2/TIC-88096786/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 87970,
+     "member": "promoted-s2/TIC-88096786/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 16017,
+     "member": "promoted-s2/TIC-88096786/claim.lock.json"
+    },
+    {
+     "bytes": 9523,
+     "member": "promoted-s2/TIC-88096786/claim.yaml"
+    },
+    {
+     "bytes": 5866,
+     "member": "promoted-s2/TIC-88096786/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "promoted-s2/TIC-88096786/environment/environment.json"
+    },
+    {
+     "bytes": 755,
+     "member": "promoted-s2/TIC-88096786/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "promoted-s2/TIC-88096786/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "promoted-s2/TIC-88096786/environment/uv.lock"
+    },
+    {
+     "bytes": 1814,
+     "member": "promoted-s2/TIC-88096786/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 1930,
+     "member": "promoted-s2/TIC-88096786/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "promoted-s2/TIC-88096786/integrity.json"
+    },
+    {
+     "bytes": 2207,
+     "member": "promoted-s2/TIC-88096786/MANIFEST.sha256"
+    },
+    {
+     "bytes": 52733,
+     "member": "promoted-s2/TIC-88096786/plots/full.png"
+    },
+    {
+     "bytes": 21418,
+     "member": "promoted-s2/TIC-88096786/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 29580,
+     "member": "promoted-s2/TIC-88096786/plots/odd_even.png"
+    },
+    {
+     "bytes": 24468,
+     "member": "promoted-s2/TIC-88096786/plots/phase.png"
+    },
+    {
+     "bytes": 22961,
+     "member": "promoted-s2/TIC-88096786/plots/secondary.png"
+    },
+    {
+     "bytes": 5876,
+     "member": "promoted-s2/TIC-88096786/report.md"
+    },
+    {
+     "bytes": 1603,
+     "member": "promoted-s2/TIC-88096786/REPRODUCE.md"
+    },
+    {
+     "bytes": 3648,
+     "member": "promoted-s2/TIC-88096786/SEAL.json"
+    },
+    {
+     "bytes": 1043,
+     "member": "promoted-s2/TIC-88096786/target.json"
+    },
+    {
+     "bytes": 35123,
+     "member": "promoted-s2/TIC-88096786/verdict.json"
+    }
+   ],
+   "name": "v0.4-stage2-dossiers.zip",
+   "path": "K:/Meu Drive/Pessoal/Projetos/refute/v0.4-cache-closing-2026-11-08/p7f/download/v0.4-stage2-dossiers.zip",
+   "reason": "SHA-256 equals every repository record",
+   "records": [
+    {
+     "locator": [
+      "path",
+      "p7f/download/v0.4-stage2-dossiers.zip",
+      "sha256"
+     ],
+     "record": "docs/validation/v0.5.2/archive/manifest-v04-cache-2026-11-08.json",
+     "sha256": "1613fdc589236033063869513cc1bc6bd82f87c075394b2c4fefeb5b7f509db7"
+    }
+   ],
+   "sha256": "1613fdc589236033063869513cc1bc6bd82f87c075394b2c4fefeb5b7f509db7",
+   "verified": true
+  },
+  {
+   "bytes": 30770382,
+   "members": [
+    {
+     "bytes": 2660,
+     "member": "TIC-101395259/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-101395259/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-101395259/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-101395259/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-101395259/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-101395259/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-101395259/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-101395259/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-101395259/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-101395259/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-101395259/claim.yaml"
+    },
+    {
+     "bytes": 12745,
+     "member": "TIC-101395259/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-101395259/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-101395259/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-101395259/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-101395259/environment/uv.lock"
+    },
+    {
+     "bytes": 2811,
+     "member": "TIC-101395259/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 2973,
+     "member": "TIC-101395259/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-101395259/integrity.json"
+    },
+    {
+     "bytes": 56094,
+     "member": "TIC-101395259/plots/full.png"
+    },
+    {
+     "bytes": 24451,
+     "member": "TIC-101395259/plots/holdout_2019.png"
+    },
+    {
+     "bytes": 22204,
+     "member": "TIC-101395259/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 21671,
+     "member": "TIC-101395259/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 23169,
+     "member": "TIC-101395259/plots/holdout_2025.png"
+    },
+    {
+     "bytes": 21673,
+     "member": "TIC-101395259/plots/holdout_2026.png"
+    },
+    {
+     "bytes": 36723,
+     "member": "TIC-101395259/plots/odd_even.png"
+    },
+    {
+     "bytes": 29616,
+     "member": "TIC-101395259/plots/phase.png"
+    },
+    {
+     "bytes": 29741,
+     "member": "TIC-101395259/plots/secondary.png"
+    },
+    {
+     "bytes": 8652,
+     "member": "TIC-101395259/report.md"
+    },
+    {
+     "bytes": 3476,
+     "member": "TIC-101395259/target.json"
+    },
+    {
+     "bytes": 73396,
+     "member": "TIC-101395259/verdict.json"
+    },
+    {
+     "bytes": 2660,
+     "member": "TIC-144193715/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-144193715/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-144193715/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-144193715/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-144193715/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-144193715/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-144193715/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-144193715/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-144193715/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-144193715/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-144193715/claim.yaml"
+    },
+    {
+     "bytes": 10406,
+     "member": "TIC-144193715/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-144193715/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-144193715/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-144193715/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-144193715/environment/uv.lock"
+    },
+    {
+     "bytes": 2855,
+     "member": "TIC-144193715/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 3017,
+     "member": "TIC-144193715/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-144193715/integrity.json"
+    },
+    {
+     "bytes": 70082,
+     "member": "TIC-144193715/plots/full.png"
+    },
+    {
+     "bytes": 22936,
+     "member": "TIC-144193715/plots/holdout_2018.png"
+    },
+    {
+     "bytes": 22633,
+     "member": "TIC-144193715/plots/holdout_2020.png"
+    },
+    {
+     "bytes": 21515,
+     "member": "TIC-144193715/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 23387,
+     "member": "TIC-144193715/plots/holdout_2025.png"
+    },
+    {
+     "bytes": 22329,
+     "member": "TIC-144193715/plots/holdout_2026.png"
+    },
+    {
+     "bytes": 33578,
+     "member": "TIC-144193715/plots/odd_even.png"
+    },
+    {
+     "bytes": 27418,
+     "member": "TIC-144193715/plots/phase.png"
+    },
+    {
+     "bytes": 27296,
+     "member": "TIC-144193715/plots/secondary.png"
+    },
+    {
+     "bytes": 8663,
+     "member": "TIC-144193715/report.md"
+    },
+    {
+     "bytes": 1656,
+     "member": "TIC-144193715/target.json"
+    },
+    {
+     "bytes": 69962,
+     "member": "TIC-144193715/verdict.json"
+    },
+    {
+     "bytes": 2482,
+     "member": "TIC-151724385/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-151724385/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-151724385/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-151724385/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-151724385/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-151724385/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-151724385/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-151724385/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-151724385/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-151724385/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-151724385/claim.yaml"
+    },
+    {
+     "bytes": 20086,
+     "member": "TIC-151724385/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-151724385/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-151724385/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-151724385/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-151724385/environment/uv.lock"
+    },
+    {
+     "bytes": 2811,
+     "member": "TIC-151724385/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 2973,
+     "member": "TIC-151724385/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-151724385/integrity.json"
+    },
+    {
+     "bytes": 64016,
+     "member": "TIC-151724385/plots/full.png"
+    },
+    {
+     "bytes": 23327,
+     "member": "TIC-151724385/plots/holdout_2022.png"
+    },
+    {
+     "bytes": 22090,
+     "member": "TIC-151724385/plots/holdout_2024.png"
+    },
+    {
+     "bytes": 23640,
+     "member": "TIC-151724385/plots/holdout_2025.png"
+    },
+    {
+     "bytes": 36313,
+     "member": "TIC-151724385/plots/odd_even.png"
+    },
+    {
+     "bytes": 29200,
+     "member": "TIC-151724385/plots/phase.png"
+    },
+    {
+     "bytes": 27074,
+     "member": "TIC-151724385/plots/secondary.png"
+    },
+    {
+     "bytes": 8063,
+     "member": "TIC-151724385/report.md"
+    },
+    {
+     "bytes": 1571,
+     "member": "TIC-151724385/target.json"
+    },
+    {
+     "bytes": 59183,
+     "member": "TIC-151724385/verdict.json"
+    },
+    {
+     "bytes": 2571,
+     "member": "TIC-17746821/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1554,
+     "member": "TIC-17746821/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-17746821/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-17746821/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-17746821/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-17746821/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-17746821/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-17746821/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-17746821/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-17746821/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-17746821/claim.yaml"
+    },
+    {
+     "bytes": 15047,
+     "member": "TIC-17746821/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-17746821/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-17746821/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-17746821/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-17746821/environment/uv.lock"
+    },
+    {
+     "bytes": 2829,
+     "member": "TIC-17746821/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 2990,
+     "member": "TIC-17746821/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-17746821/integrity.json"
+    },
+    {
+     "bytes": 60428,
+     "member": "TIC-17746821/plots/full.png"
+    },
+    {
+     "bytes": 26288,
+     "member": "TIC-17746821/plots/holdout_2019.png"
+    },
+    {
+     "bytes": 34151,
+     "member": "TIC-17746821/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 32056,
+     "member": "TIC-17746821/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 30376,
+     "member": "TIC-17746821/plots/holdout_2025.png"
+    },
+    {
+     "bytes": 52035,
+     "member": "TIC-17746821/plots/odd_even.png"
+    },
+    {
+     "bytes": 40571,
+     "member": "TIC-17746821/plots/phase.png"
+    },
+    {
+     "bytes": 43471,
+     "member": "TIC-17746821/plots/secondary.png"
+    },
+    {
+     "bytes": 8133,
+     "member": "TIC-17746821/report.md"
+    },
+    {
+     "bytes": 1677,
+     "member": "TIC-17746821/target.json"
+    },
+    {
+     "bytes": 105178,
+     "member": "TIC-17746821/verdict.json"
+    },
+    {
+     "bytes": 1796,
+     "member": "TIC-184679932/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-184679932/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-184679932/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-184679932/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-184679932/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-184679932/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-184679932/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-184679932/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-184679932/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-184679932/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-184679932/claim.yaml"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-184679932/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-184679932/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-184679932/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-184679932/environment/uv.lock"
+    },
+    {
+     "bytes": 1369,
+     "member": "TIC-184679932/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 1489,
+     "member": "TIC-184679932/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-184679932/integrity.json"
+    },
+    {
+     "bytes": 3360,
+     "member": "TIC-184679932/report.md"
+    },
+    {
+     "bytes": 3388,
+     "member": "TIC-184679932/target.json"
+    },
+    {
+     "bytes": 1931,
+     "member": "TIC-184679932/verdict.json"
+    },
+    {
+     "bytes": 2749,
+     "member": "TIC-199688472/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-199688472/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-199688472/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-199688472/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-199688472/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-199688472/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-199688472/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-199688472/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-199688472/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-199688472/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-199688472/claim.yaml"
+    },
+    {
+     "bytes": 47430,
+     "member": "TIC-199688472/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-199688472/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-199688472/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-199688472/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-199688472/environment/uv.lock"
+    },
+    {
+     "bytes": 2960,
+     "member": "TIC-199688472/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 3122,
+     "member": "TIC-199688472/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-199688472/integrity.json"
+    },
+    {
+     "bytes": 102443,
+     "member": "TIC-199688472/plots/full.png"
+    },
+    {
+     "bytes": 32756,
+     "member": "TIC-199688472/plots/holdout_2019.png"
+    },
+    {
+     "bytes": 32195,
+     "member": "TIC-199688472/plots/holdout_2020.png"
+    },
+    {
+     "bytes": 32904,
+     "member": "TIC-199688472/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 32572,
+     "member": "TIC-199688472/plots/holdout_2022.png"
+    },
+    {
+     "bytes": 28178,
+     "member": "TIC-199688472/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 32828,
+     "member": "TIC-199688472/plots/holdout_2024.png"
+    },
+    {
+     "bytes": 35276,
+     "member": "TIC-199688472/plots/odd_even.png"
+    },
+    {
+     "bytes": 26487,
+     "member": "TIC-199688472/plots/phase.png"
+    },
+    {
+     "bytes": 32769,
+     "member": "TIC-199688472/plots/secondary.png"
+    },
+    {
+     "bytes": 10055,
+     "member": "TIC-199688472/report.md"
+    },
+    {
+     "bytes": 4161,
+     "member": "TIC-199688472/target.json"
+    },
+    {
+     "bytes": 691882,
+     "member": "TIC-199688472/verdict.json"
+    },
+    {
+     "bytes": 2571,
+     "member": "TIC-233390838/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-233390838/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-233390838/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-233390838/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-233390838/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-233390838/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-233390838/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-233390838/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-233390838/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-233390838/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-233390838/claim.yaml"
+    },
+    {
+     "bytes": 30530,
+     "member": "TIC-233390838/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-233390838/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-233390838/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-233390838/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-233390838/environment/uv.lock"
+    },
+    {
+     "bytes": 2858,
+     "member": "TIC-233390838/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 3020,
+     "member": "TIC-233390838/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-233390838/integrity.json"
+    },
+    {
+     "bytes": 52737,
+     "member": "TIC-233390838/plots/full.png"
+    },
+    {
+     "bytes": 26221,
+     "member": "TIC-233390838/plots/holdout_2019.png"
+    },
+    {
+     "bytes": 23963,
+     "member": "TIC-233390838/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 26074,
+     "member": "TIC-233390838/plots/holdout_2022.png"
+    },
+    {
+     "bytes": 30992,
+     "member": "TIC-233390838/plots/holdout_2024.png"
+    },
+    {
+     "bytes": 39896,
+     "member": "TIC-233390838/plots/odd_even.png"
+    },
+    {
+     "bytes": 32595,
+     "member": "TIC-233390838/plots/phase.png"
+    },
+    {
+     "bytes": 29891,
+     "member": "TIC-233390838/plots/secondary.png"
+    },
+    {
+     "bytes": 8650,
+     "member": "TIC-233390838/report.md"
+    },
+    {
+     "bytes": 3526,
+     "member": "TIC-233390838/target.json"
+    },
+    {
+     "bytes": 106633,
+     "member": "TIC-233390838/verdict.json"
+    },
+    {
+     "bytes": 2660,
+     "member": "TIC-233681149/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-233681149/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-233681149/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-233681149/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-233681149/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-233681149/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-233681149/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-233681149/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-233681149/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-233681149/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-233681149/claim.yaml"
+    },
+    {
+     "bytes": 42217,
+     "member": "TIC-233681149/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-233681149/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-233681149/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-233681149/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-233681149/environment/uv.lock"
+    },
+    {
+     "bytes": 2934,
+     "member": "TIC-233681149/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 3096,
+     "member": "TIC-233681149/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-233681149/integrity.json"
+    },
+    {
+     "bytes": 71555,
+     "member": "TIC-233681149/plots/full.png"
+    },
+    {
+     "bytes": 33879,
+     "member": "TIC-233681149/plots/holdout_2019.png"
+    },
+    {
+     "bytes": 32232,
+     "member": "TIC-233681149/plots/holdout_2020.png"
+    },
+    {
+     "bytes": 25678,
+     "member": "TIC-233681149/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 36527,
+     "member": "TIC-233681149/plots/holdout_2022.png"
+    },
+    {
+     "bytes": 35552,
+     "member": "TIC-233681149/plots/holdout_2024.png"
+    },
+    {
+     "bytes": 58357,
+     "member": "TIC-233681149/plots/odd_even.png"
+    },
+    {
+     "bytes": 44903,
+     "member": "TIC-233681149/plots/phase.png"
+    },
+    {
+     "bytes": 44315,
+     "member": "TIC-233681149/plots/secondary.png"
+    },
+    {
+     "bytes": 9736,
+     "member": "TIC-233681149/report.md"
+    },
+    {
+     "bytes": 4234,
+     "member": "TIC-233681149/target.json"
+    },
+    {
+     "bytes": 182564,
+     "member": "TIC-233681149/verdict.json"
+    },
+    {
+     "bytes": 2749,
+     "member": "TIC-237099296/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-237099296/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-237099296/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-237099296/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-237099296/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-237099296/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-237099296/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-237099296/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-237099296/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-237099296/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-237099296/claim.yaml"
+    },
+    {
+     "bytes": 44073,
+     "member": "TIC-237099296/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-237099296/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-237099296/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-237099296/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-237099296/environment/uv.lock"
+    },
+    {
+     "bytes": 2985,
+     "member": "TIC-237099296/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 3147,
+     "member": "TIC-237099296/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-237099296/integrity.json"
+    },
+    {
+     "bytes": 61374,
+     "member": "TIC-237099296/plots/full.png"
+    },
+    {
+     "bytes": 30005,
+     "member": "TIC-237099296/plots/holdout_2019.png"
+    },
+    {
+     "bytes": 27087,
+     "member": "TIC-237099296/plots/holdout_2020.png"
+    },
+    {
+     "bytes": 25955,
+     "member": "TIC-237099296/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 36860,
+     "member": "TIC-237099296/plots/holdout_2022.png"
+    },
+    {
+     "bytes": 23522,
+     "member": "TIC-237099296/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 34819,
+     "member": "TIC-237099296/plots/holdout_2024.png"
+    },
+    {
+     "bytes": 51547,
+     "member": "TIC-237099296/plots/odd_even.png"
+    },
+    {
+     "bytes": 41607,
+     "member": "TIC-237099296/plots/phase.png"
+    },
+    {
+     "bytes": 39868,
+     "member": "TIC-237099296/plots/secondary.png"
+    },
+    {
+     "bytes": 9875,
+     "member": "TIC-237099296/report.md"
+    },
+    {
+     "bytes": 2366,
+     "member": "TIC-237099296/target.json"
+    },
+    {
+     "bytes": 169751,
+     "member": "TIC-237099296/verdict.json"
+    },
+    {
+     "bytes": 2304,
+     "member": "TIC-257567854/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-257567854/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-257567854/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-257567854/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-257567854/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-257567854/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-257567854/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-257567854/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-257567854/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-257567854/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-257567854/claim.yaml"
+    },
+    {
+     "bytes": 7777,
+     "member": "TIC-257567854/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-257567854/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-257567854/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-257567854/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-257567854/environment/uv.lock"
+    },
+    {
+     "bytes": 2793,
+     "member": "TIC-257567854/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 2955,
+     "member": "TIC-257567854/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-257567854/integrity.json"
+    },
+    {
+     "bytes": 59239,
+     "member": "TIC-257567854/plots/full.png"
+    },
+    {
+     "bytes": 28086,
+     "member": "TIC-257567854/plots/holdout_2018.png"
+    },
+    {
+     "bytes": 40137,
+     "member": "TIC-257567854/plots/odd_even.png"
+    },
+    {
+     "bytes": 32729,
+     "member": "TIC-257567854/plots/phase.png"
+    },
+    {
+     "bytes": 34885,
+     "member": "TIC-257567854/plots/secondary.png"
+    },
+    {
+     "bytes": 8073,
+     "member": "TIC-257567854/report.md"
+    },
+    {
+     "bytes": 1577,
+     "member": "TIC-257567854/target.json"
+    },
+    {
+     "bytes": 51270,
+     "member": "TIC-257567854/verdict.json"
+    },
+    {
+     "bytes": 2571,
+     "member": "TIC-280206394/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-280206394/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-280206394/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-280206394/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-280206394/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-280206394/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-280206394/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-280206394/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-280206394/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-280206394/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-280206394/claim.yaml"
+    },
+    {
+     "bytes": 78543,
+     "member": "TIC-280206394/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-280206394/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-280206394/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-280206394/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-280206394/environment/uv.lock"
+    },
+    {
+     "bytes": 2836,
+     "member": "TIC-280206394/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 2998,
+     "member": "TIC-280206394/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-280206394/integrity.json"
+    },
+    {
+     "bytes": 47870,
+     "member": "TIC-280206394/plots/full.png"
+    },
+    {
+     "bytes": 23592,
+     "member": "TIC-280206394/plots/holdout_2019.png"
+    },
+    {
+     "bytes": 23302,
+     "member": "TIC-280206394/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 23342,
+     "member": "TIC-280206394/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 24512,
+     "member": "TIC-280206394/plots/holdout_2025.png"
+    },
+    {
+     "bytes": 35307,
+     "member": "TIC-280206394/plots/odd_even.png"
+    },
+    {
+     "bytes": 28935,
+     "member": "TIC-280206394/plots/phase.png"
+    },
+    {
+     "bytes": 27707,
+     "member": "TIC-280206394/plots/secondary.png"
+    },
+    {
+     "bytes": 8466,
+     "member": "TIC-280206394/report.md"
+    },
+    {
+     "bytes": 1678,
+     "member": "TIC-280206394/target.json"
+    },
+    {
+     "bytes": 73689,
+     "member": "TIC-280206394/verdict.json"
+    },
+    {
+     "bytes": 2482,
+     "member": "TIC-286355915/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-286355915/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-286355915/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-286355915/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-286355915/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-286355915/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-286355915/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-286355915/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-286355915/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-286355915/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-286355915/claim.yaml"
+    },
+    {
+     "bytes": 8372,
+     "member": "TIC-286355915/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-286355915/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-286355915/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-286355915/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-286355915/environment/uv.lock"
+    },
+    {
+     "bytes": 2805,
+     "member": "TIC-286355915/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 2967,
+     "member": "TIC-286355915/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-286355915/integrity.json"
+    },
+    {
+     "bytes": 58981,
+     "member": "TIC-286355915/plots/full.png"
+    },
+    {
+     "bytes": 29872,
+     "member": "TIC-286355915/plots/holdout_2019.png"
+    },
+    {
+     "bytes": 29008,
+     "member": "TIC-286355915/plots/holdout_2022.png"
+    },
+    {
+     "bytes": 29114,
+     "member": "TIC-286355915/plots/holdout_2024.png"
+    },
+    {
+     "bytes": 37211,
+     "member": "TIC-286355915/plots/odd_even.png"
+    },
+    {
+     "bytes": 30191,
+     "member": "TIC-286355915/plots/phase.png"
+    },
+    {
+     "bytes": 30975,
+     "member": "TIC-286355915/plots/secondary.png"
+    },
+    {
+     "bytes": 8193,
+     "member": "TIC-286355915/report.md"
+    },
+    {
+     "bytes": 3439,
+     "member": "TIC-286355915/target.json"
+    },
+    {
+     "bytes": 63317,
+     "member": "TIC-286355915/verdict.json"
+    },
+    {
+     "bytes": 2660,
+     "member": "TIC-300871545/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-300871545/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-300871545/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-300871545/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-300871545/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-300871545/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-300871545/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-300871545/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-300871545/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-300871545/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-300871545/claim.yaml"
+    },
+    {
+     "bytes": 42433,
+     "member": "TIC-300871545/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-300871545/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-300871545/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-300871545/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-300871545/environment/uv.lock"
+    },
+    {
+     "bytes": 2902,
+     "member": "TIC-300871545/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 3064,
+     "member": "TIC-300871545/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-300871545/integrity.json"
+    },
+    {
+     "bytes": 62487,
+     "member": "TIC-300871545/plots/full.png"
+    },
+    {
+     "bytes": 29046,
+     "member": "TIC-300871545/plots/holdout_2018.png"
+    },
+    {
+     "bytes": 29781,
+     "member": "TIC-300871545/plots/holdout_2019.png"
+    },
+    {
+     "bytes": 29831,
+     "member": "TIC-300871545/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 23176,
+     "member": "TIC-300871545/plots/holdout_2024.png"
+    },
+    {
+     "bytes": 29613,
+     "member": "TIC-300871545/plots/holdout_2025.png"
+    },
+    {
+     "bytes": 37236,
+     "member": "TIC-300871545/plots/odd_even.png"
+    },
+    {
+     "bytes": 27760,
+     "member": "TIC-300871545/plots/phase.png"
+    },
+    {
+     "bytes": 40700,
+     "member": "TIC-300871545/plots/secondary.png"
+    },
+    {
+     "bytes": 9312,
+     "member": "TIC-300871545/report.md"
+    },
+    {
+     "bytes": 4108,
+     "member": "TIC-300871545/target.json"
+    },
+    {
+     "bytes": 203405,
+     "member": "TIC-300871545/verdict.json"
+    },
+    {
+     "bytes": 2660,
+     "member": "TIC-308050066/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-308050066/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-308050066/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-308050066/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-308050066/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-308050066/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-308050066/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-308050066/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-308050066/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-308050066/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-308050066/claim.yaml"
+    },
+    {
+     "bytes": 10404,
+     "member": "TIC-308050066/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-308050066/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-308050066/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-308050066/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-308050066/environment/uv.lock"
+    },
+    {
+     "bytes": 2851,
+     "member": "TIC-308050066/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 3013,
+     "member": "TIC-308050066/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-308050066/integrity.json"
+    },
+    {
+     "bytes": 55431,
+     "member": "TIC-308050066/plots/full.png"
+    },
+    {
+     "bytes": 25699,
+     "member": "TIC-308050066/plots/holdout_2019.png"
+    },
+    {
+     "bytes": 26052,
+     "member": "TIC-308050066/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 26425,
+     "member": "TIC-308050066/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 26872,
+     "member": "TIC-308050066/plots/holdout_2025.png"
+    },
+    {
+     "bytes": 25718,
+     "member": "TIC-308050066/plots/holdout_2026.png"
+    },
+    {
+     "bytes": 39825,
+     "member": "TIC-308050066/plots/odd_even.png"
+    },
+    {
+     "bytes": 31533,
+     "member": "TIC-308050066/plots/phase.png"
+    },
+    {
+     "bytes": 29824,
+     "member": "TIC-308050066/plots/secondary.png"
+    },
+    {
+     "bytes": 8795,
+     "member": "TIC-308050066/report.md"
+    },
+    {
+     "bytes": 3302,
+     "member": "TIC-308050066/target.json"
+    },
+    {
+     "bytes": 64410,
+     "member": "TIC-308050066/verdict.json"
+    },
+    {
+     "bytes": 2571,
+     "member": "TIC-310002617/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-310002617/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-310002617/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-310002617/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-310002617/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-310002617/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-310002617/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-310002617/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-310002617/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-310002617/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-310002617/claim.yaml"
+    },
+    {
+     "bytes": 17256,
+     "member": "TIC-310002617/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-310002617/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-310002617/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-310002617/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-310002617/environment/uv.lock"
+    },
+    {
+     "bytes": 2826,
+     "member": "TIC-310002617/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 2988,
+     "member": "TIC-310002617/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-310002617/integrity.json"
+    },
+    {
+     "bytes": 61141,
+     "member": "TIC-310002617/plots/full.png"
+    },
+    {
+     "bytes": 29608,
+     "member": "TIC-310002617/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 33300,
+     "member": "TIC-310002617/plots/holdout_2022.png"
+    },
+    {
+     "bytes": 23169,
+     "member": "TIC-310002617/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 31388,
+     "member": "TIC-310002617/plots/holdout_2024.png"
+    },
+    {
+     "bytes": 50617,
+     "member": "TIC-310002617/plots/odd_even.png"
+    },
+    {
+     "bytes": 38103,
+     "member": "TIC-310002617/plots/phase.png"
+    },
+    {
+     "bytes": 44178,
+     "member": "TIC-310002617/plots/secondary.png"
+    },
+    {
+     "bytes": 8259,
+     "member": "TIC-310002617/report.md"
+    },
+    {
+     "bytes": 1766,
+     "member": "TIC-310002617/target.json"
+    },
+    {
+     "bytes": 138894,
+     "member": "TIC-310002617/verdict.json"
+    },
+    {
+     "bytes": 2838,
+     "member": "TIC-382188882/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-382188882/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-382188882/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-382188882/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-382188882/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-382188882/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-382188882/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-382188882/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-382188882/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-382188882/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-382188882/claim.yaml"
+    },
+    {
+     "bytes": 40585,
+     "member": "TIC-382188882/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-382188882/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-382188882/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-382188882/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-382188882/environment/uv.lock"
+    },
+    {
+     "bytes": 2933,
+     "member": "TIC-382188882/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 3095,
+     "member": "TIC-382188882/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-382188882/integrity.json"
+    },
+    {
+     "bytes": 71119,
+     "member": "TIC-382188882/plots/full.png"
+    },
+    {
+     "bytes": 26878,
+     "member": "TIC-382188882/plots/holdout_2018.png"
+    },
+    {
+     "bytes": 29877,
+     "member": "TIC-382188882/plots/holdout_2019.png"
+    },
+    {
+     "bytes": 31005,
+     "member": "TIC-382188882/plots/holdout_2020.png"
+    },
+    {
+     "bytes": 29957,
+     "member": "TIC-382188882/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 30247,
+     "member": "TIC-382188882/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 22997,
+     "member": "TIC-382188882/plots/holdout_2024.png"
+    },
+    {
+     "bytes": 34092,
+     "member": "TIC-382188882/plots/holdout_2025.png"
+    },
+    {
+     "bytes": 52073,
+     "member": "TIC-382188882/plots/odd_even.png"
+    },
+    {
+     "bytes": 40588,
+     "member": "TIC-382188882/plots/phase.png"
+    },
+    {
+     "bytes": 43774,
+     "member": "TIC-382188882/plots/secondary.png"
+    },
+    {
+     "bytes": 9744,
+     "member": "TIC-382188882/report.md"
+    },
+    {
+     "bytes": 4102,
+     "member": "TIC-382188882/target.json"
+    },
+    {
+     "bytes": 248572,
+     "member": "TIC-382188882/verdict.json"
+    },
+    {
+     "bytes": 2304,
+     "member": "TIC-384888319/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-384888319/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-384888319/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-384888319/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-384888319/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-384888319/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-384888319/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-384888319/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-384888319/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-384888319/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-384888319/claim.yaml"
+    },
+    {
+     "bytes": 6629,
+     "member": "TIC-384888319/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-384888319/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-384888319/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-384888319/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-384888319/environment/uv.lock"
+    },
+    {
+     "bytes": 2767,
+     "member": "TIC-384888319/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 2929,
+     "member": "TIC-384888319/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-384888319/integrity.json"
+    },
+    {
+     "bytes": 66347,
+     "member": "TIC-384888319/plots/full.png"
+    },
+    {
+     "bytes": 24756,
+     "member": "TIC-384888319/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 30655,
+     "member": "TIC-384888319/plots/odd_even.png"
+    },
+    {
+     "bytes": 24523,
+     "member": "TIC-384888319/plots/phase.png"
+    },
+    {
+     "bytes": 23507,
+     "member": "TIC-384888319/plots/secondary.png"
+    },
+    {
+     "bytes": 7762,
+     "member": "TIC-384888319/report.md"
+    },
+    {
+     "bytes": 1561,
+     "member": "TIC-384888319/target.json"
+    },
+    {
+     "bytes": 48687,
+     "member": "TIC-384888319/verdict.json"
+    },
+    {
+     "bytes": 2571,
+     "member": "TIC-399860444/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-399860444/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-399860444/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-399860444/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-399860444/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-399860444/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-399860444/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-399860444/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-399860444/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-399860444/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-399860444/claim.yaml"
+    },
+    {
+     "bytes": 21125,
+     "member": "TIC-399860444/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-399860444/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-399860444/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-399860444/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-399860444/environment/uv.lock"
+    },
+    {
+     "bytes": 2831,
+     "member": "TIC-399860444/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 2993,
+     "member": "TIC-399860444/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-399860444/integrity.json"
+    },
+    {
+     "bytes": 58335,
+     "member": "TIC-399860444/plots/full.png"
+    },
+    {
+     "bytes": 23701,
+     "member": "TIC-399860444/plots/holdout_2020.png"
+    },
+    {
+     "bytes": 27159,
+     "member": "TIC-399860444/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 25863,
+     "member": "TIC-399860444/plots/holdout_2022.png"
+    },
+    {
+     "bytes": 30060,
+     "member": "TIC-399860444/plots/holdout_2024.png"
+    },
+    {
+     "bytes": 43629,
+     "member": "TIC-399860444/plots/odd_even.png"
+    },
+    {
+     "bytes": 34415,
+     "member": "TIC-399860444/plots/phase.png"
+    },
+    {
+     "bytes": 38460,
+     "member": "TIC-399860444/plots/secondary.png"
+    },
+    {
+     "bytes": 8523,
+     "member": "TIC-399860444/report.md"
+    },
+    {
+     "bytes": 1713,
+     "member": "TIC-399860444/target.json"
+    },
+    {
+     "bytes": 145941,
+     "member": "TIC-399860444/verdict.json"
+    },
+    {
+     "bytes": 2215,
+     "member": "TIC-461662295/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-461662295/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-461662295/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-461662295/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-461662295/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-461662295/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-461662295/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-461662295/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-461662295/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-461662295/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-461662295/claim.yaml"
+    },
+    {
+     "bytes": 6018,
+     "member": "TIC-461662295/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-461662295/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-461662295/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-461662295/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-461662295/environment/uv.lock"
+    },
+    {
+     "bytes": 2881,
+     "member": "TIC-461662295/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 3043,
+     "member": "TIC-461662295/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-461662295/integrity.json"
+    },
+    {
+     "bytes": 29099,
+     "member": "TIC-461662295/plots/full.png"
+    },
+    {
+     "bytes": 22915,
+     "member": "TIC-461662295/plots/odd_even.png"
+    },
+    {
+     "bytes": 19919,
+     "member": "TIC-461662295/plots/phase.png"
+    },
+    {
+     "bytes": 23960,
+     "member": "TIC-461662295/plots/secondary.png"
+    },
+    {
+     "bytes": 7796,
+     "member": "TIC-461662295/report.md"
+    },
+    {
+     "bytes": 3299,
+     "member": "TIC-461662295/target.json"
+    },
+    {
+     "bytes": 41364,
+     "member": "TIC-461662295/verdict.json"
+    },
+    {
+     "bytes": 2482,
+     "member": "TIC-470127886/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "TIC-470127886/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-470127886/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-470127886/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-470127886/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-470127886/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-470127886/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-470127886/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-470127886/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-470127886/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-470127886/claim.yaml"
+    },
+    {
+     "bytes": 20666,
+     "member": "TIC-470127886/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-470127886/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-470127886/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-470127886/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-470127886/environment/uv.lock"
+    },
+    {
+     "bytes": 2832,
+     "member": "TIC-470127886/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 2994,
+     "member": "TIC-470127886/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-470127886/integrity.json"
+    },
+    {
+     "bytes": 55969,
+     "member": "TIC-470127886/plots/full.png"
+    },
+    {
+     "bytes": 30877,
+     "member": "TIC-470127886/plots/holdout_2022.png"
+    },
+    {
+     "bytes": 23096,
+     "member": "TIC-470127886/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 29457,
+     "member": "TIC-470127886/plots/holdout_2024.png"
+    },
+    {
+     "bytes": 41929,
+     "member": "TIC-470127886/plots/odd_even.png"
+    },
+    {
+     "bytes": 32696,
+     "member": "TIC-470127886/plots/phase.png"
+    },
+    {
+     "bytes": 37790,
+     "member": "TIC-470127886/plots/secondary.png"
+    },
+    {
+     "bytes": 8252,
+     "member": "TIC-470127886/report.md"
+    },
+    {
+     "bytes": 1717,
+     "member": "TIC-470127886/target.json"
+    },
+    {
+     "bytes": 90978,
+     "member": "TIC-470127886/verdict.json"
+    },
+    {
+     "bytes": 2482,
+     "member": "TIC-62483237/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1554,
+     "member": "TIC-62483237/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-62483237/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-62483237/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-62483237/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-62483237/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-62483237/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-62483237/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-62483237/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-62483237/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-62483237/claim.yaml"
+    },
+    {
+     "bytes": 9225,
+     "member": "TIC-62483237/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-62483237/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-62483237/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-62483237/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-62483237/environment/uv.lock"
+    },
+    {
+     "bytes": 2881,
+     "member": "TIC-62483237/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 3042,
+     "member": "TIC-62483237/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-62483237/integrity.json"
+    },
+    {
+     "bytes": 50613,
+     "member": "TIC-62483237/plots/full.png"
+    },
+    {
+     "bytes": 20084,
+     "member": "TIC-62483237/plots/holdout_2018.png"
+    },
+    {
+     "bytes": 20757,
+     "member": "TIC-62483237/plots/holdout_2020.png"
+    },
+    {
+     "bytes": 21396,
+     "member": "TIC-62483237/plots/holdout_2026.png"
+    },
+    {
+     "bytes": 52351,
+     "member": "TIC-62483237/plots/odd_even.png"
+    },
+    {
+     "bytes": 39685,
+     "member": "TIC-62483237/plots/phase.png"
+    },
+    {
+     "bytes": 38624,
+     "member": "TIC-62483237/plots/secondary.png"
+    },
+    {
+     "bytes": 7962,
+     "member": "TIC-62483237/report.md"
+    },
+    {
+     "bytes": 1635,
+     "member": "TIC-62483237/target.json"
+    },
+    {
+     "bytes": 50493,
+     "member": "TIC-62483237/verdict.json"
+    },
+    {
+     "bytes": 2660,
+     "member": "TIC-9727392/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1551,
+     "member": "TIC-9727392/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "TIC-9727392/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "TIC-9727392/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "TIC-9727392/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "TIC-9727392/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "TIC-9727392/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "TIC-9727392/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "TIC-9727392/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "TIC-9727392/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "TIC-9727392/claim.yaml"
+    },
+    {
+     "bytes": 9646,
+     "member": "TIC-9727392/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "TIC-9727392/environment/environment.json"
+    },
+    {
+     "bytes": 449,
+     "member": "TIC-9727392/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "TIC-9727392/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "TIC-9727392/environment/uv.lock"
+    },
+    {
+     "bytes": 2844,
+     "member": "TIC-9727392/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 3004,
+     "member": "TIC-9727392/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "TIC-9727392/integrity.json"
+    },
+    {
+     "bytes": 52106,
+     "member": "TIC-9727392/plots/full.png"
+    },
+    {
+     "bytes": 29029,
+     "member": "TIC-9727392/plots/holdout_2018.png"
+    },
+    {
+     "bytes": 27228,
+     "member": "TIC-9727392/plots/holdout_2020.png"
+    },
+    {
+     "bytes": 27323,
+     "member": "TIC-9727392/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 31015,
+     "member": "TIC-9727392/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 28677,
+     "member": "TIC-9727392/plots/holdout_2026.png"
+    },
+    {
+     "bytes": 43511,
+     "member": "TIC-9727392/plots/odd_even.png"
+    },
+    {
+     "bytes": 34098,
+     "member": "TIC-9727392/plots/phase.png"
+    },
+    {
+     "bytes": 36510,
+     "member": "TIC-9727392/plots/secondary.png"
+    },
+    {
+     "bytes": 8479,
+     "member": "TIC-9727392/report.md"
+    },
+    {
+     "bytes": 3389,
+     "member": "TIC-9727392/target.json"
+    },
+    {
+     "bytes": 83049,
+     "member": "TIC-9727392/verdict.json"
+    },
+    {
+     "bytes": 15174,
+     "member": "summary.json"
+    },
+    {
+     "bytes": 12654,
+     "member": "summary.md"
+    }
+   ],
+   "name": "c3-dossiers.zip",
+   "path": "K:/Meu Drive/Pessoal/Projetos/refute/arquivo-v0.5-calibration/c3-dossiers/c3-dossiers.zip",
+   "reason": "SHA-256 equals every repository record",
+   "records": [
+    {
+     "locator": [
+      "source",
+      ".cache/v05/archive/c3-dossiers/c3-dossiers.zip",
+      "source_sha256"
+     ],
+     "record": "docs/maintenance/cache-archive-2026-11-24/b/manifest-b.json",
+     "sha256": "fa316636104e99fbafb6caf87db4a1053580bd8100e2d510f0fb3eb9dd1b271e"
+    }
+   ],
+   "sha256": "fa316636104e99fbafb6caf87db4a1053580bd8100e2d510f0fb3eb9dd1b271e",
+   "verified": true
+  },
+  {
+   "bytes": 3285879,
+   "members": [
+    {
+     "bytes": 254392,
+     "member": "deviation-dryrun/c3-cache/v04/tess-eb/tess_ebs_prsa2022.tsv"
+    },
+    {
+     "bytes": 1922,
+     "member": "deviation-dryrun/real.out.json"
+    },
+    {
+     "bytes": 27624,
+     "member": "deviation-dryrun/run-01/.cache/v05/deviation-staging/stage-01/calibration/v0.5/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "deviation-dryrun/run-01/.cache/v05/deviation-staging/stage-01/calibration/v0.5/claim-targets.yaml"
+    },
+    {
+     "bytes": 8885,
+     "member": "deviation-dryrun/run-01/.cache/v05/deviation-staging/stage-01/calibration/v0.5/claim.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "deviation-dryrun/run-01/.cache/v05/deviation-staging/stage-01/calibration/v0.5/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "deviation-dryrun/run-01/.cache/v05/deviation-staging/stage-01/calibration/v0.5/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "deviation-dryrun/run-01/.cache/v05/deviation-staging/stage-01/calibration/v0.5/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "deviation-dryrun/run-01/.cache/v05/deviation-staging/stage-01/calibration/v0.5/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "deviation-dryrun/run-01/.cache/v05/deviation-staging/stage-01/calibration/v0.5/selection/targets.yaml"
+    },
+    {
+     "bytes": 27624,
+     "member": "deviation-dryrun/run-01/calibration/v0.5/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "deviation-dryrun/run-01/calibration/v0.5/claim-targets.yaml"
+    },
+    {
+     "bytes": 8885,
+     "member": "deviation-dryrun/run-01/calibration/v0.5/claim.yaml"
+    },
+    {
+     "bytes": 6105,
+     "member": "deviation-dryrun/run-01/calibration/v0.5/deviation/claim-targets.diff"
+    },
+    {
+     "bytes": 920,
+     "member": "deviation-dryrun/run-01/calibration/v0.5/deviation/claim.diff"
+    },
+    {
+     "bytes": 8672,
+     "member": "deviation-dryrun/run-01/calibration/v0.5/deviation/claim.generated.yaml"
+    },
+    {
+     "bytes": 13597,
+     "member": "deviation-dryrun/run-01/calibration/v0.5/deviation/project_targets.py"
+    },
+    {
+     "bytes": 7411,
+     "member": "deviation-dryrun/run-01/calibration/v0.5/deviation/projection.json"
+    },
+    {
+     "bytes": 811,
+     "member": "deviation-dryrun/run-01/calibration/v0.5/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "deviation-dryrun/run-01/calibration/v0.5/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "deviation-dryrun/run-01/calibration/v0.5/inputs.json"
+    },
+    {
+     "bytes": 15606,
+     "member": "deviation-dryrun/run-01/calibration/v0.5/selection/ledger.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "deviation-dryrun/run-01/calibration/v0.5/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "deviation-dryrun/run-01/calibration/v0.5/selection/targets.yaml"
+    },
+    {
+     "bytes": 1922,
+     "member": "deviation-dryrun/run-02.out.json"
+    },
+    {
+     "bytes": 27624,
+     "member": "deviation-dryrun/run-02/.cache/v05/deviation-staging/stage-01/calibration/v0.5/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "deviation-dryrun/run-02/.cache/v05/deviation-staging/stage-01/calibration/v0.5/claim-targets.yaml"
+    },
+    {
+     "bytes": 8885,
+     "member": "deviation-dryrun/run-02/.cache/v05/deviation-staging/stage-01/calibration/v0.5/claim.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "deviation-dryrun/run-02/.cache/v05/deviation-staging/stage-01/calibration/v0.5/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "deviation-dryrun/run-02/.cache/v05/deviation-staging/stage-01/calibration/v0.5/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "deviation-dryrun/run-02/.cache/v05/deviation-staging/stage-01/calibration/v0.5/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "deviation-dryrun/run-02/.cache/v05/deviation-staging/stage-01/calibration/v0.5/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "deviation-dryrun/run-02/.cache/v05/deviation-staging/stage-01/calibration/v0.5/selection/targets.yaml"
+    },
+    {
+     "bytes": 27624,
+     "member": "deviation-dryrun/run-02/calibration/v0.5/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "deviation-dryrun/run-02/calibration/v0.5/claim-targets.yaml"
+    },
+    {
+     "bytes": 8885,
+     "member": "deviation-dryrun/run-02/calibration/v0.5/claim.yaml"
+    },
+    {
+     "bytes": 6105,
+     "member": "deviation-dryrun/run-02/calibration/v0.5/deviation/claim-targets.diff"
+    },
+    {
+     "bytes": 920,
+     "member": "deviation-dryrun/run-02/calibration/v0.5/deviation/claim.diff"
+    },
+    {
+     "bytes": 8672,
+     "member": "deviation-dryrun/run-02/calibration/v0.5/deviation/claim.generated.yaml"
+    },
+    {
+     "bytes": 13716,
+     "member": "deviation-dryrun/run-02/calibration/v0.5/deviation/project_targets.py"
+    },
+    {
+     "bytes": 7411,
+     "member": "deviation-dryrun/run-02/calibration/v0.5/deviation/projection.json"
+    },
+    {
+     "bytes": 811,
+     "member": "deviation-dryrun/run-02/calibration/v0.5/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "deviation-dryrun/run-02/calibration/v0.5/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "deviation-dryrun/run-02/calibration/v0.5/inputs.json"
+    },
+    {
+     "bytes": 15606,
+     "member": "deviation-dryrun/run-02/calibration/v0.5/selection/ledger.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "deviation-dryrun/run-02/calibration/v0.5/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "deviation-dryrun/run-02/calibration/v0.5/selection/targets.yaml"
+    },
+    {
+     "bytes": 27624,
+     "member": "deviation-staging/stage-01/calibration/v0.5/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "deviation-staging/stage-01/calibration/v0.5/claim-targets.yaml"
+    },
+    {
+     "bytes": 8885,
+     "member": "deviation-staging/stage-01/calibration/v0.5/claim.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "deviation-staging/stage-01/calibration/v0.5/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "deviation-staging/stage-01/calibration/v0.5/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "deviation-staging/stage-01/calibration/v0.5/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "deviation-staging/stage-01/calibration/v0.5/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "deviation-staging/stage-01/calibration/v0.5/selection/targets.yaml"
+    },
+    {
+     "bytes": 0,
+     "member": "deviation-tests/junit-1.out.err.txt"
+    },
+    {
+     "bytes": 5020,
+     "member": "deviation-tests/junit-1.out.txt"
+    },
+    {
+     "bytes": 6501,
+     "member": "deviation-tests/junit-1.xml"
+    },
+    {
+     "bytes": 0,
+     "member": "deviation-tests/junit-2.out.err.txt"
+    },
+    {
+     "bytes": 81,
+     "member": "deviation-tests/junit-2.out.txt"
+    },
+    {
+     "bytes": 1532,
+     "member": "deviation-tests/junit-2.xml"
+    },
+    {
+     "bytes": 0,
+     "member": "deviation-tests/junit-3.out.err.txt"
+    },
+    {
+     "bytes": 1758,
+     "member": "deviation-tests/junit-3.out.txt"
+    },
+    {
+     "bytes": 1787,
+     "member": "deviation-tests/junit-3.xml"
+    },
+    {
+     "bytes": 0,
+     "member": "deviation-tests/junit-4.out.err.txt"
+    },
+    {
+     "bytes": 81,
+     "member": "deviation-tests/junit-4.out.txt"
+    },
+    {
+     "bytes": 1790,
+     "member": "deviation-tests/junit-4.xml"
+    },
+    {
+     "bytes": 0,
+     "member": "deviation-tests/junit-a.out.err.txt"
+    },
+    {
+     "bytes": 81,
+     "member": "deviation-tests/junit-a.out.txt"
+    },
+    {
+     "bytes": 1360,
+     "member": "deviation-tests/junit-a.xml"
+    },
+    {
+     "bytes": 0,
+     "member": "deviation-tests/junit-claim.out.err.txt"
+    },
+    {
+     "bytes": 81,
+     "member": "deviation-tests/junit-claim.out.txt"
+    },
+    {
+     "bytes": 6336,
+     "member": "deviation-tests/junit-claim.xml"
+    },
+    {
+     "bytes": 2660,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/MANIFEST.sha256"
+    },
+    {
+     "bytes": 1557,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/REPRODUCE.md"
+    },
+    {
+     "bytes": 27624,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/attachments/PROTOCOL.md"
+    },
+    {
+     "bytes": 52246,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/attachments/claim-targets.yaml"
+    },
+    {
+     "bytes": 811,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/attachments/eb_catalog.csv"
+    },
+    {
+     "bytes": 2624,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/attachments/eb_catalog_scan.json"
+    },
+    {
+     "bytes": 3634,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/attachments/inputs.json"
+    },
+    {
+     "bytes": 158672,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/attachments/selection/selection.json"
+    },
+    {
+     "bytes": 53320,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/attachments/selection/targets.yaml"
+    },
+    {
+     "bytes": 19024,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/claim.lock.json"
+    },
+    {
+     "bytes": 8885,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/claim.yaml"
+    },
+    {
+     "bytes": 12745,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/data/manifest.json"
+    },
+    {
+     "bytes": 387,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/environment/environment.json"
+    },
+    {
+     "bytes": 758,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/environment/numeric_runtime.json"
+    },
+    {
+     "bytes": 1806,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/environment/requirements.txt"
+    },
+    {
+     "bytes": 628099,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/environment/uv.lock"
+    },
+    {
+     "bytes": 2811,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/export/candidate_parameters.json"
+    },
+    {
+     "bytes": 2973,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/export/candidate_parameters.md"
+    },
+    {
+     "bytes": 815,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/integrity.json"
+    },
+    {
+     "bytes": 56094,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/plots/full.png"
+    },
+    {
+     "bytes": 24451,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/plots/holdout_2019.png"
+    },
+    {
+     "bytes": 22204,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/plots/holdout_2021.png"
+    },
+    {
+     "bytes": 21671,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/plots/holdout_2023.png"
+    },
+    {
+     "bytes": 23169,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/plots/holdout_2025.png"
+    },
+    {
+     "bytes": 21673,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/plots/holdout_2026.png"
+    },
+    {
+     "bytes": 36723,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/plots/odd_even.png"
+    },
+    {
+     "bytes": 29616,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/plots/phase.png"
+    },
+    {
+     "bytes": 29741,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/plots/secondary.png"
+    },
+    {
+     "bytes": 8646,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/report.md"
+    },
+    {
+     "bytes": 3476,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/target.json"
+    },
+    {
+     "bytes": 73389,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/TIC-101395259/verdict.json"
+    },
+    {
+     "bytes": 1843,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/summary.json"
+    },
+    {
+     "bytes": 1159,
+     "member": "repro-c6-attempt-02/reproduced-dossier/repro/summary.md"
+    }
+   ],
+   "name": "v05-closing-archive.zip",
+   "path": "K:/Meu Drive/Pessoal/Projetos/refute/arquivo-v0.5-calibration/closing-2026-11-05/v05-closing-archive.zip",
+   "reason": "SHA-256 equals every repository record",
+   "records": [
+    {
+     "locator": [
+      "source",
+      ".cache/v05/archive/closing-2026-11-05/v05-closing-archive.zip",
+      "source_sha256"
+     ],
+     "record": "docs/maintenance/cache-archive-2026-11-24/b/manifest-b.json",
+     "sha256": "2fefebdb9bf55516f9daaa95d1c8ed5ccc2882e3691a57a05da1e39a6b1bf0d8"
+    }
+   ],
+   "sha256": "2fefebdb9bf55516f9daaa95d1c8ed5ccc2882e3691a57a05da1e39a6b1bf0d8",
+   "verified": true
+  }
+ ],
+ "decision": "AN1/AN2 (#218)",
+ "method_status": "not_validated",
+ "mode": "exploratory",
+ "schema": "refute-v0513-s3-drive-evidence-1"
+}

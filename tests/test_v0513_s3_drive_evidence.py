@@ -69,6 +69,31 @@ def test_refusals():
     ]
 
 
+def test_verdict_json_objects():
+    verdict = {
+        "tests": [
+            {"inputs": [{"file": GOOD, "sector": 10, "sha256": SHA}]},
+            {"inputs": [{"file": GOOD, "sector": 12, "sha256": SHA}]},
+            {"note": {"name": "plot.png", "sector": 10, "sha256": SHA}},
+        ]
+    }
+    data = _zip(
+        {
+            "funnel-s1/TIC-123456789/verdict.json": json.dumps(verdict).encode(),
+            "funnel-s1/TIC-5/verdict.json": json.dumps(verdict).encode(),
+        }
+    )
+    products, refused = de.evidence("x.zip", data)
+    assert [(p["tic"], p["sector"], p["source"]) for p in products] == [
+        (123456789, 10, "json object")
+    ]
+    assert sorted(r["reason"] for r in refused) == [
+        "sector differs from the file name",
+        "sector differs from the file name",
+        "the dossier folder's TIC differs",
+    ]
+
+
 def test_tic_disagreement_is_refused():
     good = [{"name": GOOD, "sector": 10, "sha256": SHA}]
     data = _zip(
