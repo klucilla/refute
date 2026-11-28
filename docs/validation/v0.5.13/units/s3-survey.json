@@ -1,0 +1,12 @@
+{
+ "name": "s3-survey",
+ "question": "Step 3 (#224), the plan section 8 item 3: which committed record files hold the exposure evidence (TIC, sector, product, hash) for the DEV-H and DEV-T pools? A read-only survey of their structure; no light curve is read.",
+ "choices": "docs/validation/v0.5.13/tools/s3_survey.py <files>; prints types, keys, record counts and distinct TIC counts only. A tree unit (each set of files is its own logical unit). Offline.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_survey.py"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_survey.py"],
+ "key": "tree",
+ "reserve": {"cpu_s": 120, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}

@@ -1,0 +1,51 @@
+{
+ "schema": "refute-v0513-s3-costprobe-result-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "manifest": "docs/validation/v0.5.13/manifests/s3-costprobe-manifest.json",
+ "cadences": {
+  "two_sector": 37440,
+  "one_sector": 18720
+ },
+ "items": {
+  "S-gen": {
+   "n": 20,
+   "cpu_s": 0.484375,
+   "mean_ms": 24.21875
+  },
+  "S-F1": {
+   "n": 20,
+   "cpu_s": 0.9375,
+   "mean_ms": 46.875
+  },
+  "S-var": {
+   "n": 20,
+   "cpu_s": 0.03125,
+   "mean_ms": 1.5625
+  },
+  "R-detrend": {
+   "n": 20,
+   "cpu_s": 1.890625,
+   "mean_ms": 94.53125
+  },
+  "R-F1": {
+   "n": 20,
+   "cpu_s": 0.390625,
+   "mean_ms": 19.53125
+  },
+  "R-size": {
+   "n": 20,
+   "cpu_s": 0.015625,
+   "mean_ms": 0.78125
+  },
+  "IO-batch-100": {
+   "n": 1,
+   "cpu_s": 0.0,
+   "mean_ms": 0.0,
+   "checked": true
+  }
+ },
+ "note": "process CPU time in one process; no F1 decision is recorded"
+}
