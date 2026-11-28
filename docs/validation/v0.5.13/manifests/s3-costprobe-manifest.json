@@ -1,0 +1,13 @@
+{
+ "schema": "refute-v0513-s3-costprobe-1",
+ "labels": ["exploratory", "method_status: not_validated"],
+ "plan": "docs/validation/v0.5.13/step3/plan-proposed.md (approved at AM1; approval commit 79feb6b913e05fae5648cad8f3ee17182192d501)",
+ "measurement_id": "v0513-s3-costprobe",
+ "tool": "docs/validation/v0.5.13/tools/s3_cost_probe.py",
+ "unit": "docs/validation/v0.5.13/units/s3-cost-probe.json",
+ "seeds": [9900001, 9900020],
+ "seed_note": "development seeds, disjoint from M1 (1 to 3000), M2 (100001 to 103000), M2's control (200001 to 200300), the exploratory candidates (2026xxxx) and every step 3 range (derived from the base seed)",
+ "items": ["S-gen", "S-F1", "S-var", "R-detrend", "R-F1", "R-size", "IO-batch-100"],
+ "what_is_recorded": "per item: n, total process CPU-s and mean ms; no F1 decision is recorded",
+ "stop_rule": "if the refined projection does not fit the 10,445.5 CPU-s left after the reserves (AM4), the work stops with the options"
+}
