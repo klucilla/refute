@@ -1,0 +1,32 @@
+{
+ "url": "https://zenodo.org/api/records/23905113",
+ "read_utc": "2026-11-28T15:00:06Z",
+ "note_file": ".cache/v0513/x2/corrected-zenodo-note.md",
+ "note_sha256": "91af0ad80a83157d071b09f67d6514cdaef19304324722f30ce5d702bc0d379e",
+ "note_chars": 788,
+ "fetched": true,
+ "http_status": 200,
+ "body_bytes": 6210,
+ "body_sha256": "31846d78039883cdf221b9fb7bd83f2c388ff94b2d8aa15fde78d879105a3bd7",
+ "record": {
+  "id": 23905113,
+  "doi": "10.5281/zenodo.23905113",
+  "version": "0.4.0",
+  "title": "Refute: find signals, try to kill them, keep what survives",
+  "created": "2026-11-03T03:53:33.011083+00:00",
+  "updated": "2026-11-28T14:30:25.167274+00:00",
+  "modified": "2026-11-28T14:30:25.167274+00:00",
+  "file_count": 1,
+  "file_keys": [
+   "klucilla/refute-v0.4.0.zip"
+  ]
+ },
+ "checks": {
+  "record_id": true,
+  "note_in_description": true,
+  "has_34_files": true,
+  "has_b68ec4ff": true,
+  "one_file": true
+ },
+ "problems": []
+}

@@ -1,0 +1,24 @@
+{
+ "schema": "refute-v0513-vm-d0-archive-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "decision": "#218, item AA3 (recorded at comment 7240923686); checklist #135, part E",
+ "destination": "Drive: Projetos/refute/vm-decommission-2026-11-27",
+ "aa2_record_sha256": "e683ed29ff95bfa947d908bc852bea82f54441cd68524036306a3af25f1feff7",
+ "d0_csv_sha256": "3701e22e1e8274cba2bed67c35b9d3c826818f52a72abd44b7b2747e53cb134a",
+ "a4_csv_sha256": {
+  "drive": "9b87e51bba480e3ac36656bbf2cb51d22324360697239648237408f377e11680",
+  "record": "9b87e51bba480e3ac36656bbf2cb51d22324360697239648237408f377e11680",
+  "summary": "9b87e51bba480e3ac36656bbf2cb51d22324360697239648237408f377e11680"
+ },
+ "manifest_sha256": "0a58d0946aca80848e25bcffdfa8bb371ff27dfcdf70b9b845989433a69d945c",
+ "readback": {
+  "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\vm-decommission-2026-11-27\\vm-pre-d1-hashes.csv": "3701e22e1e8274cba2bed67c35b9d3c826818f52a72abd44b7b2747e53cb134a",
+  "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\vm-decommission-2026-11-27\\manifest-d0.tsv": "0a58d0946aca80848e25bcffdfa8bb371ff27dfcdf70b9b845989433a69d945c",
+  "C:\\Projetos\\refute\\docs\\validation\\v0.5.13\\vm-archive\\vm-pre-d1-hashes.csv": "3701e22e1e8274cba2bed67c35b9d3c826818f52a72abd44b7b2747e53cb134a",
+  "C:\\Projetos\\refute\\docs\\validation\\v0.5.13\\vm-archive\\manifest-d0.tsv": "0a58d0946aca80848e25bcffdfa8bb371ff27dfcdf70b9b845989433a69d945c"
+ },
+ "problems": []
+}

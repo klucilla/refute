@@ -1,0 +1,123 @@
+{
+ "schema": "refute-v0513-vm-d0-compare-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "decision": "#218, item AA2 (recorded at comment 7240923686); checklist #135, step D0",
+ "kind": "verification, not a rerun",
+ "d0_csv_sha256": "3701e22e1e8274cba2bed67c35b9d3c826818f52a72abd44b7b2747e53cb134a",
+ "d0_rows": 7,
+ "manifests": {
+  "manifest.tsv": {
+   "drive_sha256": "cfbc08f815b525c1c286f5264707088d56119d9581069344b561c3d2b949c4a7",
+   "summary_sha256": "cfbc08f815b525c1c286f5264707088d56119d9581069344b561c3d2b949c4a7",
+   "equal": true
+  },
+  "manifest-admin-copy.tsv": {
+   "drive_sha256": "9dc2a9b9226a323696460ffc9101dd8c3144add8b6d83eb8e419ffb220935fcc",
+   "summary_sha256": "9dc2a9b9226a323696460ffc9101dd8c3144add8b6d83eb8e419ffb220935fcc",
+   "equal": true
+  }
+ },
+ "rows_per_manifest": {
+  "manifest.tsv (programdata)": 5,
+  "manifest-admin-copy.tsv": 2
+ },
+ "rows": [
+  {
+   "d0_path": "C:\\ProgramData\\RefuteVm\\RefuteVm.pssc",
+   "manifest": "manifest-admin-copy.tsv",
+   "manifest_path": "pssc/RefuteVm.pssc",
+   "bytes": 2698,
+   "d0_sha256": "fe18614703527060329152cdd21eeb01ea25cc65463f054c556fee1708c5605e",
+   "manifest_sha256": [
+    "fe18614703527060329152cdd21eeb01ea25cc65463f054c556fee1708c5605e",
+    "fe18614703527060329152cdd21eeb01ea25cc65463f054c556fee1708c5605e",
+    "fe18614703527060329152cdd21eeb01ea25cc65463f054c556fee1708c5605e"
+   ],
+   "drive_copy_sha256_now": "fe18614703527060329152cdd21eeb01ea25cc65463f054c556fee1708c5605e",
+   "equal": true
+  },
+  {
+   "d0_path": "C:\\ProgramData\\RefuteVm\\Log\\operations.jsonl",
+   "manifest": "manifest.tsv",
+   "manifest_path": "Log/operations.jsonl",
+   "bytes": 922550,
+   "d0_sha256": "c03da072985191d442b6f9c68e663d2a0700f231362dc4115d5eb4bc27a44c12",
+   "manifest_sha256": [
+    "c03da072985191d442b6f9c68e663d2a0700f231362dc4115d5eb4bc27a44c12",
+    "c03da072985191d442b6f9c68e663d2a0700f231362dc4115d5eb4bc27a44c12"
+   ],
+   "drive_copy_sha256_now": "c03da072985191d442b6f9c68e663d2a0700f231362dc4115d5eb4bc27a44c12",
+   "equal": true
+  },
+  {
+   "d0_path": "C:\\ProgramData\\RefuteVm\\Log\\registration-evidence.json",
+   "manifest": "manifest.tsv",
+   "manifest_path": "Log/registration-evidence.json",
+   "bytes": 5600,
+   "d0_sha256": "ff32581edf114b69dc0ea96d973de52e4b05b1feb2b5ee454af52cd3e74f2454",
+   "manifest_sha256": [
+    "ff32581edf114b69dc0ea96d973de52e4b05b1feb2b5ee454af52cd3e74f2454",
+    "ff32581edf114b69dc0ea96d973de52e4b05b1feb2b5ee454af52cd3e74f2454"
+   ],
+   "drive_copy_sha256_now": "ff32581edf114b69dc0ea96d973de52e4b05b1feb2b5ee454af52cd3e74f2454",
+   "equal": true
+  },
+  {
+   "d0_path": "C:\\ProgramData\\RefuteVm\\Log\\vmtree-acl-evidence-20261017T015022354Z.json",
+   "manifest": "manifest.tsv",
+   "manifest_path": "Log/vmtree-acl-evidence-20261017T015022354Z.json",
+   "bytes": 11734,
+   "d0_sha256": "8b1b3a62c2e4c04b9b4b4a69db1a29fdd91bba84737169accb5c60ea5a723845",
+   "manifest_sha256": [
+    "8b1b3a62c2e4c04b9b4b4a69db1a29fdd91bba84737169accb5c60ea5a723845",
+    "8b1b3a62c2e4c04b9b4b4a69db1a29fdd91bba84737169accb5c60ea5a723845"
+   ],
+   "drive_copy_sha256_now": "8b1b3a62c2e4c04b9b4b4a69db1a29fdd91bba84737169accb5c60ea5a723845",
+   "equal": true
+  },
+  {
+   "d0_path": "C:\\ProgramData\\RefuteVm\\State\\operation.lock",
+   "manifest": "manifest.tsv",
+   "manifest_path": "State/operation.lock",
+   "bytes": 0,
+   "d0_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "manifest_sha256": [
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   ],
+   "drive_copy_sha256_now": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "equal": true
+  },
+  {
+   "d0_path": "C:\\ProgramData\\RefuteVm\\State\\vm.json",
+   "manifest": "manifest.tsv",
+   "manifest_path": "State/vm.json",
+   "bytes": 130,
+   "d0_sha256": "47aef3330f88171adeca9abd8e89afda0ea7b2335553d860d8927ae463277c7a",
+   "manifest_sha256": [
+    "47aef3330f88171adeca9abd8e89afda0ea7b2335553d860d8927ae463277c7a",
+    "47aef3330f88171adeca9abd8e89afda0ea7b2335553d860d8927ae463277c7a"
+   ],
+   "drive_copy_sha256_now": "47aef3330f88171adeca9abd8e89afda0ea7b2335553d860d8927ae463277c7a",
+   "equal": true
+  },
+  {
+   "d0_path": "C:\\ProgramData\\RefuteVm-backup\\WSMAN-Listener-star-HTTP.reg",
+   "manifest": "manifest-admin-copy.tsv",
+   "manifest_path": "RefuteVm-backup/WSMAN-Listener-star-HTTP.reg",
+   "bytes": 346,
+   "d0_sha256": "2d4f8ac8cd5e01ef27d63dd8bcbea9251a41d0026e65680adfc7b562f285a875",
+   "manifest_sha256": [
+    "2d4f8ac8cd5e01ef27d63dd8bcbea9251a41d0026e65680adfc7b562f285a875",
+    "2d4f8ac8cd5e01ef27d63dd8bcbea9251a41d0026e65680adfc7b562f285a875",
+    "2d4f8ac8cd5e01ef27d63dd8bcbea9251a41d0026e65680adfc7b562f285a875"
+   ],
+   "drive_copy_sha256_now": "2d4f8ac8cd5e01ef27d63dd8bcbea9251a41d0026e65680adfc7b562f285a875",
+   "equal": true
+  }
+ ],
+ "problems": []
+}
