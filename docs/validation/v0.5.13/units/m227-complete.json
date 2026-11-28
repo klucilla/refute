@@ -1,7 +1,7 @@
 {
  "name": "m227-complete",
  "question": "Step 2 (#227), plan r2 items 1 and 5 (AD2): does the manifest map every case, branch, entry point, fault injection and schema field exactly once, in exactly one class, with one test ID per assertion and a reason per exclusion; and does the generator, run again under an audit hook, open only its inputs, import no refute module, oracle or case evaluator, build no fixture with a seed, and reproduce the stored manifest byte for byte?",
- "choices": "docs/validation/v0.5.13/tools/m227_complete.py, no arguments; reads step2/manifest.json, step2/manifest-README.md, step2/recipes.json and step2/schema.json; runs the generator into its own scratch folder. Exit 3 on any failure. A tree unit. Offline; no case runs; no case value.",
+ "choices": "docs/validation/v0.5.13/tools/m227_complete.py, no arguments; reads manifests/m227-manifest.json, manifests/m227-manifest-README.md, step2/recipes.json and step2/schema.json; runs the generator into its own scratch folder. Exit 3 on any failure. A tree unit. Offline; no case runs; no case value.",
  "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/m227_complete.py"],
  "identity": ["docs/validation/v0.5.13/tools/m227_complete.py", "docs/validation/v0.5.13/tools/m227_guard.py","docs/validation/v0.5.13/tools/m227_expect.py", "tests/v0512_fixtures.py", "docs/validation/v0.5.13/step2/recipes.json", "docs/validation/v0.5.13/step2/schema.json"],
  "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"},

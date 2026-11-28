@@ -1,0 +1,13 @@
+{
+ "name": "m227-bind",
+ "question": "Step 2 (#227), plan r2 section 2 item 7 (AD2): write the binding record of the pre-registration (the manifest's SHA-256, the pushed source commit, the identity hashes, the commands, the case and test IDs, the strict expected failures and the approval trigger), after checking that the code is pushed and committed with the bytes on disk and that m227-complete and m227-collect passed on this manifest.",
+ "choices": "docs/validation/v0.5.13/tools/m227_bind.py, no arguments; local git reads only (rev-parse, show, merge-base against the local origin/main). Exit 3 and nothing written if a check fails. A tree unit. Offline; no case runs; no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/m227_bind.py"],
+ "identity": ["docs/validation/v0.5.13/tools/m227_bind.py"],
+ "key": "tree",
+ "reserve": {"cpu_s": 120, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"m227-binding.json": "docs/validation/v0.5.13/manifests/m227-binding.json"}
+}

@@ -10,5 +10,5 @@
  "timeout_s": 1800,
  "network": false,
  "retry_class": "checker",
- "outputs": {"manifest.json": "docs/validation/v0.5.13/step2/manifest.json", "manifest-README.md": "docs/validation/v0.5.13/step2/manifest-README.md"}
+ "outputs": {"manifest.json": "docs/validation/v0.5.13/manifests/m227-manifest.json", "manifest-README.md": "docs/validation/v0.5.13/manifests/m227-manifest-README.md"}
 }

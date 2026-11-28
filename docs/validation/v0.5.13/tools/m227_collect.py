@@ -41,7 +41,7 @@ def collect(args: list[str]) -> tuple[int, list[str]]:
 
 def main() -> int:
     out = Path(os.environ["REFUTE_RUN_OUT"])
-    manifest_bytes = (STEP2 / "manifest.json").read_bytes()
+    manifest_bytes = (STEP2.parent / "manifests" / "m227-manifest.json").read_bytes()
     manifest = json.loads(manifest_bytes)
     frozen = [a["test_id"] for c in manifest["cases"] for f in c.get("fields", {}).values()
               for a in f.values() if a.get("assert")]  # fmt: skip

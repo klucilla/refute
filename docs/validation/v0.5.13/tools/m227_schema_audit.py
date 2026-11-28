@@ -84,6 +84,19 @@ def main() -> int:
         )  # fmt: skip
         journal.append({"event": e.get("event"), "keys": sorted(e), "segments_in_text": leaked})
     aims = {f["name"]: f["aims"] for f in schema["fixtures"]}
+    # Every published value is a type token, and every unexplained segment is listed with each
+    # full path where it occurs (Codex manifest round 2, finding 7).
+    types = {"number", "bool", "text", "null", "dict(empty)", "object"}
+    elem = "number|bool|text|null|list|dict|object"
+    list_re = re.compile(rf"^list\[({elem}|empty)(,({elem}))*\]$")
+    bad_values = sorted(
+        {v for f in schema["fixtures"] for v in f["fields"].values()
+         if not (v in types or list_re.match(v))}
+    )  # fmt: skip
+    where = {
+        s: sorted({p for f in schema["fixtures"] for p in f["fields"] if s in p.split(".")})
+        for s in unexplained
+    }
     bad = []
     if len(runs) != 1:
         bad.append(f"{len(runs)} runs of the schema unit, not one")
@@ -91,12 +104,16 @@ def main() -> int:
         bad.append("a stream of the schema run is not the fixed status")
     if any(j["segments_in_text"] for j in journal):
         bad.append("a journal entry of the schema run carries a schema segment")
+    if bad_values:
+        bad.append("a published value is not a type token")
     doc = {
         "labels": ["exploratory", "method_status: not_validated"],
         "segments": len(segs),
         "segments_in_spec": len(in_spec),
         "segments_structural": structural,
         "segments_unexplained": unexplained,
+        "unexplained_paths": where,
+        "values_not_type_tokens": bad_values,
         "streams": streams,
         "journal": journal,
         "aims": aims,

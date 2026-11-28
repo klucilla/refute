@@ -180,10 +180,20 @@ def build(recipe: dict) -> dict:
 
 
 def baseline_variants(g):
-    """The baseline mask d(t,0) > T, both ways at ties."""
+    """The baseline mask d(t,0) > T, with every cadence on the boundary (within 1e-9 d of T) in
+    or out INDEPENDENTLY: one mask per subset of the tie cadences (Codex manifest round 2,
+    finding 2). At most 8 tie cadences."""
     d0 = fx.phase_distance(g["t"], g["p"], g["t0"], 0.0)
     sure, tie = split(d0, g["T"], "gt")
-    return [sure, sure | tie] if tie.any() else [sure]
+    idx = np.flatnonzero(tie)
+    if idx.size > 8:
+        raise Stop("more than 8 cadences on the baseline boundary")
+    out = []
+    for bits in range(1 << idx.size):
+        mask = sure.copy()
+        mask[idx[[i for i in range(idx.size) if bits >> i & 1]]] = True
+        out.append(mask)
+    return out
 
 
 def bin_extremes(g, base: np.ndarray) -> dict:
@@ -198,7 +208,10 @@ def bin_extremes(g, base: np.ndarray) -> dict:
     An edge cadence next to a bin whose retention (n_k >= 2) is not certain changes N, ΣS and M:
     those edges (at most 12) are enumerated, and each assignment is its own variant, with the
     dynamic programming over the other edges. Returns the list of variants."""
-    t, f = g["t"], g["f"]
+    t = g["t"]
+    # λ is invariant under a constant shift of the flux: centring on the baseline mean avoids the
+    # cancellation of Σ S_k²/n_k − (ΣS)²/N at a flux near 1 (Codex manifest round 2, finding 2).
+    f = g["f"] - float(np.mean(g["f"][base]))
     u = (t - t[0]) / g["T"]
     r = np.rint(u)
     tie = (np.abs(u - r) * g["T"] <= TIE) & (r >= 1) & base
@@ -503,10 +516,14 @@ def mes_assertions(g, case_id, secondary, null=False):
         accepted["pri"] = accepted_set(pri_adm, cand, cand) + (failed[-1],)
     if secondary is not None:
         sec_adm = adm["sec"]
+        # 2T is exactly 8 grid steps (step = T/(4P)): the inclusive test is made on the grid's
+        # geometry, with a relative margin, not on a product that rounds (Codex manifest round 2,
+        # finding 3).
+        two_t = 8.0 * step * (1.0 - 1e-9)
         far = [j for j in range(m) if elig[j]
-               and all(circ(j * step, i * step) * p >= 2 * T for i in pri_adm)]  # fmt: skip
+               and all(circ(j * step, i * step) >= two_t for i in pri_adm)]  # fmt: skip
         maybe = [j for j in range(m) if elig[j] and j not in far
-                 and any(circ(j * step, i * step) * p >= 2 * T for i in pri_adm)]  # fmt: skip
+                 and any(circ(j * step, i * step) >= two_t for i in pri_adm)]  # fmt: skip
         if not set(sec_adm) <= set(far):
             raise Stop(f"{case_id}: an admissible secondary cell is near the primary")
         if not wins(sec_adm, [j for j in far + maybe if j not in sec_adm]):
@@ -735,6 +752,10 @@ def main() -> int:
     except Stop as stop:
         print(json.dumps({"stop": str(stop)}))
         return 3
+    legacy_fit = [a["id"] for a in assertions if a.get("kind") == "legacy" and
+                  not (a.get("atol") == 0 and a.get("rtol") == 0)]  # fmt: skip
+    n_tailed = sum(1 for a in assertions if a.get("kind") in ("interval", "phase", "cell"))
+    af1_comp_fixed = [x for x in af1_comp if (x["case"], "F2") in FIXED]
     limits = []
     for cid, rec, ev, acc, step in AF1_CASES:
         if (cid, rec) not in FIXED:
@@ -770,13 +791,17 @@ def main() -> int:
         "noise corners; delta and MES stay asserted at the returned cell, each with its own "
         "cell's 5-sigma interval split over the accepted cells, and fail outside them",
         "declared_limits": limits,
-        "af1_computations": [x for x in af1_comp if (x["case"], "F2") in FIXED],
+        "af1_computations": af1_comp_fixed,
         "family_error_bound": {
-            "value": len(assertions) * ALPHA,
-            "basis": "Bonferroni over the assertions with a model interval or an exact value: "
-            "each assertion's tail is at most alpha (two-sided five sigma); exact counts and "
-            "closed forms add none, so this sum is an upper bound of the probability that a "
-            "correct implementation fails any assertion under the model",
+            "value": (n_tailed + len(af1_comp_fixed)) * ALPHA,
+            "checks_with_a_tail": n_tailed,
+            "af1_selections": len(af1_comp_fixed),
+            "outside_the_bound": legacy_fit,
+            "basis": "Bonferroni over the checks whose bound is demonstrated here: each model "
+            "interval with a stated tail (at most alpha, two-sided five sigma) and each AF1 "
+            "selection of the accepted cells (alpha). Exact counts and closed forms add none. "
+            "The legacy fit tolerances inherited from v0.5.12 have no demonstrated five-sigma "
+            "tail and are outside this bound (Codex manifest round 2, finding 2)",
         },
         "strict_expected_failures": [],
         "counts": {
@@ -805,6 +830,20 @@ CONSTANT_TEXT = "a constant of the spec (a label or a paper threshold), not a va
 
 def classify(cid, rec, key, recipe, g, f1, mes, mcov, total, by, star):
     """One field's class, and its assertion if the model determines it."""
+    if key == "state" and rec in ("F2", "U1") and rec not in LEGACY_EXPECT.get(cid, {}):
+        # Fixed by the geometry and not checked by the legacy test: asserted here, so that an
+        # unavailable record cannot pass on its metrics (Codex manifest round 2, finding 1).
+        return {"class": "exact", "assert": True, "kind": "equal", "expected": "computed",
+                "basis": "the geometry (T/P, the cells and the baseline) fixes F2 and U1 as "
+                "computed on every C fixture"}  # fmt: skip
+    if key == "metrics":
+        if (cid, rec) == ("C07", "F3"):  # cases_build.py: C07's F3 is unavailable (legacy rule)
+            return {"class": "exact", "assert": False,
+                    "reason": "the empty metrics of an unavailable record: the form of the "
+                    f"state that the legacy test {LEGACY_TEST}[{cid}] checks; a form of the "
+                    "code, not a value of the model"}  # fmt: skip
+        return {"class": "exact", "assert": False, "reason": "the empty-metrics form of an "
+                "unavailable record; this case's record is computed or not fixed"}  # fmt: skip
     if key in ("state", "reason"):
         exp = LEGACY_EXPECT.get(cid, {})
         if rec in exp and (key == "state" or exp[rec]):
@@ -817,9 +856,6 @@ def classify(cid, rec, key, recipe, g, f1, mes, mcov, total, by, star):
         return {"class": "exact", "assert": False, "reason": why}
     if key in ("coverage_unit", "threshold") or key.startswith("paper_thresholds"):
         return {"class": "exact", "assert": False, "reason": CONSTANT_TEXT}
-    if key == "metrics":
-        return {"class": "exact", "assert": False, "reason": "the empty-metrics form of an "
-                "unavailable record; not reached by this case"}  # fmt: skip
     if rec == "F1":
         spec = f1.get(key)
         if spec is None:
@@ -998,6 +1034,7 @@ def legacy_value(cid, rec, name, recipe, g):
 
 def readme(doc) -> str:
     a = {x["id"]: x for x in doc["assertions"]}
+    fam = doc["family_error_bound"]
     c04 = {k: a.get(f"C04-F2-metrics.{k}") for k in ("phase_sec", "delta_sec", "MES_sec")}
     c04_case = next((c for c in doc["cases"] if c["id"] == "C04"), None)
     c04_ps = c04_case["fields"]["F2"]["metrics.phase_sec"] if c04_case else None
@@ -1073,8 +1110,10 @@ def readme(doc) -> str:
         f"- Fields by class: {json.dumps(doc['counts']['fields_by_class'])}.",
         f"- Assertions (one test ID each): {doc['counts']['assertions']}; fields not asserted, "
         f"each with its reason: {doc['counts']['not_asserted']}.",
-        f"- The family error bound (Bonferroni over the assertions): "
-        f"{doc['family_error_bound']['value']:.3g}.",
+        f"- The family error bound (Bonferroni over the {fam['checks_with_a_tail']} checks with "
+        f"a stated tail and the {fam['af1_selections']} AF1 selections): {fam['value']:.3g}. "
+        f"Outside it: the legacy fit tolerances {fam['outside_the_bound']}, which have no "
+        "demonstrated five-sigma tail.",
         "- Strict expected failures: none.",
         "",
         "## C04's secondary (reading A)",

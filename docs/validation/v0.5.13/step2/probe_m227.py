@@ -1,5 +1,5 @@
 """Step 2 (#227), the probe: every assertion of the frozen branch-to-assertion manifest
-(``step2/manifest.json``), one test ID each.
+(``docs/validation/v0.5.13/manifests/m227-manifest.json``), one test ID each.
 
 **Outside automatic discovery.** The project collects only ``tests`` (``testpaths`` in
 ``pyproject.toml``), and this file's name does not match ``test_*.py``. It runs only when named
@@ -11,6 +11,8 @@ through the v0.5.12 evaluator ``tests/v0512_case_eval.py``, imported only inside
 that collection runs no case and imports no ``src/`` module.
 
 **The checks, by the manifest's kind:**
+- ``equal``: a text equal to the expected one (the state ``computed`` of F2 and U1 where the
+  legacy test does not check it);
 - ``count``: an integer within the frozen range (both roundings of a tie);
 - ``rel``: ``|value - expected| <= rtol * |expected|`` (``rtol`` 0 is equality);
 - ``interval``: within the frozen interval;
@@ -37,7 +39,8 @@ import pytest
 
 STEP2 = Path(__file__).resolve().parent
 ROOT = STEP2.parents[3]
-MANIFEST = json.loads((STEP2 / "manifest.json").read_text(encoding="utf-8"))
+MANIFEST_PATH = STEP2.parent / "manifests" / "m227-manifest.json"
+MANIFEST = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
 RECIPES = {
     c["id"]: c for c in json.loads((STEP2 / "recipes.json").read_text(encoding="utf-8"))["cases"]
 }
@@ -94,7 +97,9 @@ def test_m227(a):
     assert isinstance(record, dict), "the record is absent"
     value = _get(record, a["key"])
     kind = a["kind"]
-    if kind == "count":
+    if kind == "equal":
+        assert isinstance(value, str) and value == a["expected"]
+    elif kind == "count":
         x = _number(value)
         assert x == round(x), "not an integer"
         assert a["range"][0] <= x <= a["range"][1]

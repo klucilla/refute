@@ -52,6 +52,8 @@ RECORDS = {
     "report_only": ["F1_trap", "F2", "U1", "F3", "F4"],
 }
 GUARD = ROOT / "docs" / "validation" / "v0.5.13" / "tools" / "m227_guard.py"
+MANIFEST = ROOT / "docs" / "validation" / "v0.5.13" / "manifests" / "m227-manifest.json"
+README = ROOT / "docs" / "validation" / "v0.5.13" / "manifests" / "m227-manifest-README.md"
 ALLOWED = {
     "docs/validation/v0.5.13/tools/m227_expect.py",
     "tests/v0512_fixtures.py",
@@ -179,8 +181,8 @@ def guard(scratch: Path) -> tuple[list[str], dict]:
     if g["fixtures_built_with_a_seed"] or not g["fixtures_built"]:
         bad.append("a recipe with a seed reached the fixture builder, or none was built")
     same = {}
-    for name in ("manifest.json", "manifest-README.md"):
-        same[name] = (scratch / name).read_bytes() == (STEP2 / name).read_bytes()
+    for name, stored in (("manifest.json", MANIFEST), ("manifest-README.md", README)):
+        same[name] = (scratch / name).read_bytes() == stored.read_bytes()
         if not same[name]:
             bad.append(f"the regenerated {name} differs from the stored one")
     return bad, {**g, "byte_identical": same}
@@ -188,7 +190,7 @@ def guard(scratch: Path) -> tuple[list[str], dict]:
 
 def main() -> int:
     out = Path(os.environ["REFUTE_RUN_OUT"])
-    manifest_bytes = (STEP2 / "manifest.json").read_bytes()
+    manifest_bytes = MANIFEST.read_bytes()
     manifest = json.loads(manifest_bytes)
     recipes = json.loads((STEP2 / "recipes.json").read_text(encoding="utf-8"))
     schema = json.loads((STEP2 / "schema.json").read_text(encoding="utf-8"))
