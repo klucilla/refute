@@ -14,8 +14,10 @@ that collection runs no case and imports no ``src/`` module.
 - ``count``: an integer within the frozen range (both roundings of a tie);
 - ``rel``: ``|value - expected| <= rtol * |expected|`` (``rtol`` 0 is equality);
 - ``interval``: within the frozen interval;
-- ``phase``: the returned cell, ``j = round(phase / step)`` with ``|phase - j step| <= 1e-9``,
-  modulo the number of cells, is one of the frozen cells;
+- every value is a real number (int, float or a numpy real scalar; never a bool or a text);
+- ``phase``: the phase lies in ``[0, 1)``; the returned cell, ``j = round(phase / step)`` with
+  ``|phase - j step| <= 1e-9`` and ``0 <= j < n_cells`` (no wraparound), is one of the frozen
+  cells;
 - ``cell``: the value at the returned cell (read from ``phase_key`` in the same record) within
   that cell's frozen interval; a cell outside the frozen ones fails (AF1);
 - ``legacy``: the v0.5.12 rule, ``|value - expected| <= max(atol, rtol * |expected|)``.
@@ -64,17 +66,26 @@ def _get(record, key: str):
 
 
 def _number(value) -> float:
+    """A real number: a Python int or float, or a numpy integer or floating scalar. Booleans,
+    texts and every other type fail (no coercion)."""
+    numpy_real = type(value).__module__ == "numpy" and (
+        type(value).__name__.startswith(("float", "int", "uint"))
+    )
     assert not isinstance(value, bool), "a boolean where a number is expected"
+    assert isinstance(value, int | float) or numpy_real, "not a number"
     x = float(value)
     assert math.isfinite(x), "not finite"
     return x
 
 
 def _cell(phase, step: float, n_cells: int) -> int:
+    """The grid cell of a reported phase: phi_j = j (T/4)/P, j in [0, n_cells), phase in [0, 1)."""
     x = _number(phase)
+    assert 0.0 <= x < 1.0, "the phase is outside [0, 1)"
     j = round(x / step)
     assert abs(x - j * step) <= PHASE_TOL, "the phase is not a grid phase"
-    return int(j) % n_cells
+    assert 0 <= j < n_cells, "the cell index is outside the grid"
+    return int(j)
 
 
 @pytest.mark.parametrize("a", ASSERTIONS, ids=[a["id"] for a in ASSERTIONS])

@@ -1,12 +1,16 @@
 {
  "name": "m227-probe",
  "question": "Step 2 (#227), plan r2 section 3, unit 8 (AD2): do all the manifest's frozen test IDs occur exactly once and pass in the final JUnit, with zero errors, skips or expected failures?",
- "choices": "Runs ONCE, only after the maintainer approves the probe in #218 and the receipt check of the manifest's order-proof push passes. pytest through scripts/run_tests_affinity.ps1 (threads 8 to 31) on docs/validation/v0.5.13/step2/probe_m227.py, with --junitxml; counts are read from the JUnit XML only. A data unit: identical arguments are refused. Offline.",
- "argv": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/run_tests_affinity.ps1", "-Junit", ".cache/v0513/m227-probe/junit.xml", "-Tests", "docs/validation/v0.5.13/step2/probe_m227.py"],
- "identity": ["scripts/run_tests_affinity.ps1", "docs/validation/v0.5.13/step2/probe_m227.py", "docs/validation/v0.5.13/step2/manifest.json", "docs/validation/v0.5.13/step2/recipes.json", "tests/v0512_case_eval.py", "tests/v0512_fixtures.py"],
+ "choices": "Runs ONCE, only after the maintainer approves the probe in #218 (cited with --approval) and only with a passing order-proof receipt for the manifest's committed blob (the launcher's order_proof check). docs/validation/v0.5.13/tools/m227_probe.py: pytest through scripts/run_tests_affinity.ps1 (threads 8 to 31) on docs/validation/v0.5.13/step2/probe_m227.py alone, with --junitxml into the run folder; the decision and every count are read from the JUnit XML only. A data unit: identical arguments are refused. Offline.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/m227_probe.py"],
+ "identity": ["docs/validation/v0.5.13/tools/m227_probe.py", "scripts/run_tests_affinity.ps1", "docs/validation/v0.5.13/step2/probe_m227.py", "docs/validation/v0.5.13/step2/manifest.json", "docs/validation/v0.5.13/step2/recipes.json", "tests/v0512_case_eval.py", "tests/v0512_fixtures.py", "pyproject.toml"],
+ "order_proof": "docs/validation/v0.5.13/step2/manifest.json",
+ "trigger": "the maintainer's approval of the probe in #218, after the pre-registration stop",
+ "emits_case_values": true,
  "key": "data",
  "reserve": {"cpu_s": 1200, "disk_bytes": 200000000},
  "timeout_s": 2400,
  "network": false,
- "retry_class": "checker"
+ "retry_class": "checker",
+ "outputs": {"probe-result.json": "docs/validation/v0.5.13/step2/probe-result.json", "junit.xml": "docs/validation/v0.5.13/step2/probe-junit.xml"}
 }

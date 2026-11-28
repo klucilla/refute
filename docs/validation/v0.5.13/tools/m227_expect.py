@@ -91,20 +91,45 @@ TIE = 1e-9
 MIN_EVENT, MIN_REF = 3, 10
 PROBE = "docs/validation/v0.5.13/step2/probe_m227.py"
 STAR_LEGACY = {"F3": ("dF", "R_star_rsun", "Rp_earth"), "F4": ("V", "b", "dF")}
-# The records whose state the v0.5.12 case design fixes as computed (or assessed, for F1):
-# docs/validation/v0.5.12/step2/cases_build.py, its intended states (C01 pass, C02 fail, C06
-# and C07 pass; C01's F1_trap; C05's F4; C06's F3; F2 and U1 of C01, C03, C04 and C08), not its
-# oracle values. A field of any other record is not asserted, because its state depends on the
-# nonlinear fit's convergence and refusal rules, which have no closed form.
+# The records whose state is fixed: by the v0.5.12 case design
+# (docs/validation/v0.5.12/step2/cases_build.py, its intended states, not its oracle values: C01
+# pass, C02 fail, C06 and C07 pass; C01's F1_trap; C05's F4; C06's F3), or by the geometry alone
+# (F1 assessed and F2/U1 computed depend only on T/P, the cells and the baseline, which every C
+# fixture shares; Codex manifest round 1, finding 1, adds F2/U1 of C05, C06 and C07). A field of
+# any other record (F1_trap, F3 and F4 outside those cases) is not asserted, because its state
+# depends on the nonlinear fit's convergence and refusal rules, which have no closed form.
 FIXED = {
     ("C01", "F1"), ("C02", "F1"), ("C06", "F1"), ("C07", "F1"), ("C08", "F1"),
     ("C01", "F1_trap"), ("C05", "F4"), ("C06", "F3"),
     ("C01", "F2"), ("C01", "U1"), ("C03", "F2"), ("C03", "U1"),
     ("C04", "F2"), ("C04", "U1"), ("C08", "F2"), ("C08", "U1"),
+    ("C05", "F2"), ("C05", "U1"), ("C06", "F2"), ("C06", "U1"), ("C07", "F2"), ("C07", "U1"),
 }  # fmt: skip
-NOT_FIXED = ("model-determined if the record is computed, but the case design does not fix this "
-             "record's state, which depends on the nonlinear fit's convergence and refusal rules: "
-             "not asserted")  # fmt: skip
+NOT_FIXED = ("model-determined if the record is computed, but neither the case design nor the "
+             "geometry fixes this record's state, which depends on the nonlinear fit's "
+             "convergence and refusal rules: not asserted")  # fmt: skip
+# The legacy checks of tests/test_v0512_223_cases.py::test_case[<case>], by the case design
+# (cases_build.py, fill()): which records' state, reason or reason prefix each C case asserts.
+LEGACY_EXPECT = {
+    "C01": {"F1": "reason_prefix", "F2": "reason", "U1": "reason", "F1_trap": None},
+    "C02": {"F1": "reason_prefix"},
+    "C03": {"F2": "reason", "U1": "reason"},
+    "C04": {"F2": "reason", "U1": "reason"},
+    "C05": {"F4": None},
+    "C06": {"F1": "reason_prefix", "F3": None},
+    "C07": {"F1": "reason_prefix", "F3": "reason"},
+    "C08": {"F1": "reason_prefix", "F2": "reason", "U1": "reason"},
+}
+LEGACY_TEST = "tests/test_v0512_223_cases.py::test_case"
+F1_TAIL = {
+    "metrics.delta_odd": "alpha, one component (Gaussian, two-sided)",
+    "metrics.delta_even": "alpha, one component (Gaussian, two-sided)",
+    "metrics.s2": "alpha, one component (two-sided)",
+    "metrics.sigma_r": "alpha/2 to s2 (lower) and alpha/2 to Q0 (upper); the lower bound is 0",
+    "metrics.sigma_odd": "alpha/3 to s2 (two-sided) and alpha/3 to Q0 (upper)",
+    "metrics.sigma_even": "alpha/3 to s2 (two-sided) and alpha/3 to Q0 (upper)",
+    "metrics.oe_box": "alpha/3 each to the parity contrast (two-sided), s2 (two-sided) and Q0",
+}
 
 
 class Stop(Exception):  # noqa: N818 - a stop condition of the maintainer's block AD
@@ -160,38 +185,105 @@ def baseline_variants(g):
     return [sure, sure | tie] if tie.any() else [sure]
 
 
-def bins_of(g, base: np.ndarray, shift: float):
-    """Retained bins (n >= 2) of width T from the first valid time, over the baseline."""
-    t = g["t"]
-    m = np.floor((t - t[0]) / g["T"] + shift).astype(np.int64)
-    out = []
-    for k in np.unique(m[base]):
-        sel = base & (m == k)
-        if sel.sum() >= 2:
-            out.append(sel)
-    return out
+def bin_extremes(g, base: np.ndarray) -> dict:
+    """The bins of width T from the first valid time, over the baseline, with every cadence that
+    lies on a bin edge (within 1e-9 d) assigned either way INDEPENDENTLY (Codex manifest round 1,
+    finding 2: mixed roundings). Returns the exact extremes, over all such assignments, of the
+    quantities the bounds use, by dynamic programming along the chain of bins (each bin's term
+    depends only on the assignments at its two edges):
+    - lam_b (max): Σ n_k (μ_k − μ̄)² / σ² = (Σ S_k²/n_k − (ΣS)²/N) / σ²;
+    - mean(1/n_k) (min), for the upper bound of σ_r²;
+    - Σ n_k² (max), hence C·σ² = (N² − Σ n_k²)/N (min).
+    Retention (n_k >= 2) must not depend on the assignment, and no edge cadence may border a bin
+    that is not retained; otherwise the unit stops."""
+    t, f = g["t"], g["f"]
+    u = (t - t[0]) / g["T"]
+    r = np.rint(u)
+    tie = (np.abs(u - r) * g["T"] <= TIE) & (r >= 1) & base
+    sure = base & ~tie
+    k_sure = np.floor(u[sure]).astype(np.int64)
+    f_sure = f[sure]
+    edges: dict[int, list[float]] = {}
+    for e, v in zip(r[tie].astype(np.int64).tolist(), f[tie].tolist(), strict=True):
+        edges.setdefault(e, []).append(v)
+    lo_k = min([int(k_sure.min())] + [e - 1 for e in edges])
+    hi_k = max([int(k_sure.max())] + list(edges))
+    n0 = {k: 0 for k in range(lo_k, hi_k + 1)}
+    s0 = {k: 0.0 for k in range(lo_k, hi_k + 1)}
+    for k, v in zip(k_sure.tolist(), f_sure.tolist(), strict=True):
+        n0[k] += 1
+        s0[k] += v
+
+    def choices(e):
+        """(count, sum) of the edge cadences assigned to the right bin (bin e)."""
+        vals = edges.get(e, [])
+        if len(vals) > 4:
+            raise Stop("more than 4 cadences on one bin edge")
+        out = []
+        for mask in range(1 << len(vals)):
+            pick = [v for i, v in enumerate(vals) if mask >> i & 1]
+            out.append((len(pick), float(sum(pick)), len(vals), float(sum(vals))))
+        return out
+
+    ch = {e: choices(e) for e in range(lo_k, hi_k + 2)}
+
+    def content(k, left, right):
+        n = n0[k] + left[0] + (right[2] - right[0])
+        s = s0[k] + left[1] + (right[3] - right[1])
+        return n, s
+
+    retained = {}
+    for k in range(lo_k, hi_k + 1):
+        ns = {content(k, a, b)[0] for a in ch[k] for b in ch[k + 1]}
+        keep = {n >= 2 for n in ns}
+        if len(keep) > 1:
+            raise Stop("a bin's retention depends on a bin-edge rounding")
+        retained[k] = keep.pop()
+    for e in edges:
+        if not (retained.get(e - 1, False) and retained.get(e, False)):
+            raise Stop("a bin-edge cadence borders a bin that is not retained")
+    n_tot = sum(content(k, ch[k][0], ch[k + 1][0])[0] for k in retained if retained[k])
+    s_tot = sum(content(k, ch[k][0], ch[k + 1][0])[1] for k in retained if retained[k])
+
+    def chain(term, sign):
+        best = {i: 0.0 for i in range(len(ch[lo_k]))}
+        for k in range(lo_k, hi_k + 1):
+            nxt = {}
+            for j, b in enumerate(ch[k + 1]):
+                vals = []
+                for i, a in enumerate(ch[k]):
+                    n, s = content(k, a, b)
+                    vals.append(best[i] + (term(n, s) if retained[k] else 0.0))
+                nxt[j] = max(vals) if sign > 0 else min(vals)
+            best = nxt
+        return max(best.values()) if sign > 0 else min(best.values())
+
+    m_bins = sum(retained.values())
+    sq_max = chain(lambda n, s: s * s / n, +1)
+    inv_min = chain(lambda n, s: 1.0 / n, -1)
+    n2_max = chain(lambda n, s: float(n * n), +1)
+    lam_b = max(0.0, (sq_max - s_tot * s_tot / n_tot) / g["sigma"] ** 2)
+    return {"M": m_bins, "sum_nk": float(n_tot), "lam_b": lam_b,
+            "mean_inv_nk": inv_min / m_bins, "c_sig2": (n_tot * n_tot - n2_max) / n_tot,
+            "edge_cadences": int(tie.sum())}  # fmt: skip
 
 
 def noise_laws(g):
-    """For each tie and bin-edge variant: the parameters of the baseline's laws."""
+    """For each baseline tie variant: the parameters of the baseline's laws, with the bin
+    quantities at their extremes over every bin-edge rounding (``bin_extremes``)."""
     res = []
     for base in baseline_variants(g):
         f0 = g["f"][base]
         nb = int(base.sum())
         lam_w = float(np.sum((f0 - f0.mean()) ** 2) / g["sigma"] ** 2)
-        for shift in (+TIE, -TIE):
-            bins = bins_of(g, base, shift)
-            nk = np.array([int(b.sum()) for b in bins], float)
-            mu = np.array([g["f"][b].mean() for b in bins])
-            mubar = float(np.sum(nk * mu) / np.sum(nk))
-            lam_b = float(np.sum(nk * (mu - mubar) ** 2) / g["sigma"] ** 2)
-            pre = np.concatenate([[0.0], np.cumsum(nk)[:-1]])
-            c_sig2 = 2.0 * float(np.sum(nk * pre)) / float(np.sum(nk))  # C·σ²
-            res.append({"base": base, "nb": nb, "lam_w": lam_w, "M": len(bins), "nk": nk,
-                        "sum_nk": float(np.sum(nk)), "lam_b": lam_b, "c_sig2": c_sig2})  # fmt: skip
+        res.append({"base": base, "nb": nb, "lam_w": lam_w, **bin_extremes(g, base)})
     if any(r["M"] < 3 for r in res):
         raise Stop("fewer than 3 retained bins")
     return res
+
+
+def law_summary(laws) -> list[dict]:
+    return [{k: v for k, v in law.items() if k != "base"} for law in laws]
 
 
 # ---------------------------------------------------------------- the MES series (section 5)
@@ -231,7 +323,7 @@ def sigma_bounds(law, sigma, a_w, a_b):
     w_lo = s2 / nb * q_ncx2(a_w / 2, nb - 1, law["lam_w"])
     w_hi = s2 / nb * q_ncx2(1 - a_w / 2, nb - 1, law["lam_w"])
     bin_hi = s2 / law["sum_nk"] * q_ncx2(1 - a_b, law["M"] - 1, law["lam_b"])
-    r_hi = max(0.0, bin_hi - w_lo * float(np.mean(1.0 / law["nk"])))
+    r_hi = max(0.0, bin_hi - w_lo * law["mean_inv_nk"])
     return w_lo, w_hi, r_hi
 
 
@@ -271,7 +363,7 @@ def mes_assertions(g, case_id, secondary, null=False):
     targets = [("pri", 0.0)] + ([("sec", secondary)] if secondary is not None else [])
     if null:
         cov = {"eligible_cells": int(sum(elig)), "cells_with_data": int(sum(data))}
-        return [], cov, {"n_cells": m, "lambda_w": [lw["lam_w"] for lw in laws]}
+        return [], cov, {"n_cells": m, "noise_laws": law_summary(laws)}
     adm = {name: [j for j in range(m) if circ(j * step, ph) <= step * (1 + 1e-12) and elig[j]]
            for name, ph in targets}  # fmt: skip
     # The phase allowance, verified under simultaneous bounds (the tail split over the deltas of
@@ -281,15 +373,24 @@ def mes_assertions(g, case_id, secondary, null=False):
     n_el = sum(elig)
     a3 = ALPHA / 3.0
 
+    def make_s_tr(cs):
+        """σ_tr of cell j at the noise point (w, r). side 'lo' gives the largest σ_tr (the fewest
+        events and epochs, for a lower bound of a positive MES); side 'hi' the smallest (the most
+        events and epochs, for an upper bound) (Codex manifest round 1, finding 3)."""
+
+        def s_tr(j, w, r, side):
+            i = 0 if side == "lo" else 1
+            return math.sqrt(w / max(cs[j]["ne"][i], 1) + r / max(cs[j]["N"][i], 1))
+
+        return s_tr
+
     def wins(adm_cells, comp_cells) -> bool:
         for law, cs in per_variant:
             wl, wh, rh = sigma_bounds(law, sigma, a3, a3)
             corners = [(w, r) for w in (wl, wh) for r in (0.0, rh)]
             dbound = {j: mes_bounds(cs[j], sigma, wl, wh, rh, a3 / n_el)[:2] for j in range(m)
                       if elig[j]}  # fmt: skip
-
-            def s_tr(j, w, r, cs=cs):
-                return math.sqrt(w / max(cs[j]["ne"][0], 1) + r / max(cs[j]["N"][0], 1))
+            s_tr = make_s_tr(cs)
 
             def beats(j, k, dbound=dbound, corners=corners, s_tr=s_tr) -> bool:
                 dlo_j, dhi_k = dbound[j][0], dbound[k][1]
@@ -297,7 +398,9 @@ def mes_assertions(g, case_id, secondary, null=False):
                     return False
                 if dhi_k <= 0:
                     return True
-                return all((dlo_j / s_tr(j, w, r)) > (dhi_k / s_tr(k, w, r)) for w, r in corners)
+                return all(
+                    dlo_j / s_tr(j, w, r, "lo") > dhi_k / s_tr(k, w, r, "hi") for w, r in corners
+                )
 
             if not any(all(beats(j, k) for k in comp_cells) for j in adm_cells):
                 lost = {}
@@ -330,20 +433,20 @@ def mes_assertions(g, case_id, secondary, null=False):
             wl, wh, rh = sigma_bounds(law, sigma, a3, a3)
             corners = [(w, r) for w in (wl, wh) for r in (0.0, rh)]
             dbound = {j: mes_bounds(cs[j], sigma, wl, wh, rh, a3 / n_el)[:2] for j in candidates}
+            s_tr = make_s_tr(cs)
 
-            def s_tr(j, w, r, cs=cs):
-                return math.sqrt(w / max(cs[j]["ne"][0], 1) + r / max(cs[j]["N"][0], 1))
-
-            lo = {j: min(dbound[j][0] / s_tr(j, w, r) for w, r in corners) for j in candidates}
+            lo = {
+                j: min(dbound[j][0] / s_tr(j, w, r, "lo") for w, r in corners) for j in candidates
+            }
             best = max(candidates, key=lambda j: (lo[j], -j))
             rows = []
             for k in candidates:
                 per_corner = []
                 reach = False
                 for w, r in corners:
-                    b_lo = dbound[best][0] / s_tr(best, w, r)
+                    b_lo = dbound[best][0] / s_tr(best, w, r, "lo")
                     dhi = dbound[k][1]
-                    k_hi = dhi / s_tr(k, w, r)
+                    k_hi = dhi / s_tr(k, w, r, "hi")
                     per_corner.append({"best_lo": b_lo, "cell_hi": k_hi})
                     if dbound[best][0] <= 0 or (dhi > 0 and k_hi >= b_lo):
                         reach = True
@@ -386,10 +489,13 @@ def mes_assertions(g, case_id, secondary, null=False):
         cells_used = accepted[name][0] if name in accepted else adm[name]
         a_cell = ALPHA / len(cells_used)
         for j in cells_used:
+            # δ alone has one component: its tail is a_cell. MES has three (δ, σ_w², the bin
+            # variance): a_cell/3 each (Codex manifest round 1, finding 2).
             dlo, dhi, mlo, mhi = math.inf, -math.inf, math.inf, -math.inf
             for law, cs in per_variant:
                 wl, wh, rh = sigma_bounds(law, sigma, a_cell / 3, a_cell / 3)
-                dl, dh, ml, mh = mes_bounds(cs[j], sigma, wl, wh, rh, a_cell / 3)
+                dl, dh = mes_bounds(cs[j], sigma, wl, wh, rh, a_cell)[:2]
+                ml, mh = mes_bounds(cs[j], sigma, wl, wh, rh, a_cell / 3)[2:]
                 dlo, dhi, mlo, mhi = min(dlo, dl), max(dhi, dh), min(mlo, ml), max(mhi, mh)
             c0 = per_variant[0][1][j]
             cellmap[str(j)] = {
@@ -402,13 +508,14 @@ def mes_assertions(g, case_id, secondary, null=False):
                 "epochs": list(c0["N"]),
             }
         ev = {"event": name, "injected_phase": ph, "grid_step": step, "n_cells": m,
-              "admissible": list(adm[name]), "admissible_cells": cellmap}  # fmt: skip
+              "admissible": list(adm[name]), "admissible_cells": cellmap,
+              "tail_per_cell": a_cell}  # fmt: skip
         if name in accepted:
             acc_l, calc, lost = accepted[name]
             ev["af1"] = {"accepted_cells": acc_l, "allowance_check": lost, "computation": calc}
         out.append(ev)
     cov = {"eligible_cells": int(sum(elig)), "cells_with_data": int(sum(data))}
-    return out, cov, {"n_cells": m, "lambda_w": [lw["lam_w"] for lw in laws]}
+    return out, cov, {"n_cells": m, "noise_laws": law_summary(laws)}
 
 
 # ---------------------------------------------------------------- F1 (correction 2)
@@ -537,7 +644,7 @@ def main() -> int:
         if k.startswith("records."):
             rec, _, rest = k[len("records.") :].partition(".")
             rec_keys.setdefault(rec, set()).add(rest)
-    assertions, cases_out = [], []
+    assertions, cases_out, af1_comp = [], [], []
     exclusions = 0
     classes = {"exact": 0, "model interval": 0, "realization-dependent": 0}
     try:
@@ -562,6 +669,10 @@ def main() -> int:
             f1 = f1_assertions(g, cid) if "F1" in recs else {}
             null = c["recipe"].get("model", "null") == "null"
             mes, mcov, _ = mes_assertions(g, cid, sec_phase, null) if "F2" in recs else ([], {}, {})
+            item["noise_laws"] = law_summary(noise_laws(g))
+            for e in mes:
+                if "af1" in e:
+                    af1_comp.append({"case": cid, "event": e["event"], **e["af1"]})
             if mcov and mcov["eligible_cells"] != mcov["cells_with_data"]:
                 raise Stop(f"{cid}: the two readings of the F2 coverage differ")
             total, by = fit_window(g)
@@ -580,6 +691,10 @@ def main() -> int:
                 for key, spec in fields.items():
                     classes[spec["class"]] += 1
                     if spec.get("assert"):
+                        if "tail" not in spec:
+                            if spec["class"] != "exact":
+                                raise Stop(f"{item['id']} {rec}.{key}: an interval with no tail")
+                            spec["tail"] = "none (exact)"
                         tid = f"{item['id']}-{rec}-{key}"
                         spec["test_id"] = f"{PROBE}::test_m227[{tid}]"
                         rest = {k: v for k, v in spec.items() if k not in ("class", "assert")}
@@ -626,6 +741,14 @@ def main() -> int:
         "noise corners; delta and MES stay asserted at the returned cell, each with its own "
         "cell's 5-sigma interval split over the accepted cells, and fail outside them",
         "declared_limits": limits,
+        "af1_computations": [x for x in af1_comp if (x["case"], "F2") in FIXED],
+        "family_error_bound": {
+            "value": len(assertions) * ALPHA,
+            "basis": "Bonferroni over the assertions with a model interval or an exact value: "
+            "each assertion's tail is at most alpha (two-sided five sigma); exact counts and "
+            "closed forms add none, so this sum is an upper bound of the probability that a "
+            "correct implementation fails any assertion under the model",
+        },
         "strict_expected_failures": [],
         "counts": {
             "cases": len(cases_out),
@@ -654,7 +777,15 @@ CONSTANT_TEXT = "a constant of the spec (a label or a paper threshold), not a va
 def classify(cid, rec, key, recipe, g, f1, mes, mcov, total, by, star):
     """One field's class, and its assertion if the model determines it."""
     if key in ("state", "reason"):
-        return {"class": "exact", "assert": False, "reason": LEGACY_TEXT}
+        exp = LEGACY_EXPECT.get(cid, {})
+        if rec in exp and (key == "state" or exp[rec]):
+            what = f"{rec}.state" if key == "state" else f"{rec}.{exp[rec]}"
+            return {"class": "exact", "assert": False, "legacy_test": f"{LEGACY_TEST}[{cid}]",
+                    "reason": f"asserted by the legacy test {LEGACY_TEST}[{cid}] ({what}), "
+                    "kept unchanged"}  # fmt: skip
+        why = (f"not asserted: the case design (cases_build.py) sets no {key} check for {cid}'s "
+               f"{rec}, and its value is a text of the code, not of the model")  # fmt: skip
+        return {"class": "exact", "assert": False, "reason": why}
     if key in ("coverage_unit", "threshold") or key.startswith("paper_thresholds"):
         return {"class": "exact", "assert": False, "reason": CONSTANT_TEXT}
     if key == "metrics":
@@ -664,7 +795,10 @@ def classify(cid, rec, key, recipe, g, f1, mes, mcov, total, by, star):
         spec = f1.get(key)
         if spec is None:
             raise Stop(f"{cid}: F1.{key} has no class")
-        return as_spec(spec, "F1 by correction 2 r1, section 4")
+        out = as_spec(spec, "F1 by correction 2 r1, section 4")
+        if out.get("assert"):
+            out["tail"] = F1_TAIL.get(key, "none (exact)")
+        return out
     if rec in ("F2", "U1"):
         return mes_field(cid, rec, key, mes, mcov, g)
     if rec == "F1_trap":
@@ -698,13 +832,13 @@ def classify(cid, rec, key, recipe, g, f1, mes, mcov, total, by, star):
                 "basis": "valid fit cadences (both roundings at ties)",
             }
         name = key.split(".", 1)[1]
+        legacy = (rec == "F3" and cid == "C06") or (rec == "F4" and cid == "C05")
+        if legacy and name in STAR_LEGACY[rec]:
+            return legacy_value(cid, rec, name, recipe, g)
         if rec == "F3" and name == "R_star_rsun" and star:
             radius = star["radius_rsun"]
             return {"class": "exact", "assert": True, "kind": "rel", "expected": radius,
                     "rtol": 0.0, "basis": "the star record's radius"}  # fmt: skip
-        legacy = (rec == "F3" and cid == "C06") or (rec == "F4" and cid == "C05")
-        if legacy and name in STAR_LEGACY[rec]:
-            return legacy_value(cid, rec, name, recipe, g)
         return {"class": "realization-dependent", "assert": False,
                 "reason": "a value of the nonlinear trapezoid fit with no exact sampling bound; "
                 "only the 6 legacy model values keep their inherited tolerances"}  # fmt: skip
@@ -756,8 +890,8 @@ def mes_field(cid, rec, key, mes, mcov, g):
                         "reason": "AF1: the model cannot guarantee the returned cell within one "
                         "grid step at 5 sigma; the cells within the frozen bounds are "
                         f"{af1['accepted_cells']} (computed; see accepted_cells and the "
-                        "computation in the event's record); delta and MES stay asserted, bound "
-                        "to the returned cell, and fail outside these cells",
+                        "table in the manifest's af1_computations); delta and MES stay asserted, "
+                        "bound to the returned cell, and fail outside these cells",
                         "accepted_cells": af1["accepted_cells"],
                         "admissible_cells": e["admissible"],
                         "injected": e["injected_phase"],
@@ -773,14 +907,22 @@ def mes_field(cid, rec, key, mes, mcov, g):
                     "cells": sorted(int(j) for j in e["admissible_cells"]),
                     "basis": "one circular grid step of the injected phase; the allowance "
                     "is verified against every competing cell under simultaneous bounds",
+                    "tail": "the allowance check: alpha/3 to sigma_w^2 (two-sided), alpha/3 to "
+                    "the bin variance (upper), alpha/3 split over the delta of every eligible cell",
                 }
             which = "delta" if name.startswith("delta") else "MES"
+            k = len(e["admissible_cells"])
+            tail = (f"alpha/{k} per cell over the {k} cells, one component"
+                    if which == "delta" else
+                    f"alpha/{k} per cell over the {k} cells, then /3 to delta, sigma_w^2 and the "
+                    "bin variance")  # fmt: skip
             spec = {"class": "model interval", "assert": True, "kind": "cell",
                     "phase_key": f"metrics.phase_{ev}", "grid_step": e["grid_step"],
                     "n_cells": e["n_cells"],
                     "by_cell": {j: v[which] for j, v in e["admissible_cells"].items()},
                     "basis": f"{which} at the returned cell: the noiseless profile under reading "
-                    "A, with exact laws, split over the admissible cells"}  # fmt: skip
+                    "A, with exact laws, split over the admissible cells",
+                    "tail": tail}  # fmt: skip
             if af1:
                 spec["basis"] = (
                     f"{which} at the returned cell (AF1): the noiseless profile under "
@@ -821,7 +963,8 @@ def legacy_value(cid, rec, name, recipe, g):
         tol = {"atol": 1e-3, "rtol": 1e-3}
     return {"class": "model interval", "assert": True, "kind": "legacy", "expected": val, **tol,
             "basis": "a legacy model value of v0.5.12 with its inherited tolerance "
-            "(cases_build.py, FITTED_MODEL)"}  # fmt: skip
+            "(cases_build.py, FITTED_MODEL; R_star_rsun atol = rtol = 0)",
+            "tail": "none: the inherited tolerance, max(atol, rtol*|expected|)"}  # fmt: skip
 
 
 def readme(doc) -> str:
@@ -877,7 +1020,12 @@ def readme(doc) -> str:
         "cannot be verified, AF1 applies (below).",
         "- Exact: counts, FA1 = FA2 = sqrt(2) erfcinv(T/P), the star's radius; a cadence on a "
         "boundary (within 1e-9 d of T/2, T or 2T) is taken both ways and every value is the "
-        "envelope; the bin edges likewise.",
+        "envelope. A cadence on a bin edge (within 1e-9 d of a multiple of T from the first "
+        "valid time) is assigned either way independently: the bin quantities (lambda_b, "
+        "mean(1/n_k), sum n_k^2) take their exact extremes over every assignment, by dynamic "
+        "programming along the chain of bins.",
+        "- Each assertion states its tail split (`tail`): delta alone has one component, MES "
+        "three (delta, sigma_w^2, the bin variance).",
         "- The 6 legacy model values keep their v0.5.12 tolerances (inherited, named as such).",
         "",
         "## Readings checked (none discriminating on these fixtures)",
@@ -896,6 +1044,8 @@ def readme(doc) -> str:
         f"- Fields by class: {json.dumps(doc['counts']['fields_by_class'])}.",
         f"- Assertions (one test ID each): {doc['counts']['assertions']}; fields not asserted, "
         f"each with its reason: {doc['counts']['not_asserted']}.",
+        f"- The family error bound (Bonferroni over the assertions): "
+        f"{doc['family_error_bound']['value']:.3g}.",
         "- Strict expected failures: none.",
         "",
         "## C04's secondary (reading A)",

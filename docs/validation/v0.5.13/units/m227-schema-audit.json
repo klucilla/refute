@@ -1,0 +1,13 @@
+{
+ "name": "m227-schema-audit",
+ "question": "AF2 (#218), Codex manifest round 1 finding 7: could a value have reached step2/schema.json, the schema run's streams or its journal entries? A read-only recount of the published output and records; the schema unit is not run again.",
+ "choices": "docs/validation/v0.5.13/tools/m227_schema_audit.py, no arguments; reads step2/schema.json, the spec (v0.5.11-spec.md, v0.5.12-spec-correction-2-r1.md), tests/v0512_case_eval.py (its structural keys), the schema run's folder and log.jsonl. Exit 3 if a check fails. A tree unit. Offline; no case runs; no value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/m227_schema_audit.py"],
+ "identity": ["docs/validation/v0.5.13/tools/m227_schema_audit.py", "docs/validation/v0.5.13/step2/schema.json", "docs/plans/v0.5.11-spec.md", "docs/plans/v0.5.12-spec-correction-2-r1.md", "tests/v0512_case_eval.py", "docs/validation/v0.5.13/units/m227-schema.json"],
+ "key": "tree",
+ "reserve": {"cpu_s": 120, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"schema-audit.json": "docs/validation/v0.5.13/step2/schema-audit.json"}
+}

@@ -17,14 +17,16 @@ field appears exactly once in the map):
 - the counts of the manifest equal the recount.
 
 **The guard** (item 1: the generator never loads ``cases.json``, the oracle or ``src/``):
-- the generator runs again, in this process, into a scratch folder of this run, under an audit
-  hook that records every file it opens;
-- every opened file inside the project is one of: the generator, ``tests/v0512_fixtures.py``,
-  ``step2/recipes.json``, ``step2/schema.json`` or the scratch folder (the virtual environment and
-  bytecode caches aside);
-- no module of ``refute``, ``v0512_oracles`` or ``v0512_case_eval`` is imported;
-- no recipe passed to ``v0512_fixtures.build`` carries a seed;
-- the regenerated manifest and README are byte-identical to the stored ones.
+- the generator runs again in a clean, isolated process (``m227_guard.py``, ``-I -B``), into a
+  scratch folder of this run, with the audit hook, the import refusal and the fixture wrapper
+  installed before it loads (Codex manifest round 1, finding 5);
+- every file it opens is one of: the generator, ``tests/v0512_fixtures.py``,
+  ``step2/recipes.json``, ``step2/schema.json`` (or the bytecode cache of those two modules), the
+  scratch folder, the Python installation or the virtual environment; any other file fails;
+- no module of ``refute``, ``v0512_oracles`` or ``v0512_case_eval`` is imported or attempted;
+- no recipe passed to ``v0512_fixtures.build`` carries a seed, from the first call;
+- the regenerated manifest and README are byte-identical to the stored ones;
+- each assertion's case, record, key and parameters equal its field in the map.
 
 Writes ``$REFUTE_RUN_OUT/complete.json`` and prints it. Exit 3 on any failure.
 Labels: exploratory, method_status: not_validated.
@@ -33,9 +35,9 @@ Labels: exploratory, method_status: not_validated.
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -49,13 +51,13 @@ RECORDS = {
     "f1_box": ["F1"],
     "report_only": ["F1_trap", "F2", "U1", "F3", "F4"],
 }
+GUARD = ROOT / "docs" / "validation" / "v0.5.13" / "tools" / "m227_guard.py"
 ALLOWED = {
-    GENERATOR.resolve(),
-    (ROOT / "tests" / "v0512_fixtures.py").resolve(),
-    (STEP2 / "recipes.json").resolve(),
-    (STEP2 / "schema.json").resolve(),
+    "docs/validation/v0.5.13/tools/m227_expect.py",
+    "tests/v0512_fixtures.py",
+    "docs/validation/v0.5.13/step2/recipes.json",
+    "docs/validation/v0.5.13/step2/schema.json",
 }
-FORBIDDEN_MODULES = ("refute", "v0512_oracles", "v0512_case_eval")
 
 
 def completeness(manifest: dict, recipes: dict, schema: dict) -> list[str]:
@@ -105,10 +107,26 @@ def completeness(manifest: dict, recipes: dict, schema: dict) -> list[str]:
                     not_asserted += 1
                     if not spec.get("reason"):
                         bad.append(f"{c['id']} {rec}.{key}: not asserted, with no reason")
+    fields_by = {
+        (c["id"], rec, key): spec
+        for c in cases
+        for rec, fields in c.get("fields", {}).items()
+        for key, spec in fields.items()
+    }
     for a in manifest["assertions"]:
         a_ids.append(a["id"])
         if f"records.{a['record']}.{a['key']}" not in keys:
             bad.append(f"{a['id']}: the key is not a key of the schema")
+        spec = fields_by.get((a["case"], a["record"], a["key"]))
+        if a["id"] != f"{a['case']}-{a['record']}-{a['key']}":
+            bad.append(f"{a['id']}: the ID is not built from its case, record and key")
+        if spec is None or not spec.get("assert"):
+            bad.append(f"{a['id']}: no asserted field of the map at its case, record and key")
+            continue
+        same = {k: v for k, v in spec.items() if k not in ("class", "assert")}
+        mine = {k: v for k, v in a.items() if k not in ("id", "case", "record", "key")}
+        if same != mine:
+            bad.append(f"{a['id']}: its parameters differ from the map's field")
     if len(set(test_ids)) != len(test_ids) or len(set(a_ids)) != len(a_ids):
         bad.append("a test ID or an assertion ID appears twice")
     if sorted(a_ids) != sorted(t.split("[", 1)[1][:-1] for t in test_ids if t):
@@ -126,70 +144,46 @@ def completeness(manifest: dict, recipes: dict, schema: dict) -> list[str]:
     return bad
 
 
-def guard(scratch: Path) -> tuple[list[str], dict]:
-    bad: list[str] = []
-    opened: set[Path] = set()
-    state = {"on": False}
-
-    def hook(event, args):
-        if state["on"] and event == "open" and args and isinstance(args[0], str | os.PathLike):
-            try:
-                opened.add(Path(os.fsdecode(args[0])).resolve())
-            except (OSError, ValueError):
-                opened.add(Path(os.fsdecode(args[0])))
-
-    sys.addaudithook(hook)
-    before = set(sys.modules)
-    seeds: list[bool] = []
-    os.environ["REFUTE_RUN_OUT"] = str(scratch)
-    state["on"] = True
-    try:
-        spec = importlib.util.spec_from_file_location("m227_expect_guarded", GENERATOR)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        real_build = mod.fx.build
-
-        def build(recipe):
-            seeds.append("seed" in recipe)
-            return real_build(recipe)
-
-        mod.fx.build = build
-        code = mod.main()
-    finally:
-        state["on"] = False
-    if code != 0:
-        bad.append(f"the generator exited {code}")
-    venv = (ROOT / ".venv").resolve()
-    inside = [p for p in opened if str(p).startswith(str(ROOT.resolve()))]
-    extra = sorted(
-        str(p.relative_to(ROOT.resolve()))
-        for p in inside
-        if p not in ALLOWED
-        and not str(p).startswith(str(venv))
-        and "__pycache__" not in p.parts
-        and not str(p).startswith(str(scratch.resolve()))
+def allowed_file(rel: str) -> bool:
+    """An input of the generator, or its own bytecode cache (read, never written: -B)."""
+    if rel in ALLOWED:
+        return True
+    p = Path(rel)
+    return (
+        p.parent.name == "__pycache__"
+        and p.suffix == ".pyc"
+        and (p.parent.parent / (p.name.split(".")[0] + ".py")).as_posix() in ALLOWED
     )
+
+
+def guard(scratch: Path) -> tuple[list[str], dict]:
+    """Runs the generator under ``m227_guard.py`` in a clean, isolated process."""
+    bad: list[str] = []
+    cmd = [sys.executable, "-I", "-B", str(GUARD), str(scratch)]
+    res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False)  # noqa: S603
+    if res.returncode != 0 or not (scratch / "guard.json").exists():
+        return [f"the guard process exited {res.returncode}"], {}
+    g = json.loads((scratch / "guard.json").read_text(encoding="utf-8"))
+    if g["exit_code"] != 0:
+        bad.append(f"the generator exited {g['exit_code']}")
+    extra = [f for f in g["opened_in_project"] if not allowed_file(f)]
     if extra:
-        bad.append(f"the generator opened files outside its inputs: {extra}")
-    new = sorted(m for m in set(sys.modules) - before if m.split(".")[0] in FORBIDDEN_MODULES)
-    if new:
-        bad.append(f"forbidden modules were imported: {new}")
-    if any(seeds) or not seeds:
+        bad.append(f"the generator opened project files outside its inputs: {extra}")
+    if g["opened_elsewhere"]:
+        bad.append(f"files outside the project, the Python installation and the venv were "
+                   f"opened: {g['opened_elsewhere']}")  # fmt: skip
+    if g["forbidden_imports_attempted"] or g["forbidden_modules_loaded"]:
+        bad.append("a forbidden module was imported or attempted")
+    if not g["generator_uses_the_wrapped_fixtures"]:
+        bad.append("the generator did not use the wrapped fixture builder")
+    if g["fixtures_built_with_a_seed"] or not g["fixtures_built"]:
         bad.append("a recipe with a seed reached the fixture builder, or none was built")
     same = {}
     for name in ("manifest.json", "manifest-README.md"):
         same[name] = (scratch / name).read_bytes() == (STEP2 / name).read_bytes()
         if not same[name]:
             bad.append(f"the regenerated {name} differs from the stored one")
-    info = {
-        "files_opened_in_project": sorted(
-            str(p.relative_to(ROOT.resolve())) for p in inside if p in ALLOWED
-        ),
-        "fixtures_built": len(seeds),
-        "fixtures_built_with_a_seed": sum(seeds),
-        "byte_identical": same,
-    }
-    return bad, info
+    return bad, {**g, "byte_identical": same}
 
 
 def main() -> int:
