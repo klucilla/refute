@@ -10,7 +10,7 @@
   "disk_bytes": 5000000000
  },
  "charged": {
-  "cpu_s": 27347.449,
+  "cpu_s": 27606.964,
   "download_bytes": 7469379696,
   "disk_peak_bytes": 1199241106
  },
@@ -51280,6 +51280,82 @@
    "download_bytes": 5000000,
    "write_bytes": 7727,
    "disk_bound_bytes": 532207578,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "stage",
+   "label": null,
+   "attempt": "4c1569aaac4e49609a7c30a0d85e4973",
+   "start": "2026-11-29T23:04:17Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 50000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.5,
+   "download_bytes": 0,
+   "write_bytes": 2492650,
+   "disk_bound_bytes": 534704088,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "commit-check",
+   "label": null,
+   "attempt": "6a3532c1b65746de91c0027d819049cd",
+   "start": "2026-11-29T23:04:21Z",
+   "reserve": {
+    "cpu_s": 300,
+    "disk_bytes": 100000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 4.031,
+   "download_bytes": 0,
+   "write_bytes": 11128231,
+   "disk_bound_bytes": 544935451,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "git-read",
+   "label": null,
+   "attempt": "7c637bcb259d41669132800b75db8d02",
+   "start": "2026-11-29T23:04:25Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.125,
+   "download_bytes": 0,
+   "write_bytes": 81,
+   "disk_bound_bytes": 533819960,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "bm-diag-v2",
+   "label": null,
+   "attempt": "9a9577e70e134ef1bb3092c5ce3ebecd",
+   "start": "2026-11-29T23:04:35Z",
+   "reserve": {
+    "cpu_s": 3000,
+    "disk_bytes": 100000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 248.859,
+   "download_bytes": 0,
+   "write_bytes": 9078078,
+   "disk_bound_bytes": 542899206,
    "case_outputs": 0,
    "telemetry_complete": true
   }
