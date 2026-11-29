@@ -1,0 +1,13 @@
+{
+ "name": "aw2-m227",
+ "question": "AW2 (#218), before B1 is written: count deterministically, in docs/validation/v0.5.13/manifests/m227-manifest.json, the asserted F1 fields and the 16 that rule 2 changes (sigma_r, sigma_odd, sigma_even in C01, C02, C06, C07, C08 and oe_box in C02); expected 16 of 86, and 167 other assertions; otherwise STOP. Read only; verification, not a rerun.",
+ "choices": "docs/validation/v0.5.13/tools/aw2_counts.py m227; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/aw2_counts.py"],
+ "identity": ["docs/validation/v0.5.13/tools/aw2_counts.py", "docs/validation/v0.5.13/manifests/m227-manifest.json"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 20000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"aw2-m227-count.json": "docs/validation/v0.5.13/step3/aw2-m227-count.json"}
+}

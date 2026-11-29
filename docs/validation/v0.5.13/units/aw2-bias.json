@@ -1,0 +1,13 @@
+{
+ "name": "aw2-bias",
+ "question": "AW2 (#218), non-blocking item 1: a read-only recount, from docs/validation/v0.5.13/step3/av1-check-cases.json, of the floor's bias per AV1 cell (the rise of the mean sigma_r^2 of rule 2 over the current src/ F1, over the cases assessed by both), with the median grid-0 bin count and the ratio of the mean shift mean to the mean R_0. Verification of a recorded result, not a rerun: no F1 runs.",
+ "choices": "docs/validation/v0.5.13/tools/aw2_counts.py bias; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/aw2_counts.py"],
+ "identity": ["docs/validation/v0.5.13/tools/aw2_counts.py", "docs/validation/v0.5.13/step3/av1-check-cases.json"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 20000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"aw2-floor-bias.json": "docs/validation/v0.5.13/step3/aw2-floor-bias.json"}
+}
