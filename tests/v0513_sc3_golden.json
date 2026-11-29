@@ -1,0 +1,259 @@
+{
+ "schema": "refute-v0513-sc3-golden-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "what": "test 1's current-code values (correction 3, revision 4, section 8), captured from src/ before the source changes; floats as float.hex",
+ "commit": "acb73a633495922f72061843a15e61fa8ce08ad9",
+ "screen_d5_sha256": "a3f53a6e48a65ea2c360bce5295a4d90cc5eec990b4f093a775c1ba3776b7eaf",
+ "noise_source_sha256": "67049e42f89b66651346370b27870e02dd2c0fc506c391adda4a0ef35aae00e8",
+ "numpy": "2.5.3",
+ "fixtures": {
+  "U-white": {
+   "seed": 228000001,
+   "input_sha256": "715f7dc42a6c711fef43801dbd88446331091d4ee061e899f9466d64f1731199",
+   "record": {
+    "state": "pass",
+    "reason": "OE_box 1.119 vs 3.0",
+    "coverage": 14,
+    "coverage_unit": "parity epochs with data",
+    "metrics": {
+     "dropped": 0,
+     "valid": 37440,
+     "oe_box": "0x1.1e9700465a157p+0",
+     "delta_odd": "0x1.006ba94ac8e00p-9",
+     "delta_even": "0x1.0604914881b00p-9",
+     "sigma_odd": "0x1.c488e58427fbfp-16",
+     "sigma_even": "0x1.c488e58427fbfp-16",
+     "n_odd": 525,
+     "n_even": 525,
+     "epochs_odd": 7,
+     "epochs_even": 7,
+     "epochs_eff_odd": "0x1.c000000000001p+2",
+     "epochs_eff_even": "0x1.c000000000001p+2",
+     "s2": "0x1.fd7edc117e05ap-1",
+     "weight_odd": "0x1.5bb19a555555fp+30",
+     "weight_even": "0x1.5bb19a555555fp+30",
+     "sigma_r": "0x1.2a668631d7b4ap-16"
+    },
+    "threshold": "0x1.8000000000000p+1"
+   },
+   "noise_f1": [
+    "0x1.fd7edc117e05ap-1",
+    "0x1.5bd2d97b4040ap-32",
+    "0x1.ffffb991bdc34p-1"
+   ]
+  },
+  "S9.5-white": {
+   "seed": 228000002,
+   "input_sha256": "df130c04b29aa459ededc7406fae867cbf4f8e65c5b42da3734e0ad8ada12fda",
+   "record": {
+    "state": "pass",
+    "reason": "OE_box 0.436 vs 3.0",
+    "coverage": 14,
+    "coverage_unit": "parity epochs with data",
+    "metrics": {
+     "dropped": 0,
+     "valid": 37440,
+     "oe_box": "0x1.bee22c786d45cp-2",
+     "delta_odd": "0x1.05e34e8460b00p-9",
+     "delta_even": "0x1.08f283c23b000p-9",
+     "sigma_odd": "0x1.52ad4d8486e17p-15",
+     "sigma_even": "0x1.2646cf63af1ecp-15",
+     "n_odd": 525,
+     "n_even": 525,
+     "epochs_odd": 7,
+     "epochs_even": 7,
+     "epochs_eff_odd": "0x1.8b5d87cb05d5dp+1",
+     "epochs_eff_even": "0x1.043fa1d81968ep+2",
+     "s2": "0x1.fd57a69abcc08p-1",
+     "weight_odd": "0x1.2e6d1852bbb04p+29",
+     "weight_even": "0x1.90aa9f68b76f2p+29",
+     "sigma_r": "0x1.ce70d1c4f46b7p-17"
+    },
+    "threshold": "0x1.8000000000000p+1"
+   },
+   "noise_f1": [
+    "0x1.fd57a69abcc08p-1",
+    "0x1.a1adb36d8d367p-33",
+    "0x1.ffff3675b4b90p-1"
+   ]
+  },
+  "P2.4-white": {
+   "seed": 228000003,
+   "input_sha256": "96365845591aaeadb36ec09c4431a97f268349d2dc08166f04ebc7da982ba0f9",
+   "record": {
+    "state": "pass",
+    "reason": "OE_box 0.744 vs 3.0",
+    "coverage": 14,
+    "coverage_unit": "parity epochs with data",
+    "metrics": {
+     "dropped": 0,
+     "valid": 37440,
+     "oe_box": "0x1.7cd398a6ec291p-1",
+     "delta_odd": "0x1.0cd2b327bb100p-9",
+     "delta_even": "0x1.0628474aa3b00p-9",
+     "sigma_odd": "0x1.08b6c9503cf0bp-14",
+     "sigma_even": "0x1.b930a4db103bcp-16",
+     "n_odd": 525,
+     "n_even": 525,
+     "epochs_odd": 7,
+     "epochs_even": 7,
+     "epochs_eff_odd": "0x1.c000000000001p+2",
+     "epochs_eff_even": "0x1.c000000000001p+2",
+     "s2": "0x1.022be88c9ddd2p+0",
+     "weight_odd": "0x1.e2e872cbda138p+27",
+     "weight_even": "0x1.5bb19a555555fp+30",
+     "sigma_r": "0x0.0p+0"
+    },
+    "threshold": "0x1.8000000000000p+1"
+   },
+   "noise_f1": [
+    "0x1.022be88c9ddd2p+0",
+    "0x0.0p+0",
+    "0x1.fffff033c1b56p-1"
+   ]
+  },
+  "P9.5-white": {
+   "seed": 228000004,
+   "input_sha256": "d8dad42df32652a0226c906516e3bfbac70b2bd49c8a4879bdc76dfed1cf3bbe",
+   "record": {
+    "state": "pass",
+    "reason": "OE_box 1.426 vs 3.0",
+    "coverage": 14,
+    "coverage_unit": "parity epochs with data",
+    "metrics": {
+     "dropped": 0,
+     "valid": 37440,
+     "oe_box": "0x1.6d24abeaecf18p+0",
+     "delta_odd": "0x1.ac99da0709c00p-10",
+     "delta_even": "0x1.052d84e021000p-9",
+     "sigma_odd": "0x1.057a97120cbeap-12",
+     "sigma_even": "0x1.b862ad97a9ac9p-16",
+     "n_odd": 525,
+     "n_even": 525,
+     "epochs_odd": 7,
+     "epochs_even": 7,
+     "epochs_eff_odd": "0x1.c000000000003p+2",
+     "epochs_eff_even": "0x1.c000000000001p+2",
+     "s2": "0x1.013b13e7b5c87p+0",
+     "weight_odd": "0x1.ed20c4321cd6cp+23",
+     "weight_even": "0x1.5bb19a555555fp+30",
+     "sigma_r": "0x0.0p+0"
+    },
+    "threshold": "0x1.8000000000000p+1"
+   },
+   "noise_f1": [
+    "0x1.013b13e7b5c87p+0",
+    "0x0.0p+0",
+    "0x1.ffffe18c7b02ep-1"
+   ]
+  },
+  "T2-white": {
+   "seed": 228000005,
+   "input_sha256": "3344e2c3d462095002f4ada714b8fcce1f5fdfd618eb0580e9d07c89212ecdaf",
+   "record": {
+    "state": "pass",
+    "reason": "OE_box 0.415 vs 3.0",
+    "coverage": 14,
+    "coverage_unit": "parity epochs with data",
+    "metrics": {
+     "dropped": 0,
+     "valid": 37440,
+     "oe_box": "0x1.a8c4ad19b83ddp-2",
+     "delta_odd": "0x1.04f5d04bf8b00p-9",
+     "delta_even": "0x1.0367fd29e5500p-9",
+     "sigma_odd": "0x1.6a09849ee3949p-17",
+     "sigma_even": "0x1.bc0b31c310575p-16",
+     "n_odd": 525,
+     "n_even": 525,
+     "epochs_odd": 7,
+     "epochs_even": 7,
+     "epochs_eff_odd": "0x1.1749e7782f89cp+0",
+     "epochs_eff_even": "0x1.c000000000001p+2",
+     "s2": "0x1.00bea5595dd4fp+0",
+     "weight_odd": "0x1.b39c51155555dp+34",
+     "weight_even": "0x1.5bb19a555555fp+30",
+     "sigma_r": "0x1.3d936e212b3e1p-17"
+    },
+    "threshold": "0x1.8000000000000p+1"
+   },
+   "noise_f1": [
+    "0x1.00bea5595dd4fp+0",
+    "0x1.89f673a5ce8fdp-34",
+    "0x1.ffff83dd9947dp-1"
+   ]
+  },
+  "T6-white": {
+   "seed": 228000006,
+   "input_sha256": "fa00c327403a7bf88ac39e20da9ca0e131cb789d2345e7ce54dadf5ae2676845",
+   "record": {
+    "state": "pass",
+    "reason": "OE_box 0.184 vs 3.0",
+    "coverage": 14,
+    "coverage_unit": "parity epochs with data",
+    "metrics": {
+     "dropped": 0,
+     "valid": 37440,
+     "oe_box": "0x1.77e9289e4fd3cp-3",
+     "delta_odd": "0x1.06893fa575000p-9",
+     "delta_even": "0x1.072b724d38800p-9",
+     "sigma_odd": "0x1.4bbbe42d621ecp-31",
+     "sigma_even": "0x1.b9d5d11f840d0p-16",
+     "n_odd": 525,
+     "n_even": 525,
+     "epochs_odd": 7,
+     "epochs_even": 7,
+     "epochs_eff_odd": "0x1.00000003dd8f7p+0",
+     "epochs_eff_even": "0x1.c000000000001p+2",
+     "s2": "0x1.02ed5bc5c208bp+0",
+     "weight_odd": "0x1.3465316221683p+61",
+     "weight_even": "0x1.5bb19a555555fp+30",
+     "sigma_r": "0x0.0p+0"
+    },
+    "threshold": "0x1.8000000000000p+1"
+   },
+   "noise_f1": [
+    "0x1.02ed5bc5c208bp+0",
+    "0x0.0p+0",
+    "0x1.00003234177f0p+0"
+   ]
+  },
+  "U-ar1-0.001-1h": {
+   "seed": 228000010,
+   "input_sha256": "3acc5dad5d8108a0e625317651f8118fb7bc93411b5831ce2111582d083c17d4",
+   "record": {
+    "state": "pass",
+    "reason": "OE_box 0.445 vs 3.0",
+    "coverage": 14,
+    "coverage_unit": "parity epochs with data",
+    "metrics": {
+     "dropped": 0,
+     "valid": 37440,
+     "oe_box": "0x1.c7e12eda201a1p-2",
+     "delta_odd": "0x1.2ebc6a0a95300p-9",
+     "delta_even": "0x1.189b16ee75c00p-9",
+     "sigma_odd": "0x1.193240cab4f01p-12",
+     "sigma_even": "0x1.193240cab4f01p-12",
+     "n_odd": 525,
+     "n_even": 525,
+     "epochs_odd": 7,
+     "epochs_even": 7,
+     "epochs_eff_odd": "0x1.c000000000001p+2",
+     "epochs_eff_even": "0x1.c000000000001p+2",
+     "s2": "0x1.dd2f2e97cf24fp+1",
+     "weight_odd": "0x1.5bb19a555555fp+30",
+     "weight_even": "0x1.5bb19a555555fp+30",
+     "sigma_r": "0x1.6d5102345609ap-11"
+    },
+    "threshold": "0x1.8000000000000p+1"
+   },
+   "noise_f1": [
+    "0x1.dd2f2e97cf24fp+1",
+    "0x1.04a80cf5d13d6p-21",
+    "0x1.000580ab90fdap+0"
+   ]
+  }
+ }
+}

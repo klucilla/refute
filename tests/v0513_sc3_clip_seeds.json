@@ -1,0 +1,39 @@
+{
+ "schema": "refute-v0513-sc3-clip-seeds-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "rule": "the first seed of each class in CLIP_SEARCH, increasing; M1 recipe, U, white",
+ "examined": 38,
+ "numpy": "2.5.3",
+ "classes": {
+  "iii": {
+   "seed": 228001001,
+   "R": [
+    "-0x1.f83fbfcace017p-31",
+    "-0x1.0a86342075e67p-33",
+    "-0x1.30326c3dee5e9p-32",
+    "-0x1.2a8283be12bb6p-31"
+   ]
+  },
+  "i": {
+   "seed": 228001012,
+   "R": [
+    "-0x1.b503a27c5f5bep-37",
+    "0x1.17247c668c761p-32",
+    "0x1.85b0ef753315fp-33",
+    "-0x1.dbdd153363c29p-33"
+   ]
+  },
+  "ii": {
+   "seed": 228001037,
+   "R": [
+    "0x1.4aa4cc76d803ep-34",
+    "0x1.855e088c414ebp-32",
+    "-0x1.778ad7cba0c5cp-33",
+    "0x1.631df39fc3890p-32"
+   ]
+  }
+ }
+}

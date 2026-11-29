@@ -1,0 +1,13 @@
+{
+ "name": "m227-sc3-write",
+ "question": "AX4 (#218): correction 3 r4, decision B and B1: derive again, from the recipes and the fixtures only (no seed, no src/, no oracle), the 16 F1 assertions of #227 whose law rule 2 changes, with the new generator (a copy of m227_expect.py changed only in its F1 noise law), under their #227 IDs; stop if any grid of a #227 fixture holds fewer than 3 bins. No case is evaluated.",
+ "choices": "docs/validation/v0.5.13/tools/m227_sc3_write.py run; offline; one process. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/m227_sc3_write.py"],
+ "identity": ["docs/validation/v0.5.13/tools/m227_sc3_write.py", "docs/validation/v0.5.13/tools/m227_sc3_expect.py", "docs/validation/v0.5.13/step2/recipes.json", "tests/v0512_fixtures.py", "docs/validation/v0.5.13/manifests/m227-manifest.json", "uv.lock"],
+ "key": "data",
+ "reserve": {"cpu_s": 600, "disk_bytes": 20000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"m227-sc3-manifest.json": "docs/validation/v0.5.13/manifests/m227-sc3-manifest.json"}
+}
