@@ -1,0 +1,11 @@
+{
+ "name": "delete-aw1",
+ "question": "Delete, by literal path with a prefix guard (.cache/v0513/), the folders .cache/v0513/blind-review-sc3-r3/ and .cache/v0513/litrev-sc3-r2/ approved in AW1 (#218, block AW), already incorporated: only after checking that they hold exactly the literal files and that each blind-review file has a tracked identical stored copy; then list what was deleted and check that nothing listed exists.",
+ "choices": "docs/validation/v0.5.13/tools/delete_aw1.py, no arguments; the paths are literals in the script; files by os.remove, folders by os.rmdir from the deepest (never a recursive delete). Offline. Nothing is deleted if any check fails.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/delete_aw1.py"],
+ "identity": ["docs/validation/v0.5.13/tools/delete_aw1.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 1000000},
+ "network": false,
+ "retry_class": "checker"
+}
