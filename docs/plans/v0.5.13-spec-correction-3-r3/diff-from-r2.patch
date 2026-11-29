@@ -1,0 +1,112 @@
+diff --git a/docs/plans/v0.5.13-spec-correction-3-r2.md b/docs/plans/v0.5.13-spec-correction-3-r3.md
+index 68ea9082..25481aea 100644
+--- a/docs/plans/v0.5.13-spec-correction-3-r2.md
++++ b/docs/plans/v0.5.13-spec-correction-3-r3.md
+@@ -1,7 +1,13 @@
+-# Battery version 5, specification correction 3, revision 2 (v0.5.13, step 3): a weight cap and a shift-averaged red term in F1's noise estimator
++# Battery version 5, specification correction 3, revision 3 (v0.5.13, step 3): a weight cap and a shift-averaged red term in F1's noise estimator
+ 
+ > **PROPOSED, not adopted.** Written on 2026-11-28 under the maintainer's decision AU4 (#218), on the charter's correction path (charter, step 3: "a dated specification correction listing the results already known, an authorized fresh blind review before adoption, tests pushed before source, and approval of the exact source diff").
+-> - **This is revision 2.**
++> - **This is revision 3,** written on 2026-11-28 under the maintainer's decision AV3 (#218, comment 7249436350).
++>   - Revision 2 (`docs/plans/v0.5.13-spec-correction-3-r2.md`, commit `cb6fd60ee4b8fb7a25d1cf4640bb91440c84ffb5`, SHA-256 `a7c1e354a25f45a8291b3ae5eb13190f5d2bb5a16e326cae266324d3858d1b63`) is not edited.
++>   - **What revision 3 changes from revision 2, and nothing else:**
++>     1. Section 1 adds the result of the AV1 check, by cell, to the known results, and its list "Not done" says where the rules have run.
++>     2. The maintainer's decisions A′ and B (AV2) are recorded in place of the two open decisions (sections 6, 7's CPU table and 8).
++>   - The blind review is made on this revision by the maintainer's adviser.
++> - **Revision 2's own header follows, unchanged.**
+ >   - Revision 1 (`docs/plans/v0.5.13-spec-correction-3.md`, commit `6d2f3b4035b594da295985cc415037295a8fafaa`, SHA-256 `1a1d155a7932b89221eb136570bb589d32e2b2e30d0198556f6de123e93bcb33`) is not adopted (AU2) and is not edited.
+ >   - Its blind review returned `NOT_APPROVABLE` ([result](v0.5.13-spec-correction-3-blind-review-result/README.md)). The maintainer took choice (ii) of its item B1: a revision that also addresses the second mechanism, before any S2 manifest exists.
+ > - **What revision 2 changes from revision 1:**
+@@ -131,6 +137,26 @@ Two further sets of 3,000 anchored-block nulls gave U 40 and 34, and capped B6 3
+ - U is above 19, so the review's finding is confirmed on the project's code and geometry: a second mechanism, independent of the heavy cadence.
+ - σ̂_r is about 0.70 of the generating 1e-3 (σ̂_r² ≈ 0.49 σ_r²) in U.
+ 
++**The AV1 check of rule 2** (added by revision 3; the maintainer's decision AV1, #218, comment 7249436350; `docs/validation/v0.5.13/step3/av1-check.json`, commit `61e036ee`; the unit, its tools and tests committed before it ran, commit `5c941fa1`; `exploratory`, `post hoc`, `method_status: not_validated`; it replaces and reruns no recorded result, and it decides nothing).
++- **The setup:**
++  - rules 1 and 2 of revision 2 implemented outside `src/`, from the text (`docs/validation/v0.5.13/tools/av1_rules.py`); `src/` unchanged;
++  - family U, four cell types built as Part S builds its cells: AR(1) RMS 1e-3 at τ 1 h and 6 h, aligned blocks and anchored blocks (RMS 1e-3), with Part S's red-control depths;
++  - per cell, 3,000 nulls and 300 red controls (the red arm of one background seed each), 13,200 cases, each scored by the current `src/` F1 and by the oracle;
++  - seeds `227,000,000 + 10,000 c + i` (nulls) and `227,005,000 + 10,000 c + j` (red controls), checked disjoint from every recorded range, from Part S's, AU3's and S2's reserved range before any F1 call, with 0 input collisions;
++  - 811.4 CPU-s, 20 workers.
++
++| Cell (U) | Null fails / 3,000, rule 2 (current) | Red-control fails / 300, rule 2 (current) | not_assessed, rule 2 | Median σ̂_r of the nulls, current → rule 2 |
++| --- | --- | --- | --- | --- |
++| AR(1), 1e-3, 1 h | 12 (13) | 286 (287) | 0 | 7.04e-4 → 7.07e-4 |
++| AR(1), 1e-3, 6 h | 10 (10) | 287 (287) | 0 | 9.23e-4 → 9.24e-4 |
++| Blocks aligned, 1e-3 | 10 (10) | 292 (292) | 0 | 9.92e-4 → 9.92e-4 |
++| Blocks anchored, 1e-3 | 11 (32) | 295 (300) | 0 | 7.00e-4 → 8.21e-4 |
++
++- Under rule 2, every one of the four cells is inside Part S's limits (null at most 19 of 3,000, red control at least 281 of 300, each with 0 `not_assessed`). No parameter changed because of this result.
++- The shift mean exceeded `R_0` in 3,000 of the anchored nulls, in none of the aligned ones, and in about half of the AR(1) ones (1,529 and 1,513).
++- In no case did the current `src/` F1 accept a case that rule 2 rejected. The oracle's grid 0 equals the current `src/` estimator to a relative 1.7e-13 in σ_r², and its `s2` is equal.
++- The median σ̂_r of the red controls moves in the same way (anchored: 7.01e-4 → 8.24e-4).
++
+ **Amendment 6, revision 3,** is adopted (#218, block AT, item AT1; commit `0d2183975c861d38cb06976e31e9171e2b89a277`, SHA-256 `b4d9ddc65e804d38d8d5b00d92438c5cc3043191c04337ad8dc00c91fcaa577e`).
+ - It sets DEV-T's screening cap at 120.
+ - It states that the screening reads no curve until this correction is adopted (AT1).
+@@ -141,7 +167,7 @@ Two further sets of 3,000 anchored-block nulls gave U 40 and 34, and capped B6 3
+ - no real light curve has been read in step 3;
+ - no F1 has run on a real-curve input;
+ - the real panel has not run;
+-- **neither rule of this revision has run on any input.** The tables of section 5 are arithmetic.
++- **the rules of this revision have run only in the AV1 check,** by an oracle outside `src/`, on synthetic U inputs. The tables of section 5 are arithmetic.
+ 
+ ## 2. The probable causes (hypotheses)
+ 
+@@ -381,7 +407,7 @@ The bounds are on the **expected** g (where the expected count meets the limit).
+ - **Tests that would fail** under the corrected code. At least `tests/test_v0512_correction2.py::test_src_f1_matches_the_oracle[*]`, which compares `src/` with correction 2's oracle (`oc.f1_corrected`), and `test_t2_corrected_sigma_odd_is_smaller` if its ratio moves. Test 9 of section 8 lists every such test before the source changes.
+ - **The white-only regression (non-blocking item 2): the maintainer's choice A1, explicit (AU4).**
+   - B6's white-only regression under the corrected F1 is declared a limit of the new measurement, citing M2's B6 result as a record of the old estimator.
+-  - **Open decision A′, for the maintainer, explicit at adoption: the extension of A1 to the six other families.** Rule 2 changes every family's F1, so the white-only regression of all seven families becomes unmeasured under the corrected F1. For the six families outside B6, the floor's property bounds their null rejections by M2's counts, not their `not_assessed`, and their white controls are unmeasured. A1 as given covers B6 only; this draft does not extend it.
++  - **Decision A′, the maintainer's (AV2, #218, comment 7249436350): the choice A1 (declaring it a limit) also applies to the six other families.** Rule 2 changes every family's F1, so the white-only regression of all seven families becomes unmeasured under the corrected F1, and it is declared a limit of the new measurement for each of them, citing M2's results as records of the old estimator. For the six families outside B6, the floor's property bounds their null rejections by M2's counts, not their `not_assessed`, and their white controls are unmeasured.
+   - The review's check gave, white-only, capped B6 15 null rejections of 3,000 against U's 15. That is an indication only.
+ - **The tests whose expected value is the old estimator's (proposed rule, part of this correction):**
+   - Before any `src/` commit, a pushed listing names each such test by ID, with its reason.
+@@ -389,22 +415,16 @@ The bounds are on the **expected** g (where the expected count meets the limit).
+   - No test is deselected, marked `xfail` or skipped for this correction.
+   - **The tests' push freezes:** every test ID, every fixture (with its seeds), the independent oracle and its tolerances. Nothing of these changes after it.
+   - **The listing's commit:** with tests pushed before source and no `xfail`, the suite is red between the two pushes. The failing IDs on that commit, read from its JUnit, must be exactly the union of the new tests (those that need the corrected code, such as the new metrics) and the listed replaced tests (non-blocking item 5).
+-- **#227's 183 frozen assertions** stay as they are, with no exclusion or `xfail`, and must pass.
++- **#227's 183 assertions, under decision B, the maintainer's (AV2, #218, comment 7249436350).**
++  - **#227's record is not edited,** because it holds for v0.5.12's code. #227's met status, declared on the code it was frozen for, is not changed by this correction.
+   - The count of 183 is from `docs/validation/v0.5.13/step2/declaration-adopted.md`, the declaration that met #227 (non-blocking item 9).
+-  - **Before the `src/` commit,** the oracle computes #227's F1 fields on #227's fixed inputs. If any value would fail under its frozen assertion, the work stops there, and open decision B applies. A value that changes but stays inside its frozen interval is not a stop; it is listed.
++  - **Derived again:** every F1 assertion of #227's manifest (`docs/validation/v0.5.13/manifests/m227-manifest.json`) whose value this correction changes is derived again, by the corrected specification, with the same independent generator (`docs/validation/v0.5.13/tools/m227_expect.py`), reading neither `src/` nor the oracle, as part of the tests that come before the code (section 8). The corrected code must pass them.
++  - **Unchanged:** the assertions whose value this correction does not change stay as they are, with no exclusion or `xfail`, and must pass too.
++  - **A failure** in either set stops the work before the new measurement (section 7).
++  - **Known to be at risk when revision 2 was written:** #227's manifest asserts F1's `metrics.sigma_r`, `sigma_odd`, `sigma_even`, `s2`, `delta_odd` and `delta_even` for cases C01, C02, C06, C07 and C08, and `metrics.oe_box` for C02. The `sigma_r` intervals carry the basis "F1 by correction 2 r1, section 4". Rule 2 may change `sigma_r`, `sigma_odd`, `sigma_even` and `oe_box` wherever its clipped `σ_r²` exceeds `max(0, R_0)`.
+   - **Their own evidence:** #227's probe (`docs/validation/v0.5.13/step2/probe_m227.py`) is outside the default test collection. So the approved `src/` commit needs, both on that same commit:
+     - full CI (`scripts/ci_evidence.py <sha> --level full`);
+-    - a separate JUnit holding exactly the 183 frozen IDs, all passing.
+-  - If an assertion fails there, open decision B applies.
+-  - #227's met status, declared on the code it was frozen for, is not changed by this correction.
+-- **Open decision B (#227), for the maintainer: known now to be at risk.**
+-  - #227's manifest (`docs/validation/v0.5.13/manifests/m227-manifest.json`) asserts F1's `metrics.sigma_r`, `sigma_odd`, `sigma_even`, `s2`, `delta_odd` and `delta_even` for cases C01, C02, C06, C07 and C08, and `metrics.oe_box` for C02. The `sigma_r` intervals carry the basis "F1 by correction 2 r1, section 4".
+-  - Rule 2 may change `sigma_r`, `sigma_odd`, `sigma_even` and `oe_box` wherever its clipped `σ_r²` exceeds `max(0, R_0)`. Whether the new values stay inside the frozen intervals is not known until the oracle computes them on #227's fixed inputs (test 9).
+-  - If one would fail under its frozen assertion, the stop above applies, and the maintainer chooses then between:
+-    - (i) a new, versioned assertion set for those F1 fields under this correction, with #227's frozen set kept as its record. It needs its own approval, and its intervals must be derived independently of any value already seen;
+-    - (ii) returning this correction.
+-
+-  This draft does not choose.
++    - a separate JUnit holding exactly #227's assertion IDs, each unchanged or derived again under decision B, all passing.
+ - **Versions 1 to 4** of the battery are not touched.
+ 
+ ## 7. The new measurement (after adoption, with its own approvals)
+@@ -468,7 +488,7 @@ The bounds are on the **expected** g (where the expected count meets the limit).
+ 
+ | Item | CPU-s |
+ | --- | --- |
+-| The tests and the independent oracle; the oracle on #227's fixed inputs; the local suites | about 300 to 600 |
++| The tests and the independent oracle; #227's assertions derived again (decision B); the local suites | about 300 to 600 |
+ | S2's freeze (36,000 input hashes and the identity checks) | about 700 to 900 |
+ | S2's run, 36,000 cases at 71 to 212 ms | about 2,600 to 7,700 |
+ | **Total for this correction's path** | **about 3,600 to 9,200** |
+@@ -523,6 +543,6 @@ The bounds are on the **expected** g (where the expected count meets the limit).
+    - **The goldens:** before the source changes, a pushed listing records every test and recorded value whose expected value is the old estimator's, with its reason and its replacement under the rule of section 6. It covers:
+      - the recorded-value tests;
+      - `tests/test_v0512_correction2.py`;
+-     - #227's frozen assertions, computed by the oracle on #227's fixed inputs before the `src/` commit. A changed value inside its frozen interval is listed. If one would fail under its frozen assertion, the work stops (section 6, open decision B).
++     - #227's F1 assertions, under decision B (section 6): those whose value this correction changes, derived again by `m227_expect.py` from the corrected specification (reading neither `src/` nor the oracle) and pushed with these tests; the others unchanged. A failure in either set stops the work before the new measurement.
+    - After the source change, the full suite runs. Only the listed IDs differ from before, each replaced, and none is excluded.
+ 10. **Callers.** `_noise_f1` keeps one caller, `_f1_box`, and `_noise` is byte-identical.
