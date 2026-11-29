@@ -1,0 +1,20 @@
+{
+ "schema": "refute-v0513-bg0-obsolete-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "decision": "BG0 (#218, block BG): the maintainer approved deleting these two untracked files by literal path, after their SHA-256 and the reason they are obsolete are recorded in a commit",
+ "files": {
+  "docs/validation/v0.5.13/manifests/s3-screening-manifest.json": {
+   "bytes": 1081159,
+   "sha256": "e232d7b76bfea9e0120f472a996651c2be93475fd2ea69d729dd192b8faa8931",
+   "reason": "AT4's schema-4 screening manifest (block AT, #218): never committed, approved or pushed; superseded by schema 5 (BF2), which binds the screening to the corrected F1 and S2"
+  },
+  "docs/validation/v0.5.13/manifests/s3-screening-manifest-2.json": {
+   "bytes": 1084111,
+   "sha256": "1509528c1028c1ad8efa5afcf8495814d53adcd0b0ca666d468553ae39e2b8cc",
+   "reason": "BF2's first schema-5 freeze (unit s3-screen-manifest-r5, attempt aa4af0054ccb...), written before Codex's BF3 round 1 fixes: its tool SHA-256 is stale; never committed, approved or pushed. Its metered copy stays in that run's folder under .cache/"
+  }
+ }
+}
