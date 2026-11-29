@@ -7,7 +7,7 @@
  "what": "the 16 F1 assertions of #227 that rule 2 changes, derived again (correction 3 r4, section 6, decision B and B1); the other 167 stay in #227's frozen manifest",
  "generator": {
   "file": "docs/validation/v0.5.13/tools/m227_sc3_expect.py",
-  "sha256": "77202e5bfc5cefeb24edcb523283bf61ad86ba69b99d56e457683b21ce861d0c"
+  "sha256": "200496cbd9876a25d081f5aee998d4b9f6b785c9f2ce8401a187d68fecbdfb6a"
  },
  "inputs": {
   "recipes.json": "614dfb7963c1d24212f8b20bec4d373ded7a378c2f6601cebba4e1f5cecd7677"
@@ -26,10 +26,10 @@
    "kind": "interval",
    "interval": [
     0.0,
-    2.1147504848598296e-05
+    2.1102778429869946e-05
    ],
    "basis": "F1 by correction 3 r4, section 6 (decision B, B1)",
-   "tail": "alpha/5 to s2 (lower) and alpha/5 to each grid's Q0,j (upper); the upper bound is the largest of the four grids'; the lower bound is 0",
+   "tail": "alpha/5 to s2 (lower, one-sided) and alpha/5 to each grid's Q0,j (upper); the upper bound is the largest of the four grids'; the lower bound is 0",
    "test_id": "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C01-F1-metrics.sigma_r]",
    "frozen_227_interval": [
     0.0,
@@ -43,11 +43,11 @@
    "key": "metrics.sigma_odd",
    "kind": "interval",
    "interval": [
-    1.3987957486682998e-05,
-    2.0028694709401027e-05
+    1.3993603566774203e-05,
+    1.9997026853724585e-05
    ],
    "basis": "F1 by correction 3 r4, section 6 (decision B, B1)",
-   "tail": "alpha/6 to s2 (two-sided) and alpha/6 to each grid's Q0,j (upper)",
+   "tail": "alpha/5 to s2 (two-sided) and alpha/5 to each grid's Q0,j (upper)",
    "test_id": "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C01-F1-metrics.sigma_odd]",
    "frozen_227_interval": [
     1.4009606603372062e-05,
@@ -61,11 +61,11 @@
    "key": "metrics.sigma_even",
    "kind": "interval",
    "interval": [
-    1.2113926530524205e-05,
-    1.7345358422984273e-05
+    1.211881617931499e-05,
+    1.7317933255485096e-05
    ],
    "basis": "F1 by correction 3 r4, section 6 (decision B, B1)",
-   "tail": "alpha/6 to s2 (two-sided) and alpha/6 to each grid's Q0,j (upper)",
+   "tail": "alpha/5 to s2 (two-sided) and alpha/5 to each grid's Q0,j (upper)",
    "test_id": "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C01-F1-metrics.sigma_even]",
    "frozen_227_interval": [
     1.2132675215546427e-05,
@@ -80,10 +80,10 @@
    "kind": "interval",
    "interval": [
     0.0,
-    2.1147504848598296e-05
+    2.1102778429869946e-05
    ],
    "basis": "F1 by correction 3 r4, section 6 (decision B, B1)",
-   "tail": "alpha/5 to s2 (lower) and alpha/5 to each grid's Q0,j (upper); the upper bound is the largest of the four grids'; the lower bound is 0",
+   "tail": "alpha/5 to s2 (lower, one-sided) and alpha/5 to each grid's Q0,j (upper); the upper bound is the largest of the four grids'; the lower bound is 0",
    "test_id": "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C02-F1-metrics.sigma_r]",
    "frozen_227_interval": [
     0.0,
@@ -97,11 +97,11 @@
    "key": "metrics.sigma_odd",
    "kind": "interval",
    "interval": [
-    1.3987957486682998e-05,
-    2.0028694709401027e-05
+    1.3993603566774203e-05,
+    1.9997026853724585e-05
    ],
    "basis": "F1 by correction 3 r4, section 6 (decision B, B1)",
-   "tail": "alpha/6 to s2 (two-sided) and alpha/6 to each grid's Q0,j (upper)",
+   "tail": "alpha/5 to s2 (two-sided) and alpha/5 to each grid's Q0,j (upper)",
    "test_id": "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C02-F1-metrics.sigma_odd]",
    "frozen_227_interval": [
     1.4009606603372062e-05,
@@ -115,11 +115,11 @@
    "key": "metrics.sigma_even",
    "kind": "interval",
    "interval": [
-    1.2113926530524205e-05,
-    1.7345358422984273e-05
+    1.211881617931499e-05,
+    1.7317933255485096e-05
    ],
    "basis": "F1 by correction 3 r4, section 6 (decision B, B1)",
-   "tail": "alpha/6 to s2 (two-sided) and alpha/6 to each grid's Q0,j (upper)",
+   "tail": "alpha/5 to s2 (two-sided) and alpha/5 to each grid's Q0,j (upper)",
    "test_id": "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C02-F1-metrics.sigma_even]",
    "frozen_227_interval": [
     1.2132675215546427e-05,
@@ -152,10 +152,10 @@
    "kind": "interval",
    "interval": [
     0.0,
-    1.0573752424299148e-05
+    1.0551389214934973e-05
    ],
    "basis": "F1 by correction 3 r4, section 6 (decision B, B1)",
-   "tail": "alpha/5 to s2 (lower) and alpha/5 to each grid's Q0,j (upper); the upper bound is the largest of the four grids'; the lower bound is 0",
+   "tail": "alpha/5 to s2 (lower, one-sided) and alpha/5 to each grid's Q0,j (upper); the upper bound is the largest of the four grids'; the lower bound is 0",
    "test_id": "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C06-F1-metrics.sigma_r]",
    "frozen_227_interval": [
     0.0,
@@ -169,11 +169,11 @@
    "key": "metrics.sigma_odd",
    "kind": "interval",
    "interval": [
-    6.993978743341499e-06,
-    1.0014347354700514e-05
+    6.9968017833871016e-06,
+    9.998513426862293e-06
    ],
    "basis": "F1 by correction 3 r4, section 6 (decision B, B1)",
-   "tail": "alpha/6 to s2 (two-sided) and alpha/6 to each grid's Q0,j (upper)",
+   "tail": "alpha/5 to s2 (two-sided) and alpha/5 to each grid's Q0,j (upper)",
    "test_id": "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C06-F1-metrics.sigma_odd]",
    "frozen_227_interval": [
     7.004803301686031e-06,
@@ -187,11 +187,11 @@
    "key": "metrics.sigma_even",
    "kind": "interval",
    "interval": [
-    6.056963265262102e-06,
-    8.672679211492136e-06
+    6.059408089657495e-06,
+    8.658966627742548e-06
    ],
    "basis": "F1 by correction 3 r4, section 6 (decision B, B1)",
-   "tail": "alpha/6 to s2 (two-sided) and alpha/6 to each grid's Q0,j (upper)",
+   "tail": "alpha/5 to s2 (two-sided) and alpha/5 to each grid's Q0,j (upper)",
    "test_id": "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C06-F1-metrics.sigma_even]",
    "frozen_227_interval": [
     6.066337607773214e-06,
@@ -206,10 +206,10 @@
    "kind": "interval",
    "interval": [
     0.0,
-    1.0573752424299148e-05
+    1.0551389214934973e-05
    ],
    "basis": "F1 by correction 3 r4, section 6 (decision B, B1)",
-   "tail": "alpha/5 to s2 (lower) and alpha/5 to each grid's Q0,j (upper); the upper bound is the largest of the four grids'; the lower bound is 0",
+   "tail": "alpha/5 to s2 (lower, one-sided) and alpha/5 to each grid's Q0,j (upper); the upper bound is the largest of the four grids'; the lower bound is 0",
    "test_id": "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C07-F1-metrics.sigma_r]",
    "frozen_227_interval": [
     0.0,
@@ -223,11 +223,11 @@
    "key": "metrics.sigma_odd",
    "kind": "interval",
    "interval": [
-    6.993978743341499e-06,
-    1.0014347354700514e-05
+    6.9968017833871016e-06,
+    9.998513426862293e-06
    ],
    "basis": "F1 by correction 3 r4, section 6 (decision B, B1)",
-   "tail": "alpha/6 to s2 (two-sided) and alpha/6 to each grid's Q0,j (upper)",
+   "tail": "alpha/5 to s2 (two-sided) and alpha/5 to each grid's Q0,j (upper)",
    "test_id": "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C07-F1-metrics.sigma_odd]",
    "frozen_227_interval": [
     7.004803301686031e-06,
@@ -241,11 +241,11 @@
    "key": "metrics.sigma_even",
    "kind": "interval",
    "interval": [
-    6.056963265262102e-06,
-    8.672679211492136e-06
+    6.059408089657495e-06,
+    8.658966627742548e-06
    ],
    "basis": "F1 by correction 3 r4, section 6 (decision B, B1)",
-   "tail": "alpha/6 to s2 (two-sided) and alpha/6 to each grid's Q0,j (upper)",
+   "tail": "alpha/5 to s2 (two-sided) and alpha/5 to each grid's Q0,j (upper)",
    "test_id": "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C07-F1-metrics.sigma_even]",
    "frozen_227_interval": [
     6.066337607773214e-06,
@@ -260,10 +260,10 @@
    "kind": "interval",
    "interval": [
     0.0,
-    2.1147504848598296e-05
+    2.1102778429869946e-05
    ],
    "basis": "F1 by correction 3 r4, section 6 (decision B, B1)",
-   "tail": "alpha/5 to s2 (lower) and alpha/5 to each grid's Q0,j (upper); the upper bound is the largest of the four grids'; the lower bound is 0",
+   "tail": "alpha/5 to s2 (lower, one-sided) and alpha/5 to each grid's Q0,j (upper); the upper bound is the largest of the four grids'; the lower bound is 0",
    "test_id": "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C08-F1-metrics.sigma_r]",
    "frozen_227_interval": [
     0.0,
@@ -277,11 +277,11 @@
    "key": "metrics.sigma_odd",
    "kind": "interval",
    "interval": [
-    1.3987957486682998e-05,
-    2.0028694709401027e-05
+    1.3993603566774203e-05,
+    1.9997026853724585e-05
    ],
    "basis": "F1 by correction 3 r4, section 6 (decision B, B1)",
-   "tail": "alpha/6 to s2 (two-sided) and alpha/6 to each grid's Q0,j (upper)",
+   "tail": "alpha/5 to s2 (two-sided) and alpha/5 to each grid's Q0,j (upper)",
    "test_id": "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C08-F1-metrics.sigma_odd]",
    "frozen_227_interval": [
     1.4009606603372062e-05,
@@ -295,11 +295,11 @@
    "key": "metrics.sigma_even",
    "kind": "interval",
    "interval": [
-    1.2113926530524205e-05,
-    1.7345358422984273e-05
+    1.211881617931499e-05,
+    1.7317933255485096e-05
    ],
    "basis": "F1 by correction 3 r4, section 6 (decision B, B1)",
-   "tail": "alpha/6 to s2 (two-sided) and alpha/6 to each grid's Q0,j (upper)",
+   "tail": "alpha/5 to s2 (two-sided) and alpha/5 to each grid's Q0,j (upper)",
    "test_id": "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C08-F1-metrics.sigma_even]",
    "frozen_227_interval": [
     1.2132675215546427e-05,
