@@ -1494,9 +1494,31 @@ def redirect_problem(url: str, followed: int) -> str | None:
     return None
 
 
+REDIRECT_CODES = (301, 302, 303, 307, 308)
+
+
+class _ChainRecorder(urllib.request.BaseHandler):
+    """Record every response (its host and status) before any redirect or error is dispatched,
+    so a terminal error or a refused redirect is in the chain too (BJ3 round 1, item 2)."""
+
+    handler_order = 900  # before urllib's HTTPErrorProcessor (1000)
+
+    def __init__(self, chain: list) -> None:
+        self.chain = chain
+
+    def http_response(self, req, resp):
+        from urllib.parse import urlsplit  # noqa: PLC0415
+
+        self.chain.append({"host": urlsplit(req.full_url).hostname, "status": int(resp.code)})
+        return resp
+
+    https_response = http_response
+
+
 class _ChainRedirects(urllib.request.HTTPRedirectHandler):
-    """Follow a redirect only if ``redirect_problem`` allows it; record every hop (its host and
-    status) in ``chain`` (BJ2)."""
+    """Follow a redirect only if ``redirect_problem`` allows it (BJ2), and close the intermediate
+    response without reading its body, so no byte escapes the inbound count (BJ3 round 1,
+    item 3). The recorder has already put the redirect's host and status in ``chain``."""
 
     max_redirections = MAX_REDIRECTS
 
@@ -1504,21 +1526,61 @@ class _ChainRedirects(urllib.request.HTTPRedirectHandler):
         super().__init__()
         self.chain = chain
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: PLR0913
-        from urllib.parse import urlsplit  # noqa: PLC0415
+    def http_error_302(self, req, fp, code, msg, headers):  # noqa: PLR0913
+        import string  # noqa: PLC0415
+        from urllib.parse import quote, urljoin, urlsplit  # noqa: PLC0415
 
-        followed = len(self.chain)
-        self.chain.append({"host": urlsplit(req.full_url).hostname, "status": int(code)})
+        location = headers.get("location") or headers.get("uri")
+        if not location:
+            fp.close()
+            raise RedirectRefused("a redirect with no Location")
+        newurl = urljoin(req.full_url, quote(location, encoding="iso-8859-1",
+                                             safe=string.punctuation))  # fmt: skip
+        followed = sum(1 for h in self.chain if h.get("status") in REDIRECT_CODES) - 1
         why = redirect_problem(newurl, followed)
         if why:
             self.chain.append({"host": urlsplit(newurl).hostname, "status": None,
                                "refused": why})  # fmt: skip
+            fp.close()
             raise RedirectRefused(why)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        new = self.redirect_request(req, fp, code, msg, headers, newurl)
+        fp.close()  # the intermediate body is never read
+        if new is None:
+            raise RedirectRefused("the redirect could not be followed")
+        return self.parent.open(new, timeout=req.timeout)
+
+    http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
+
+
+def transfer_handlers(chain: list) -> list:
+    """The handlers of a product transfer: the response recorder and the redirect rule."""
+    return [_ChainRecorder(chain), _ChainRedirects(chain)]
 
 
 def _mast_opener(chain: list) -> urllib.request.OpenerDirector:
-    return urllib.request.build_opener(_ChainRedirects(chain))
+    return urllib.request.build_opener(*transfer_handlers(chain))
+
+
+LC_DIR_REL = f".cache/v0513/s3-screen/{MEASUREMENT_ID}/lc"  # this measurement's own cache (BJ3)
+
+
+def obtain_product(prod: dict, lc_dir: Path, fetcher=None) -> tuple:
+    """The product's bytes, or why not (BJ3 round 1, items 1 and 4). Returns (data or None,
+    reason or None, inbound bytes, chain). A cached file is used only if it is within the byte
+    bound and has the frozen SHA-256; otherwise the product is fetched, refused unless its bytes
+    have the frozen SHA-256, and only then written to the cache. Nothing is parsed here."""
+    path = lc_dir / f"{prod['sha256']}.fits"
+    data = path.read_bytes() if path.is_file() else b""
+    if data and len(data) <= PRODUCT_BYTES_BOUND and sha_bytes(data) == prod["sha256"]:
+        return data, None, 0, [{"cache": True}]
+    chain: list = []
+    data, failed, got = (fetcher or fetch)(MAST + prod["file"], chain=chain)
+    if data is None:
+        return None, failed, got, chain
+    if sha_bytes(data) != prod["sha256"]:
+        return None, "the file's SHA-256 differs (fail closed)", got, chain
+    path.write_bytes(data)
+    return data, None, got, chain
 
 
 def fetch(url: str, opener=None, chain: list | None = None) -> tuple[bytes | None, str | None, int]:
@@ -1534,19 +1596,14 @@ def fetch(url: str, opener=None, chain: list | None = None) -> tuple[bytes | Non
     of its target is read; a transfer above ``PRODUCT_BYTES_BOUND`` (declared or received) is a
     transfer failure, and reading stops at the bound.
     BJ2: the redirect rule is ``redirect_problem`` (https, the closed host list, at most 5); the
-    bound applies to the final body; ``chain`` receives every hop (host and status), the final
-    response included."""
+    bound applies to the final body; ``chain`` receives every response (host and status) from
+    the opener's recorder, before any redirect or error is dispatched."""
     if chain is None:
         chain = []
     opener = opener or _mast_opener(chain).open
     buf = bytearray()
     try:
         with opener(url, timeout=300) as resp:
-            from urllib.parse import urlsplit  # noqa: PLC0415
-
-            final = resp.geturl() if hasattr(resp, "geturl") else url
-            chain.append({"host": urlsplit(final).hostname,
-                          "status": getattr(resp, "status", None)})  # fmt: skip
             headers = getattr(resp, "headers", None)
             declared = headers.get("Content-Length") if headers is not None else None
             if declared is not None and str(declared).strip().isdigit():
@@ -1630,7 +1687,7 @@ def screen(man_rel: str, part: str) -> int:
     if why or not create_exclusive(folder / "parts" / f"{part}.started", now() + "\n"):
         print(json.dumps({"refused": why or f"{part} already started"}))
         return 4
-    lc_dir = ROOT / ".cache" / "v0513" / "s3-screen" / "lc"
+    lc_dir = ROOT / LC_DIR_REL  # this measurement's own cache: nothing of BI2's is reused
     lc_dir.mkdir(parents=True, exist_ok=True)
     log = folder / "log.jsonl"
     rows = {p: {r["tic"]: r for r in man["lists"][p]} for p in ("DEV-H", "DEV-T")}
@@ -1705,24 +1762,13 @@ def screen(man_rel: str, part: str) -> int:
                 "code hashes checked at the start of the part",
                 "product": prod["file"], "sha256": prod["sha256"],
                 "eligibility_evidence": prod.get("evidence")})  # fmt: skip
-        path = lc_dir / f"{prod['sha256']}.fits"
-        data = path.read_bytes() if path.is_file() else b""
-        chain: list = [{"cache": True}]  # bytes already cached under their SHA-256
-        if sha_bytes(data) != prod["sha256"]:
-            chain = []  # BJ2: every hop of the transfer (host and status) is recorded
-            data, failed, got = fetch(MAST + prod["file"], chain=chain)
-            inbound += got
-            if data is None:
-                put(rec_path,{**base, "product": prod, "class": "unusable",
-                             "access": True, "reason": failed,
-                             "transfer_chain": chain})  # fmt: skip
-                return "unusable"
-            if sha_bytes(data) != prod["sha256"]:
-                put(rec_path,{**base, "product": prod, "class": "unusable",
-                             "access": True, "transfer_chain": chain,
-                             "reason": "the file's SHA-256 differs (fail closed)"})  # fmt: skip
-                return "unusable"
-            path.write_bytes(data)
+        # BJ2/BJ3: the bound, the frozen SHA-256 and the hop chain, before any parse or cache
+        data, failed, got, chain = obtain_product(prod, lc_dir)
+        inbound += got
+        if data is None:
+            put(rec_path,{**base, "product": prod, "class": "unusable", "access": True,
+                          "reason": failed, "transfer_chain": chain})  # fmt: skip
+            return "unusable"
         lc = read_spoc_lightcurve(io.BytesIO(data), int(man["read"]["quality_bitmask_value"]))
         t, f, s = lc["time"], lc["flux"], lc["flux_err"]
         good = np.isfinite(s) & (s > 0) & np.isfinite(f) & np.isfinite(t)

@@ -124,7 +124,7 @@ SCREEN_MANIFEST = "docs/validation/v0.5.13/manifests/s3-screening-manifest-3.jso
 SELECTION_LOG = "docs/validation/v0.5.13/manifests/s3-screening-log-2.json"
 SELECTION_SCHEMA = "refute-v0513-s3-screening-log-1"
 MANIFEST_R = "docs/validation/v0.5.13/manifests/s3-manifest-r.json"
-LC_CACHE = ".cache/v0513/s3-screen/lc"
+LC_CACHE = sc.LC_DIR_REL  # the screening measurement's own cache (BJ3 round 1, item 1)
 BATCH_FOLDER = ".cache/v0513/s3-panel"
 MARKER_DIR = "docs/validation/v0.5.13/step3/panel"
 RUN_UNIT_NAME = "s3-panel-run"
@@ -567,7 +567,7 @@ def dump(doc: dict) -> str:
 
 def lc_bytes(product_sha: str) -> bytes:
     data = (ROOT / LC_CACHE / f"{product_sha}.fits").read_bytes()
-    if hashlib.sha256(data).hexdigest() != product_sha:
+    if len(data) > sc.PRODUCT_BYTES_BOUND or hashlib.sha256(data).hexdigest() != product_sha:
         raise SystemExit(f"the cached light curve {product_sha[:12]} differs (fail closed)")
     return data
 

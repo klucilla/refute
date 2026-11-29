@@ -487,18 +487,36 @@ class _FakeHTTPS(urllib.request.BaseHandler):
     def __init__(self, routes):
         self.routes = routes
         self.seen = []
+        self.bodies = []
 
     def https_open(self, req):
         import email.message
         import io
         import urllib.response
 
+        class Tracked(io.BytesIO):
+            """A body that counts the bytes read from it."""
+
+            read_bytes = 0
+
+            def read(self, *a):
+                out = super().read(*a)
+                self.read_bytes += len(out)
+                return out
+
+            def read1(self, *a):
+                out = super().read1(*a)
+                self.read_bytes += len(out)
+                return out
+
         self.seen.append(req.full_url)
         status, headers, body = self.routes[req.full_url]
         msg = email.message.Message()
         for k, v in headers.items():
             msg[k] = v
-        resp = urllib.response.addinfourl(io.BytesIO(body), msg, req.full_url, status)
+        fp = Tracked(body)
+        self.bodies.append(fp)
+        resp = urllib.response.addinfourl(fp, msg, req.full_url, status)
         resp.msg = "fake"
         return resp
 
@@ -508,7 +526,7 @@ class _FakeHTTPS(urllib.request.BaseHandler):
 def _fetch_with(routes, url):
     chain: list = []
     server = _FakeHTTPS(routes)
-    opener = urllib.request.build_opener(server, sc._ChainRedirects(chain))  # noqa: SLF001
+    opener = urllib.request.build_opener(server, *sc.transfer_handlers(chain))
     data, why, got = sc.fetch(url, opener.open, chain)
     return data, why, got, chain, server
 
@@ -543,6 +561,58 @@ def test_fetch_refuses_a_host_outside_the_list_http_and_too_many_redirects():
     data, why, got, chain, server = _fetch_with(loop, first)
     assert data is None and chain[-1].get("refused") == "more than 5 redirects"
     assert len(server.seen) == 6
+
+
+def test_fetch_records_terminal_errors_and_never_reads_redirect_bodies():
+    """BJ3 round 1, items 2 and 3: a terminal error is in the chain; an intermediate redirect's
+    body is closed unread, so no byte escapes the inbound count."""
+    first = sc.MAST + PROD
+    missing = {first: (302, {"Location": S3 + PROD}, b"r" * 500),
+               S3 + PROD: (404, {}, b"not found")}  # fmt: skip
+    data, why, got, chain, server = _fetch_with(missing, first)
+    assert data is None and "HTTPError" in why
+    assert chain == [{"host": "mast.stsci.edu", "status": 302},
+                     {"host": "stpubdata.s3.us-east-1.amazonaws.com", "status": 404}]  # fmt: skip
+    assert server.bodies[0].read_bytes == 0  # the redirect's 500 bytes were never read
+    body = b"FITS" * 10
+    ok = {first: (302, {"Location": S3 + PROD}, b"r" * 500), S3 + PROD: (200, {}, body)}
+    data, why, got, chain, server = _fetch_with(ok, first)
+    assert data == body and got == len(body) and server.bodies[0].read_bytes == 0
+
+
+def test_obtain_product_bound_hash_and_cache(tmp_path):
+    """BJ3 round 1, items 1 and 4: different bytes are refused before any cache write or parse;
+    a cached file above the bound is not trusted, even with the right SHA-256."""
+    import hashlib
+
+    good = b"good bytes"
+    prod = {"file": PROD, "sha256": hashlib.sha256(good).hexdigest()}
+
+    def fetcher_with(payload):
+        def f(url, chain=None):
+            chain.append({"host": "stpubdata.s3.us-east-1.amazonaws.com", "status": 200})
+            return payload, None, len(payload)
+
+        return f
+
+    data, why, got, chain = sc.obtain_product(prod, tmp_path, fetcher_with(b"other bytes"))
+    assert (data, why, got) == (None, "the file's SHA-256 differs (fail closed)", 11)
+    assert chain and not (tmp_path / f"{prod['sha256']}.fits").exists()  # no cache write
+    data, why, got, chain = sc.obtain_product(prod, tmp_path, fetcher_with(good))
+    assert data == good and why is None and (tmp_path / f"{prod['sha256']}.fits").exists()
+    data, why, got, chain = sc.obtain_product(prod, tmp_path, fetcher_with(b"unused"))
+    assert data == good and got == 0 and chain == [{"cache": True}]  # a checked cache hit
+    big = b"x" * (sc.PRODUCT_BYTES_BOUND + 1)
+    big_prod = {"file": PROD, "sha256": hashlib.sha256(big).hexdigest()}
+    (tmp_path / f"{big_prod['sha256']}.fits").write_bytes(big)
+    calls = []
+
+    def refuse(url, chain=None):
+        calls.append(url)
+        return None, "transfer refused: above the declared bound", 0
+
+    data, why, got, chain = sc.obtain_product(big_prod, tmp_path, refuse)
+    assert data is None and calls == [sc.MAST + PROD]  # the oversized cache was not trusted
 
 
 def test_fetch_bounds_the_final_body_and_the_hash_fails_closed():
