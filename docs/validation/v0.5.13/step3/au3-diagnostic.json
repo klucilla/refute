@@ -1,0 +1,100 @@
+{
+ "schema": "refute-v0513-au3-diagnostic-1",
+ "labels": [
+  "exploratory",
+  "post hoc",
+  "method_status: not_validated"
+ ],
+ "decision": "AU3 (#218): the blind review of correction 3, item B1 (d)",
+ "replaces": "nothing: no recorded result is replaced or rerun",
+ "question": "U and B6 null rejections of 3,000, and the median sigma_r and s2, under anchored blocks (RMS 1e-3), with the current src/ F1 (no cap) and the real M1 geometry",
+ "code_sha256": {
+  "docs/validation/v0.5.13/tools/au3_diag.py": "9214854e5e6eebb260066ce455f33a781a8357ec73114fa151cbc540bc9081cf",
+  "docs/validation/v0.5.13/tools/s3_synth.py": "a1bdd06b63ffb1dbaac77032bace112e448d0aabeb6c5aa96af686d5e1e0515e",
+  "docs/validation/v0.5.13/tools/s3_gate.py": "84d899780687bbab3e18b850c39fb42dfc9e9ace93d1e720ea62df5ee0a865a5",
+  "docs/validation/v0.5.12/step1/m1_common.py": "797a3381703f8b0fe5fe0bfc3a3e6faa7b5a1d64f9f647a71352fd37e22ebe4f",
+  "docs/validation/v0.5.12/step4/explore_candidate3.py": "d1b2e32a197f41994b8c56b8dc1751dab07f6398bd1fbd11f79337d35c52c501",
+  "docs/validation/v0.5.12/step4/explore_candidate.py": "478972d6d0685f2049e813644e45ad3a828118aa8937ca664f3e6cbe5d9b7ca5",
+  "docs/validation/v0.5.12/step4/explore_candidate2.py": "c6ac70610a28b7f50a0cd0c9f1ef00f958731c2275e67ac7f6e0f5efec3f627f",
+  "src/refute/packs/tess/screen_d5.py": "a3f53a6e48a65ea2c360bce5295a4d90cc5eec990b4f093a775c1ba3776b7eaf",
+  "src/refute/packs/tess/synthetic.py": "c1650238af82c395caba57d0c61c26c018da60c0accdb7e3e2143c57bc1f725f",
+  "uv.lock": "ed37044c7bb37b760ed7829848431f1fbb28b6db30b92af0389d7794c0db516c"
+ },
+ "numpy": "2.5.3",
+ "geometry": {
+  "cadences": 37440,
+  "anchored_blocks": 503
+ },
+ "seeds": {
+  "null": "226000000 + i, i < 3000, shared by U and B6 (paired backgrounds)",
+  "white_stream": "default_rng([seed, 222])",
+  "red_stream": "default_rng([seed, 224, 1])"
+ },
+ "identity_check": {
+  "prior_seed_ranges": 56,
+  "manifest_s_ranges": 30,
+  "reserved": {
+   "part_s": [
+    224000000,
+    224095299
+   ],
+   "s2_reserved": [
+    225000000,
+    225095299
+   ]
+  },
+  "overlapping": [],
+  "collisions": 0,
+  "duplicates_within": 0,
+  "manifest_s_hashes": 36000
+ },
+ "rule_reference": "Part S's null rule, for reference only: at most 19 of 3,000 and 0 not_assessed",
+ "families": {
+  "U": {
+   "n": 3000,
+   "fail": 37,
+   "not_assessed": 0,
+   "wilson_95": [
+    0.008961127098019293,
+    0.01695284335874863
+   ],
+   "null_at_most_19": false,
+   "sigma_r": {
+    "n": 3000,
+    "p10": 0.0006668968078939325,
+    "median": 0.0007029178329612193,
+    "p90": 0.0007376197850629655
+   },
+   "s2": {
+    "n": 3000,
+    "p10": 3.5476886382183905,
+    "median": 3.7698209838125063,
+    "p90": 4.0042019430483755
+   }
+  },
+  "B6": {
+   "n": 3000,
+   "fail": 66,
+   "not_assessed": 0,
+   "wilson_95": [
+    0.017330249617000953,
+    0.027892329764410667
+   ],
+   "null_at_most_19": false,
+   "sigma_r": {
+    "n": 3000,
+    "p10": 0.0005077131302510497,
+    "median": 0.0006905016705478168,
+    "p90": 0.0012530406779990043
+   },
+   "s2": {
+    "n": 3000,
+    "p10": 3.8295534254140646,
+    "median": 5.092342570827019,
+    "p90": 11.23793067974111
+   }
+  }
+ },
+ "cases_file_sha256": "6cc5240605cd9d2868121996a3709778cda5f81b2564e82d4421317b2ba0e064",
+ "workers": 20
+}
