@@ -1,7 +1,10 @@
 """Step 3 (#224), unit ``s3-approval``: the record of the maintainer's approval of a step 3
 manifest, read from #218 (Codex's screening round 2, finding 5).
 
-    s3_approval.py <screen|synth> <manifest path> <comment URL>
+    s3_approval.py <screen|synth|synth2> <manifest path> <comment URL>
+
+The kind ``synth2`` (S2, correction 3 revision 4, section 7: its own approval record and gate
+kind) was added in AY3 (#218); nothing else changed.
 
 It reads the comment through ``gh api`` (GET only) and writes
 ``prereg-approval-<kind>.json`` with: the comment's ID, URL, issue, author, ``created_at`` and
@@ -29,7 +32,7 @@ URL = re.compile(r"^https://github\.com/klucilla/refute/issues/(\d+)#issuecommen
 
 
 def main() -> int:
-    if len(sys.argv) != 4 or sys.argv[1] not in ("screen", "synth"):
+    if len(sys.argv) != 4 or sys.argv[1] not in ("screen", "synth", "synth2"):
         sys.stderr.write(__doc__)
         return 2
     kind, manifest_rel, url = sys.argv[1:]

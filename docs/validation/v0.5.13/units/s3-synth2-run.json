@@ -1,0 +1,16 @@
+{
+ "name": "s3-synth2-run",
+ "question": "Step 3 (#224), S2: F1 on every case of the pushed manifest S2, once (single use, BE2, #218), in batches of 500 (it stops starting batches after 25 minutes; a run left incomplete is a stop, never resumed). Runs only after the maintainer's approval of manifest S2 (charter stop 5), checked by the launch checks of revision 4, section 7 (src/ equal to the recorded commit, its correction constant, ci_evidence --level full on it, BE1's JUnit record of #227's 183 assertions on it), by s3_gate (kind synth2: the committed approval record and the order-proof receipt) and by the single-use checks (the unit's only launch, by launch_v8.py with no argument, no approval and no retry; the meter's child; the code committed and clean; refute from src/; the exclusive consumption marker).",
+ "choices": "docs/validation/v0.5.13/tools/s3_synth2.py run <manifest S2>, no further argument; batch records under .cache/v0513/s3-synth2/ (the folder must be empty at the start); the consumption marker under docs/validation/v0.5.13/step3/s2/. GitHub GET only, for scripts/ci_evidence.py at launch.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_synth2.py", "run", "docs/validation/v0.5.13/manifests/s3-manifest-s2.json"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_synth2.py", "docs/validation/v0.5.13/tools/s3_gate.py", "docs/validation/v0.5.13/tools/m227_sc3_probe_v2.py", "docs/validation/v0.5.12/step1/m1_common.py", "docs/validation/v0.5.12/step4/explore_candidate3.py", "docs/validation/v0.5.12/step4/explore_candidate.py", "docs/validation/v0.5.12/step4/explore_candidate2.py", "src/refute/packs/tess/screen_d5.py", "src/refute/packs/tess/synthetic.py", "scripts/ci_evidence.py", "scripts/ci_plan.py", "scripts/ci_shard.py", "pyproject.toml", "uv.lock"],
+ "order_proof": "docs/validation/v0.5.13/manifests/s3-manifest-s2.json",
+ "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"},
+ "key": "data",
+ "scientific": true,
+ "emits_case_values": true,
+ "reserve": {"cpu_s": 10000, "disk_bytes": 200000000},
+ "timeout_s": 1800,
+ "network": {"kind": "github", "endpoints": ["api.github.com:443"], "operations": ["gh api GET actions runs and jobs (scripts/ci_evidence.py, at launch)"], "inbound_estimate_bytes": 5000000},
+ "retry_class": "checker"
+}

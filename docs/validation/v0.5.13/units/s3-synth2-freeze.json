@@ -1,0 +1,14 @@
+{
+ "name": "s3-synth2-freeze",
+ "question": "Step 3 (#224), S2 (correction 3 revision 4, section 7; AY3, #218): manifest S2's content (cells, seeds, pairing, control depths, every case's input SHA-256), the identity catalogue (Part S's 36,000, AU3's 6,000 and AV1's 13,200 input hashes; the seed ranges and seeds of the prior records and of correction 3's tests), the cap check (1 capped cadence in every B6 case, 0 in every U case) and the binding (revision 4, the src/ commit and its approved diff, AY2's CI evidence with AZ1's exception, BE1's JUnit of #227's 183 assertions, Part S's cell order). It refuses, and writes no manifest, on any collision, overlap, count, cap or binding failure. No F1 call.",
+ "choices": "docs/validation/v0.5.13/tools/s3_synth2.py freeze; no extra arguments; reads git (show, log, diff, a temporary index under .cache/v0513/s3-synth2-binding/); offline. Writes the manifest and the diff of s3_synth2.py against Part S's s3_synth.py. A data unit, run once.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_synth2.py", "freeze"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_synth2.py", "docs/validation/v0.5.13/tools/s3_synth.py", "docs/validation/v0.5.13/tools/s3_gate.py", "docs/validation/v0.5.12/step1/m1_common.py", "docs/validation/v0.5.12/step4/explore_candidate3.py", "docs/validation/v0.5.12/step4/explore_candidate.py", "docs/validation/v0.5.12/step4/explore_candidate2.py", "src/refute/packs/tess/screen_d5.py", "src/refute/packs/tess/synthetic.py", "scripts/ci_evidence.py", "tests/v0513_sc3_seeds.py", "docs/validation/v0.5.13/tools/m227_sc3_probe_v2.py"],
+ "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"},
+ "key": "data",
+ "reserve": {"cpu_s": 1800, "disk_bytes": 60000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"s3-manifest-s2.json": "docs/validation/v0.5.13/manifests/s3-manifest-s2.json", "s3-synth2-vs-s3-synth.diff": "docs/validation/v0.5.13/step3/s2/s3-synth2-vs-s3-synth.diff"}
+}
