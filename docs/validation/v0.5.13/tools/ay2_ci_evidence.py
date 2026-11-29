@@ -56,11 +56,14 @@ COUNTS = re.compile(r"\btests=(\d+) failures=(\d+) errors=(\d+) skipped=(\d+)\b"
 TEST_JOB = re.compile(r"^(?P<os>\S+) / Python (?P<py>\S+) / (?P<shard>\S+)$")
 FAILED = re.compile(r"^(?:FAILED|ERROR) (\S+?::\S+?)(?: - .*)?$")
 SKIP_MARK = re.compile(r"\b(?:skip|skipif|xfail|importorskip)\b")
+# a job log holds terminal colour codes; gh refuses to print them without
+# --allow-escape-sequences, and they are removed before parsing (first run of this unit)
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 
-def _gh(path: str) -> bytes:
+def _gh(path: str, *flags: str) -> bytes:
     return subprocess.run(  # noqa: S603
-        ["gh", "api", path],  # noqa: S607
+        ["gh", "api", *flags, path],  # noqa: S607
         capture_output=True,
         check=True,
     ).stdout
@@ -106,7 +109,7 @@ def jobs_of(run_id: int) -> list[dict]:
 def parse_log(text: str) -> dict:
     counts, ids, failing = None, [], set()
     for raw in text.splitlines():
-        line = STAMP.sub("", raw.lstrip("﻿")).rstrip()
+        line = STAMP.sub("", ANSI.sub("", raw).lstrip("﻿")).rstrip()
         m = COUNTS.search(line)
         if m and counts is None:
             counts = dict(zip(("tests", "failures", "errors", "skipped"), map(int, m.groups()),
@@ -133,7 +136,7 @@ def read_run(label: str, sha: str, downloaded: list[int]) -> dict:
         m = TEST_JOB.match(name)
         row = {"id": job.get("id"), "conclusion": job.get("conclusion")}
         if m:
-            raw = _gh(f"repos/{REPO}/actions/jobs/{job['id']}/logs")
+            raw = _gh(f"repos/{REPO}/actions/jobs/{job['id']}/logs", "--allow-escape-sequences")
             downloaded[0] += len(raw)
             (folder / f"{job['id']}.log").write_bytes(raw)
             parsed = parse_log(raw.decode("utf-8", errors="replace"))
