@@ -162,14 +162,35 @@ def index_input():
     return t, f, np.full(t.size, 1e-3), p, t0, d
 
 
-def few_baseline_input():
-    """At least 20 valid points but only 9 baseline cadences."""
-    base = [0.0, 0.6, 0.7, 0.8, 0.9, 1.1, 1.6, 2.1, 2.6]
+def clustered_input(per_bin: int, flux: str):
+    """Baseline cadences in three clusters (offsets 0.45 to 0.6 in bins 0, 1 and 2), so that every
+    grid holds 3 bins of ``per_bin`` points; two transits of 6 points (at least 20 valid points).
+    ``flux``: "random", "flat" (s2 = 0) or "huge" (non-finite arithmetic)."""
+    offs = [0.45, 0.5, 0.55, 0.6][:per_bin]
+    base = [b + o for b in (0, 1, 2) for o in offs]
     tr = [c + x for c in (50.0, 150.0) for x in (-0.25, -0.15, -0.05, 0.05, 0.15, 0.25)]
     rng = np.random.default_rng([seeds.SMALL, 7])
+    fb = {"random": 1.0 + 1e-3 * rng.standard_normal(len(base)),
+          "flat": np.ones(len(base)),
+          "huge": np.array([1e200, -1e200] * (len(base) // 2))}[flux]  # fmt: skip
     t = np.array(base + tr)
-    f = np.concatenate([1.0 + 1e-3 * rng.standard_normal(len(base)), np.ones(len(tr))])
+    f = np.concatenate([fb, np.ones(len(tr))])
     return t, f, np.full(t.size, 1e-3), 100.0, 50.0, 1.0
+
+
+def few_baseline_input():
+    """At least 20 valid points but only 9 baseline cadences, every grid holding 3 bins."""
+    return clustered_input(3, "random")
+
+
+def grids_hold_three_bins(t, period, t0, duration) -> bool:
+    tb = t[oracle.phase_distance(t, period, t0) > duration]
+    for j in range(4):
+        idx = np.floor((tb - (float(t.min()) + j * duration / 4)) / duration)
+        _, counts = np.unique(idx, return_counts=True)
+        if int(np.sum(counts >= 2)) < 3:
+            return False
+    return True
 
 
 def origin_input():
@@ -556,13 +577,8 @@ def guard_inputs():
     s_bad[0] = 1e-13
     yield "invalid_uncertainty", (t, f, s_bad, mc.P, mc.T0, mc.T)
     yield "fewer than 10 baseline points", few_baseline_input()
-    tt, ff, ss, p, t0, d = transition_input()
-    f_flat = ff.copy()
-    f_flat[:10] = 1.0
-    yield "s2 = 0", (tt, f_flat, ss, p, t0, d)
-    f_big = ff.copy()
-    f_big[:10] = np.array([1e200, -1e200] * 5)
-    yield "non-finite arithmetic", (tt, f_big, ss, p, t0, d)
+    yield "s2 = 0", clustered_input(4, "flat")
+    yield "non-finite arithmetic", clustered_input(4, "huge")
 
 
 @pytest.mark.parametrize("case", ["invalid_uncertainty", "fewer than 10 baseline points",
@@ -574,8 +590,9 @@ def test_9_the_guards_keep_their_reasons_and_carry_no_new_metric(case):
     assert rec["reason"] == ref["reason"]
     assert rec["reason"] == ("invalid_uncertainty" if case == "invalid_uncertainty"
                              else NOISE_REASON)  # fmt: skip
-    if case != "invalid_uncertainty":  # the guard is the noise's, after 20 valid points
-        assert int(np.asarray(args[0]).size) >= 20
+    if case != "invalid_uncertainty":  # the guard is the noise's, after 20 valid points, and
+        assert int(np.asarray(args[0]).size) >= 20  # no grid's bin guard could give the reason
+        assert grids_hold_three_bins(*[args[i] for i in (0, 3, 4, 5)])
     assert set(rec["metrics"]) <= {"dropped", "valid"}
 
 

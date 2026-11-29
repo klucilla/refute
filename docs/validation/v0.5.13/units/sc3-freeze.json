@@ -1,0 +1,13 @@
+{
+ "name": "sc3-freeze",
+ "question": "AX4 (#218): the freeze record of correction 3 r4's tests: the SHA-256 and size of every frozen file (the tests, the oracle, the fixtures and seeds, the goldens listing, the expected failing IDs, the new generator and writer, and the new #227 manifest), written before the push. Read only.",
+ "choices": "docs/validation/v0.5.13/tools/sc3_freeze.py run; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/sc3_freeze.py"],
+ "identity": ["docs/validation/v0.5.13/tools/sc3_freeze.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"v0513_sc3_freeze.json": "tests/v0513_sc3_freeze.json"}
+}
