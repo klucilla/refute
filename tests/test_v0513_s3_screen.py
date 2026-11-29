@@ -63,14 +63,154 @@ def test_preflight_checks_code_parts_and_the_gate(tmp_path, monkeypatch):
         return "the approval record is not committed"
 
     sha = "e" * 64
-    got = sc.preflight(man, "m.json", "part-1", sha, refuse)
+    bound = lambda b: []  # noqa: E731
+    got = sc.preflight(man, "m.json", "part-1", sha, refuse, bound)
     assert got == "the approval record is not committed"
     assert calls == [("screen", "m.json", sha)]  # the loaded bytes' SHA-256 reaches the gate
     ok = lambda k, r, s: None  # noqa: E731
-    assert sc.preflight(man, "m.json", "part-1", sha, ok) is None
-    assert sc.preflight(man, "m.json", "part-99", sha, ok) == "not a frozen part ID"
+    assert sc.preflight(man, "m.json", "part-1", sha, ok, bound) is None
+    assert sc.preflight(man, "m.json", "part-99", sha, ok, bound) == "not a frozen part ID"
+    unbound = lambda b: ["S2 did not pass (s2_passes is not true)"]  # noqa: E731
+    got = sc.preflight(man, "m.json", "part-1", sha, ok, unbound)
+    assert got == "the binding to the corrected F1: S2 did not pass (s2_passes is not true)"
+    # without an injected check, a manifest with no binding is refused
+    assert "binding" in sc.preflight(man, "m.json", "part-1", sha, ok)
     (tmp_path / sc.CODE[2]).write_text("changed", encoding="utf-8")
-    assert "differs" in sc.preflight(man, "m.json", "part-1", sha, ok)
+    assert "differs" in sc.preflight(man, "m.json", "part-1", sha, ok, bound)
+
+
+def _binding_fixture(tmp_path):
+    """A fake binding: five records in a temporary root, all 'committed' (the fake blob reader
+    returns the file's own SHA-256). No real record is read."""
+    import hashlib
+    import json
+
+    def put(rel, obj):
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        data = obj if isinstance(obj, bytes) else (json.dumps(obj) + "\n").encode("utf-8")
+        p.write_bytes(data)
+        return hashlib.sha256(data).hexdigest()
+
+    rev_rel = "docs/plans/rev4.md"
+    rev_sha = put(rev_rel, b"revision 4\n")
+    commit = "a" * 40
+    s2 = {
+        "binding": {"src_commit": commit, "revision_4": {"file": rev_rel, "sha256": rev_sha}},
+        "binding_problems": [],
+    }
+    s2_sha = put(sc.S2_MANIFEST, s2)
+    appr = {
+        "kind": "synth2",
+        "manifest": sc.S2_MANIFEST,
+        "manifest_sha256": s2_sha,
+        "unedited": True,
+        "line_alone_on_a_line": True,
+        "line": f"APPROVE-S3-SYNTH2 {s2_sha}",
+    }
+    cells = [{"cell": f"c{i}", "null_ok": True, "red_ok": True} for i in range(10)]
+    res = {"manifest": sc.S2_MANIFEST, "manifest_sha256": s2_sha, "s2_passes": True,
+           "cells": cells}  # fmt: skip
+    rcpt_rel = sc.S2_RECEIPT.format(sha=s2_sha)
+    rcpt = {"passed": True, "manifest": sc.S2_MANIFEST, "manifest_sha256": s2_sha}
+    b = {
+        "src_commit": commit,
+        "s2_manifest": {"file": sc.S2_MANIFEST, "sha256": s2_sha},
+        "s2_approval": {"file": sc.S2_APPROVAL, "sha256": put(sc.S2_APPROVAL, appr)},
+        "s2_result": {"file": sc.S2_RESULT, "sha256": put(sc.S2_RESULT, res)},
+        "s2_receipt": {"file": rcpt_rel, "sha256": put(rcpt_rel, rcpt)},
+        "revision_4": {"file": rev_rel, "sha256": rev_sha},
+    }
+    return b, put
+
+
+class _Done:
+    def __init__(self, code):
+        self.returncode = code
+
+
+def test_binding_problems(tmp_path, monkeypatch):
+    monkeypatch.setattr(sc, "ROOT", tmp_path)
+    b, put = _binding_fixture(tmp_path)
+    blob = lambda rel: sc.sha_file(rel)  # noqa: E731 - the tree as the committed blob
+    calls = []
+
+    def git(*args):
+        calls.append(args)
+        return _Done(0)
+
+    assert sc.binding_problems(b, blob, git) == []
+    assert ("diff", "--quiet", "a" * 40, "HEAD", "--", "src/") in calls
+
+    # src/ differs from the bound commit
+    def differs(*a):
+        return _Done(1 if a[:2] == ("diff", "--quiet") and a[2] != "HEAD" else 0)
+
+    assert sc.binding_problems(b, blob, differs) == ["src/ at HEAD differs from the bound commit"]
+    # a committed blob that differs from the recorded SHA-256
+    assert "committed blob differs" in sc.binding_problems(b, lambda rel: "0" * 64, git)[0]
+    # the working tree edited after the record
+    import json
+
+    old = b["s2_result"]["sha256"]
+    res = json.loads((tmp_path / sc.S2_RESULT).read_text(encoding="utf-8"))
+    res["s2_passes"] = False
+    put(sc.S2_RESULT, res)
+
+    def committed(rel):
+        return old if rel == sc.S2_RESULT else blob(rel)
+
+    assert "working tree differs" in sc.binding_problems(b, committed, git)[0]
+    # a result that did not pass, recorded as such
+    b["s2_result"]["sha256"] = sc.sha_file(sc.S2_RESULT)
+    assert "S2 did not pass (s2_passes is not true)" in sc.binding_problems(b, blob, git)
+    assert sc.binding_problems({}, blob, git) == ["the binding is incomplete"]
+
+
+def test_binding_problems_approval_and_commit(tmp_path, monkeypatch):
+    monkeypatch.setattr(sc, "ROOT", tmp_path)
+    b, put = _binding_fixture(tmp_path)
+    blob = lambda rel: sc.sha_file(rel)  # noqa: E731
+    git = lambda *a: _Done(0)  # noqa: E731
+    import json
+
+    appr = json.loads((tmp_path / sc.S2_APPROVAL).read_text(encoding="utf-8"))
+    appr["unedited"] = False
+    b["s2_approval"]["sha256"] = put(sc.S2_APPROVAL, appr)
+    assert "the approval record does not approve manifest S2" in sc.binding_problems(b, blob, git)
+    b2, _ = _binding_fixture(tmp_path / "x")
+    monkeypatch.setattr(sc, "ROOT", tmp_path / "x")
+    b2["src_commit"] = "b" * 40
+    assert "the src/ commit is not manifest S2's" in sc.binding_problems(b2, blob, git)
+    b2["src_commit"] = "a" * 40
+    missing = lambda *a: _Done(1 if a[0] == "cat-file" else 0)  # noqa: E731
+    assert sc.binding_problems(b2, blob, missing) == ["the src/ commit is not in the repository"]
+
+
+def test_s2_run_cpu_s():
+    after = {"event": "after", "unit": "s3-synth2-run", "exit_code": 0, "unit_cpu_s": 3600.0}
+    assert sc.s2_run_cpu_s([{"event": "before", "unit": "s3-synth2-run"}, after]) == 3600.0
+    import pytest
+
+    with pytest.raises(SystemExit):
+        sc.s2_run_cpu_s([after, after])
+    with pytest.raises(SystemExit):
+        sc.s2_run_cpu_s([{**after, "exit_code": 4}])
+
+
+def test_projection_fits_and_refuses():
+    probe = {"items": {"S-F1": {"mean_ms": 50.0}, "R-F1": {"mean_ms": 20.0},
+                       "R-detrend": {"mean_ms": 100.0}}}  # fmt: skip
+    ledger = {"charged": {"cpu_s": 20000.0, "download_bytes": 6_000_000_000}}
+    p = sc.projection(ledger, 36000 * 0.1, probe, 128)  # 100 ms per S2 case: scale 2
+    assert p["inputs"]["f1_scale_vs_cost_probe"] == 2.0
+    assert p["cpu_s"]["panel F1"] == [round(8040 * 0.04, 1), round(8040 * 0.1 * 3, 1)]
+    assert p["cpu_s"]["detrending"] == [804.0, 2412.0]
+    assert p["download_bytes_high"] == 128 * 4_000_000 + 60 * 5_000_000
+    assert p["cpu_fits"] and p["download_fits"]
+    full = {"charged": {"cpu_s": 40000.0, "download_bytes": 7_000_000_000}}
+    q = sc.projection(full, 36000 * 0.1, probe, 128)
+    assert not q["cpu_fits"] and not q["download_fits"]
 
 
 def test_parts_run_in_order_and_once(tmp_path):

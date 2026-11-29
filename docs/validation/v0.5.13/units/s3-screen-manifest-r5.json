@@ -1,0 +1,13 @@
+{
+ "name": "s3-screen-manifest-r5",
+ "question": "Step 3 (#224), block BF2 (#218): the screening manifest frozen once on paper (schema 5): DEV-H's whole frozen list (at most 40), DEV-T's first 120 entries (amendment 6 rev3), the order and the exposure reconciliation as in r4, now bound to the corrected F1 (the src/ commit and revision 4 of manifest S2), the approved manifest S2, its approval record, its order-proof receipt and S2's passed result (each by its committed blob at HEAD), with the CPU and download projection to the panel. It refuses if a binding check fails or the projection's high end does not fit. No light curve is read and nothing is downloaded.",
+ "choices": "docs/validation/v0.5.13/tools/s3_screen.py manifest; committed files only (git show and diff for the binding; the journal and ledger read for the projection); offline. A data unit; its output is a new path, so the unpushed r4 file is left untouched.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_screen.py"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_screen.py", "docs/validation/v0.5.13/tools/s3_gate.py", "docs/validation/v0.5.13/tools/s3_pools.py", "docs/validation/v0.5.13/step3/pools-r3.json", "docs/validation/v0.5.13/step3/kic-positions.json", "docs/validation/v0.5.13/step3/census-rows.json", "calibration/v0.4/inputs/toi.csv", "calibration/v0.5/inputs/toi.csv", "calibration/pool_snapshot/exofop_toi.csv", "src/refute/packs/tess/adapter.py", "uv.lock", "docs/validation/v0.5.13/manifests/s3-manifest-s2.json", "docs/validation/v0.5.13/step3/prereg-approval-synth2.json", "docs/validation/v0.5.13/step3/s3-result-s2.json", "docs/validation/v0.5.13/step3/cost-probe.json", "docs/plans/v0.5.13-spec-correction-3-r4.md"],
+ "key": "data",
+ "reserve": {"cpu_s": 180, "disk_bytes": 30000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"s3-screening-manifest.json": "docs/validation/v0.5.13/manifests/s3-screening-manifest-2.json"}
+}

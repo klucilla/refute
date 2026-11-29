@@ -25,8 +25,20 @@ the frozen part IDs, and the code SHA-256 of this tool, the gate, ``s3_pools.py`
   against the Kepler-field region of ``pools-r3.json``, which stays the eligibility rule.
 - **The differences** between the manifest's lists and ``pools-r3.json`` (its ``screened`` lists,
   masks and flags) are listed, each with its reason.
+- **The binding to the corrected F1** (block BF2, #218; revision 4, line 555, AT1: the real panel
+  runs only with the corrected F1, after its adoption and its own manifests): manifest S2, the
+  maintainer's approval record of it, S2's passed result (``s2_passes`` true), S2's order-proof
+  receipt, revision 4 and the src/ commit S2 was bound to, each record by the SHA-256 of its
+  committed blob at HEAD, equal to the working tree. The freeze refuses unless every check
+  passes, and src/ at HEAD and in the working tree equals that commit's.
+- **The projection** (BF2): the CPU and the downloads from this freeze to the panel, against the
+  current ceilings (43,200 CPU-s, 8 GB), from recorded costs only (the ledger at the freeze, S2's
+  metered run, the cost probe); a projection, not a measurement. The freeze refuses if the high
+  end does not fit.
 
 **The screening** runs only if all of these hold, checked before any access:
+- the binding to the corrected F1 still checks (every bound record's committed blob equal to the
+  manifest's SHA-256 and to the working tree; S2 passed; src/ equal to the bound commit);
 - ``s3_gate.check("screen", <manifest>)``: the committed approval record, written by
   ``s3_approval.py`` from the maintainer's unedited #218 comment holding
   ``APPROVE-S3-SCREEN <this manifest's SHA-256>`` alone on a line, and this manifest's passed
@@ -80,6 +92,7 @@ import json
 import math
 import os
 import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -98,7 +111,26 @@ PRODUCT = re.compile(r"^tess(\d{13})-s(\d{4})-(\d{16})-(\d{4})-s_lc\.fits$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 AMENDMENT = "docs/plans/v0.5.13-charter-amendment-6-rev3.md"
 APPROVAL = "docs/validation/v0.5.13/step3/prereg-approval-screen.json"
-SCHEMA = "refute-v0513-s3-screening-manifest-4"
+SCHEMA = "refute-v0513-s3-screening-manifest-5"
+S2_MANIFEST = "docs/validation/v0.5.13/manifests/s3-manifest-s2.json"
+S2_APPROVAL = "docs/validation/v0.5.13/step3/prereg-approval-synth2.json"
+S2_RESULT = "docs/validation/v0.5.13/step3/s3-result-s2.json"
+S2_RECEIPT = "docs/validation/v0.5.13/order-proofs/{sha}.v2.json"
+S2_RUN_UNIT = "s3-synth2-run"
+S2_CASES = 36000
+COST_PROBE = "docs/validation/v0.5.13/step3/cost-probe.json"
+JOURNAL = "docs/validation/v0.5.13/log.jsonl"
+LEDGER = "docs/validation/v0.5.13/caps-ledger.json"
+CPU_CAP_S = 43200.0
+DOWNLOAD_CAP_BYTES = 8_000_000_000
+DOWNLOAD_MARGIN = 0.10  # the margin kept below the download ceiling (block AZ2)
+RESERVES_CPU_S = 9000.0  # the reason map (1 CPU-h) and the seal and final review (1.5 CPU-h)
+PANEL_CASES = 8040  # 8,000 planned F1 calls and 40 stress cases (the plan, section 3)
+PRODUCT_BYTES_BOUND = 4_000_000  # a declared bound per SPOC 2-minute light curve (plan: 2-3 MB)
+ROUTINE_UNITS = 120  # git, gh, stage, commit, push and Codex units to the panel (plan, section 5)
+ROUTINE_CPU_S = 7.0  # per routine unit (the plan's 6 to 7 CPU-s, high end)
+ROUTINE_NET_BYTES = 5_000_000  # each network unit's declared inbound estimate
+ROUTINE_NET_SHARE = 0.5  # the share of routine units that are network units (high end)
 CAPS = {"DEV-H": 40, "DEV-T": 120}
 GOAL = 20
 MATCH_ARCSEC = 60.0
@@ -130,6 +162,181 @@ def sha_file(rel: str) -> str:
 
 def now() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
+# --- the binding to the corrected F1 and S2 (block BF2) -------------------------------------------
+
+
+def _git(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=False)
+
+
+def blob_sha(rel: str) -> str | None:
+    """The SHA-256 of ``rel``'s committed blob at HEAD, or None if it is not committed."""
+    out = _git("show", f"HEAD:{rel}")
+    return sha_bytes(out.stdout) if out.returncode == 0 else None
+
+
+def bound_record(rel: str) -> dict:
+    return {"file": rel, "sha256": blob_sha(rel)}
+
+
+def record_problems(rec: dict, read_blob=blob_sha) -> list[str]:
+    """A bound record must be committed, with the recorded SHA-256, and equal in the tree."""
+    rel, sha = rec.get("file"), rec.get("sha256")
+    if not rel or not sha or not HEX64.match(str(sha)):
+        return [f"{rel}: no recorded SHA-256"]
+    if read_blob(rel) != sha:
+        return [f"{rel}: the committed blob differs from the recorded SHA-256"]
+    path = ROOT / rel
+    if not path.is_file() or sha_file(rel) != sha:
+        return [f"{rel}: the working tree differs from the recorded SHA-256"]
+    return []
+
+
+def binding_problems(b: dict, read_blob=blob_sha, git=None) -> list[str]:
+    """Every check of the binding to the corrected F1 (BF2), from the recorded binding ``b``."""
+    git = git or _git
+    keys = ("s2_manifest", "s2_approval", "s2_result", "s2_receipt", "revision_4")
+    if any(not isinstance(b.get(k), dict) for k in keys):
+        return ["the binding is incomplete"]
+    bad = []
+    for k in keys:
+        bad += record_problems(b[k], read_blob)
+    if bad:
+        return bad
+    s2_sha = b["s2_manifest"]["sha256"]
+    s2 = json.loads((ROOT / b["s2_manifest"]["file"]).read_text(encoding="utf-8"))
+    sb = s2.get("binding") or {}
+    commit = str(b.get("src_commit") or "")
+    if not re.fullmatch(r"[0-9a-f]{40}", commit) or sb.get("src_commit") != commit:
+        bad.append("the src/ commit is not manifest S2's")
+    if (sb.get("revision_4") or {}).get("sha256") != b["revision_4"]["sha256"]:
+        bad.append("revision 4's SHA-256 is not manifest S2's")
+    if (sb.get("revision_4") or {}).get("file") != b["revision_4"]["file"]:
+        bad.append("revision 4's path is not manifest S2's")
+    if s2.get("binding_problems") != []:
+        bad.append("manifest S2 recorded binding problems")
+    appr = json.loads((ROOT / b["s2_approval"]["file"]).read_text(encoding="utf-8"))
+    if not (
+        appr.get("kind") == "synth2"
+        and appr.get("manifest") == b["s2_manifest"]["file"]
+        and appr.get("manifest_sha256") == s2_sha
+        and appr.get("unedited") is True
+        and appr.get("line_alone_on_a_line") is True
+        and appr.get("line") == f"APPROVE-S3-SYNTH2 {s2_sha}"
+    ):
+        bad.append("the approval record does not approve manifest S2")
+    res = json.loads((ROOT / b["s2_result"]["file"]).read_text(encoding="utf-8"))
+    if res.get("manifest") != b["s2_manifest"]["file"] or res.get("manifest_sha256") != s2_sha:
+        bad.append("S2's result is not of manifest S2")
+    if res.get("s2_passes") is not True:
+        bad.append("S2 did not pass (s2_passes is not true)")
+    cells = res.get("cells") or []
+    if len(cells) != 10 or not all(c.get("null_ok") and c.get("red_ok") for c in cells):
+        bad.append("S2's result does not hold ten passing cells")
+    rec = json.loads((ROOT / b["s2_receipt"]["file"]).read_text(encoding="utf-8"))
+    if b["s2_receipt"]["file"] != S2_RECEIPT.format(sha=s2_sha) or not (
+        rec.get("passed") is True
+        and rec.get("manifest_sha256") == s2_sha
+        and rec.get("manifest") == b["s2_manifest"]["file"]
+    ):
+        bad.append("S2's order-proof receipt does not pass for manifest S2")
+    if commit and not bad:
+        if git("cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
+            bad.append("the src/ commit is not in the repository")
+        elif git("diff", "--quiet", commit, "HEAD", "--", "src/").returncode != 0:
+            bad.append("src/ at HEAD differs from the bound commit")
+        elif git("diff", "--quiet", "HEAD", "--", "src/").returncode != 0:
+            bad.append("src/ in the working tree differs from HEAD")
+        elif git("diff", "--cached", "--quiet", "HEAD", "--", "src/").returncode != 0:
+            bad.append("src/ in the index differs from HEAD")
+    return bad
+
+
+def f1_binding() -> dict:
+    s2_sha = blob_sha(S2_MANIFEST)
+    s2 = json.loads((ROOT / S2_MANIFEST).read_text(encoding="utf-8"))
+    sb = s2.get("binding") or {}
+    rev4 = (sb.get("revision_4") or {}).get("file") or ""
+    return {
+        "rule": "revision 4, line 555 (AT1): the real panel runs only with the corrected F1, "
+        "after this adoption and its own manifests; BF2 (#218): the screening manifest is bound "
+        "to the corrected F1 (the src/ commit, revision 4), the approved manifest S2 and S2's "
+        "passed result. Every record by its committed blob at HEAD, equal to the working tree; "
+        "checked at the freeze and again before every screening part",
+        "src_commit": sb.get("src_commit"),
+        "s2_manifest": bound_record(S2_MANIFEST),
+        "s2_approval": bound_record(S2_APPROVAL),
+        "s2_result": bound_record(S2_RESULT),
+        "s2_receipt": bound_record(S2_RECEIPT.format(sha=s2_sha)),
+        "revision_4": bound_record(rev4),
+    }
+
+
+def s2_run_cpu_s(entries: list[dict]) -> float:
+    """The metered CPU-s of S2's single run (its journal 'after' entry, exit 0)."""
+    after = [
+        e
+        for e in entries
+        if e.get("event") == "after" and e.get("unit") == S2_RUN_UNIT and e.get("exit_code") == 0
+    ]
+    if len(after) != 1 or not isinstance(after[0].get("unit_cpu_s"), (int, float)):
+        raise SystemExit("not exactly one completed run of S2 in the journal")
+    return float(after[0]["unit_cpu_s"])
+
+
+def projection(ledger: dict, s2_cpu_s: float, probe: dict, n_products: int) -> dict:
+    """The CPU and the downloads from the freeze to the panel: a projection, not a measurement."""
+    items = probe["items"]
+    f1_s2 = s2_cpu_s / S2_CASES  # the corrected F1 per synthetic case, all overhead included
+    f1_scale = f1_s2 / (items["S-F1"]["mean_ms"] / 1000.0)  # against the cost probe's S-F1
+    real_f1 = items["R-F1"]["mean_ms"] / 1000.0 * f1_scale
+    detrend = items["R-detrend"]["mean_ms"] / 1000.0
+    rows = {
+        "screening (reads, masks, activity)": (100.0, 300.0),
+        "sizing (draws and reference terms)": (100.0, 300.0),
+        "detrending": (PANEL_CASES * detrend, PANEL_CASES * detrend * 3.0),
+        "panel F1": (PANEL_CASES * real_f1, PANEL_CASES * max(real_f1, f1_s2) * 3.0),
+        "manifest R freeze and selection log": (300.0, 900.0),
+        "routine units": (ROUTINE_UNITS * ROUTINE_CPU_S / 2.0, ROUTINE_UNITS * ROUTINE_CPU_S),
+    }
+    low = sum(v[0] for v in rows.values())
+    high = sum(v[1] for v in rows.values())
+    charged = ledger["charged"]
+    cpu_left = CPU_CAP_S - float(charged["cpu_s"])
+    dl_products = n_products * PRODUCT_BYTES_BOUND
+    dl_routine = int(ROUTINE_UNITS * ROUTINE_NET_SHARE) * ROUTINE_NET_BYTES
+    dl_high = dl_products + dl_routine
+    dl_room = DOWNLOAD_CAP_BYTES * (1.0 - DOWNLOAD_MARGIN) - int(charged["download_bytes"])
+    return {
+        "note": "a projection from recorded costs, not a measurement; the high end multiplies "
+        "the detrending and the real-curve F1 by 3",
+        "inputs": {
+            "ledger_charged_at_freeze": {
+                "cpu_s": charged["cpu_s"],
+                "download_bytes": charged["download_bytes"],
+            },
+            "s2_run_cpu_s": s2_cpu_s,
+            "s2_cases": S2_CASES,
+            "f1_per_synthetic_case_s": round(f1_s2, 6),
+            "f1_scale_vs_cost_probe": round(f1_scale, 4),
+            "cost_probe": {k: items[k]["mean_ms"] for k in ("S-F1", "R-F1", "R-detrend")},
+            "panel_cases": PANEL_CASES,
+            "products_at_most": n_products,
+            "product_bytes_bound": PRODUCT_BYTES_BOUND,
+            "routine_units": ROUTINE_UNITS,
+            "reserves_cpu_s": RESERVES_CPU_S,
+        },
+        "cpu_s": {k: [round(v[0], 1), round(v[1], 1)] for k, v in rows.items()},
+        "cpu_s_total": [round(low, 1), round(high, 1)],
+        "cpu_s_left_after_reserves": round(cpu_left - RESERVES_CPU_S, 1),
+        "cpu_fits": high <= cpu_left - RESERVES_CPU_S,
+        "download_bytes": {"products": dl_products, "routine_units": dl_routine},
+        "download_bytes_high": dl_high,
+        "download_bytes_room": int(dl_room),
+        "download_fits": dl_high <= dl_room,
+    }
 
 
 # --- the activity statistic and the masks --------------------------------------------------------
@@ -374,6 +581,10 @@ def pre_read_check(row: dict, s_max: int, protected: set[int] | None) -> str | N
 def manifest() -> int:
     from refute.packs.tess.adapter import _quality_bitmask_value  # noqa: PLC0415
 
+    binding = f1_binding()
+    bad = binding_problems(binding)
+    if bad:
+        raise SystemExit(f"the binding to the corrected F1 does not check: {bad}")
     pl = pools_module()
     pools_bytes = (ROOT / POOLS).read_bytes()
     if sha_bytes(pools_bytes) != POOLS_SHA256:
@@ -469,11 +680,31 @@ def manifest() -> int:
     bitmask = _quality_bitmask_value("default")
     if bitmask is None:
         raise SystemExit("the quality bitmask value is unknown")
+    readable = sum(
+        1
+        for p in lists
+        for r in lists[p]
+        if r["status"] == "listed" and not r["mask_covers_every_phase"]
+    )
+    journal = (ROOT / JOURNAL).read_text(encoding="utf-8").splitlines()
+    proj = projection(
+        json.loads((ROOT / LEDGER).read_text(encoding="utf-8")),
+        s2_run_cpu_s([json.loads(x) for x in journal if x.strip()]),
+        json.loads((ROOT / COST_PROBE).read_text(encoding="utf-8")),
+        readable,
+    )
+    if not (proj["cpu_fits"] and proj["download_fits"]):
+        raise SystemExit(f"the projection does not fit: {json.dumps(proj)}")
     doc = {
         "schema": SCHEMA,
         "labels": ["exploratory", "method_status: not_validated"],
         "decisions": "the approved step 3 plan (AM), AO1 to AO5 (#218); amendment 6, revision 3, "
-        "adopted in AT1; rebuilt on paper under AT4 (a new Codex conversation)",
+        "adopted in AT1; rebuilt on paper under AT4; bound to the corrected F1, the approved "
+        "manifest S2 and S2's passed result, with the projection to the panel, in BF2 (a new "
+        "Codex conversation)",
+        "f1_binding": binding,
+        "projection": proj,
+        "cost_probe_record": bound_record(COST_PROBE),
         "amendment": AMENDMENT,
         "tool": CODE[0],
         "code_sha256": {rel: sha_file(rel) for rel in CODE},
@@ -596,9 +827,12 @@ def manifest() -> int:
 # --- the screening -------------------------------------------------------------------------------
 
 
-def preflight(man: dict, man_rel: str, part: str, man_sha: str, gate_check=None) -> str | None:
+def preflight(
+    man: dict, man_rel: str, part: str, man_sha: str, gate_check=None, binding_check=None
+) -> str | None:
     """``man_sha`` is the SHA-256 of the manifest bytes actually loaded; the gate checks that
-    value, not a second read of the file (Codex screening round 3, finding 3)."""
+    value, not a second read of the file (Codex screening round 3, finding 3). The binding to
+    the corrected F1 is checked again from the manifest's record (BF2)."""
     if man.get("schema") != SCHEMA:
         return "not a screening manifest of this schema"
     for rel in CODE:
@@ -606,6 +840,9 @@ def preflight(man: dict, man_rel: str, part: str, man_sha: str, gate_check=None)
             return f"{rel} differs from the manifest"
     if part not in man["parts"]:
         return "not a frozen part ID"
+    bad = (binding_check or binding_problems)(man.get("f1_binding") or {})
+    if bad:
+        return f"the binding to the corrected F1: {bad[0]}"
     if gate_check is None:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import s3_gate  # noqa: PLC0415
