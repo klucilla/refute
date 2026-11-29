@@ -1,0 +1,17 @@
+{
+ "schema": "refute-v0513-s3-prereg-approval-1",
+ "kind": "synth2",
+ "issue": 218,
+ "comment_id": 7260069141,
+ "url": "https://github.com/klucilla/refute/issues/218#issuecomment-7260069141",
+ "issue_url": "https://api.github.com/repos/klucilla/refute/issues/218",
+ "author": "klucilla",
+ "created_at": "2026-11-29T17:55:25Z",
+ "updated_at": "2026-11-29T17:55:25Z",
+ "unedited": true,
+ "body_sha256": "e1006c9b964c7743471a38a5a27b93acce24c900ac01818ec03595fe1c23eaac",
+ "manifest": "docs/validation/v0.5.13/manifests/s3-manifest-s2.json",
+ "manifest_sha256": "3b2c065ee869cbd509125dce7f7ab01ade259e3073f877a91b485e3424787ebd",
+ "line": "APPROVE-S3-SYNTH2 3b2c065ee869cbd509125dce7f7ab01ade259e3073f877a91b485e3424787ebd",
+ "line_alone_on_a_line": true
+}
