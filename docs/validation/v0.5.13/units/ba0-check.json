@@ -1,0 +1,12 @@
+{
+ "name": "ba0-check",
+ "question": "BA0 (#218): is the maintainer's comment with the approval token for charter amendment 8 on #218, unedited, and are the commit and SHA-256 it names amendment 8's in git? Read only.",
+ "choices": "docs/validation/v0.5.13/tools/ba0_check.py <comments JSON from a gh2 run>; git show and log reads only; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/ba0_check.py"],
+ "identity": ["docs/validation/v0.5.13/tools/ba0_check.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}
