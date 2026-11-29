@@ -1,0 +1,12 @@
+{
+ "name": "bp1",
+ "question": "BP1 (#218, block BP): check the adviser's blind-review files and the three #218 comment bodies against the maintainer's and the package's SHA-256 before copying (check); check the stored copies' blobs after the commit (stored); delete .cache/v0513/blind-review-c4/ by literal path with a prefix guard, only after the copies are committed equal to their sources (delete).",
+ "choices": "docs/validation/v0.5.13/tools/bp1.py check <3 gh2 run folders> | stored | delete; git show only; offline. Verification and a guarded deletion inside .cache only.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bp1.py"],
+ "identity": ["docs/validation/v0.5.13/tools/bp1.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 20000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}
