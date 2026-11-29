@@ -196,9 +196,14 @@ def test_fetch_failures_consume_the_position():
         data, why, got = sc.fetch("https://example.invalid/x", opener)
         assert data is None and name in why and got == 0
 
+    import http.client
+
     class Resp:
-        def __init__(self, fail=False):
-            self.fail = fail
+        """Delivers ``chunks`` one per read1() call, then ``end`` (b"" or an exception)."""
+
+        def __init__(self, chunks, end=b"", length=None):
+            self.chunks, self.end = list(chunks), end
+            self.headers = {} if length is None else {"Content-Length": str(length)}
 
         def __enter__(self):
             return self
@@ -206,16 +211,24 @@ def test_fetch_failures_consume_the_position():
         def __exit__(self, *a):
             return False
 
-        def read(self):
-            if self.fail:
-                import http.client
+        def read1(self, n):
+            if self.chunks:
+                return self.chunks.pop(0)
+            if isinstance(self.end, BaseException):
+                raise self.end
+            return self.end
 
-                raise http.client.IncompleteRead(b"12345", 100)
-            return b"bytes"
+    def op(resp):
+        return lambda url, timeout: resp
 
-    assert sc.fetch("u", lambda url, timeout: Resp()) == (b"bytes", None, 5)
-    data, why, got = sc.fetch("u", lambda url, timeout: Resp(fail=True))
-    assert data is None and "IncompleteRead" in why and got == 5  # partial bytes counted
+    assert sc.fetch("u", op(Resp([b"by", b"tes"], length=5))) == (b"bytes", None, 5)
+    # every byte received before an error is counted (Codex r4-3, item 1)
+    data, why, got = sc.fetch("u", op(Resp([b"abc"], http.client.IncompleteRead(b"de", 2))))
+    assert data is None and "IncompleteRead" in why and got == 5
+    data, why, got = sc.fetch("u", op(Resp([b"abcd"], TimeoutError())))
+    assert data is None and "TimeoutError" in why and got == 4
+    data, why, got = sc.fetch("u", op(Resp([b"abc"], length=7)))
+    assert data is None and "Content-Length" in why and got == 3
 
 
 def test_walk_goes_on_after_a_failed_transfer():

@@ -675,6 +675,7 @@ def record_matches(
     return isinstance(prod, dict) and prod.get("sha256") == row["product"]["sha256"]
 
 
+CHUNK = 1 << 16
 TRANSFER_ERRORS = (
     http.client.HTTPException,
     urllib.error.URLError,
@@ -687,16 +688,31 @@ TRANSFER_ERRORS = (
 def fetch(url: str, opener=None) -> tuple[bytes | None, str | None, int]:
     """(bytes, None, inbound), or (None, reason, partial inbound) on an HTTP error, a truncated
     read, a timeout or any transfer error (Codex r4-1 item 1, r4-2 item 1): the caller records the
-    star as unusable and the walk goes on. A truncated read's partial bytes are counted."""
+    star as unusable and the walk goes on.
+
+    The body is read in chunks (``read1`` when the response has it), so every byte received
+    before an error is counted; a declared ``Content-Length`` that differs from the bytes
+    received is a failure (Codex r4-3, item 1, applied after the last round, unreviewed)."""
     opener = opener or urllib.request.urlopen
+    buf = bytearray()
     try:
         with opener(url, timeout=300) as resp:
-            data = resp.read()
-            return data, None, len(data)
+            headers = getattr(resp, "headers", None)
+            declared = headers.get("Content-Length") if headers is not None else None
+            reader = getattr(resp, "read1", None) or resp.read
+            while True:
+                chunk = reader(CHUNK)
+                if not chunk:
+                    break
+                buf += chunk
+        if declared is not None and str(declared).strip().isdigit():
+            if int(declared) != len(buf):
+                return None, "transfer failed: length differs from Content-Length", len(buf)
+        return bytes(buf), None, len(buf)
     except http.client.IncompleteRead as exc:
-        return None, "transfer failed: IncompleteRead", len(exc.partial or b"")
+        return None, "transfer failed: IncompleteRead", len(buf) + len(exc.partial or b"")
     except TRANSFER_ERRORS as exc:
-        return None, f"transfer failed: {type(exc).__name__}", 0
+        return None, f"transfer failed: {type(exc).__name__}", len(buf)
 
 
 def load_protected(man: dict) -> set[int]:
