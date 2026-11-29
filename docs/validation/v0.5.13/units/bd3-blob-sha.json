@@ -1,0 +1,12 @@
+{
+ "name": "bd3-blob-sha",
+ "question": "BD3 (#218): the SHA-256 of named files read from their blobs at one commit, and their equality with the working tree. Read only.",
+ "choices": "docs/validation/v0.5.13/tools/bd3_blob_sha.py <commit> <paths>; git rev-parse and show only; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bd3_blob_sha.py"],
+ "identity": ["docs/validation/v0.5.13/tools/bd3_blob_sha.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}

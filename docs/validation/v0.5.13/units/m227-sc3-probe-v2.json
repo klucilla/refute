@@ -1,0 +1,15 @@
+{
+ "name": "m227-sc3-probe-v2",
+ "question": "Correction 3 r4, section 6, lines 492 to 494 (BD1, #218; version 2 of BB3's procedure): do #227's 183 assertions (the 16 derived again in m227-sc3-manifest.json and the other 167 of m227-manifest.json) all pass on the src/ commit 774ce6e8a76d3d48b18a9c88b8b7bc767041359f, by one JUnit? PROPOSED: it runs only after the maintainer approves this exact procedure in #218; once, with no retry and no repetition.",
+ "choices": "docs/validation/v0.5.13/tools/m227_sc3_probe_v2.py, no arguments (any argument is refused): refuses unless src/ equals the src/ commit (HEAD, working tree, no untracked file), the runner, pyproject.toml, uv.lock, cases.json and every tests/ module the probe or the evaluator imports are committed and clean, this is the only launch of this unit (one before entry in the journal, launched by launch_v8.py, no arguments, no approval, no retry) and the consumption marker does not exist; draws a single-use credential and creates the marker exclusively; runs step3/s2/probe_m227_sc3_v2.py alone through scripts/run_tests_affinity.ps1 with --junitxml; writes m227-sc3-junit.json and junit.xml. Offline (pytest --disable-socket).",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/m227_sc3_probe_v2.py"],
+ "identity": ["docs/validation/v0.5.13/tools/m227_sc3_probe_v2.py", "docs/validation/v0.5.13/step3/s2/probe_m227_sc3_v2.py", "docs/validation/v0.5.13/manifests/m227-manifest.json", "docs/validation/v0.5.13/manifests/m227-sc3-manifest.json", "docs/validation/v0.5.13/step2/recipes.json", "tests/v0512_case_eval.py", "tests/v0512_fixtures.py", "scripts/run_tests_affinity.ps1", "pyproject.toml", "uv.lock", "src/refute/packs/tess/screen_d5.py"],
+ "key": "data",
+ "scientific": true,
+ "emits_case_values": true,
+ "reserve": {"cpu_s": 1800, "disk_bytes": 100000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"m227-sc3-junit.json": "docs/validation/v0.5.13/step3/s2/m227-sc3-junit.json", "junit.xml": "docs/validation/v0.5.13/step3/s2/m227-sc3-junit.xml"}
+}
