@@ -1,0 +1,13 @@
+{
+ "name": "au3-diag",
+ "question": "AU3 (#218; the blind review of correction 3, B1 (d)); exploratory, post hoc, method_status: not_validated; it replaces and reruns no recorded result. QUESTION: with the current src/ F1 (no weight cap anywhere) and the real M1 geometry, how many of 3,000 null cases does F1 reject under red noise in duration-width blocks anchored half a duration after the first cadence (RMS 1e-3), for U and for B6, and what are the median sigma_r and s2? SEEDS: 226,000,000 + i, i < 3,000, shared by U and B6 (paired backgrounds; white stream default_rng([seed, 222]), red stream default_rng([seed, 224, 1])); disjoint from every recorded seed range, Part S's 224,000,000 to 224,095,299 and S2's reserved 225,000,000 to 225,095,299 (checked before any F1 call, with input-hash collisions against the prior records and manifest S's 36,000 hashes). QUANTITY: 3,000 U nulls and 3,000 B6 nulls, 6,000 F1 calls; per case state, reason, oe_box, s2 and sigma_r. If U rejects 19 or fewer of 3,000, the finding is not confirmed and the work stops (AU3).",
+ "choices": "docs/validation/v0.5.13/tools/au3_diag.py run; offline; workers by s3_synth.workers() (10 if the 30-minute window touches business hours, else 20); one part of a few minutes. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/au3_diag.py"],
+ "identity": ["docs/validation/v0.5.13/tools/au3_diag.py", "docs/validation/v0.5.13/tools/s3_synth.py", "docs/validation/v0.5.12/step1/m1_common.py", "docs/validation/v0.5.12/step4/explore_candidate3.py", "src/refute/packs/tess/screen_d5.py", "src/refute/packs/tess/synthetic.py", "docs/validation/v0.5.13/manifests/s3-manifest-s.json", "uv.lock"],
+ "key": "data",
+ "reserve": {"cpu_s": 1500, "disk_bytes": 60000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"au3-diagnostic.json": "docs/validation/v0.5.13/step3/au3-diagnostic.json", "au3-diagnostic-cases.json": "docs/validation/v0.5.13/step3/au3-diagnostic-cases.json"}
+}
