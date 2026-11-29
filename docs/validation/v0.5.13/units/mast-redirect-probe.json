@@ -1,0 +1,13 @@
+{
+ "name": "mast-redirect-probe",
+ "question": "BJ1 (#218), exploratory and logged before it runs (step3/redirect/bj1-question.md): for a MAST Download/file request of two public tutorial products (TIC 25155310, in no frozen list), which status MAST answers, which host each redirect points to, and which status ends the chain; no product byte is read.",
+ "choices": "docs/validation/v0.5.13/tools/mast_redirect_probe.py, no argument; GET without following redirects, then each https hop one at a time (at most 5), every response closed after its headers; records status and Location (scheme, host, path; query parameter names only). Run once.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/mast_redirect_probe.py"],
+ "identity": ["docs/validation/v0.5.13/tools/mast_redirect_probe.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": {"kind": "mast", "endpoints": ["mast.stsci.edu:443", "each https redirect target it records"], "operations": ["GET Download/file of two public tutorial products, headers only, redirects not followed automatically"], "inbound_estimate_bytes": 1000000},
+ "retry_class": "infra",
+ "outputs": {"bj1-redirect-diagnostic.json": "docs/validation/v0.5.13/step3/redirect/bj1-redirect-diagnostic.json"}
+}
