@@ -1,0 +1,63 @@
+{
+ "schema": "refute-v0513-m227-sc3-junit-2",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "src_commit": "774ce6e8a76d3d48b18a9c88b8b7bc767041359f",
+ "sha256": {
+  "m227": "516dc54daffb01b7c63bc5328c32b80f4469827e07daa95140d5252b13bbdf0f",
+  "sc3": "60cf99b39434e4acf89a22d3c6f8bcab56b12d72a8b83c3c9a4f5c092412ba84",
+  "recipes": "614dfb7963c1d24212f8b20bec4d373ded7a378c2f6601cebba4e1f5cecd7677",
+  "evaluator": "28d8b50a964c140e1e458feb34e4aa8e62ebbb88c508264867fe81aed23ec587",
+  "probe": "6b91b5ed8ff50636cea617bbb30b12f2d7f919d52d5c74305b0404c071366aef"
+ },
+ "procedure": {
+  "docs/validation/v0.5.13/step3/s2/probe_m227_sc3_v2.py": "6b91b5ed8ff50636cea617bbb30b12f2d7f919d52d5c74305b0404c071366aef",
+  "docs/validation/v0.5.13/tools/m227_sc3_probe_v2.py": "bc316e1dea03fc5e265822ef1b6985c1913bcefc90704b415c73c8c535354119",
+  "docs/validation/v0.5.13/units/m227-sc3-probe-v2.json": "52213f30c46f18e363c785bd8d6765bc3a08e76d01a766bb35c60110234b0db7"
+ },
+ "consumption_key": "16c23c774a46f6cb4bb2c1e57586637d58945f5964b19caf1c8fa23b5e42baf3",
+ "tests_modules": [
+  "tests/v0512_case_eval.py",
+  "tests/v0512_fixtures.py"
+ ],
+ "pytest_exit": 0,
+ "assertion_ids": 183,
+ "derived_again": [
+  "C01-F1-metrics.sigma_even",
+  "C01-F1-metrics.sigma_odd",
+  "C01-F1-metrics.sigma_r",
+  "C02-F1-metrics.oe_box",
+  "C02-F1-metrics.sigma_even",
+  "C02-F1-metrics.sigma_odd",
+  "C02-F1-metrics.sigma_r",
+  "C06-F1-metrics.sigma_even",
+  "C06-F1-metrics.sigma_odd",
+  "C06-F1-metrics.sigma_r",
+  "C07-F1-metrics.sigma_even",
+  "C07-F1-metrics.sigma_odd",
+  "C07-F1-metrics.sigma_r",
+  "C08-F1-metrics.sigma_even",
+  "C08-F1-metrics.sigma_odd",
+  "C08-F1-metrics.sigma_r"
+ ],
+ "suite_totals": {
+  "tests": 183,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0
+ },
+ "testcases": 183,
+ "passed": 183,
+ "failing": 0,
+ "errors": 0,
+ "skipped": 0,
+ "not_passed": [],
+ "missing": [],
+ "extra": [],
+ "repeated": [],
+ "wrong_classname": [],
+ "junit_sha256": "0857476c39b3e031e6320234a4283069357bf8e509993c6ad93a7a520e532075",
+ "ok": true
+}
