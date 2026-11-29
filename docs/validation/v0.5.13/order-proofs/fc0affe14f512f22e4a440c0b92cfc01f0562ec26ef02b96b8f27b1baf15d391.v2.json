@@ -1,0 +1,40 @@
+{
+ "schema": "refute-v0513-order-proof-2",
+ "utc": "2026-11-29T21:51:49Z",
+ "manifest": "docs/validation/v0.5.13/manifests/s3-manifest-r.json",
+ "manifest_sha256": "fc0affe14f512f22e4a440c0b92cfc01f0562ec26ef02b96b8f27b1baf15d391",
+ "evidence_commit": "b70004325370481e6c1ebca8dad5f85eaa357d74",
+ "evidence_files": [
+  "docs/validation/v0.5.13/manifests/s3-manifest-r.json"
+ ],
+ "ci_run_id": 46314219321,
+ "ci_run_created_at": "2026-11-29T21:48:44Z",
+ "ci_jobs": [
+  {
+   "conclusion": "success",
+   "name": "plan",
+   "status": "completed"
+  },
+  {
+   "conclusion": "skipped",
+   "name": "${{ matrix.pair.os }} / Python ${{ matrix.pair.python }} / ${{ matrix.shard }}",
+   "status": "completed"
+  },
+  {
+   "conclusion": "skipped",
+   "name": "${{ matrix.pair.os }} / Python ${{ matrix.pair.python }} / recorded-values",
+   "status": "completed"
+  }
+ ],
+ "checks": {
+  "one_parent": true,
+  "trailer": true,
+  "only_manifests": true,
+  "pushed_to_origin_main": true,
+  "ci_push_run_found_before_now": true,
+  "ci_run_completed": true,
+  "plan_job_succeeded": true,
+  "record_only_other_jobs_all_skipped": true
+ },
+ "passed": true
+}
