@@ -23,6 +23,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 TOKEN = "APPROVE-AX-ADOPT-SC3-R4"
 LINE = re.compile(r"^\s*`?" + TOKEN + r"\s+`?([0-9a-f]{64})`?\.?\s*$")
+# the maintainer's form (2026-11-29): the token starts the first line, and a later line names the
+# document with "SHA-256 <64 hex>"
+NAMED = re.compile(r"SHA-256 `?([0-9a-f]{64})`?")
 REV4 = "docs/plans/v0.5.13-spec-correction-3-r4.md"
 
 
@@ -41,7 +44,14 @@ def main() -> int:
             continue
         if (c.get("user") or {}).get("login") != "klucilla":
             continue
-        for line in (c.get("body") or "").splitlines():
+        body_lines = (c.get("body") or "").splitlines()
+        if body_lines and body_lines[0].lstrip().startswith(TOKEN):
+            named = [m.group(1) for ln in body_lines[1:] for m in NAMED.finditer(ln)]
+            if len(named) == 1:
+                found.append({"id": c["id"], "url": c["html_url"], "created_at": c["created_at"],
+                              "form": "token on the first line, SHA-256 named on a later line",
+                              "value": named[0], "equals_rev4": named[0] == want})  # fmt: skip
+        for line in body_lines:
             if TOKEN in line:
                 row = {"id": c["id"], "url": c["html_url"], "created_at": c["created_at"]}
                 lines_with_token.append(row | {"line": line[:300]})
