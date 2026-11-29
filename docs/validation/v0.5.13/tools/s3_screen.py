@@ -73,6 +73,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import http.client
 import importlib.util
 import io
 import json
@@ -314,6 +315,7 @@ def mask_key(masks: list[dict] | None) -> list | None:
             str(m.get("toi", m.get("source", ""))),
             m["period_days"],
             m["epoch_btjd"],
+            m.get("duration_days"),
             m["half_width_days"],
         )
         for m in masks
@@ -361,7 +363,10 @@ def pre_read_check(row: dict, s_max: int, protected: set[int] | None) -> str | N
         return "the product has no SHA-256"
     if prod not in (row.get("eligible_products") or []):
         return "the product is not among the star's eligible products"
-    if not any(e.get("revealed") for e in prod.get("evidence") or []):
+    if not any(
+        e.get("revealed") is True and e.get("sha256") == prod["sha256"]
+        for e in prod.get("evidence") or []
+    ):
         return "no frozen evidence that the product was read and released (fail closed)"
     return None
 
@@ -476,14 +481,16 @@ def manifest() -> int:
         "kic_positions_record": {"path": KIC, "sha256": sha_file(KIC)},
         "census_rows_record": {"path": CENSUS_ROWS, "sha256": sha_file(CENSUS_ROWS)},
         "s_max": int(pools["s_max"]),
-        "pre_read_check": "before each read, from this manifest and the AO1 census files (both "
-        "with their recorded SHA-256, else fail closed): the TIC is not a protected identifier; "
+        "pre_read_check": "before each read, from this manifest and the AO1 census files (read "
+        "from the paths in 'census' and checked against its SHA-256 before the part's marker; "
+        "any problem refuses the part): the TIC is not a protected identifier; "
         "the product's file name names this TIC and its sector; the sector is at most s_max; "
         "the product has its SHA-256, is among the star's eligible products and has frozen "
-        "evidence that it was read and released. A failure is logged and recorded as "
-        "'refused' with no access; it consumes the position",
-        "transfer_failure": "an HTTP error, a timeout or any transfer error is recorded as "
-        "'unusable' with the product and the reason; it consumes the position",
+        "evidence, for that same SHA-256, that it was read and released. A failure is logged "
+        "and recorded as 'refused' with no access; it consumes the position",
+        "transfer_failure": "an HTTP error, a truncated read, a timeout or any transfer error is "
+        "recorded as 'unusable' with the product and the reason; partial bytes are counted in "
+        "transfer.json; it consumes the position and the walk goes on",
         "toi_snapshots_sha256": {rel: sha_file(rel) for rel in pl.TOI},
         "kepler_certified_fps": {
             "rule": "no listed star within 60 arcsec of one (fail closed); the Kepler-field "
@@ -668,15 +675,54 @@ def record_matches(
     return isinstance(prod, dict) and prod.get("sha256") == row["product"]["sha256"]
 
 
-def fetch(url: str, opener=None) -> tuple[bytes | None, str | None]:
-    """The file's bytes, or (None, reason) on an HTTP error, a timeout or any transfer error
-    (Codex r4-1, item 1): the caller records the star as unusable and the walk goes on."""
+TRANSFER_ERRORS = (
+    http.client.HTTPException,
+    urllib.error.URLError,
+    TimeoutError,
+    OSError,
+    ValueError,
+)
+
+
+def fetch(url: str, opener=None) -> tuple[bytes | None, str | None, int]:
+    """(bytes, None, inbound), or (None, reason, partial inbound) on an HTTP error, a truncated
+    read, a timeout or any transfer error (Codex r4-1 item 1, r4-2 item 1): the caller records the
+    star as unusable and the walk goes on. A truncated read's partial bytes are counted."""
     opener = opener or urllib.request.urlopen
     try:
         with opener(url, timeout=300) as resp:
-            return resp.read(), None
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-        return None, f"transfer failed: {type(exc).__name__}"
+            data = resp.read()
+            return data, None, len(data)
+    except http.client.IncompleteRead as exc:
+        return None, "transfer failed: IncompleteRead", len(exc.partial or b"")
+    except TRANSFER_ERRORS as exc:
+        return None, f"transfer failed: {type(exc).__name__}", 0
+
+
+def load_protected(man: dict) -> set[int]:
+    """The AO1 census TICs, read from the paths the pushed manifest records and checked against
+    the SHA-256 it records; the same bytes are parsed (Codex r4-2, item 3). Raises ValueError on
+    any problem, before the part's marker is written."""
+    out: set[int] = set()
+    census = man.get("census") or {}
+    if set(census) != {"d1", "kepler"}:
+        raise ValueError("the manifest does not record both AO1 census files")
+    for key in ("d1", "kepler"):
+        entry = census[key]
+        try:
+            data = Path(entry["path"]).read_bytes()
+        except (OSError, KeyError) as exc:
+            raise ValueError(f"census {key}: unreadable ({type(exc).__name__})") from exc
+        if sha_bytes(data) != entry.get("sha256") or entry.get("used") is not True:
+            raise ValueError(f"census {key}: SHA-256 differs from the manifest")
+        rows = json.loads(data.decode("utf-8"))
+        if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+            raise ValueError(f"census {key}: not a list of rows")
+        bad = [r for r in rows if not isinstance(r.get("tic"), int) or r["tic"] <= 0]
+        if bad:
+            raise ValueError(f"census {key}: {len(bad)} rows without a valid TIC")
+        out |= {r["tic"] for r in rows}
+    return out
 
 
 def screen(man_rel: str, part: str) -> int:
@@ -690,6 +736,11 @@ def screen(man_rel: str, part: str) -> int:
     if why:
         print(json.dumps({"refused": why}))
         return 2
+    try:
+        protected = load_protected(man)
+    except ValueError as exc:
+        print(json.dumps({"refused": f"the AO1 census (fail closed): {exc}"}))
+        return 2
     folder = ROOT / ".cache" / "v0513" / "s3-screen" / man_sha[:16]
     (folder / "stars").mkdir(parents=True, exist_ok=True)
     (folder / "parts").mkdir(parents=True, exist_ok=True)
@@ -701,7 +752,6 @@ def screen(man_rel: str, part: str) -> int:
     lc_dir.mkdir(parents=True, exist_ok=True)
     log = folder / "log.jsonl"
     rows = {p: {r["tic"]: r for r in man["lists"][p]} for p in ("DEV-H", "DEV-T")}
-    protected = pools_module().load_census()[1]
     s_max = int(man["s_max"])
     t0 = time.monotonic()
     inbound = 0
@@ -769,12 +819,12 @@ def screen(man_rel: str, part: str) -> int:
         path = lc_dir / f"{prod['sha256']}.fits"
         data = path.read_bytes() if path.is_file() else b""
         if sha_bytes(data) != prod["sha256"]:
-            data, failed = fetch(MAST + prod["file"])
+            data, failed, got = fetch(MAST + prod["file"])
+            inbound += got
             if data is None:
                 write_record(rec_path, {**base, "product": prod, "class": "unusable",
                              "access": True, "reason": failed})  # fmt: skip
                 return "unusable"
-            inbound += len(data)
             if sha_bytes(data) != prod["sha256"]:
                 write_record(rec_path, {**base, "product": prod, "class": "unusable",
                              "access": True,

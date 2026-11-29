@@ -193,10 +193,13 @@ def test_fetch_failures_consume_the_position():
         raise TimeoutError
 
     for opener, name in ((http_error, "HTTPError"), (time_out, "TimeoutError")):
-        data, why = sc.fetch("https://example.invalid/x", opener)
-        assert data is None and name in why
+        data, why, got = sc.fetch("https://example.invalid/x", opener)
+        assert data is None and name in why and got == 0
 
     class Resp:
+        def __init__(self, fail=False):
+            self.fail = fail
+
         def __enter__(self):
             return self
 
@@ -204,15 +207,49 @@ def test_fetch_failures_consume_the_position():
             return False
 
         def read(self):
+            if self.fail:
+                import http.client
+
+                raise http.client.IncompleteRead(b"12345", 100)
             return b"bytes"
 
-    assert sc.fetch("u", lambda url, timeout: Resp()) == (b"bytes", None)
+    assert sc.fetch("u", lambda url, timeout: Resp()) == (b"bytes", None, 5)
+    data, why, got = sc.fetch("u", lambda url, timeout: Resp(fail=True))
+    assert data is None and "IncompleteRead" in why and got == 5  # partial bytes counted
+
+
+def test_walk_goes_on_after_a_failed_transfer():
+    classes = {1: "unusable", 2: "quiet", 3: "active"}
+    out = sc.walk([1, 2, 3], [], lambda p, t: classes[t])
+    assert [e["tic"] for e in out["screened"]] == [1, 2, 3]
+    assert out["selected"] == {"quiet": [2], "active": [3]}
+
+
+def test_load_protected_is_bound_to_the_manifest(tmp_path):
+    import json
+
+    files = {}
+    for key, tics in (("d1", [1, 2]), ("kepler", [3])):
+        p = tmp_path / f"{key}.json"
+        p.write_text(json.dumps([{"tic": t} for t in tics]), encoding="utf-8")
+        files[key] = {"path": str(p), "sha256": sc.sha_bytes(p.read_bytes()), "used": True}
+    assert sc.load_protected({"census": files}) == {1, 2, 3}
+    for broken in (
+        {"census": {"d1": files["d1"]}},
+        {"census": {**files, "d1": {**files["d1"], "sha256": "0" * 64}}},
+        {"census": {**files, "kepler": {**files["kepler"], "path": str(tmp_path / "none")}}},
+    ):
+        try:
+            sc.load_protected(broken)
+        except ValueError:
+            continue
+        raise AssertionError("must fail closed")
 
 
 def _row(tic=25155713, sector=14):
     name = f"tess2019198215352-s{sector:04d}-{tic:016d}-0150-s_lc.fits"
     prod = {"sector": sector, "file": name, "sha256": "a" * 64,
-            "evidence": [{"source": "x", "revealed": True}]}  # fmt: skip
+            "evidence": [{"source": "x", "revealed": True, "sha256": "a" * 64}]}  # fmt: skip
     return {"tic": tic, "product": prod, "eligible_products": [prod],
             "mask_covers_every_phase": False, "status": "listed"}  # fmt: skip
 
@@ -227,8 +264,14 @@ def test_pre_read_check():
     alias["tic"] = 1
     assert "alias" in sc.pre_read_check(alias, 107, set())
     hidden = _row()
-    hidden["product"]["evidence"] = [{"source": "x", "revealed": False}]
+    hidden["product"]["evidence"] = [{"source": "x", "revealed": False, "sha256": "a" * 64}]
     assert "evidence" in sc.pre_read_check(hidden, 107, set())
+    other_sha = _row()
+    other_sha["product"]["evidence"] = [{"source": "x", "revealed": True, "sha256": "b" * 64}]
+    assert "evidence" in sc.pre_read_check(other_sha, 107, set())
+    no_sha = _row()
+    no_sha["product"]["evidence"] = [{"source": "x", "revealed": True}]
+    assert "evidence" in sc.pre_read_check(no_sha, 107, set())
     other = _row()
     other["eligible_products"] = []
     assert "eligible" in sc.pre_read_check(other, 107, set())
