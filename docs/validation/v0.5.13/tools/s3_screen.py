@@ -78,8 +78,10 @@ import io
 import json
 import math
 import os
+import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
@@ -90,6 +92,9 @@ ROOT = Path(__file__).resolve().parents[4]
 POOLS = "docs/validation/v0.5.13/step3/pools-r3.json"
 POOLS_SHA256 = "b4aaa92f020d63cf45bce5c88be3113d88e3d118c2415c3e6fcbc3b6b3dccb1f"
 KIC = "docs/validation/v0.5.13/step3/kic-positions.json"
+CENSUS_ROWS = "docs/validation/v0.5.13/step3/census-rows.json"
+PRODUCT = re.compile(r"^tess(\d{13})-s(\d{4})-(\d{16})-(\d{4})-s_lc\.fits$")
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
 AMENDMENT = "docs/plans/v0.5.13-charter-amendment-6-rev3.md"
 APPROVAL = "docs/validation/v0.5.13/step3/prereg-approval-screen.json"
 SCHEMA = "refute-v0513-s3-screening-manifest-4"
@@ -301,12 +306,64 @@ def kic_position(result: dict, pl) -> tuple[float, float]:
 
 
 def mask_key(masks: list[dict] | None) -> list | None:
+    """Exact comparison key: the TOI (or source) and the exact values (Codex r4-1, item 5)."""
     if masks is None:
         return None
     return sorted(
-        (round(m["period_days"], 12), round(m["epoch_btjd"], 9), round(m["half_width_days"], 12))
+        (
+            str(m.get("toi", m.get("source", ""))),
+            m["period_days"],
+            m["epoch_btjd"],
+            m["half_width_days"],
+        )
         for m in masks
     )
+
+
+def check_kic_pairs(kic_doc: dict) -> None:
+    """The 9 KOI/KIC pairs of kic-positions.json must be the census's certified FPs without a TIC
+    (``census-rows.json``, AP3), pair for pair (Codex r4-1, item 3). Fails closed."""
+    rows = json.loads((ROOT / CENSUS_ROWS).read_text(encoding="utf-8"))["rows"]
+    census = {
+        (r["id"], int(r["kepid"]))
+        for r in rows
+        if r.get("arm") == "certified_fp" and r.get("kepid") is not None
+    }
+    got = {(r["koi"], int(r["kic"])) for r in kic_doc["results"]}
+    if len(got) != 9 or got != census:
+        raise SystemExit("the KOI/KIC pairs differ from census-rows.json's certified FPs")
+
+
+def product_tic_sector(file: str) -> tuple[int, int] | None:
+    """(TIC, sector) from a SPOC 2-minute light-curve file name, or None."""
+    m = PRODUCT.match(file or "")
+    return (int(m.group(3)), int(m.group(2))) if m else None
+
+
+def pre_read_check(row: dict, s_max: int, protected: set[int] | None) -> str | None:
+    """The plan's check before each read (section 3, "Before each selection or read"), from the
+    pushed manifest and the AO1 census: None to read, else the reason to refuse (Codex r4-1,
+    item 2). Missing evidence, a possibly reserved product, or no usable census fails closed."""
+    if protected is None:
+        return "the AO1 census files are not both usable (fail closed)"
+    tic = row["tic"]
+    if tic in protected:
+        return "the TIC is a protected identifier (AO1 census)"
+    prod = row.get("product") or {}
+    ts = product_tic_sector(prod.get("file", ""))
+    if ts is None:
+        return "the product's file name is not a SPOC 2-minute light curve"
+    if ts[0] != tic:
+        return f"the product names TIC {ts[0]}, not the listed TIC (alias mismatch)"
+    if ts[1] != prod.get("sector") or ts[1] > s_max:
+        return f"the product's sector {ts[1]} is not recorded as released (s_max {s_max})"
+    if not HEX64.match(str(prod.get("sha256") or "")):
+        return "the product has no SHA-256"
+    if prod not in (row.get("eligible_products") or []):
+        return "the product is not among the star's eligible products"
+    if not any(e.get("revealed") for e in prod.get("evidence") or []):
+        return "no frozen evidence that the product was read and released (fail closed)"
+    return None
 
 
 def manifest() -> int:
@@ -336,6 +393,7 @@ def manifest() -> int:
         raise SystemExit("a TIC is in both lists")
 
     kic_doc = json.loads((ROOT / KIC).read_text(encoding="utf-8"))
+    check_kic_pairs(kic_doc)
     kic_pos = [
         {"koi": r["koi"], "kic": r["kic"], "position_deg": list(kic_position(r, pl))}
         for r in kic_doc["results"]
@@ -416,6 +474,16 @@ def manifest() -> int:
         "code_sha256": {rel: sha_file(rel) for rel in CODE},
         "pools_record": {"path": POOLS, "sha256": POOLS_SHA256},
         "kic_positions_record": {"path": KIC, "sha256": sha_file(KIC)},
+        "census_rows_record": {"path": CENSUS_ROWS, "sha256": sha_file(CENSUS_ROWS)},
+        "s_max": int(pools["s_max"]),
+        "pre_read_check": "before each read, from this manifest and the AO1 census files (both "
+        "with their recorded SHA-256, else fail closed): the TIC is not a protected identifier; "
+        "the product's file name names this TIC and its sector; the sector is at most s_max; "
+        "the product has its SHA-256, is among the star's eligible products and has frozen "
+        "evidence that it was read and released. A failure is logged and recorded as "
+        "'refused' with no access; it consumes the position",
+        "transfer_failure": "an HTTP error, a timeout or any transfer error is recorded as "
+        "'unusable' with the product and the reason; it consumes the position",
         "toi_snapshots_sha256": {rel: sha_file(rel) for rel in pl.TOI},
         "kepler_certified_fps": {
             "rule": "no listed star within 60 arcsec of one (fail closed); the Kepler-field "
@@ -575,21 +643,40 @@ def no_access(row: dict) -> str | None:
     return None
 
 
-def record_matches(rec: dict | None, man_sha: str, pool: str, tic: int, row: dict | None) -> bool:
+def record_matches(
+    rec: dict | None,
+    man_sha: str,
+    pool: str,
+    tic: int,
+    row: dict | None,
+    refusal: str | None = None,
+) -> bool:
     """A reused record must match the manifest, the pool and the TIC. A record of an entry to
-    read must carry the product with the manifest's SHA-256; a no-access record must carry none
-    (Codex screening round 3, finding 4)."""
+    read must carry the product with the manifest's SHA-256; a no-access record (skipped, fully
+    masked, or refused by the pre-read check, ``refusal``) must carry none (Codex screening round
+    3, finding 4)."""
     if rec is None or row is None or rec.get("manifest_sha256") != man_sha:
         return False
     if rec.get("pool") != pool or rec.get("tic") != tic:
         return False
-    expected = no_access(row)
+    expected = no_access(row) or ("refused" if refusal else None)
     if expected is not None:
         return rec.get("class") == expected and "product" not in rec and rec.get("access") is False
     if rec.get("class") not in ("quiet", "active", "intermediate", "unusable"):
         return False
     prod = rec.get("product")
     return isinstance(prod, dict) and prod.get("sha256") == row["product"]["sha256"]
+
+
+def fetch(url: str, opener=None) -> tuple[bytes | None, str | None]:
+    """The file's bytes, or (None, reason) on an HTTP error, a timeout or any transfer error
+    (Codex r4-1, item 1): the caller records the star as unusable and the walk goes on."""
+    opener = opener or urllib.request.urlopen
+    try:
+        with opener(url, timeout=300) as resp:
+            return resp.read(), None
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        return None, f"transfer failed: {type(exc).__name__}"
 
 
 def screen(man_rel: str, part: str) -> int:
@@ -614,6 +701,8 @@ def screen(man_rel: str, part: str) -> int:
     lc_dir.mkdir(parents=True, exist_ok=True)
     log = folder / "log.jsonl"
     rows = {p: {r["tic"]: r for r in man["lists"][p]} for p in ("DEV-H", "DEV-T")}
+    protected = pools_module().load_census()[1]
+    s_max = int(man["s_max"])
     t0 = time.monotonic()
     inbound = 0
 
@@ -634,9 +723,12 @@ def screen(man_rel: str, part: str) -> int:
         rec_path = folder / "stars" / f"{pool}-{tic}.json"
         started = folder / "stars" / f"{pool}-{tic}.started"
         row = rows[pool].get(tic)
+        refusal = None
+        if row is not None and no_access(row) is None:
+            refusal = pre_read_check(row, s_max, protected)
         if rec_path.is_file():
             rec = read_record(rec_path)
-            if not record_matches(rec, man_sha, pool, tic, row):
+            if not record_matches(rec, man_sha, pool, tic, row, refusal):
                 raise StartedError(f"{pool} {tic}: a record that does not check")
             return rec["class"]
         if started.exists():
@@ -658,19 +750,30 @@ def screen(man_rel: str, part: str) -> int:
             write_record(rec_path, {**base, "class": cls_none, "access": False,
                                     "reason": f"{reason} (no access)"})  # fmt: skip
             return cls_none
+        if refusal is not None:
+            append({"utc": now(), "part": part, **base, "decision": "refused",
+                    "reason": refusal})  # fmt: skip
+            why_no = f"pre-read check: {refusal} (no access)"
+            write_record(rec_path, {**base, "class": "refused", "access": False,
+                                    "reason": why_no})  # fmt: skip
+            return "refused"
         prod = row["product"]
         if not create_exclusive(started, now() + "\n"):
             raise StartedError(f"{pool} {tic}")
         append({"utc": now(), "part": part, **base, "decision": "read",
-                "reason": "listed and eligible in the pushed screening manifest; approval gate "
-                "and code hashes checked at the start of the part",
+                "reason": "listed in the pushed screening manifest; the pre-read check passed "
+                "(protected identifiers, alias, sector, product, evidence); approval gate and "
+                "code hashes checked at the start of the part",
                 "product": prod["file"], "sha256": prod["sha256"],
                 "eligibility_evidence": prod.get("evidence")})  # fmt: skip
         path = lc_dir / f"{prod['sha256']}.fits"
         data = path.read_bytes() if path.is_file() else b""
         if sha_bytes(data) != prod["sha256"]:
-            with urllib.request.urlopen(MAST + prod["file"], timeout=300) as resp:  # noqa: S310
-                data = resp.read()
+            data, failed = fetch(MAST + prod["file"])
+            if data is None:
+                write_record(rec_path, {**base, "product": prod, "class": "unusable",
+                             "access": True, "reason": failed})  # fmt: skip
+                return "unusable"
             inbound += len(data)
             if sha_bytes(data) != prod["sha256"]:
                 write_record(rec_path, {**base, "product": prod, "class": "unusable",

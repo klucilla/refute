@@ -183,6 +183,88 @@ def test_kic_position_from_the_recorded_response():
         raise AssertionError("must fail closed")
 
 
+def test_fetch_failures_consume_the_position():
+    import urllib.error
+
+    def http_error(url, timeout):
+        raise urllib.error.HTTPError(url, 503, "unavailable", {}, None)
+
+    def time_out(url, timeout):
+        raise TimeoutError
+
+    for opener, name in ((http_error, "HTTPError"), (time_out, "TimeoutError")):
+        data, why = sc.fetch("https://example.invalid/x", opener)
+        assert data is None and name in why
+
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b"bytes"
+
+    assert sc.fetch("u", lambda url, timeout: Resp()) == (b"bytes", None)
+
+
+def _row(tic=25155713, sector=14):
+    name = f"tess2019198215352-s{sector:04d}-{tic:016d}-0150-s_lc.fits"
+    prod = {"sector": sector, "file": name, "sha256": "a" * 64,
+            "evidence": [{"source": "x", "revealed": True}]}  # fmt: skip
+    return {"tic": tic, "product": prod, "eligible_products": [prod],
+            "mask_covers_every_phase": False, "status": "listed"}  # fmt: skip
+
+
+def test_pre_read_check():
+    row = _row()
+    assert sc.pre_read_check(row, 107, set()) is None
+    assert "fail closed" in sc.pre_read_check(row, 107, None)
+    assert "protected" in sc.pre_read_check(row, 107, {row["tic"]})
+    assert "s_max" in sc.pre_read_check(_row(sector=108), 107, set())
+    alias = _row()
+    alias["tic"] = 1
+    assert "alias" in sc.pre_read_check(alias, 107, set())
+    hidden = _row()
+    hidden["product"]["evidence"] = [{"source": "x", "revealed": False}]
+    assert "evidence" in sc.pre_read_check(hidden, 107, set())
+    other = _row()
+    other["eligible_products"] = []
+    assert "eligible" in sc.pre_read_check(other, 107, set())
+
+
+def test_refused_records_carry_no_product():
+    row = _row()
+    rec = {"manifest_sha256": "a" * 64, "pool": "DEV-T", "tic": row["tic"], "class": "refused",
+           "access": False}  # fmt: skip
+    assert sc.record_matches(rec, "a" * 64, "DEV-T", row["tic"], row, "protected")
+    assert not sc.record_matches(rec, "a" * 64, "DEV-T", row["tic"], row, None)
+    prod = {**rec, "product": row["product"]}
+    assert not sc.record_matches(prod, "a" * 64, "DEV-T", row["tic"], row, "protected")
+
+
+def test_kic_pairs_match_the_census_rows():
+    import json
+
+    doc = json.loads((ROOT / sc.KIC).read_text(encoding="utf-8"))
+    sc.check_kic_pairs(doc)
+    bad = {**doc, "results": doc["results"][:8]}
+    try:
+        sc.check_kic_pairs(bad)
+    except SystemExit:
+        return
+    raise AssertionError("must fail closed")
+
+
+def test_mask_key_compares_the_toi_and_exact_values():
+    a = [{"toi": "1.01", "period_days": 2.0, "epoch_btjd": 1.0, "half_width_days": 0.1}]
+    b = [{**a[0], "toi": "1.02"}]
+    c = [{**a[0], "epoch_btjd": 1.0 + 1e-12}]
+    assert sc.mask_key(a) != sc.mask_key(b)
+    assert sc.mask_key(a) != sc.mask_key(c)
+
+
 def test_dev_t_masks_union_every_toi():
     pl = sc.pools_module()
 

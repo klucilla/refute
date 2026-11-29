@@ -3,7 +3,7 @@
  "question": "Step 3 (#224): the screening manifest rebuilt on paper under amendment 6, revision 3 (AT1, AT4): DEV-H's whole frozen list (at most 40), DEV-T's first 120 entries, every recorded TOI of each DEV-T TIC masked from the union of the committed TOI snapshots, the 9 Kepler positions converted from the recorded responses, and the differences from pools-r3.json. No light curve is read.",
  "choices": "docs/validation/v0.5.13/tools/s3_screen.py manifest; committed files only; offline. A data unit.",
  "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_screen.py"],
- "identity": ["docs/validation/v0.5.13/tools/s3_screen.py", "docs/validation/v0.5.13/tools/s3_gate.py", "docs/validation/v0.5.13/tools/s3_pools.py", "docs/validation/v0.5.13/step3/pools-r3.json", "docs/validation/v0.5.13/step3/kic-positions.json", "calibration/v0.4/inputs/toi.csv", "calibration/v0.5/inputs/toi.csv", "calibration/pool_snapshot/exofop_toi.csv", "src/refute/packs/tess/adapter.py", "uv.lock"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_screen.py", "docs/validation/v0.5.13/tools/s3_gate.py", "docs/validation/v0.5.13/tools/s3_pools.py", "docs/validation/v0.5.13/step3/pools-r3.json", "docs/validation/v0.5.13/step3/kic-positions.json", "docs/validation/v0.5.13/step3/census-rows.json","calibration/v0.4/inputs/toi.csv", "calibration/v0.5/inputs/toi.csv", "calibration/pool_snapshot/exofop_toi.csv", "src/refute/packs/tess/adapter.py", "uv.lock"],
  "key": "data",
  "reserve": {"cpu_s": 120, "disk_bytes": 30000000},
  "timeout_s": 600,
