@@ -1,0 +1,11 @@
+{
+ "name": "delete-au6",
+ "question": "Delete, by literal path with a prefix guard, the empty untracked file tests/test_v0513_s3_screen.err.txt approved in AU6 (#218, block AU), after checking with git that it is untracked (git status before) and checking after that it no longer exists (Test-Path).",
+ "choices": "docs/validation/v0.5.13/tools/delete_au6.py, no arguments; the path is a literal in the script. Offline. Nothing is deleted if any check fails. Nothing else outside .cache.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/delete_au6.py"],
+ "identity": ["docs/validation/v0.5.13/tools/delete_au6.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 1000000},
+ "network": false,
+ "retry_class": "checker"
+}
