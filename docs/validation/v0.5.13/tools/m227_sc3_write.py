@@ -91,7 +91,9 @@ def main() -> int:
         json.dumps(
             {
                 "assertions": len(out),
-                "widened": sum(a["interval"][1] > a["frozen_227_interval"][1] for a in out),
+                "widened": int(
+                    sum(bool(a["interval"][1] > a["frozen_227_interval"][1]) for a in out)
+                ),  # fmt: skip
             }
         )
     )
