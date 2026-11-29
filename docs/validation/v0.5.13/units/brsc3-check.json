@@ -1,0 +1,13 @@
+{
+ "name": "brsc3-check",
+ "question": "AU1 (#218): the blind review of specification correction 3; check the package's copies of commit 6d2f3b40 against git, without copying them. Verification, not a rerun of a recorded result.",
+ "choices": "docs/validation/v0.5.13/tools/br6_check.py <the stored MANIFEST.md>, unchanged (it reads the commit the manifest names); git show reads only; offline; disk reservation 60 MB. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/br6_check.py"],
+ "identity": ["docs/validation/v0.5.13/tools/br6_check.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 60000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"br6-check.json": "docs/plans/v0.5.13-spec-correction-3-blind-review-result/package-check.json"}
+}
