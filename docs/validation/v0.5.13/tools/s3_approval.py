@@ -75,6 +75,9 @@ def main() -> int:
         "line": line,
         "line_alone_on_a_line": line in lines,
     }
+    if kind == "chain":
+        # the chain's checks are read from the comment itself (BF3 round 3, item 4)
+        rec["body"] = body
     ok = (
         rec["author"] == gate.MAINTAINER
         and str(rec["issue_url"]).endswith(f"/issues/{gate.ISSUE}")

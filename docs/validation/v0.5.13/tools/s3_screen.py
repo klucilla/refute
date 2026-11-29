@@ -155,7 +155,7 @@ PHASES = {
         "stage": 6, "commit-check": 6, "git-read": 10, "ruff": 6, "pytest": 4, "bd3-blob-sha": 4,
     },
     "the screening (the approval, the parts, the selection log)": {
-        "s3-approval": 1, "gh2": 8, "gh5": 4, "push": 3, "order-proof-v2": 2,
+        "s3-approval": 2, "gh2": 8, "gh5": 4, "push": 3, "order-proof-v2": 2,
         "stage": 6, "commit-check": 6, "git-read": 10, "bd3-blob-sha": 4,
     },
     "manifest R (its tools and tests, Codex, the freeze's order proof)": {
@@ -466,7 +466,37 @@ def chain_approval_problems(man_rel: str, man_sha: str, gate_check=None) -> list
         recs[kind] = json.loads(head_text(rel))
     if recs["screen"].get("comment_id") != recs["chain"].get("comment_id"):
         return ["the chain's approval is not in the screening manifest's approval comment"]
+    # the comment names the chain's deterministic checks and the stop rule (BF3 round 3, item 4)
+    body = recs["chain"].get("body")
+    if not isinstance(body, str) or sha_bytes(body.encode("utf-8")) != recs["chain"].get(
+        "body_sha256"
+    ):
+        return ["the chain's approval record does not hold the comment's body"]
+    missing = [t for t in CHAIN_TERMS if t not in body]
+    if missing:
+        return [f"the chain's approval comment does not name {missing}"]
     return []
+
+
+# what the maintainer's single approval comment must name (BH4): both approval lines' tokens,
+# each deterministic check between the steps, and the stop rule
+CHAIN_TERMS = (
+    "APPROVE-S3-SCREEN",
+    "APPROVE-S3-CHAIN",
+    "s3_gate.check",
+    "preflight",
+    "pre_read_check",
+    "selection_problems",
+    "metered_output_problems",
+    "receipt_problems",
+    "chain_code_problems",
+    "manifest_r_problems",
+    "ci_evidence",
+    "run_witness_problems",
+    "records_problems",
+    "panel_passes",
+    "Process diet 2, item 2",
+)
 
 
 def metered_output_problems(entries: list[dict], unit: str, rel: str, sha: str) -> list[str]:
@@ -786,12 +816,79 @@ def walk(order_h: list[int], order_t: list[int], classify) -> dict:
     }
 
 
-def write_record(path: Path, rec: dict) -> None:
+def write_record(path: Path, rec: dict) -> str:
+    """Write the record atomically; return its record SHA-256."""
     body = json.dumps(rec, sort_keys=True)
     doc = {"record": rec, "record_sha256": sha_bytes(body.encode("utf-8"))}
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(doc) + "\n", encoding="utf-8", newline="\n")
     os.replace(tmp, path)
+    return doc["record_sha256"]
+
+
+def record_sha(path: Path) -> str | None:
+    """A checked record's SHA-256 (None if it does not check)."""
+    if read_record(path) is None:
+        return None
+    return json.loads(path.read_text(encoding="utf-8")).get("record_sha256")
+
+
+SCREEN_UNIT = "docs/validation/v0.5.13/units/s3-screen-r5.json"
+SCREEN_UNIT_NAME = "s3-screen-r5"
+
+
+def prior_part_records(entries: list[dict], runs: Path) -> dict[str, str]:
+    """The star records earlier screening parts wrote, by their hashes, from each successful
+    metered part's journaled stdout (BF3 round 3, item 5)."""
+    out: dict[str, str] = {}
+    for e in entries:
+        if not (e.get("event") == "after" and e.get("unit") == SCREEN_UNIT_NAME
+                and e.get("exit_code") == 0):  # fmt: skip
+            continue
+        path = runs / f"{SCREEN_UNIT_NAME}__{str(e.get('attempt_id', ''))[:12]}" / "stdout.txt"
+        if not path.is_file() or sha_bytes(path.read_bytes()) != e.get("stdout_sha256"):
+            continue
+        try:
+            said = json.loads(path.read_text(encoding="utf-8").strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            continue
+        if isinstance(said.get("records"), dict):
+            out.update(said["records"])
+    return out
+
+
+def screen_launch_problems(entries: list[dict], out: Path, runs: Path, part: str) -> list[str]:
+    """The part runs as the live launch of s3-screen-r5 by launch_v9.py (BF3 round 3, item 4):
+    the journal's last entry is this unit's open 'before' entry, with the unit's argv and the
+    part, no approval and no retry, in its own run folder; and the process is the meter's child
+    (the launcher's lock held, in a job object, stdout the run's stdout.txt)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import m227_sc3_probe_v2 as guard  # noqa: PLC0415
+
+    own = entries[-1] if entries else {}
+    unit = json.loads((ROOT / SCREEN_UNIT).read_text(encoding="utf-8"))
+    bad = []
+    if own.get("event") != "before" or own.get("unit") != SCREEN_UNIT_NAME:
+        return ["this part is not the journal's last, open launch of s3-screen-r5"]
+    if own.get("launcher") != "launch_v9.py":
+        bad.append("the part was not launched by launch_v9.py")
+    if own.get("argv") != [*unit["argv"], part]:
+        bad.append("the part's launch carried other arguments")
+    if own.get("approval_or_trigger") is not None or own.get("retry") is not None:
+        bad.append("the part's launch carried an approval or a retry")
+    folder = out.resolve().parent
+    if (
+        out.name != "out"
+        or folder.parent != runs.resolve()
+        or folder.name != (f"{SCREEN_UNIT_NAME}__{str(own.get('attempt_id', ''))[:12]}")
+    ):
+        bad.append("this is not the run folder of the part's launch")
+    import msvcrt  # noqa: PLC0415 - Windows only
+
+    stdout_path = guard._final_path(msvcrt.get_osfhandle(sys.stdout.fileno()))  # noqa: SLF001
+    lock = ROOT / ".cache" / "v0513" / "launcher.lock"
+    bad += guard.launcher_problems(out, lock, stdout_path, guard.in_job())
+    return bad
 
 
 def read_record(path: Path) -> dict | None:
@@ -1365,8 +1462,14 @@ def redirect_allowed(url: str, product: str | None = None) -> bool:
         return False
     if product is None:
         return False  # no product named: no redirect is followed
-    names = re.findall(r"[A-Za-z0-9._-]+", unquote(parts.path) + "/" + unquote(parts.query))
-    return product in names
+    # the very same request (BF3 round 3, item 3): the download endpoint's path and a query
+    # whose only parameter selects exactly the frozen product
+    from urllib.parse import parse_qs  # noqa: PLC0415
+
+    query = parse_qs(parts.query, keep_blank_values=True)
+    return unquote(parts.path) == "/api/v0.1/Download/file" and query == {
+        "uri": [f"mast:TESS/product/{product}"]
+    }
 
 
 def product_of(url: str) -> str | None:
@@ -1455,9 +1558,16 @@ def screen(man_rel: str, part: str) -> int:
     origin += chain_code_problems(man.get("chain_code_sha256") or {})
     if not why and not origin:
         origin += chain_approval_problems(man_rel, man_sha)
+    entries = [json.loads(x) for x in (ROOT / JOURNAL).read_text(encoding="utf-8").splitlines()
+               if x.strip()]  # fmt: skip
+    runs = ROOT / ".cache" / "v0513" / "runs"
+    if not why and not origin:
+        origin += screen_launch_problems(entries, Path(os.environ["REFUTE_RUN_OUT"]), runs, part)
     if why or origin:
         print(json.dumps({"refused": why or origin[0]}))
         return 2
+    prior = prior_part_records(entries, runs)  # the records earlier parts wrote, by their hashes
+    written: dict[str, str] = {}
     try:
         protected = load_protected(man)
     except ValueError as exc:
@@ -1490,6 +1600,9 @@ def screen(man_rel: str, part: str) -> int:
     class StartedError(Exception):
         pass
 
+    def put(path: Path, rec: dict) -> None:
+        written[path.stem] = write_record(path, rec)
+
     def classify(pool: str, tic: int) -> str:
         nonlocal inbound
         rec_path = folder / "stars" / f"{pool}-{tic}.json"
@@ -1502,6 +1615,10 @@ def screen(man_rel: str, part: str) -> int:
             rec = read_record(rec_path)
             if not record_matches(rec, man_sha, pool, tic, row, refusal):
                 raise StartedError(f"{pool} {tic}: a record that does not check")
+            # a reused record must have been written by an earlier metered part that reported
+            # its hash (BF3 round 3, item 5)
+            if prior.get(rec_path.stem) != record_sha(rec_path):
+                raise StartedError(f"{pool} {tic}: a record with no metered part's provenance")
             return rec["class"]
         if started.exists():
             raise StartedError(f"{pool} {tic}")
@@ -1519,14 +1636,14 @@ def screen(man_rel: str, part: str) -> int:
             )
             append({"utc": now(), "part": part, **base, "decision": "no access",
                     "reason": reason})  # fmt: skip
-            write_record(rec_path, {**base, "class": cls_none, "access": False,
+            put(rec_path,{**base, "class": cls_none, "access": False,
                                     "reason": f"{reason} (no access)"})  # fmt: skip
             return cls_none
         if refusal is not None:
             append({"utc": now(), "part": part, **base, "decision": "refused",
                     "reason": refusal})  # fmt: skip
             why_no = f"pre-read check: {refusal} (no access)"
-            write_record(rec_path, {**base, "class": "refused", "access": False,
+            put(rec_path,{**base, "class": "refused", "access": False,
                                     "reason": why_no})  # fmt: skip
             return "refused"
         prod = row["product"]
@@ -1544,11 +1661,11 @@ def screen(man_rel: str, part: str) -> int:
             data, failed, got = fetch(MAST + prod["file"])
             inbound += got
             if data is None:
-                write_record(rec_path, {**base, "product": prod, "class": "unusable",
+                put(rec_path,{**base, "product": prod, "class": "unusable",
                              "access": True, "reason": failed})  # fmt: skip
                 return "unusable"
             if sha_bytes(data) != prod["sha256"]:
-                write_record(rec_path, {**base, "product": prod, "class": "unusable",
+                put(rec_path,{**base, "product": prod, "class": "unusable",
                              "access": True,
                              "reason": "the file's SHA-256 differs (fail closed)"})  # fmt: skip
                 return "unusable"
@@ -1559,7 +1676,7 @@ def screen(man_rel: str, part: str) -> int:
         t, f, s = t[good], f[good], s[good]
         keep = apply_masks(t, row["mask"])
         res = activity(t[keep], f[keep], s[keep])
-        write_record(rec_path, {**base, "product": prod, "access": True,
+        put(rec_path,{**base, "product": prod, "access": True,
                                 "cadences": int(t.size),
                                 "masked_out": int((~keep).sum()), **res})  # fmt: skip
         return res["class"]
@@ -1592,7 +1709,7 @@ def screen(man_rel: str, part: str) -> int:
             json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n"
         )
     print(json.dumps({"part": part, "complete": complete, "refused": refused,
-                      "inbound_bytes": inbound}))  # fmt: skip
+                      "inbound_bytes": inbound, "records": written}))  # fmt: skip
     return 4 if refused else 0
 
 

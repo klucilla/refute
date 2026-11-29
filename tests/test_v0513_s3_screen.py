@@ -397,6 +397,34 @@ def test_amendment9_adoption_gate(tmp_path, monkeypatch):
     ]
 
 
+def test_reused_records_need_a_metered_part_and_parts_need_their_launch(tmp_path):
+    """BF3 round 3, items 4 and 5: the records earlier parts reported in their journaled stdout;
+    a part refused unless it is the journal's last, open launch of s3-screen-r5."""
+    import hashlib
+    import json
+
+    runs = tmp_path / "runs"
+    aid = "abcdefabcdef" + "0" * 20
+    said = {"part": "part-1", "records": {"DEV-H-1": "a" * 64}}
+    data = (json.dumps(said) + "\n").encode()
+    (runs / f"s3-screen-r5__{aid[:12]}").mkdir(parents=True)
+    (runs / f"s3-screen-r5__{aid[:12]}" / "stdout.txt").write_bytes(data)
+    ok = {"event": "after", "unit": "s3-screen-r5", "attempt_id": aid, "exit_code": 0,
+          "stdout_sha256": hashlib.sha256(data).hexdigest()}  # fmt: skip
+    assert sc.prior_part_records([ok], runs) == {"DEV-H-1": "a" * 64}
+    assert sc.prior_part_records([{**ok, "exit_code": 4}], runs) == {}
+    assert sc.prior_part_records([{**ok, "stdout_sha256": "0" * 64}], runs) == {}
+    out = runs / "s3-screen-r5__ffffffffffff" / "out"
+    assert sc.screen_launch_problems([ok], out, runs, "part-2") == [
+        "this part is not the journal's last, open launch of s3-screen-r5"
+    ]
+    p = tmp_path / "r.json"
+    sha = sc.write_record(p, {"class": "quiet"})
+    assert sc.record_sha(p) == sha
+    p.write_text(p.read_text(encoding="utf-8").replace("quiet", "active"), encoding="utf-8")
+    assert sc.record_sha(p) is None
+
+
 def test_chain_code_is_bound_by_the_screening_manifest():
     """BH3/BH4: the screening manifest binds the rest of the chain's code; a changed or
     uncommitted file, or a manifest that does not bind the whole list, is refused."""
@@ -424,7 +452,9 @@ def test_redirects_only_to_the_mast_host_and_the_same_product():
     prod = "tess2019357164649-s0020-0000000004165850-0165-s_lc.fits"
     same = f"https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:TESS/product/{prod}"
     assert sc.redirect_allowed(same, prod)
-    assert sc.redirect_allowed(f"https://mast.stsci.edu/portal/{prod}", prod)
+    # the product's name elsewhere in another request is not enough (BF3 round 3, item 3)
+    assert not sc.redirect_allowed(f"https://mast.stsci.edu/portal/{prod}", prod)
+    assert not sc.redirect_allowed(same + f"&next={prod}", prod)
     other = same.replace("0165-s_lc", "0166-s_lc")
     assert not sc.redirect_allowed(other, prod)  # another product on the same host
     assert not sc.redirect_allowed(same, None)  # no product named: no redirect
@@ -438,9 +468,13 @@ def test_redirects_only_to_the_mast_host_and_the_same_product():
 def test_chain_approval_and_metered_outputs(monkeypatch):
     """BF3 round 2, item 4: the chain's own approval line in the screening approval's comment,
     and each handoff the output of a successful metered launch by launch_v9.py."""
+    import hashlib
     import json
 
-    recs = {"screen": {"comment_id": 7}, "chain": {"comment_id": 7}}
+    body = "\n".join(sc.CHAIN_TERMS)
+    recs = {"screen": {"comment_id": 7},
+            "chain": {"comment_id": 7, "body": body,
+                      "body_sha256": hashlib.sha256(body.encode()).hexdigest()}}  # fmt: skip
     monkeypatch.setattr(sc, "head_text", lambda rel: json.dumps(
         recs["chain" if rel.endswith("chain.json") else "screen"]))  # fmt: skip
     ok = lambda kind, rel, sha: None  # noqa: E731
@@ -449,6 +483,15 @@ def test_chain_approval_and_metered_outputs(monkeypatch):
     assert sc.chain_approval_problems("m.json", "a" * 64, refuse) == [
         "the chain's approval: the approval record is not committed"
     ]
+    # the comment must name every check and the stop rule (BF3 round 3, item 4)
+    short = "APPROVE-S3-SCREEN\nAPPROVE-S3-CHAIN"
+    recs["chain"] |= {"body": short, "body_sha256": hashlib.sha256(short.encode()).hexdigest()}
+    assert "does not name" in sc.chain_approval_problems("m.json", "a" * 64, ok)[0]
+    recs["chain"]["body_sha256"] = "0" * 64
+    assert (
+        "does not hold the comment's body"
+        in (sc.chain_approval_problems("m.json", "a" * 64, ok)[0])
+    )
     recs["chain"]["comment_id"] = 8
     assert (
         "not in the screening manifest's approval comment"
