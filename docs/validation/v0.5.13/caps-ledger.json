@@ -10,7 +10,7 @@
   "disk_bytes": 5000000000
  },
  "charged": {
-  "cpu_s": 24894.525,
+  "cpu_s": 24914.525,
   "download_bytes": 6052437972,
   "disk_peak_bytes": 1199241106
  },
@@ -45313,6 +45313,68 @@
    "download_bytes": 0,
    "write_bytes": 11319,
    "disk_bound_bytes": 296408087,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "stage",
+   "label": null,
+   "attempt": "e5589376582842b58e61689534e68a3e",
+   "start": "2026-11-29T18:18:03Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 50000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.078,
+   "download_bytes": 0,
+   "write_bytes": 2313292,
+   "disk_bound_bytes": 298718705,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "commit-check",
+   "label": null,
+   "attempt": "9f49d42a6e8848be9dde9bc998a31904",
+   "start": "2026-11-29T18:18:09Z",
+   "reserve": {
+    "cpu_s": 300,
+    "disk_bytes": 100000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 5.922,
+   "download_bytes": 0,
+   "write_bytes": 10258443,
+   "disk_bound_bytes": 308092793,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "s3-screen-manifest-r5",
+   "label": null,
+   "attempt": "32bc455a9cb24b9b9a4f21ea1154294a",
+   "start": "2026-11-29T18:18:34Z",
+   "reserve": {
+    "cpu_s": 180,
+    "disk_bytes": 30000000,
+    "download_bytes": 0
+   },
+   "retry": {
+    "class": "checker",
+    "kind": "class",
+    "original": "aa4af0054ccb44fc9240b3a4951726aa",
+    "reason": "BF3 round 1 (Codex, #218): four blocking tool-only findings fixed in s3_screen.py (committed); the screening manifest is frozen again with the fixed tool, on paper (no light curve, no download, no case value); the first freeze's metered copy stays in its run folder"
+   },
+   "status": "failed",
+   "cpu_s": 11.0,
+   "download_bytes": 0,
+   "write_bytes": 9256418,
+   "disk_bound_bytes": 307116586,
    "case_outputs": 0,
    "telemetry_complete": true
   }
