@@ -1,0 +1,12 @@
+{
+ "name": "ax0-check",
+ "question": "AX0 (#218): is the maintainer's comment with the adoption token for correction 3, revision 4 on #218, and is its SHA-256 revision 4's in git? Read only.",
+ "choices": "docs/validation/v0.5.13/tools/ax0_check.py <comments JSON from a gh2 run>; git show reads only; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/ax0_check.py"],
+ "identity": ["docs/validation/v0.5.13/tools/ax0_check.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}
