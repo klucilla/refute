@@ -129,6 +129,8 @@ def _receipt_fixture(tmp_path, man_rel="docs/m.json", man_sha="c" * 64):
             d.stdout = man_rel.encode() + b"\n"
         elif a[0] == "show":
             d.stdout = manifest_bytes
+        elif a[0] == "log":  # the last commit that touched the manifest at the witness's HEAD
+            d.stdout = commit.encode() + b"\n"
         return d
 
     return rel, hashlib.sha256(manifest_bytes).hexdigest(), entries, runs, git
@@ -162,6 +164,17 @@ def test_receipt_problems(tmp_path, monkeypatch):
         return _Done(1) if a[0] == "merge-base" and a[-1] == "f" * 40 else git(*a)
 
     assert sc.receipt_problems("docs/m.json", man_sha, entries, runs, blob, not_ancestor) == [
+        "no metered order-proof-v2 run on this manifest reported this receipt"
+    ]
+
+    # at the witness's HEAD the manifest was another revision (BF3 round 2, item 6)
+    def other_revision(*a):
+        d = git(*a)
+        if a[0] == "log":
+            d.stdout = b"e" * 40 + b"\n"
+        return d
+
+    assert sc.receipt_problems("docs/m.json", man_sha, entries, runs, blob, other_revision) == [
         "no metered order-proof-v2 run on this manifest reported this receipt"
     ]
 
@@ -407,12 +420,49 @@ def test_refute_and_the_adapter_come_from_src():
     assert sc.refute_origin_problems() == []
 
 
-def test_redirects_only_to_the_mast_host():
-    assert sc.redirect_allowed("https://mast.stsci.edu/api/v0.1/Download/file?uri=x")
-    assert not sc.redirect_allowed("http://mast.stsci.edu/x")
-    assert not sc.redirect_allowed("https://mast.stsci.edu.example.com/x")
-    assert not sc.redirect_allowed("https://archive.example.org/x")
-    assert not sc.redirect_allowed("https://mast.stsci.edu:8443/x")
+def test_redirects_only_to_the_mast_host_and_the_same_product():
+    prod = "tess2019357164649-s0020-0000000004165850-0165-s_lc.fits"
+    same = f"https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:TESS/product/{prod}"
+    assert sc.redirect_allowed(same, prod)
+    assert sc.redirect_allowed(f"https://mast.stsci.edu/portal/{prod}", prod)
+    other = same.replace("0165-s_lc", "0166-s_lc")
+    assert not sc.redirect_allowed(other, prod)  # another product on the same host
+    assert not sc.redirect_allowed(same, None)  # no product named: no redirect
+    assert not sc.redirect_allowed(same.replace("https", "http"), prod)
+    assert not sc.redirect_allowed(same.replace("mast.stsci.edu", "mast.stsci.edu.x.com"), prod)
+    assert not sc.redirect_allowed(f"https://archive.example.org/{prod}", prod)
+    assert not sc.redirect_allowed(same.replace("mast.stsci.edu", "mast.stsci.edu:8443"), prod)
+    assert sc.product_of(sc.MAST + prod) == prod and sc.product_of("https://x/y") is None
+
+
+def test_chain_approval_and_metered_outputs(monkeypatch):
+    """BF3 round 2, item 4: the chain's own approval line in the screening approval's comment,
+    and each handoff the output of a successful metered launch by launch_v9.py."""
+    import json
+
+    recs = {"screen": {"comment_id": 7}, "chain": {"comment_id": 7}}
+    monkeypatch.setattr(sc, "head_text", lambda rel: json.dumps(
+        recs["chain" if rel.endswith("chain.json") else "screen"]))  # fmt: skip
+    ok = lambda kind, rel, sha: None  # noqa: E731
+    assert sc.chain_approval_problems("m.json", "a" * 64, ok) == []
+    refuse = lambda kind, rel, sha: "the approval record is not committed"  # noqa: E731
+    assert sc.chain_approval_problems("m.json", "a" * 64, refuse) == [
+        "the chain's approval: the approval record is not committed"
+    ]
+    recs["chain"]["comment_id"] = 8
+    assert (
+        "not in the screening manifest's approval comment"
+        in (sc.chain_approval_problems("m.json", "a" * 64, ok)[0])
+    )
+    before = {"event": "before", "attempt_id": "x", "unit": "u", "launcher": "launch_v9.py"}
+    after = {"event": "after", "attempt_id": "x", "unit": "u", "exit_code": 0,
+             "outputs_sha256": {"r.json": "b" * 64}}  # fmt: skip
+    assert sc.metered_output_problems([before, after], "u", "r.json", "b" * 64) == []
+    assert sc.metered_output_problems([before, after], "u", "r.json", "c" * 64)
+    assert sc.metered_output_problems([before, {**after, "exit_code": 4}], "u", "r.json",
+                                      "b" * 64)  # fmt: skip
+    v8 = {**before, "launcher": "launch_v8.py"}
+    assert sc.metered_output_problems([v8, after], "u", "r.json", "b" * 64)
 
 
 def test_parts_run_in_order_and_once(tmp_path):

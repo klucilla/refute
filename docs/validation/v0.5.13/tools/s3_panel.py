@@ -587,9 +587,15 @@ def chain_problems(entries: list[dict]) -> tuple[list[str], dict]:
     screen_man = json.loads(screen_bytes.decode("utf-8"))
     bad += sc.binding_problems(screen_man.get("f1_binding") or {})
     bad += sc.chain_code_problems(screen_man.get("chain_code_sha256") or {})
+    # the screening manifest's own code, which binds the approval gate (BF3 round 2, item 2)
+    bad += [f"{rel} differs from the screening manifest" for rel, sha in
+            (screen_man.get("code_sha256") or {}).items()
+            if sc.blob_sha(rel) != sha or not sc.git_clean(rel)]  # fmt: skip
     why = s3_gate.check("screen", SCREEN_MANIFEST, screen_sha)
     if why:
         bad.append(f"the screening manifest's approval: {why}")
+    else:
+        bad += sc.chain_approval_problems(SCREEN_MANIFEST, screen_sha)
     runs = ROOT / ".cache" / "v0513" / "runs"
     bad += [f"screening: {x}" for x in sc.receipt_problems(SCREEN_MANIFEST, screen_sha, entries,
                                                             runs)]  # fmt: skip
@@ -598,6 +604,7 @@ def chain_problems(entries: list[dict]) -> tuple[list[str], dict]:
     log = json.loads(log_bytes.decode("utf-8"))
     bad += [f"selection log: {x}" for x in sc.receipt_problems(SELECTION_LOG, log_sha, entries,
                                                                 runs)]  # fmt: skip
+    bad += sc.metered_output_problems(entries, "s3-screen-r5", SELECTION_LOG, log_sha)
     bad += selection_problems(log, screen_sha, screen_man)
     out = {"screen_sha": screen_sha, "screen_man": screen_man, "log_sha": log_sha, "log": log}
     return bad, out
@@ -998,7 +1005,7 @@ def run_star(args) -> dict:
     tmp = Path(folder, f"{name}.tmp")
     tmp.write_text(json.dumps(rec) + "\n", encoding="utf-8", newline="\n")
     os.replace(tmp, Path(folder, f"{name}.json"))
-    return {"star": index, "n": len(rows)}
+    return {"star": index, "n": len(rows), "name": name, "record_sha256": rec["record_sha256"]}
 
 
 def run(man_rel: str) -> int:
@@ -1029,6 +1036,7 @@ def run(man_rel: str) -> int:
         bad += manifest_r_problems(man, ctx["screen_man"], ctx["log"], base)
     runs = ROOT / ".cache" / "v0513" / "runs"
     bad += [f"manifest R: {x}" for x in sc.receipt_problems(man_rel, man_sha, entries, runs)]
+    bad += sc.metered_output_problems(entries, "s3-panel-freeze", man_rel, man_sha)
     bad += sc.binding_problems(man.get("f1_binding") or {})
     if bad:
         print(json.dumps({"refused": bad}))
@@ -1069,9 +1077,38 @@ def run(man_rel: str) -> int:
             if any("refused" in r for r in got):
                 break
     refused = [r for r in results if "refused" in r]
+    # the batch records this launch wrote, by their hashes: the decision's witness (BF3 round 2,
+    # item 5)
+    records = {r["name"]: r["record_sha256"] for r in results if "record_sha256" in r}
     print(json.dumps({"consumption_key": key, "stars_run": len(results), "left": len(pending),
-                      "refused": refused}))  # fmt: skip
+                      "refused": refused, "records": records}))  # fmt: skip
     return 5 if refused else 6 if pending else 0
+
+
+def run_witness_problems(entries: list[dict], runs: Path, written: dict[str, str]) -> list[str]:
+    """The decision's records come from the panel's single successful run (Codex BF3 round 2,
+    item 5): exactly one launch of s3-panel-run, by launch_v9.py, with an 'after' entry of exit
+    0; its stdout (the SHA-256 the journal records) reports no refusal, nothing left, and the
+    same record hashes as the batch files, one per star."""
+    befores = [e for e in entries if e.get("event") == "before" and e.get("unit") == RUN_UNIT_NAME]
+    if len(befores) != 1 or befores[0].get("launcher") != LAUNCHER:
+        return ["not exactly one launch of the panel run by launch_v9.py"]
+    aid = befores[0].get("attempt_id", "")
+    after = [e for e in entries if e.get("event") == "after" and e.get("attempt_id") == aid]
+    if len(after) != 1 or after[0].get("exit_code") != 0:
+        return ["the panel run did not end with exit 0"]
+    out = runs / f"{RUN_UNIT_NAME}__{aid[:12]}" / "stdout.txt"
+    if not out.is_file() or sc.sha_bytes(out.read_bytes()) != after[0].get("stdout_sha256"):
+        return ["the panel run's stdout is missing or differs from the journal"]
+    try:
+        said = json.loads(out.read_text(encoding="utf-8").strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return ["the panel run's stdout is not readable"]
+    if said.get("refused") != [] or said.get("left") != 0:
+        return ["the panel run reported a refusal or stars left"]
+    if said.get("records") != written:
+        return ["the batch records are not the ones the panel run wrote"]
+    return []
 
 
 # --- the decision, from manifest R and the batch records only ---------------------------------
@@ -1087,7 +1124,9 @@ def wilson(k: int, n: int) -> list[float] | None:
     return [(centre - half) / den, (centre + half) / den]
 
 
-def read_star(path: Path, man_sha: str) -> dict | None:
+def read_star(path: Path, man_sha: str, hashes: dict | None = None) -> dict | None:
+    """A batch record, only if its hash and manifest check; its record hash is put in
+    ``hashes`` under the batch's name."""
     try:
         doc = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -1096,7 +1135,11 @@ def read_star(path: Path, man_sha: str) -> dict | None:
     body = json.dumps(rec, sort_keys=True)
     if hashlib.sha256(body.encode("utf-8")).hexdigest() != doc.get("record_sha256"):
         return None
-    return rec if rec.get("manifest_sha256") == man_sha else None
+    if rec.get("manifest_sha256") != man_sha:
+        return None
+    if hashes is not None:
+        hashes[path.stem] = doc["record_sha256"]
+    return rec
 
 
 STATES = ("pass", "fail", "not_assessed")
@@ -1265,14 +1308,15 @@ def decide(man_rel: str) -> int:
         print(json.dumps({"refused": bad}))
         return 4
     folder = ROOT / BATCH_FOLDER / man_sha[:16]
-    records = []
+    records, hashes = [], {}
     for i, s in enumerate(man["stars"]):
-        rec = read_star(folder / f"star-{i:02d}-{s['tic']}.json", man_sha)
+        rec = read_star(folder / f"star-{i:02d}-{s['tic']}.json", man_sha, hashes)
         if rec is None:
             print(json.dumps({"refused": f"missing or unchecked record of star {i} ({s['tic']})"}))
             return 4
         records.append(rec)
-    bad = records_problems(man, records)
+    bad = run_witness_problems(journal(), ROOT / ".cache" / "v0513" / "runs", hashes)
+    bad += records_problems(man, records)
     if bad:
         print(json.dumps({"refused": bad}))
         return 4

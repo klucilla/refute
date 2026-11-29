@@ -1,7 +1,7 @@
 {
  "name": "s3-approval",
- "question": "Step 3 (#224): record the maintainer's approval of a pushed step 3 manifest (screen, synth or synth2) from its #218 comment, verified (the maintainer's login, unedited, the line APPROVE-S3-<KIND> <manifest SHA-256> alone on a line). Runs only after the maintainer posts the approval.",
- "choices": "docs/validation/v0.5.13/tools/s3_approval.py <screen|synth|synth2> <manifest> <comment URL>; gh api GET only; writes the record for commit; refuses with no record otherwise. The kind synth2 (S2) was added in AY3 (#218).",
+ "question": "Step 3 (#224): record the maintainer's approval of a pushed step 3 manifest (screen, synth, synth2, or chain for the chain after the screening, BH) from its #218 comment, verified (the maintainer's login, unedited, the line APPROVE-S3-<KIND> <manifest SHA-256> alone on a line). Runs only after the maintainer posts the approval.",
+ "choices": "docs/validation/v0.5.13/tools/s3_approval.py <screen|synth|synth2|chain> <manifest> <comment URL>; gh api GET only; writes the record for commit; refuses with no record otherwise. The kind synth2 (S2) was added in AY3 (#218); the kind chain in BH (#218).",
  "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_approval.py"],
  "identity": ["docs/validation/v0.5.13/tools/s3_approval.py", "docs/validation/v0.5.13/tools/s3_gate.py"],
  "key": "data",
@@ -9,5 +9,5 @@
  "timeout_s": 600,
  "network": {"kind": "github", "endpoints": ["api.github.com:443"], "operations": ["gh api GET repos/klucilla/refute/issues/comments/<id>"], "inbound_estimate_bytes": 5000000},
  "retry_class": "infra",
- "outputs": {"prereg-approval-screen.json": "docs/validation/v0.5.13/step3/prereg-approval-screen.json", "prereg-approval-synth.json": "docs/validation/v0.5.13/step3/prereg-approval-synth.json", "prereg-approval-synth2.json": "docs/validation/v0.5.13/step3/prereg-approval-synth2.json"}
+ "outputs": {"prereg-approval-screen.json": "docs/validation/v0.5.13/step3/prereg-approval-screen.json", "prereg-approval-synth.json": "docs/validation/v0.5.13/step3/prereg-approval-synth.json", "prereg-approval-synth2.json": "docs/validation/v0.5.13/step3/prereg-approval-synth2.json", "prereg-approval-chain.json": "docs/validation/v0.5.13/step3/prereg-approval-chain.json"}
 }

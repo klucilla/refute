@@ -202,6 +202,16 @@ CHAIN_CODE = [
     "docs/validation/v0.5.13/tools/s3_approval.py",
     "docs/validation/v0.5.13/tools/order_proof_v2.py",
     "docs/validation/v0.5.13/tools/launch_v9.py",
+    # the launcher implementations launch_v9 loads, the panel's launch guard and CI checker
+    # (Codex BF3 round 2, item 2)
+    *(f"docs/validation/v0.5.13/tools/launch_v{i}.py" for i in range(1, 9)),
+    "docs/validation/v0.5.13/tools/diskbound.py",
+    "docs/validation/v0.5.13/tools/m227_launch_check.py",
+    "docs/validation/v0.5.12/tools/jobrun.py",
+    "docs/validation/v0.5.13/tools/m227_sc3_probe_v2.py",
+    "scripts/ci_evidence.py",
+    "scripts/ci_plan.py",
+    "scripts/ci_shard.py",
     "src/refute/packs/tess/detrend.py",
     "src/refute/packs/tess/params.py",
     "src/refute/packs/tess/types.py",
@@ -417,6 +427,15 @@ def receipt_problems(
             said = json.loads(out.read_text(encoding="utf-8").strip().splitlines()[-1])
         except (ValueError, IndexError):
             continue
+        # the witness launch read exactly this manifest and this evidence commit (BF3 round 2,
+        # item 6): at its HEAD, the manifest's blob has this SHA-256 and the last commit that
+        # touched it is the receipt's evidence commit (what order_proof_v2.py reads, by git)
+        at_head = git("show", f"{head}:{man_rel}")
+        last = git("log", "-1", "--format=%H", head, "--", man_rel)
+        if at_head.returncode != 0 or sha_bytes(at_head.stdout) != man_sha:
+            continue
+        if last.returncode != 0 or last.stdout.decode().strip() != commit:
+            continue
         if (
             said.get("passed") is True
             and said.get("run") == r["ci_run_id"]
@@ -426,6 +445,45 @@ def receipt_problems(
     if not witnessed:
         bad.append("no metered order-proof-v2 run on this manifest reported this receipt")
     return bad
+
+
+def chain_approval_problems(man_rel: str, man_sha: str, gate_check=None) -> list[str]:
+    """The maintainer's explicit approval of the chain after the screening (Codex BF3 round 2,
+    item 4): the gate's ``chain`` record (``APPROVE-S3-CHAIN <this manifest's SHA-256>``, alone on
+    a line of an unedited #218 comment by the maintainer, after the passed receipt), from the
+    same comment as the ``screen`` record."""
+    if gate_check is None:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import s3_gate  # noqa: PLC0415
+
+        gate_check = s3_gate.check
+    why = gate_check("chain", man_rel, man_sha)
+    if why:
+        return [f"the chain's approval: {why}"]
+    recs = {}
+    for kind in ("screen", "chain"):
+        rel = f"docs/validation/v0.5.13/step3/prereg-approval-{kind}.json"
+        recs[kind] = json.loads(head_text(rel))
+    if recs["screen"].get("comment_id") != recs["chain"].get("comment_id"):
+        return ["the chain's approval is not in the screening manifest's approval comment"]
+    return []
+
+
+def metered_output_problems(entries: list[dict], unit: str, rel: str, sha: str) -> list[str]:
+    """A handoff is the output of a successful metered launch (Codex BF3 round 2, item 4): an
+    'after' entry of ``unit`` with exit 0 whose ``outputs_sha256`` gives ``rel`` this SHA-256,
+    launched by launch_v9.py."""
+    befores = {e.get("attempt_id"): e for e in entries if e.get("event") == "before"}
+    for e in entries:
+        if (
+            e.get("event") == "after"
+            and e.get("unit") == unit
+            and e.get("exit_code") == 0
+            and (e.get("outputs_sha256") or {}).get(rel) == sha
+            and (befores.get(e.get("attempt_id")) or {}).get("launcher") == "launch_v9.py"
+        ):
+            return []
+    return [f"{rel} is not the output of a successful metered {unit} launch"]
 
 
 AMENDMENT_9 = "docs/plans/v0.5.13-charter-amendment-9-cpu-download.md"
@@ -590,6 +648,10 @@ def projection(
     dl = {
         "MAST: the screened products": n_products * PRODUCT_BYTES_BOUND,
         "MAST: the panel's curves read again": PANEL_REREADS * PRODUCT_BYTES_BOUND,
+        # the panel run's GitHub read at launch (BF3 round 2, item 1)
+        "the panel run's launch": unit_inbound(specs, "s3-panel-run")
+        if "s3-panel-run" in specs
+        else 0,
         **{
             f"routine units: {p}": sum(n * unit_inbound(specs, u) for u, n in counts.items())
             for p, counts in PHASES.items()
@@ -605,6 +667,9 @@ def projection(
     # ceiling must still hold that reserve on top of the high end
     dl_headroom = DOWNLOAD_CAP_BYTES - int(charged["download_bytes"]) - dl_high
     cpu_headroom = cpu_left - (high - panel_high)  # the room when the panel run is launched
+    # the meter reserves the run unit's declared CPU, if larger than the projection (BF3 round 2)
+    declared = float(((specs.get("s3-panel-run") or {}).get("reserve") or {}).get("cpu_s", 0.0))
+    panel_reserve = max(panel_high, declared)
     return {
         "note": "a projection from recorded costs, not a measurement; the high end multiplies "
         "the detrending and the real-curve F1 by 3, takes each routine unit at the highest CPU "
@@ -640,9 +705,9 @@ def projection(
         "cpu_s_total": [round(low, 1), round(high, 1)],
         "cpu_s_needed_with_margin": round(cpu_need, 1),
         "cpu_fits": cpu_need <= CPU_CAP_S,
-        "panel_run_reserve_high": round(panel_high, 1),
+        "panel_run_reserve_high": round(panel_reserve, 1),
         "cpu_room_at_panel_launch_high": round(cpu_headroom, 1),
-        "cpu_reservation_fits": panel_high <= cpu_headroom,
+        "cpu_reservation_fits": panel_reserve <= cpu_headroom,
         "download_bytes": dl,
         "download_bytes_high": dl_high,
         "download_bytes_needed_with_margin": int(round(dl_need)),
@@ -1270,23 +1335,47 @@ class RedirectRefused(urllib.error.URLError):
 
 
 class _SameHostRedirects(urllib.request.HTTPRedirectHandler):
-    """Follow a redirect only to https on the declared MAST host (BF3 round 1, item 3)."""
+    """Follow a redirect only to https on the declared MAST host, and only to a URL that names
+    the same frozen product file (BF3 round 1, item 3; round 2, item 3)."""
+
+    def __init__(self, product: str | None = None) -> None:
+        super().__init__()
+        self.product = product
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: PLR0913
-        if not redirect_allowed(newurl):
-            raise RedirectRefused(f"redirect outside https://{MAST_HOST}")
+        if not redirect_allowed(newurl, self.product):
+            raise RedirectRefused(f"redirect outside https://{MAST_HOST} or to another product")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def redirect_allowed(url: str) -> bool:
-    from urllib.parse import urlsplit  # noqa: PLC0415
+def redirect_allowed(url: str, product: str | None = None) -> bool:
+    from urllib.parse import unquote, urlsplit  # noqa: PLC0415
 
     parts = urlsplit(url)
-    return parts.scheme == "https" and parts.hostname == MAST_HOST and parts.port in (None, 443)
+    same_host = (
+        parts.scheme == "https"
+        and parts.hostname == MAST_HOST
+        and parts.port
+        in (
+            None,
+            443,
+        )
+    )
+    if not same_host:
+        return False
+    if product is None:
+        return False  # no product named: no redirect is followed
+    names = re.findall(r"[A-Za-z0-9._-]+", unquote(parts.path) + "/" + unquote(parts.query))
+    return product in names
 
 
-def _mast_opener() -> urllib.request.OpenerDirector:
-    return urllib.request.build_opener(_SameHostRedirects())
+def product_of(url: str) -> str | None:
+    """The frozen product file a MAST download URL names (the last path or query token)."""
+    return url.rsplit("/", 1)[-1] if url.startswith(MAST) else None
+
+
+def _mast_opener(product: str | None = None) -> urllib.request.OpenerDirector:
+    return urllib.request.build_opener(_SameHostRedirects(product))
 
 
 def fetch(url: str, opener=None) -> tuple[bytes | None, str | None, int]:
@@ -1301,7 +1390,7 @@ def fetch(url: str, opener=None) -> tuple[bytes | None, str | None, int]:
     declared host (``mast.stsci.edu``), any other redirect is a transfer failure, before any byte
     of its target is read; a transfer above ``PRODUCT_BYTES_BOUND`` (declared or received) is a
     transfer failure, and reading stops at the bound."""
-    opener = opener or _mast_opener().open
+    opener = opener or _mast_opener(product_of(url)).open
     buf = bytearray()
     try:
         with opener(url, timeout=300) as resp:
@@ -1364,6 +1453,8 @@ def screen(man_rel: str, part: str) -> int:
     why = preflight(man, man_rel, part, man_sha)
     origin = refute_origin_problems() + amendment9_problems()
     origin += chain_code_problems(man.get("chain_code_sha256") or {})
+    if not why and not origin:
+        origin += chain_approval_problems(man_rel, man_sha)
     if why or origin:
         print(json.dumps({"refused": why or origin[0]}))
         return 2

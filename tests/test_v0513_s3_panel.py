@@ -372,6 +372,33 @@ def test_bh1_3_the_decision_refuses_rows_that_do_not_match_manifest_r():
         assert any("no list of rows" in x for x in sp.records_problems(man, [broken]))
 
 
+def test_the_decision_needs_the_single_successful_panel_run(tmp_path):
+    """BF3 round 2, item 5: the records come from the one launch of s3-panel-run by launch_v9,
+    exit 0, whose journaled stdout names their hashes."""
+    import hashlib
+    import json
+
+    runs = tmp_path / "runs"
+    aid = "abcdefabcdef" + "0" * 20
+    written = {"star-00-7": "a" * 64}
+    out = json.dumps({"refused": [], "left": 0, "stars_run": 1, "records": written}) + "\n"
+    (runs / f"s3-panel-run__{aid[:12]}").mkdir(parents=True)
+    (runs / f"s3-panel-run__{aid[:12]}" / "stdout.txt").write_bytes(out.encode())
+    before = {"event": "before", "unit": "s3-panel-run", "attempt_id": aid,
+              "launcher": "launch_v9.py"}  # fmt: skip
+    after = {"event": "after", "unit": "s3-panel-run", "attempt_id": aid, "exit_code": 0,
+             "stdout_sha256": hashlib.sha256(out.encode()).hexdigest()}  # fmt: skip
+    assert sp.run_witness_problems([before, after], runs, written) == []
+    assert sp.run_witness_problems([before, after], runs, {"star-00-7": "b" * 64}) == [
+        "the batch records are not the ones the panel run wrote"
+    ]
+    assert sp.run_witness_problems([before, {**after, "exit_code": 6}], runs, written) == [
+        "the panel run did not end with exit 0"
+    ]
+    assert sp.run_witness_problems([before, before, after], runs, written)
+    assert sp.run_witness_problems([before, {**after, "stdout_sha256": "0" * 64}], runs, written)
+
+
 def test_stress_reference_is_checked_like_the_slots():
     """BG4 round 3, item 1: a stress case with a non-finite parity epoch count is
     non-evaluable even when its pooled standard error is finite."""
