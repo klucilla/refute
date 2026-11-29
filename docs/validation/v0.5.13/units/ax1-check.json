@@ -1,0 +1,13 @@
+{
+ "name": "ax1-check",
+ "question": "AX1 (#218): check without copying the inputs of round 2 of the blind review that were git copies at 5759e26b (revision 4, its diff from revision 3, aw2-floor-bias.json, aw2-m227-count.json) and the body of #218 comment 7249830163 against the maintainer's SHA-256. Read only.",
+ "choices": "docs/validation/v0.5.13/tools/ax1_check.py <comment JSON from a gh2 run>; git show reads only; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/ax1_check.py"],
+ "identity": ["docs/validation/v0.5.13/tools/ax1_check.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"ax1-check.json": "docs/plans/v0.5.13-spec-correction-3-r4-blind-review/inputs-check.json"}
+}
