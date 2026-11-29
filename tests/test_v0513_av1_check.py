@@ -1,6 +1,7 @@
 """AV1's check of rule 2: the oracle outside src/ (rules 1 and 2 of correction 3, revision 2)
 and the run's seed range. Exploratory, post hoc, method_status: not_validated. The fixtures use
-seeds far from every recorded range (31,337 and 31,338)."""
+seeds far from every recorded range (31,337 and 31,338). One test is replaced under correction 3
+revision 4 (AX4, #218): see tests/v0513_sc3_goldens.json."""
 
 from __future__ import annotations
 
@@ -38,23 +39,27 @@ def test_the_seed_range_is_disjoint_from_every_recorded_and_reserved_range():
 
 
 def test_grid_zero_of_the_oracle_is_the_current_estimator_on_u():
-    from refute.packs.tess.screen_d5 import f1_box
+    # Correction 3 revision 4 (AX4, #218; tests/v0513_sc3_goldens.json): src/'s F1 becomes rule
+    # 2's, so its expected value was the old estimator's. The same fixture now asserts src/
+    # against the independent correction-3 oracle (tests/v0513_sc3_oracle.py), and AV1's oracle
+    # against src/.
+    import math  # noqa: PLC0415
+
+    from refute.packs.tess.screen_d5 import f1_box  # noqa: PLC0415
+
+    sys.path.insert(0, str(ROOT / "tests"))
+    import v0513_sc3_oracle as sc3  # noqa: PLC0415
 
     t, f, s = _case("ar1")
     cur = f1_box(t, f, s, mc.P, mc.T0, mc.T)
+    ref = sc3.f1(t, f, s, mc.P, mc.T0, mc.T)
     new = rules.f1(t, f, s, mc.P, mc.T0, mc.T)
-    assert cur["state"] != "not_assessed" and new["state"] != "not_assessed"
-    cm, nm = cur["metrics"], new["metrics"]
-    assert nm["baseline_points_capped"] == 0
-    assert abs(nm["s2"] - cm["s2"]) <= 1e-12 * cm["s2"]
-    assert abs(max(0.0, nm["red_r0"]) - cm["sigma_r"] ** 2) <= 1e-9 * cm["sigma_r"] ** 2
-    assert abs(nm["delta_odd"] - cm["delta_odd"]) <= 1e-12
-    assert len(nm["red_bins"]) == 4
-    # the floor: rule 2's sigma_r is never below the current grid's
-    assert nm["sigma_r"] >= cm["sigma_r"] * (1 - 1e-12)
-    if nm["red_shift_mean"] <= nm["red_r0"]:
-        assert new["state"] == cur["state"]
-        assert abs(nm["oe_box"] - cm["oe_box"]) <= 1e-9 * cm["oe_box"]
+    assert cur["state"] == ref["state"] == new["state"] != "not_assessed"
+    cm, rm, nm = cur["metrics"], ref["metrics"], new["metrics"]
+    for key in ("sigma_r", "s2", "oe_box", "red_r0", "red_shift_mean"):
+        assert math.isclose(cm[key], rm[key], rel_tol=1e-9, abs_tol=1e-20), key
+    for key in ("sigma_r", "red_r0", "red_shift_mean"):
+        assert math.isclose(nm[key], cm[key], rel_tol=1e-9, abs_tol=1e-20), key
 
 
 def test_the_floor_holds_on_anchored_blocks():

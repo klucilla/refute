@@ -31,6 +31,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import v0512_fixtures as fx  # noqa: E402
 import v0512_oracles as oc  # noqa: E402
+import v0513_sc3_oracle as sc3  # noqa: E402
 from screen_reference import f1_reference  # noqa: E402
 
 SIGMA0 = 6e-4
@@ -216,7 +217,13 @@ KEYS = ("oe_box", "sigma_odd", "sigma_even", "s2", "sigma_r", "epochs_eff_odd", 
 def test_src_f1_matches_the_oracle(name):
     t, f, s = family("U" if name == "planet" else name, 1)
     got = screen().f1_box(t, f, s, fx.P, fx.T0, fx.T)
-    want = oc.f1_corrected(t, f, s, fx.P, fx.T0, fx.T)
+    # correction 3 revision 4 (AX4, #218; tests/v0513_sc3_goldens.json): rule 1 caps B6's heavy
+    # cadence, so its case now asserts the independent correction-3 oracle; the other four keep
+    # correction 2's oracle, which equals correction 3's on them
+    if name == "B6":
+        want = sc3.f1(t, f, s, fx.P, fx.T0, fx.T)
+    else:
+        want = oc.f1_corrected(t, f, s, fx.P, fx.T0, fx.T)
     assert got["state"] == want["state"]
     for key in KEYS:
         a, b = got["metrics"].get(key), want["metrics"][key]

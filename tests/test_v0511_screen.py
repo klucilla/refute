@@ -38,8 +38,13 @@ from refute.packs.tess.synthetic import (
 from refute.packs.tess.types import Candidate, LightCurveData
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import v0512_oracles as corrected  # noqa: E402
+import v0513_sc3_oracle as sc3  # noqa: E402
 from screen_reference import f1_reference  # noqa: E402
+
+# v0.5.13, correction 3 revision 4 (docs/plans/v0.5.13-spec-correction-3-r4.md, adopted at
+# SHA-256 72fa6ab6..., sections 6 and 8, test 9; AX4, #218): the three tests whose expected
+# value was correction 2 revision 1's oe_box (listed in tests/v0513_sc3_goldens.json) now
+# assert the same cases against the independent correction-3 oracle (tests/v0513_sc3_oracle.py).
 
 # v0.5.12, correction 2 revision 1 (docs/plans/v0.5.12-spec-correction-2-r1.md, adopted at
 # SHA-256 c24e7fd9..., section 6 and the blind review's B2): F1's noise by parity supersedes the
@@ -80,7 +85,7 @@ def test_f1_reproduces_the_corrected_oracle_on_the_calibration_fixtures(correlat
     for seed in range(1, 201):
         lc, _ = make_lightcurve(PLANET, seed=seed, **kwargs)
         args = (lc.time, lc.flux, lc.flux_err, PLANET.period, PLANET.t0, PLANET.duration)
-        got, ref = s.f1_box(*args), corrected.f1_corrected(*args)
+        got, ref = s.f1_box(*args), sc3.f1(*args)
         assert got["state"] == ref["state"], seed
         assert math.isclose(got["metrics"]["oe_box"], ref["metrics"]["oe_box"], rel_tol=1e-9)
         assert got["coverage"] == f1_reference(*args).coverage
@@ -222,7 +227,7 @@ def test_ordinary_errors_follow_the_corrected_f1(name, spec):
     # REVIEWED (a896c49) is superseded for F1 by correction 2 (B2); the states stay
     lc, _ = make_lightcurve(spec, seed=3)
     args = (lc.time, lc.flux, lc.flux_err, spec.period, spec.t0, spec.duration)
-    r, ref = screen().f1_box(*args), corrected.f1_corrected(*args)
+    r, ref = screen().f1_box(*args), sc3.f1(*args)
     assert r["state"] == ref["state"] == REVIEWED[name][0]
     assert math.isclose(r["metrics"]["oe_box"], ref["metrics"]["oe_box"], rel_tol=1e-9)
 
@@ -232,7 +237,7 @@ def test_the_ends_of_the_range_are_assessed_like_ordinary_errors(sigma):
     # equal errors: the corrected OE_box does not depend on their common scale
     lc, _ = make_lightcurve(PLANET, seed=3)
     p, t0, d = PLANET.period, PLANET.t0, PLANET.duration
-    ref = corrected.f1_corrected(lc.time, lc.flux, np.full_like(lc.flux_err, 1e-3), p, t0, d)
+    ref = sc3.f1(lc.time, lc.flux, np.full_like(lc.flux_err, 1e-3), p, t0, d)
     r = _equal_errors(sigma)
     assert r["state"] == ref["state"] == REVIEWED["planet"][0]
     assert math.isclose(r["metrics"]["oe_box"], ref["metrics"]["oe_box"], rel_tol=1e-9)
