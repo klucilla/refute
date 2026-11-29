@@ -29,6 +29,18 @@ red variance is the inverse-variance weighted moment of the bin means with a pos
 for C, and each parity's variance is ``s2/W_par + sigma_r^2/N_eff,par``; the OE numerator is the
 difference of the two in-transit weighted means. F2 and U1 keep ``_noise`` (a declared
 report-only limit).
+
+**Correction 3** (docs/plans/v0.5.13-spec-correction-3-r4.md, revision 4, adopted at SHA-256
+``CORRECTION_3_SHA256``, with its dated correction of 2026-11-29), in F1's noise only:
+- rule 1, every baseline weight capped at ``100 * median_b(w)`` (the median as ``numpy.median``
+  computes it), the capped weights in ``m_b``, ``s2`` and every grid's bins;
+- rule 2, the red term on four bin grids of width T shifted by T/4 from the minimum of the valid
+  times, ``sigma_r^2 = max(0, max(R_0, mean_j R_j))``, clipped once; an invalid bin index, fewer
+  than 3 bins in any grid, ``C_j <= 0`` or non-finite arithmetic gives "noise unavailable
+  (baseline or bins)";
+- the assessed record carries ``baseline_weight_cap``, ``baseline_points_capped``,
+  ``baseline_kish_n``, ``baseline_kish_n_capped``, ``red_r0``, ``red_shift_mean`` and
+  ``red_bins``. Grid 0 keeps the summation order of correction 2's bins.
 """
 
 from __future__ import annotations
@@ -41,6 +53,9 @@ import numpy as np
 SPEC_SHA256 = "d498a82ada2e31a5b47768d58d6af2e19af0a3c5e35364693f04886068612f15"
 CORRECTION_SHA256 = "62a5532f01c498901dd2c1546ad428e33cb4669efa14caf3d80d57f9b19b6df7"
 CORRECTION_2_SHA256 = "c24e7fd936929d713f53755b53233cc453e3e65a043f887b2f9e1511869873db"
+CORRECTION_3_SHA256 = "72fa6ab6baafd2f87f82cab0e4ef9751b0ec82184a963324a0d5350259129481"
+CAP_KAPPA = 100.0  # correction 3, rule 1: the cap on baseline weights, a multiple of the median
+RED_GRIDS = 4  # correction 3, rule 2: the bin grids, shifted by T/4
 SIGMA_MIN, SIGMA_MAX = 1e-12, 1e3  # correction 1: the input range of sigma, both ends included
 INVALID_UNCERTAINTY = "invalid_uncertainty"
 LABELS = ["exploratory", "method_status: not_validated"]
@@ -183,32 +198,27 @@ def _noise(t, f, w, period, t0, duration):
     return sigma_w, math.sqrt(sigma_r2), base
 
 
-def _noise_f1(t, f, w, period, t0, duration):
-    """F1's noise (correction 2 revision 1, section 4): (s2, sigma_r^2, m_b), or None when
-    unavailable (fewer than 10 baseline points or 3 bins, non-finite arithmetic, s2 <= 0 or
-    C <= 0; C <= 0 is a defensive guard)."""
-    base = _phase_distance(t, period, t0, 0.0) > duration
-    tb, fb, wb = t[base], f[base], w[base]
-    n_b = int(tb.size)
-    if n_b < MIN_BASELINE:
+def _red_grid(tb, fb, wt, s2, t_min, duration, j):
+    """Grid j of correction 3's rule 2: the baseline's bins of width T from ``t_min + j T/4``,
+    each counted with at least 2 points, on the capped weights ``wt``. Returns a dict (``mu`` and
+    ``W``, the retained bins in index order; ``B``, ``mu_bar``, ``Q0``, ``C``, ``M`` and the
+    unclipped ``R = (Q0 - s2 (M - 1)) / C``), or None when the grid is unavailable (an index that
+    is not finite or not exactly representable, fewer than 3 bins, ``C <= 0`` or non-finite
+    arithmetic). Grid 0's arithmetic is correction 2's, in the same order."""
+    x = np.floor((tb - (t_min + j * duration / RED_GRIDS)) / duration)
+    if x.size and (not np.all(np.isfinite(x)) or float(np.max(np.abs(x))) >= INT_EXACT):
         return None
-    m_b = _wmean(fb, wb)
-    if m_b is None:
-        return None
-    s2 = float(np.sum(wb * (fb - m_b) ** 2) / (n_b - 1))
-    if not math.isfinite(s2) or s2 <= 0:
-        return None
-    idx = _as_index(np.floor((tb - float(t.min())) / duration))
+    idx = x.astype(np.int64)
     means, weights = [], []
     for m in np.unique(idx):
         sel = idx == m
         if int(sel.sum()) < 2:
             continue
-        mean = _wmean(fb[sel], wb[sel])
+        mean = _wmean(fb[sel], wt[sel])
         if mean is None:
             return None
         means.append(mean)
-        weights.append(float(wb[sel].sum()))
+        weights.append(float(wt[sel].sum()))
     if len(means) < MIN_BINS:
         return None
     mu, wk = np.array(means), np.array(weights)
@@ -219,10 +229,53 @@ def _noise_f1(t, f, w, period, t0, duration):
     c = float(2.0 * np.sum(wk * (prefix / big_b)))
     if not _finite(big_b, mu_bar, q0, c) or c <= 0:
         return None
-    sigma_r2 = (q0 - s2 * (mu.size - 1)) / c
-    if not _finite(sigma_r2):
+    r = (q0 - s2 * (mu.size - 1)) / c
+    if not _finite(r):
         return None
-    return s2, max(0.0, sigma_r2), m_b
+    return {"mu": mu, "W": wk, "B": big_b, "mu_bar": mu_bar, "Q0": q0, "C": c,
+            "M": int(mu.size), "R": r}  # fmt: skip
+
+
+def _kish(w: np.ndarray) -> float:
+    return float(np.sum(w)) ** 2 / float(np.sum(w * w))
+
+
+def _noise_f1(t, f, w, period, t0, duration):
+    """F1's noise (correction 2 revision 1, section 4, with correction 3's rules 1 and 2):
+    (s2, sigma_r^2, m_b, metrics), or None when unavailable (fewer than 10 baseline points,
+    non-finite arithmetic, s2 <= 0, or any grid unavailable). ``metrics`` holds the cap's and
+    rule 2's report-only values."""
+    base = _phase_distance(t, period, t0, 0.0) > duration
+    tb, fb, wb = t[base], f[base], w[base]
+    n_b = int(tb.size)
+    if n_b < MIN_BASELINE:
+        return None
+    cap = CAP_KAPPA * float(np.median(wb))
+    wt = np.minimum(wb, cap)
+    m_b = _wmean(fb, wt)
+    if m_b is None:
+        return None
+    s2 = float(np.sum(wt * (fb - m_b) ** 2) / (n_b - 1))
+    if not math.isfinite(s2) or s2 <= 0:
+        return None
+    t_min = float(t.min())
+    grids = [_red_grid(tb, fb, wt, s2, t_min, duration, j) for j in range(RED_GRIDS)]
+    if any(g is None for g in grids):
+        return None
+    r0 = grids[0]["R"]
+    shift_mean = sum(g["R"] for g in grids) / RED_GRIDS
+    if not math.isfinite(shift_mean):
+        return None
+    metrics = {
+        "baseline_weight_cap": cap,
+        "baseline_points_capped": int(np.sum(wb > cap)),
+        "baseline_kish_n": _kish(wb),
+        "baseline_kish_n_capped": _kish(wt),
+        "red_r0": r0,
+        "red_shift_mean": shift_mean,
+        "red_bins": [g["M"] for g in grids],
+    }
+    return s2, max(0.0, max(r0, shift_mean)), m_b, metrics
 
 
 def _pink(sigma_w: float, sigma_r: float, n: int, n_epochs: int) -> float | None:
@@ -278,7 +331,7 @@ def _f1_box(time, flux, flux_err, period, t0, duration) -> dict:
     noise = _noise_f1(t, f, w, period, t0, duration)
     if noise is None:
         return _core("not_assessed", "noise unavailable (baseline or bins)", coverage, counts)
-    s2, sigma_r2, base_mean = noise
+    s2, sigma_r2, base_mean, noise_metrics = noise
     out = {}
     for name in ("odd", "even"):
         sel, ks = sel_by[name]
@@ -324,6 +377,7 @@ def _f1_box(time, flux, flux_err, period, t0, duration) -> dict:
         "weight_odd": w_odd,
         "weight_even": w_even,
         "sigma_r": math.sqrt(sigma_r2),
+        **noise_metrics,
     }
     state = "fail" if oe > F1_THRESHOLD else "pass"
     return _core(state, f"OE_box {oe:.3f} vs {F1_THRESHOLD}", coverage, metrics)
@@ -794,6 +848,7 @@ def compute_screen(flattened, candidate, tests, star=None, plausibility=None) ->
         "spec_sha256": SPEC_SHA256,
         "spec_correction_sha256": CORRECTION_SHA256,
         "spec_correction_2_sha256": CORRECTION_2_SHA256,
+        "spec_correction_3_sha256": CORRECTION_3_SHA256,
         "entry": "search",
         "eligible": eligible,
         "outcome": None,
