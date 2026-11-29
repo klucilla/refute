@@ -1,0 +1,16 @@
+{
+ "name": "bm-diag",
+ "question": "Block BM (#218), exploratory and post hoc: why did Part R's null arm fail (51 and 79 of 1,000)? Plan step3/bm/plan.md, committed before this launch. Cases: the 40 panel stars of manifest R (their cached screened curves, checked by SHA-256, no download) and the 1,977 evaluable null slots (null input rebuilt and checked against manifest R's frozen SHA-256); the 23 non-evaluable slots from manifest R's reference terms; the viability from pools-r3.json, manifest -3 and the selection log -2. New quantities only: delta_raw and delta_det (odd minus even in-box weighted means, before and after AM2's detrend), sigma_white, sigma_ref, z_white_raw, z_white_det, z_ref_det, chi2_point, chi2_window, chi2_bins, d_gap, d_orbit, d_dump, d_mask, n_flare_near; per star and class the concentration of the recorded null fails, the recorded OE_box distribution against |N(0,1)|, robust z spreads, fail rates near (at most 0.5 day) and far; the non-evaluable slots' arm depths; the class fractions and binomial viability.",
+ "choices": "docs/validation/v0.5.13/tools/bm_diag.py run; offline; no F1 call, no OE_box, no pass or fail, no class and no evaluability is computed (recorded states and OE_box values are read from the batch records, bound to the panel run's journaled stdout). Writes bm-diagnostic.json, labelled exploratory and post hoc; replaces and re-scores nothing. Cap 3,000 CPU-s.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bm_diag.py", "run"],
+ "identity": ["docs/validation/v0.5.13/tools/bm_diag.py", "docs/validation/v0.5.13/tools/s3_panel.py", "docs/validation/v0.5.13/tools/s3_screen.py", "docs/validation/v0.5.13/step3/bm/plan.md", "src/refute/packs/tess/adapter.py", "src/refute/packs/tess/detrend.py", "src/refute/packs/tess/params.py", "src/refute/packs/tess/types.py", "uv.lock"],
+ "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"},
+ "key": "data",
+ "scientific": true,
+ "emits_case_values": true,
+ "reserve": {"cpu_s": 3000, "disk_bytes": 100000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"bm-diagnostic.json": "docs/validation/v0.5.13/step3/bm/bm-diagnostic.json"}
+}
