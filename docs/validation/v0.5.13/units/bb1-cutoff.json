@@ -1,0 +1,12 @@
+{
+ "name": "bb1-cutoff",
+ "question": "BB1 (#218): the totals charged just before and just after block AZ's record on #218, read from the meter's journal (and the ledger rows of that attempt), for the dated correction of amendment 8's section 3. Read only.",
+ "choices": "docs/validation/v0.5.13/tools/bb1_cutoff.py, no arguments; reads log.jsonl and caps-ledger.json; offline. A data unit; it emits no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bb1_cutoff.py"],
+ "identity": ["docs/validation/v0.5.13/tools/bb1_cutoff.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}
