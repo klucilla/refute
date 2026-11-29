@@ -349,19 +349,25 @@ def test_amendment9_adoption_gate(tmp_path, monkeypatch):
              f"check: {check}\n")  # fmt: skip
     put(sc.ADOPTION_9, ("# adopted\n\n```\n" + lines + "```\n").encode())
     blob = lambda rel: sc.sha_file(rel) if (tmp_path / rel).is_file() else None  # noqa: E731
-    assert sc.amendment9_problems(blob) == []
-    # the adoption record not committed
-    assert "adoption record" in sc.amendment9_problems(lambda rel: None)[0]
-    # the amendment edited after its adoption
-    committed = {rel: blob(rel) for rel in (sc.AMENDMENT_9, sc.ADOPTION_9, check)}
-    put(sc.AMENDMENT_9, b"amendment 9, edited\n")
-    assert sc.amendment9_problems(lambda rel: committed.get(rel)) == [
-        "amendment 9 in the working tree differs from its adopted SHA-256"
+    clean = lambda rel: True  # noqa: E731 - git's comparison, faked
+    head = lambda rel: (tmp_path / rel).read_text(encoding="utf-8")  # noqa: E731
+    assert sc.amendment9_problems(blob, clean, head) == []
+    # the adoption record not committed as it is
+    got = sc.amendment9_problems(blob, lambda rel: rel != sc.ADOPTION_9, head)
+    assert got == ["amendment 9's adoption record is not committed as it is"]
+    # the amendment's blob is not the adopted SHA-256
+    assert sc.amendment9_problems(lambda rel: "0" * 64, clean, head) == [
+        "amendment 9's SHA-256 is not its blob at HEAD"
     ]
-    put(sc.AMENDMENT_9, b"amendment 9\n")
+    # the amendment edited in the working tree after its adoption
+    assert sc.amendment9_problems(blob, lambda rel: rel != sc.AMENDMENT_9, head) == [
+        "amendment 9 in the working tree differs from its adopted blob"
+    ]
     # a check that did not pass
     put(check, json.dumps({"ok": False}).encode())
-    assert sc.amendment9_problems(blob) == ["amendment 9's stored adoption check is not ok"]
+    assert sc.amendment9_problems(blob, clean, head) == [
+        "amendment 9's stored adoption check is not ok"
+    ]
 
 
 def test_refute_and_the_adapter_come_from_src():

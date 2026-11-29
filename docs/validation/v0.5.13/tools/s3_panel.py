@@ -72,8 +72,9 @@ a stop, never resumed.
 **BH1** (the maintainer's decisions on BG4 round 1): the run also checks manifest R's per-star
 fields (stars in selection order, pool, class, product, masks, bitmask, base seed, every slot
 seed) against the screened selection; the decision refuses a record whose row has an input
-SHA-256 other than manifest R's, a duplicate row, an unknown state or a missing planned row,
-and checks its own code's SHA-256; manifest R and the result carry the default detrend's
+SHA-256 other than manifest R's, a duplicate row, an unknown state or a scored non-evaluable
+slot or stress case (a missing planned row counts as not_assessed, the plan's line 146), and
+checks its own code's SHA-256; manifest R and the result carry the default detrend's
 upper-clip would-be removals per star and per class, AM2's declared limit in the maintainer's
 words (read from ``step3/approval.md``), the red-control approximation and S2's four limits
 word for word (read from S2's committed result); JSON is written with no NaN or Infinity.
@@ -181,7 +182,9 @@ Z = 1.959963984540054
 def plan_approval_commit() -> str:
     """The plan's approval commit, read from the committed cost-probe manifest (AM1) and checked
     to exist in the repository; never typed."""
-    text = json.loads((ROOT / COST_PROBE_MANIFEST).read_text(encoding="utf-8"))["plan"]
+    if not sc.git_clean(COST_PROBE_MANIFEST):  # BG4 round 2, item 5: its committed blob only
+        raise SystemExit("the cost-probe manifest is not committed as it is")
+    text = json.loads(sc.head_text(COST_PROBE_MANIFEST))["plan"]
     m = re.search(r"approval commit ([0-9a-f]{40})", text)
     if not m or sc._git("cat-file", "-e", f"{m.group(1)}^{{commit}}").returncode != 0:  # noqa: SLF001
         raise SystemExit("the plan's approval commit is not recorded or not in the repository")
@@ -285,7 +288,10 @@ def reference_terms(t: np.ndarray, f: np.ndarray, s: np.ndarray, period: float, 
         # duration-width out-of-transit bin means (inverse-variance weighted means), minus their
         # expected white variance (the mean of 1/W_b), floored at zero; no bin minimum
         mu = fb[ok] / wb[ok]
-        sigma_r2 = max(0.0, float(np.var(mu)) - float(np.mean(1.0 / wb[ok])))
+        raw = float(np.var(mu)) - float(np.mean(1.0 / wb[ok]))
+        # the floor applies to a finite value only: a non-finite one stays non-finite, so the
+        # slot is non-evaluable (Codex BG4 round 2, item 3; the plan, line 129)
+        sigma_r2 = max(0.0, raw) if math.isfinite(raw) else float("nan")
 
     def by_epoch(mask: np.ndarray) -> np.ndarray:
         if not np.any(mask):
@@ -301,7 +307,15 @@ def reference_terms(t: np.ndarray, f: np.ndarray, s: np.ndarray, period: float, 
 
 
 def slot_depths(ref: dict, target: float, deeper: str) -> dict:
-    """The four arms' depths per parity, or the reason the slot is non-evaluable."""
+    """The four arms' depths per parity, or the reason the slot is non-evaluable. Every reference
+    term is checked finite, and the weights and effective epoch counts positive, before any
+    division (Codex BG4 round 2, item 3): a slot that fails is non-evaluable, never an error."""
+    terms = ("w_odd", "w_even", "sigma_r2", "n_eff", "n_eff_odd", "n_eff_even", "se_common")
+    values = [ref.get(k) for k in terms]
+    if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in values):
+        return {"evaluable": False, "reason": "a reference term or a depth is not finite"}
+    if min(ref["w_odd"], ref["w_even"], ref["n_eff_odd"], ref["n_eff_even"], ref["n_eff"]) <= 0:
+        return {"evaluable": False, "reason": "a reference weight or epoch count is not positive"}
     d = target * ref["se_common"]
     white = CONTROL_SIGMA * math.sqrt(1.0 / ref["w_odd"] + 1.0 / ref["w_even"])
     red = CONTROL_SIGMA * math.sqrt(
@@ -687,7 +701,7 @@ def freeze() -> int:
         "red_control_approximation": RED_APPROXIMATION,
         "am2": {
             "record": {"file": AM2_RECORD, "sha256": sc.blob_sha(AM2_RECORD)},
-            "declared_limit": am2_limit((ROOT / AM2_RECORD).read_text(encoding="utf-8")),
+            "declared_limit": am2_limit(sc.head_text(AM2_RECORD)),  # its committed blob
             "reported": "the default detrend's upper-clip would-be removals per star and per class",
         },  # fmt: skip
         "arms": {
@@ -1071,10 +1085,11 @@ STATES = ("pass", "fail", "not_assessed")
 
 
 def records_problems(man: dict, records: list[dict]) -> list[str]:
-    """Every star's record matches manifest R (BH1 item 3): its TIC and class; exactly one row
-    per (slot, arm) of the 200 planned, each with a known state; an evaluable slot's row carries
-    manifest R's input SHA-256 for its arm; a non-evaluable slot's rows are not_assessed with no
-    input; the stress row has a known state and, if evaluable, manifest R's input SHA-256."""
+    """Every star's record matches manifest R (BH1 item 3): its TIC and class; at most one row
+    per planned (slot, arm), each with a known state (a missing one counts as not_assessed); an
+    evaluable slot's row carries manifest R's input SHA-256 for its arm; a non-evaluable slot's
+    rows are not_assessed with no input; the stress row has a known state and, if evaluable,
+    manifest R's input SHA-256, otherwise it is not_assessed with no input."""
     bad = []
     if len(records) != len(man["stars"]):
         return ["not one record per star of manifest R"]
@@ -1103,13 +1118,16 @@ def records_problems(man: dict, records: list[dict]) -> list[str]:
                     bad.append(f"{tag}: row {key}'s input SHA-256 differs from manifest R")
             elif row["state"] != "not_assessed" or row.get("input_sha256") is not None:
                 bad.append(f"{tag}: a non-evaluable slot's row {key} was scored")
-        if len(seen) != SLOTS * len(ARMS):
-            bad.append(f"{tag}: not one row per planned slot and arm")
+        # a missing planned row is not refused: it counts as not_assessed in its class (the plan,
+        # line 146; Codex BG4 round 2, item 2), as decide_from does
         st, frozen = rec.get("stress") or {}, s.get("stress") or {}
         if st.get("state") not in STATES:
             bad.append(f"{tag}: the stress row has an unknown state")
-        elif frozen.get("evaluable") and st.get("input_sha256") != frozen.get("input_sha256"):
-            bad.append(f"{tag}: the stress row's input SHA-256 differs from manifest R")
+        elif frozen.get("evaluable"):
+            if st.get("input_sha256") != frozen.get("input_sha256"):
+                bad.append(f"{tag}: the stress row's input SHA-256 differs from manifest R")
+        elif st["state"] != "not_assessed" or st.get("input_sha256") is not None:
+            bad.append(f"{tag}: a non-evaluable stress case was scored")
     return bad
 
 

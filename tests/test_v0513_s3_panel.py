@@ -288,6 +288,13 @@ def test_bh1_2_the_red_term_is_the_plans_prescription_with_no_bin_minimum():
     depths = sp.slot_depths({**ref0, "n_eff_odd": 1.0, "n_eff_even": 1.0, "w_odd": 1e6,
                              "w_even": 1e6}, 12.5, "odd")  # fmt: skip
     assert depths == {"evaluable": False, "reason": "a reference term or a depth is not finite"}
+    # a zero parity weight: non-evaluable, never a ZeroDivisionError (BG4 round 2, item 3)
+    good = {"w_odd": 4e8, "w_even": 4e8, "sigma_r2": 0.0, "n_eff": 8.0, "n_eff_odd": 4.0,
+            "n_eff_even": 4.0, "se_common": 1e-4}  # fmt: skip
+    zero = sp.slot_depths({**good, "w_even": 0.0}, 12.5, "odd")
+    assert zero == {"evaluable": False,
+                    "reason": "a reference weight or epoch count is not positive"}  # fmt: skip
+    assert sp.slot_depths(good, 12.5, "odd")["evaluable"]
 
 
 def _fake_r(n_slots=sp.SLOTS, bad_slot=3):
@@ -337,9 +344,20 @@ def test_bh1_3_the_decision_refuses_rows_that_do_not_match_manifest_r():
     unknown = copy.deepcopy(rec)
     unknown["rows"][5]["state"] = "maybe"
     assert any("unknown state" in x for x in sp.records_problems(man, [unknown]))
+    # a missing planned row is not refused: it counts as not_assessed (the plan, line 146)
     missing = copy.deepcopy(rec)
-    missing["rows"].pop()
-    assert any("one row per planned slot" in x for x in sp.records_problems(man, [missing]))
+    gone = missing["rows"].pop(0)
+    assert sp.records_problems(man, [missing]) == []
+    man_d = {**man, "seeds": {"base_seed": "c" * 64}}
+    q = sp.decide_from(man_d, [missing])["classes"]["quiet"]
+    assert q[gone["arm"]]["not_assessed"] >= 1
+    # a stress case frozen as non-evaluable cannot be scored
+    man_ns = copy.deepcopy(man)
+    man_ns["stars"][0]["stress"] = {"evaluable": False, "reason": "x"}
+    assert any("non-evaluable stress" in x for x in sp.records_problems(man_ns, [rec]))
+    ok_ns = copy.deepcopy(rec)
+    ok_ns["stress"] = {"slot": "stress", "state": "not_assessed", "reason": "x"}
+    assert sp.records_problems(man_ns, [ok_ns]) == []
     scored = copy.deepcopy(rec)
     i = next(k for k, r in enumerate(scored["rows"]) if r["slot"] == 3)
     scored["rows"][i] |= {"state": "pass", "input_sha256": "a" * 64}
@@ -349,6 +367,14 @@ def test_bh1_3_the_decision_refuses_rows_that_do_not_match_manifest_r():
     assert any("stress row" in x for x in sp.records_problems(man, [stress]))
     other = copy.deepcopy(rec) | {"class": "active"}
     assert any("TIC or class" in x for x in sp.records_problems(man, [other]))
+
+
+def test_the_seed_source_must_be_committed_as_it_is(monkeypatch):
+    """BG4 round 2, item 5: the plan's approval commit is read from the cost-probe manifest's
+    committed blob only."""
+    monkeypatch.setattr(sp.sc, "git_clean", lambda rel: False)
+    with pytest.raises(SystemExit):
+        sp.plan_approval_commit()
 
 
 def test_bh1_3_the_decision_checks_its_own_code(tmp_path, monkeypatch):

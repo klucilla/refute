@@ -390,28 +390,50 @@ AMENDMENT_9 = "docs/plans/v0.5.13-charter-amendment-9-cpu-download.md"
 ADOPTION_9 = "docs/plans/v0.5.13-amendment-9/adoption.md"
 
 
-def amendment9_problems(read_blob=blob_sha) -> list[str]:
-    """Amendment 9 is adopted (BH0; BG4 round 1, item 4): its adoption record is committed and
-    equal to the tree; its machine lines name the amendment's path, its SHA-256 (equal to the
-    amendment's blob at HEAD and its working-tree bytes) and a stored check with ``ok: true``."""
-    bad = record_problems({"file": ADOPTION_9, "sha256": read_blob(ADOPTION_9)}, read_blob)
-    if bad:
-        return [f"amendment 9's adoption record: {bad[0]}"]
-    text = (ROOT / ADOPTION_9).read_text(encoding="utf-8")
+def git_clean(rel: str) -> bool:
+    """Tracked, with no change in the working tree or the index against HEAD, by git's own
+    comparison (which applies the checkout's line-ending conversion: a record checked out with
+    CRLF over an LF blob is unchanged; Codex BG4 round 2, item 1)."""
+    return (
+        (ROOT / rel).is_file()
+        and _git("ls-files", "--error-unmatch", "--", rel).returncode == 0
+        and _git("diff", "--quiet", "HEAD", "--", rel).returncode == 0
+        and _git("diff", "--cached", "--quiet", "HEAD", "--", rel).returncode == 0
+    )
+
+
+def head_text(rel: str) -> str:
+    """A committed text file's content at HEAD (its blob, not the working tree)."""
+    out = _git("show", f"HEAD:{rel}")
+    if out.returncode != 0:
+        raise SystemExit(f"{rel} is not committed")
+    return out.stdout.decode("utf-8")
+
+
+def amendment9_problems(read_blob=blob_sha, clean=None, read_head=None) -> list[str]:
+    """Amendment 9 is adopted (BH0; BG4 round 1, item 4): its adoption record and its stored
+    check are committed as they are (git's comparison) and read from their blobs at HEAD; the
+    record's machine lines name the amendment's path, its SHA-256 (equal to the amendment's blob
+    at HEAD, the amendment committed as it is) and a stored check with ``ok: true``."""
+    clean = clean or git_clean
+    read_head = read_head or head_text
+    if not clean(ADOPTION_9):
+        return ["amendment 9's adoption record is not committed as it is"]
+    text = read_head(ADOPTION_9)
     fields = dict(re.findall(r"^(amendment|amendment_sha256|approval_comment|check): (\S+)$",
                              text, flags=re.MULTILINE))  # fmt: skip
     if fields.get("amendment") != AMENDMENT_9:
         return ["amendment 9's adoption record does not name the amendment"]
     sha = fields.get("amendment_sha256", "")
-    if read_blob(AMENDMENT_9) != sha or not (ROOT / AMENDMENT_9).is_file():
+    if read_blob(AMENDMENT_9) != sha:
         return ["amendment 9's SHA-256 is not its blob at HEAD"]
-    if sha_file(AMENDMENT_9) != sha:
-        return ["amendment 9 in the working tree differs from its adopted SHA-256"]
+    if not clean(AMENDMENT_9):
+        return ["amendment 9 in the working tree differs from its adopted blob"]
     check = fields.get("check", "")
-    if not check or record_problems({"file": check, "sha256": read_blob(check)}, read_blob):
+    if not check or not clean(check):
         return ["amendment 9's stored adoption check is not committed as it is"]
     try:
-        ok = json.loads((ROOT / check).read_text(encoding="utf-8")).get("ok") is True
+        ok = json.loads(read_head(check)).get("ok") is True
     except ValueError:
         ok = False
     if not ok:
