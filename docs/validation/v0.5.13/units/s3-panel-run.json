@@ -1,0 +1,16 @@
+{
+ "name": "s3-panel-run",
+ "question": "Step 3 (#224), Part R: the panel, once (single use, as S2's; BG3, #218): per selected star, the injections of manifest R's slots and stress case, the input SHA-256 checked before F1, detrend_parts with the default DetrendParams dividing at every cadence (AM2), and F1 at the injected ephemeris. Runs only after amendment 9's adoption and manifest R's order-proof push, under the maintainer's approval of the screening manifest's chain, checked by s3_panel (the chain, the F1 binding, manifest R's journaled receipt, ci_evidence --level full on the src/ commit) and by the single-use checks (the unit's only launch, by launch_v9.py with no argument, no approval and no retry; the meter's child; the code committed and clean; refute from src/; the exclusive consumption marker).",
+ "choices": "docs/validation/v0.5.13/tools/s3_panel.py run <manifest R>, no further argument; one batch per star under .cache/v0513/s3-panel/ (the folder must be empty at the start); the consumption marker under docs/validation/v0.5.13/step3/panel/. GitHub GET only, for scripts/ci_evidence.py at launch.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_panel.py", "run", "docs/validation/v0.5.13/manifests/s3-manifest-r.json"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_panel.py", "docs/validation/v0.5.13/tools/s3_screen.py", "docs/validation/v0.5.13/tools/s3_gate.py", "docs/validation/v0.5.13/tools/s3_pools.py", "docs/validation/v0.5.13/tools/m227_sc3_probe_v2.py", "src/refute/packs/tess/adapter.py", "src/refute/packs/tess/detrend.py", "src/refute/packs/tess/params.py", "src/refute/packs/tess/types.py", "src/refute/packs/tess/screen_d5.py", "scripts/ci_evidence.py", "scripts/ci_plan.py", "scripts/ci_shard.py", "pyproject.toml", "uv.lock"],
+ "order_proof": "docs/validation/v0.5.13/manifests/s3-manifest-r.json",
+ "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"},
+ "key": "data",
+ "scientific": true,
+ "emits_case_values": true,
+ "reserve": {"cpu_s": 8000, "disk_bytes": 200000000},
+ "timeout_s": 1800,
+ "network": {"kind": "github", "endpoints": ["api.github.com:443"], "operations": ["gh api GET actions runs and jobs (scripts/ci_evidence.py, at launch)"], "inbound_estimate_bytes": 5000000},
+ "retry_class": "checker"
+}

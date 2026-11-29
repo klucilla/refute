@@ -11,5 +11,5 @@
  "timeout_s": 1800,
  "network": {"kind": "mast", "endpoints": ["mast.stsci.edu:443"], "operations": ["GET Download/file of the manifest's SPOC 2-minute light curves"], "inbound_estimate_bytes": 300000000},
  "retry_class": "checker",
- "outputs": {"s3-screening-log.json": "docs/validation/v0.5.13/step3/s3-screening-log.json"}
+ "outputs": {"s3-screening-log.json": "docs/validation/v0.5.13/manifests/s3-screening-log.json"}
 }

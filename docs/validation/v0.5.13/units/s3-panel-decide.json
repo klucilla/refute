@@ -1,0 +1,14 @@
+{
+ "name": "s3-panel-decide",
+ "question": "Step 3 (#224), Part R: the panel's decision by manifest R's frozen rule, from its batch records only (per activity class: null fails at most 3 of 1,000 with zero not_assessed; red control fails at least 937 of 1,000 with zero not_assessed; missing, exhausted or non-evaluable null or red slots count as not_assessed); reported: the alternating arm by class and band, the white control, per-star counts, a star-cluster resampling interval and the stress cases.",
+ "choices": "docs/validation/v0.5.13/tools/s3_panel.py decide <manifest R>; reads manifest R and the batch records only; no F1 call. Offline.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_panel.py", "decide", "docs/validation/v0.5.13/manifests/s3-manifest-r.json"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_panel.py"],
+ "order_proof": "docs/validation/v0.5.13/manifests/s3-manifest-r.json",
+ "key": "data",
+ "reserve": {"cpu_s": 300, "disk_bytes": 20000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"s3-result-r.json": "docs/validation/v0.5.13/step3/s3-result-r.json"}
+}

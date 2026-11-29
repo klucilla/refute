@@ -314,7 +314,12 @@ def test_projection_fits_and_refuses():
     assert p["largest_download_reserve"] == 300_000_000
     assert p["cpu_fits"] and p["download_fits"]
     assert p["cpu_reservation_fits"] and p["download_reservation_fits"]
-    full = {"charged": {"cpu_s": 40000.0, "download_bytes": 7_500_000_000}}
+    # amendment 9's reading: consumed + 1.1 x (high + reserves) <= 50,400; 1.1 x high <= 9 GB
+    want = 20000.0 + 1.1 * (p["cpu_s_total"][1] + 9000)
+    assert abs(p["cpu_s_needed_with_margin"] - want) < 0.5
+    assert p["ceilings"] == {"cpu_s": 50400.0, "download_bytes": 9_000_000_000,
+                             "margin_factor": 1.1, "amendment": "9"}  # fmt: skip
+    full = {"charged": {"cpu_s": 40000.0, "download_bytes": 8_200_000_000}}
     q = sc.projection(full, entries, probe, 128, specs)
     assert not q["cpu_fits"] and not q["download_fits"] and not q["download_reservation_fits"]
     import pytest

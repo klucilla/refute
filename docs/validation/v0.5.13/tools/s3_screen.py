@@ -31,8 +31,9 @@ the frozen part IDs, and the code SHA-256 of this tool, the gate, ``s3_pools.py`
   receipt, revision 4 and the src/ commit S2 was bound to, each record by the SHA-256 of its
   committed blob at HEAD, equal to the working tree. The freeze refuses unless every check
   passes, and src/ at HEAD and in the working tree equals that commit's.
-- **The projection** (BF2): the CPU and the downloads from this freeze to the panel, against the
-  current ceilings (43,200 CPU-s less 9,000 of reserves; 8 GB less 10 %), from recorded costs
+- **The projection** (BF2; amendment 9's ceilings and reading, BG3): the CPU and the downloads
+  from this freeze to the panel, fitting ``consumed + 1.1 x remaining projection <= ceiling``
+  (50,400 CPU-s with the 9,000 CPU-s of reserves inside the projection; 9 GB), from recorded costs
   only (the ledger at the freeze, S2's metered run, the cost probe, each routine unit's journal
   CPU and declared inbound estimate, the enforced bound per product); a projection, not a
   measurement. The freeze refuses if the high end, or the meter's reservations on top of it,
@@ -132,9 +133,12 @@ S2_CASES = 36000
 COST_PROBE = "docs/validation/v0.5.13/step3/cost-probe.json"
 JOURNAL = "docs/validation/v0.5.13/log.jsonl"
 LEDGER = "docs/validation/v0.5.13/caps-ledger.json"
-CPU_CAP_S = 43200.0
-DOWNLOAD_CAP_BYTES = 8_000_000_000
-DOWNLOAD_MARGIN = 0.10  # the margin kept below the download ceiling (block AZ2)
+# amendment 9 (BG1, #218): the ceilings and the one reading of a projection's margin,
+# consumed + 1.1 x remaining projection <= ceiling, the CPU reserves inside the projection; the
+# freeze runs only after its adoption, through launch_v9.py
+CPU_CAP_S = 50400.0
+DOWNLOAD_CAP_BYTES = 9_000_000_000
+MARGIN_FACTOR = 1.1
 RESERVES_CPU_S = 9000.0  # the reason map (1 CPU-h) and the seal and final review (1.5 CPU-h)
 PANEL_CASES = 8040  # 8,000 planned F1 calls and 40 stress cases (the plan, section 3)
 # a declared bound per SPOC 2-minute light curve (the plan: about 2 to 3 MB), enforced by fetch
@@ -144,7 +148,7 @@ UNITS_DIR = "docs/validation/v0.5.13/units"
 # unit and phase. Their inbound bytes are each unit's declared estimate, read from its spec; their
 # CPU is the highest of the unit's last 20 completed runs in the journal.
 PHASES = {
-    "BF3's rest (Codex rounds 2 and 3, the order proof, the stop)": {
+    "the screening manifest's review (Codex, the order proof, the stop)": {
         "codex": 2, "gh2": 6, "gh5": 4, "push": 2, "order-proof-v2": 2,
         "stage": 6, "commit-check": 6, "git-read": 10, "ruff": 6, "pytest": 4, "bd3-blob-sha": 4,
     },
@@ -489,7 +493,10 @@ def projection(
         },
     }
     dl_high = sum(dl.values())
-    dl_room = DOWNLOAD_CAP_BYTES * (1.0 - DOWNLOAD_MARGIN) - int(charged["download_bytes"])
+    # amendment 9's one reading: consumed + 1.1 x remaining projection <= ceiling, the CPU
+    # reserves inside the remaining projection
+    cpu_need = float(charged["cpu_s"]) + MARGIN_FACTOR * (high + RESERVES_CPU_S)
+    dl_need = int(charged["download_bytes"]) + MARGIN_FACTOR * dl_high
     largest_dl_reserve = max(unit_inbound(specs, u) for u in specs)
     # the meter reserves a unit's declared estimate before it runs: at the last launch the
     # ceiling must still hold that reserve on top of the high end
@@ -499,7 +506,14 @@ def projection(
         "note": "a projection from recorded costs, not a measurement; the high end multiplies "
         "the detrending and the real-curve F1 by 3, takes each routine unit at the highest CPU "
         "of its last 20 runs and at its declared inbound estimate, counts the panel's curves "
-        "read again, and checks the meter's reservations",
+        "read again, and checks the meter's reservations; it fits by amendment 9's reading, "
+        "consumed + 1.1 x remaining projection (CPU reserves included) <= ceiling",
+        "ceilings": {
+            "cpu_s": CPU_CAP_S,
+            "download_bytes": DOWNLOAD_CAP_BYTES,
+            "margin_factor": MARGIN_FACTOR,
+            "amendment": "9",
+        },  # fmt: skip
         "inputs": {
             "ledger_charged_at_freeze": {
                 "cpu_s": charged["cpu_s"],
@@ -521,15 +535,15 @@ def projection(
         },
         "cpu_s": {k: [round(v[0], 1), round(v[1], 1)] for k, v in rows.items()},
         "cpu_s_total": [round(low, 1), round(high, 1)],
-        "cpu_s_left_after_reserves": round(cpu_left - RESERVES_CPU_S, 1),
-        "cpu_fits": high <= cpu_left - RESERVES_CPU_S,
+        "cpu_s_needed_with_margin": round(cpu_need, 1),
+        "cpu_fits": cpu_need <= CPU_CAP_S,
         "panel_run_reserve_high": round(panel_high, 1),
         "cpu_room_at_panel_launch_high": round(cpu_headroom, 1),
         "cpu_reservation_fits": panel_high <= cpu_headroom,
         "download_bytes": dl,
         "download_bytes_high": dl_high,
-        "download_bytes_room": int(dl_room),
-        "download_fits": dl_high <= dl_room,
+        "download_bytes_needed_with_margin": int(round(dl_need)),
+        "download_fits": dl_need <= DOWNLOAD_CAP_BYTES,
         "largest_download_reserve": largest_dl_reserve,
         "download_reservation_fits": largest_dl_reserve <= dl_headroom,
     }

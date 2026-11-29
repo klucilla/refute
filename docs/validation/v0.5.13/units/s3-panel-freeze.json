@@ -1,0 +1,13 @@
+{
+ "name": "s3-panel-freeze",
+ "question": "Step 3 (#224), Part R: manifest R frozen once, from the pushed selection log (BG3, #218): the 40 selected stars (20 quiet, 20 active), their cached screened curves checked by SHA-256, 50 geometry slots each (seeds from the plan's approval commit and v0513-s3-initial), the sizing on the uninjected curves, the four arms' depths, the stress cases and every case's input SHA-256. No F1 call, no MAST access, no case value. Runs only after amendment 9's adoption, the maintainer's approval of the screening manifest and its chain, the screening, and the selection log's order-proof push.",
+ "choices": "docs/validation/v0.5.13/tools/s3_panel.py freeze; offline (the screening's cached bytes); refuses unless the chain checks (code origin, the F1 binding, the screening manifest's approval and journaled receipt, the selection log's commit, journaled receipt and reproduced selection).",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_panel.py", "freeze"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_panel.py", "docs/validation/v0.5.13/tools/s3_screen.py", "docs/validation/v0.5.13/tools/s3_gate.py", "docs/validation/v0.5.13/tools/s3_pools.py", "docs/validation/v0.5.13/tools/m227_sc3_probe_v2.py", "src/refute/packs/tess/adapter.py", "src/refute/packs/tess/detrend.py", "src/refute/packs/tess/params.py", "src/refute/packs/tess/types.py", "src/refute/packs/tess/screen_d5.py", "pyproject.toml", "uv.lock"],
+ "key": "data",
+ "reserve": {"cpu_s": 900, "disk_bytes": 100000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"s3-manifest-r.json": "docs/validation/v0.5.13/manifests/s3-manifest-r.json"}
+}
