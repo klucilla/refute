@@ -1,0 +1,15 @@
+{
+ "name": "s3-screen-r6",
+ "question": "Step 3 (#224), Part R, the new screening measurement (BJ4, #218; v0513-s3-screen-2): the MAST reads of the pushed screening manifest's products only (schema 6, manifests/s3-screening-manifest-3.json), by the transfer rule of BJ2 (https only, the closed host list mast.stsci.edu and stpubdata.s3.us-east-1.amazonaws.com, at most 5 redirects, the 4,000,000-byte bound, the frozen SHA-256 checked before any use, every hop recorded), the activity classification and the selection log. Runs only after the maintainer's approval of this manifest, its chain and the rerun of BI2's 128 positions, checked by s3_screen's preflight, the screen2 and chain2 approval kinds and the other chain checks.",
+ "choices": "docs/validation/v0.5.13/tools/s3_screen.py screen <manifest> <part>, with a frozen part ID run in order; sequential downloads; a part starts no star after 25 minutes; the decision and reason of each read logged before the access; nothing of BI2's attempt is reused (a new measurement ID and cache folder).",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_screen.py", "screen", "docs/validation/v0.5.13/manifests/s3-screening-manifest-3.json"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_screen.py", "docs/validation/v0.5.13/tools/s3_gate.py", "docs/validation/v0.5.13/tools/s3_pools.py", "src/refute/packs/tess/adapter.py", "uv.lock", "docs/validation/v0.5.13/manifests/s3-manifest-s2.json", "docs/validation/v0.5.13/step3/prereg-approval-synth2.json", "docs/validation/v0.5.13/step3/s3-result-s2.json", "docs/plans/v0.5.13-spec-correction-3-r4.md", "docs/validation/v0.5.13/step3/redirect/bj1-redirect-diagnostic.json"],
+ "order_proof": "docs/validation/v0.5.13/manifests/s3-screening-manifest-3.json",
+ "key": "data",
+ "scientific": true,
+ "reserve": {"cpu_s": 900, "disk_bytes": 400000000},
+ "timeout_s": 1800,
+ "network": {"kind": "mast", "endpoints": ["mast.stsci.edu:443", "stpubdata.s3.us-east-1.amazonaws.com:443"], "operations": ["GET Download/file of the manifest's SPOC 2-minute light curves, following MAST's redirect to its public S3 bucket"], "inbound_estimate_bytes": 300000000},
+ "retry_class": "checker",
+ "outputs": {"s3-screening-log.json": "docs/validation/v0.5.13/manifests/s3-screening-log-2.json"}
+}

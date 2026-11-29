@@ -42,6 +42,12 @@ the frozen part IDs, and the code SHA-256 of this tool, the gate, ``s3_pools.py`
   bytecode only from the run's folder; a redirect is followed only to ``https://mast.stsci.edu``;
   a transfer above the product bound is refused; the order-proof receipt must be committed, its
   evidence commit checked locally and its metered ``order-proof-v2`` run found in the journal.
+- **BJ2 and BJ4:** the transfer rule follows the principle of ``refute.core.reproduce`` and
+  ``refute.packs.ml.fetch``: integrity from the frozen SHA-256 and the byte bound, not from the
+  address. A redirect is followed only over https, only to the hosts BJ1's diagnostic showed
+  (``ALLOWED_HOSTS``), at most 5 times; every hop is recorded in the star's record. A new
+  measurement (``v0513-s3-screen-2``: new units, manifest, log, cache folder and approval kinds
+  ``screen2``/``chain2``) reuses nothing of BI2's attempt, which the manifest cites.
 - **BH0/BH1:** the freeze and every screening part refuse unless amendment 9's adoption record
   (``docs/plans/v0.5.13-amendment-9/adoption.md``) checks (``amendment9_problems``).
 
@@ -124,8 +130,22 @@ CENSUS_ROWS = "docs/validation/v0.5.13/step3/census-rows.json"
 PRODUCT = re.compile(r"^tess(\d{13})-s(\d{4})-(\d{16})-(\d{4})-s_lc\.fits$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 AMENDMENT = "docs/plans/v0.5.13-charter-amendment-6-rev3.md"
-APPROVAL = "docs/validation/v0.5.13/step3/prereg-approval-screen.json"
-SCHEMA = "refute-v0513-s3-screening-manifest-5"
+APPROVAL = "docs/validation/v0.5.13/step3/prereg-approval-screen2.json"
+SCHEMA = "refute-v0513-s3-screening-manifest-6"
+# BJ4 (#218): a new measurement, so that nothing of BI2's attempt is reused: a new measurement
+# ID and cache folder, new units, a new manifest and log path, and new approval kinds (BI2's
+# approval records of the earlier manifest stay as they are)
+MEASUREMENT_ID = "v0513-s3-screen-2"
+SCREEN_KIND = "screen2"
+CHAIN_KIND = "chain2"
+EARLIER_ATTEMPT = {
+    "id": "BI2 (#218)",
+    "manifest": "docs/validation/v0.5.13/manifests/s3-screening-manifest-2.json",
+    "selection_log": "docs/validation/v0.5.13/manifests/s3-screening-log.json",
+    "what": "every one of the 123 readable products was refused at MAST's redirect by the "
+    "earlier transfer rule (0 bytes read), 5 positions have a mask covering every phase; no "
+    "class was computed; shortfall 20 quiet and 20 active; the chain stopped",
+}
 S2_MANIFEST = "docs/validation/v0.5.13/manifests/s3-manifest-s2.json"
 S2_APPROVAL = "docs/validation/v0.5.13/step3/prereg-approval-synth2.json"
 S2_RESULT = "docs/validation/v0.5.13/step3/s3-result-s2.json"
@@ -196,7 +216,7 @@ CHAIN_CODE = [
     "docs/validation/v0.5.13/units/s3-panel-freeze.json",
     "docs/validation/v0.5.13/units/s3-panel-run.json",
     "docs/validation/v0.5.13/units/s3-panel-decide.json",
-    "docs/validation/v0.5.13/units/s3-screen-r5.json",
+    "docs/validation/v0.5.13/units/s3-screen-r6.json",
     "docs/validation/v0.5.13/units/s3-approval.json",
     "docs/validation/v0.5.13/units/order-proof-v2.json",
     "docs/validation/v0.5.13/tools/s3_approval.py",
@@ -457,13 +477,13 @@ def chain_approval_problems(man_rel: str, man_sha: str, gate_check=None) -> list
         import s3_gate  # noqa: PLC0415
 
         gate_check = s3_gate.check
-    why = gate_check("chain", man_rel, man_sha)
+    why = gate_check(CHAIN_KIND, man_rel, man_sha)
     if why:
         return [f"the chain's approval: {why}"]
     recs = {}
-    for kind in ("screen", "chain"):
+    for role, kind in (("screen", SCREEN_KIND), ("chain", CHAIN_KIND)):
         rel = f"docs/validation/v0.5.13/step3/prereg-approval-{kind}.json"
-        recs[kind] = json.loads(head_text(rel))
+        recs[role] = json.loads(head_text(rel))
     if recs["screen"].get("comment_id") != recs["chain"].get("comment_id"):
         return ["the chain's approval is not in the screening manifest's approval comment"]
     # the comment names the chain's deterministic checks and the stop rule (BF3 round 3, item 4)
@@ -833,8 +853,8 @@ def record_sha(path: Path) -> str | None:
     return json.loads(path.read_text(encoding="utf-8")).get("record_sha256")
 
 
-SCREEN_UNIT = "docs/validation/v0.5.13/units/s3-screen-r5.json"
-SCREEN_UNIT_NAME = "s3-screen-r5"
+SCREEN_UNIT = "docs/validation/v0.5.13/units/s3-screen-r6.json"
+SCREEN_UNIT_NAME = "s3-screen-r6"
 
 
 def prior_part_records(entries: list[dict], runs: Path) -> dict[str, str]:
@@ -858,7 +878,7 @@ def prior_part_records(entries: list[dict], runs: Path) -> dict[str, str]:
 
 
 def screen_launch_problems(entries: list[dict], out: Path, runs: Path, part: str) -> list[str]:
-    """The part runs as the live launch of s3-screen-r5 by launch_v9.py (BF3 round 3, item 4):
+    """The part runs as the live launch of the screening unit by launch_v9.py (BF3 round 3, 4):
     the journal's last entry is this unit's open 'before' entry, with the unit's argv and the
     part, no approval and no retry, in its own run folder; and the process is the meter's child
     (the launcher's lock held, in a job object, stdout the run's stdout.txt)."""
@@ -869,7 +889,7 @@ def screen_launch_problems(entries: list[dict], out: Path, runs: Path, part: str
     unit = json.loads((ROOT / SCREEN_UNIT).read_text(encoding="utf-8"))
     bad = []
     if own.get("event") != "before" or own.get("unit") != SCREEN_UNIT_NAME:
-        return ["this part is not the journal's last, open launch of s3-screen-r5"]
+        return [f"this part is not the journal's last, open launch of {SCREEN_UNIT_NAME}"]
     if own.get("launcher") != "launch_v9.py":
         bad.append("the part was not launched by launch_v9.py")
     if own.get("argv") != [*unit["argv"], part]:
@@ -1183,8 +1203,26 @@ def manifest() -> int:
         "labels": ["exploratory", "method_status: not_validated"],
         "decisions": "the approved step 3 plan (AM), AO1 to AO5 (#218); amendment 6, revision 3, "
         "adopted in AT1; rebuilt on paper under AT4; bound to the corrected F1, the approved "
-        "manifest S2 and S2's passed result, with the projection to the panel, in BF2 (a new "
-        "Codex conversation)",
+        "manifest S2 and S2's passed result, with the projection to the panel, in BF2; the "
+        "transfer rule of BJ2 and a new measurement in BJ4 (#218)",
+        "measurement_id": MEASUREMENT_ID,
+        "approval_kinds": {"screen": SCREEN_KIND, "chain": CHAIN_KIND},
+        "earlier_attempt": {
+            **EARLIER_ATTEMPT,
+            "selection_log_sha256": blob_sha(EARLIER_ATTEMPT["selection_log"]),
+        },  # fmt: skip
+        "transfer_rule": {
+            "rule": "BJ2: integrity from the frozen SHA-256 and the byte bound, not from the "
+            "address (refute.core.reproduce, refute.packs.ml.fetch); a redirect is followed only "
+            f"over https, only to the closed host list, at most {MAX_REDIRECTS} times; the bound "
+            "applies to the final body; the SHA-256 is checked before any use, and any "
+            "difference fails closed; every hop (host and status) is recorded in the star's "
+            "record",
+            "allowed_hosts": list(ALLOWED_HOSTS),
+            "max_redirects": MAX_REDIRECTS,
+            "product_bytes_bound": PRODUCT_BYTES_BOUND,
+            "diagnostic": bound_record(REDIRECT_DIAGNOSTIC),
+        },
         "f1_binding": binding,
         "chain_code_sha256": chain,
         "projection": proj,
@@ -1206,8 +1244,9 @@ def manifest() -> int:
         "transfer_failure": "an HTTP error, a truncated read, a timeout or any transfer error is "
         "recorded as 'unusable' with the product and the reason; partial bytes are counted in "
         "transfer.json; it consumes the position and the walk goes on. A redirect is followed "
-        f"only to https://{MAST_HOST}, and a transfer above {PRODUCT_BYTES_BOUND} bytes "
-        "(declared or received) is refused, both as transfer errors (BF3 round 1)",
+        f"only over https to {list(ALLOWED_HOSTS)}, at most {MAX_REDIRECTS} times, and a "
+        f"transfer above {PRODUCT_BYTES_BOUND} bytes (declared or received) is refused, both "
+        "as transfer errors (BJ2)",
         "toi_snapshots_sha256": {rel: sha_file(rel) for rel in pl.TOI},
         "kepler_certified_fps": {
             "rule": "no listed star within 60 arcsec of one (fail closed); the Kepler-field "
@@ -1251,7 +1290,8 @@ def manifest() -> int:
         "order_rule": "SHA-256 of 'v0513-f1-real-20261126/<TIC>' ascending, then numeric TIC",
         "approval_gate": {
             "record": APPROVAL,
-            "rule": "s3_gate.check('screen', <manifest>, <the SHA-256 of the bytes loaded>): the "
+            "kinds": {"screen": SCREEN_KIND, "chain": CHAIN_KIND},
+            "rule": "s3_gate.check(<the screen kind>, <manifest>, <the SHA-256 loaded>): the "
             "record committed and equal to HEAD, written by s3_approval.py from an unedited #218 "
             "comment by the maintainer holding the approval line with this manifest's SHA-256 "
             "alone on a line; this manifest's order-proof receipt passed, with its evidence "
@@ -1350,7 +1390,7 @@ def preflight(
         import s3_gate  # noqa: PLC0415
 
         gate_check = s3_gate.check
-    return gate_check("screen", man_rel, man_sha)
+    return gate_check(SCREEN_KIND, man_rel, man_sha)
 
 
 def create_exclusive(path: Path, text: str) -> bool:
@@ -1425,63 +1465,63 @@ TRANSFER_ERRORS = (
 
 
 MAST_HOST = "mast.stsci.edu"
+# BJ2 (#218): the transfer rule follows the principle of refute.core.reproduce and
+# refute.packs.ml.fetch: integrity comes from the frozen SHA-256 and the byte bound, not from the
+# address. A redirect is followed only over https, only to the exact hosts BJ1's diagnostic
+# showed (a closed list, also in the manifest), at most 5 times; every hop is recorded.
+ALLOWED_HOSTS = ("mast.stsci.edu", "stpubdata.s3.us-east-1.amazonaws.com")
+MAX_REDIRECTS = 5
+REDIRECT_DIAGNOSTIC = "docs/validation/v0.5.13/step3/redirect/bj1-redirect-diagnostic.json"
 
 
 class RedirectRefused(urllib.error.URLError):
     pass
 
 
-class _SameHostRedirects(urllib.request.HTTPRedirectHandler):
-    """Follow a redirect only to https on the declared MAST host, and only to a URL that names
-    the same frozen product file (BF3 round 1, item 3; round 2, item 3)."""
+def redirect_problem(url: str, followed: int) -> str | None:
+    """None if a redirect to ``url`` may be followed after ``followed`` earlier ones."""
+    from urllib.parse import urlsplit  # noqa: PLC0415
 
-    def __init__(self, product: str | None = None) -> None:
+    p = urlsplit(url)
+    if p.scheme != "https":
+        return "a redirect to a URL that is not https"
+    if p.hostname not in ALLOWED_HOSTS or p.port not in (None, 443):
+        return "a redirect to a host outside the closed list"
+    if p.username or p.password:
+        return "a redirect to a URL with credentials"
+    if followed >= MAX_REDIRECTS:
+        return f"more than {MAX_REDIRECTS} redirects"
+    return None
+
+
+class _ChainRedirects(urllib.request.HTTPRedirectHandler):
+    """Follow a redirect only if ``redirect_problem`` allows it; record every hop (its host and
+    status) in ``chain`` (BJ2)."""
+
+    max_redirections = MAX_REDIRECTS
+
+    def __init__(self, chain: list) -> None:
         super().__init__()
-        self.product = product
+        self.chain = chain
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: PLR0913
-        if not redirect_allowed(newurl, self.product):
-            raise RedirectRefused(f"redirect outside https://{MAST_HOST} or to another product")
+        from urllib.parse import urlsplit  # noqa: PLC0415
+
+        followed = len(self.chain)
+        self.chain.append({"host": urlsplit(req.full_url).hostname, "status": int(code)})
+        why = redirect_problem(newurl, followed)
+        if why:
+            self.chain.append({"host": urlsplit(newurl).hostname, "status": None,
+                               "refused": why})  # fmt: skip
+            raise RedirectRefused(why)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def redirect_allowed(url: str, product: str | None = None) -> bool:
-    from urllib.parse import unquote, urlsplit  # noqa: PLC0415
-
-    parts = urlsplit(url)
-    same_host = (
-        parts.scheme == "https"
-        and parts.hostname == MAST_HOST
-        and parts.port
-        in (
-            None,
-            443,
-        )
-    )
-    if not same_host:
-        return False
-    if product is None:
-        return False  # no product named: no redirect is followed
-    # the very same request (BF3 round 3, item 3): the download endpoint's path and a query
-    # whose only parameter selects exactly the frozen product
-    from urllib.parse import parse_qs  # noqa: PLC0415
-
-    query = parse_qs(parts.query, keep_blank_values=True)
-    return unquote(parts.path) == "/api/v0.1/Download/file" and query == {
-        "uri": [f"mast:TESS/product/{product}"]
-    }
+def _mast_opener(chain: list) -> urllib.request.OpenerDirector:
+    return urllib.request.build_opener(_ChainRedirects(chain))
 
 
-def product_of(url: str) -> str | None:
-    """The frozen product file a MAST download URL names (the last path or query token)."""
-    return url.rsplit("/", 1)[-1] if url.startswith(MAST) else None
-
-
-def _mast_opener(product: str | None = None) -> urllib.request.OpenerDirector:
-    return urllib.request.build_opener(_SameHostRedirects(product))
-
-
-def fetch(url: str, opener=None) -> tuple[bytes | None, str | None, int]:
+def fetch(url: str, opener=None, chain: list | None = None) -> tuple[bytes | None, str | None, int]:
     """(bytes, None, inbound), or (None, reason, partial inbound) on an HTTP error, a truncated
     read, a timeout or any transfer error (Codex r4-1 item 1, r4-2 item 1): the caller records the
     star as unusable and the walk goes on.
@@ -1492,11 +1532,21 @@ def fetch(url: str, opener=None) -> tuple[bytes | None, str | None, int]:
     BF3 round 1 (Codex, items 3 and 4): a redirect is followed only to ``https://`` on the unit's
     declared host (``mast.stsci.edu``), any other redirect is a transfer failure, before any byte
     of its target is read; a transfer above ``PRODUCT_BYTES_BOUND`` (declared or received) is a
-    transfer failure, and reading stops at the bound."""
-    opener = opener or _mast_opener(product_of(url)).open
+    transfer failure, and reading stops at the bound.
+    BJ2: the redirect rule is ``redirect_problem`` (https, the closed host list, at most 5); the
+    bound applies to the final body; ``chain`` receives every hop (host and status), the final
+    response included."""
+    if chain is None:
+        chain = []
+    opener = opener or _mast_opener(chain).open
     buf = bytearray()
     try:
         with opener(url, timeout=300) as resp:
+            from urllib.parse import urlsplit  # noqa: PLC0415
+
+            final = resp.geturl() if hasattr(resp, "geturl") else url
+            chain.append({"host": urlsplit(final).hostname,
+                          "status": getattr(resp, "status", None)})  # fmt: skip
             headers = getattr(resp, "headers", None)
             declared = headers.get("Content-Length") if headers is not None else None
             if declared is not None and str(declared).strip().isdigit():
@@ -1573,7 +1623,7 @@ def screen(man_rel: str, part: str) -> int:
     except ValueError as exc:
         print(json.dumps({"refused": f"the AO1 census (fail closed): {exc}"}))
         return 2
-    folder = ROOT / ".cache" / "v0513" / "s3-screen" / man_sha[:16]
+    folder = ROOT / ".cache" / "v0513" / "s3-screen" / MEASUREMENT_ID / man_sha[:16]
     (folder / "stars").mkdir(parents=True, exist_ok=True)
     (folder / "parts").mkdir(parents=True, exist_ok=True)
     why = part_may_start(folder / "parts", man["parts"], part)
@@ -1657,16 +1707,19 @@ def screen(man_rel: str, part: str) -> int:
                 "eligibility_evidence": prod.get("evidence")})  # fmt: skip
         path = lc_dir / f"{prod['sha256']}.fits"
         data = path.read_bytes() if path.is_file() else b""
+        chain: list = [{"cache": True}]  # bytes already cached under their SHA-256
         if sha_bytes(data) != prod["sha256"]:
-            data, failed, got = fetch(MAST + prod["file"])
+            chain = []  # BJ2: every hop of the transfer (host and status) is recorded
+            data, failed, got = fetch(MAST + prod["file"], chain=chain)
             inbound += got
             if data is None:
                 put(rec_path,{**base, "product": prod, "class": "unusable",
-                             "access": True, "reason": failed})  # fmt: skip
+                             "access": True, "reason": failed,
+                             "transfer_chain": chain})  # fmt: skip
                 return "unusable"
             if sha_bytes(data) != prod["sha256"]:
                 put(rec_path,{**base, "product": prod, "class": "unusable",
-                             "access": True,
+                             "access": True, "transfer_chain": chain,
                              "reason": "the file's SHA-256 differs (fail closed)"})  # fmt: skip
                 return "unusable"
             path.write_bytes(data)
@@ -1677,7 +1730,7 @@ def screen(man_rel: str, part: str) -> int:
         keep = apply_masks(t, row["mask"])
         res = activity(t[keep], f[keep], s[keep])
         put(rec_path,{**base, "product": prod, "access": True,
-                                "cadences": int(t.size),
+                                "cadences": int(t.size), "transfer_chain": chain,
                                 "masked_out": int((~keep).sum()), **res})  # fmt: skip
         return res["class"]
 

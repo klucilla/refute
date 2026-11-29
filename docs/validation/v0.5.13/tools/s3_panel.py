@@ -13,10 +13,11 @@ BG with tests on synthetic data and fake fixtures only; no light curve was read 
 - amendment 9's adoption record checks (``s3_screen.amendment9_problems``, BH0);
 - the imported ``refute`` and adapter come from ``src/``, and the binding to the corrected F1
   and S2 (``s3_screen.binding_problems``) checks;
-- the screening manifest is committed, its approval record checks (``s3_gate.check("screen")``,
+- the screening manifest is committed, its approval record checks (``s3_gate.check`` with the
+  screen kind, ``screen2`` from BJ4,
   the maintainer's single approval of the chain) and its order-proof receipt is bound to its
   commit and its metered run (``s3_screen.receipt_problems``);
-- the selection log (``manifests/s3-screening-log.json``, written by the screening's last part)
+- the selection log (``manifests/s3-screening-log-2.json``, written by the screening's last part)
   is committed, was pushed alone with its own passed order-proof receipt, names the screening
   manifest's SHA-256, has no class shortfall (20 quiet and 20 active distinct TICs), and its
   selection is reproduced by ``s3_screen.walk`` from its classification log by position alone;
@@ -118,8 +119,9 @@ RESULT_SCHEMA = "refute-v0513-s3-result-r-1"
 MEASUREMENT_ID = "v0513-s3-initial"  # the plan's preapproved initial measurement ID (section 8)
 PLAN = "docs/validation/v0.5.13/step3/plan-proposed.md"
 COST_PROBE_MANIFEST = "docs/validation/v0.5.13/manifests/s3-costprobe-manifest.json"
-SCREEN_MANIFEST = "docs/validation/v0.5.13/manifests/s3-screening-manifest-2.json"
-SELECTION_LOG = "docs/validation/v0.5.13/manifests/s3-screening-log.json"
+# BJ4 (#218): the new screening measurement's manifest and selection log (BI2's stay untouched)
+SCREEN_MANIFEST = "docs/validation/v0.5.13/manifests/s3-screening-manifest-3.json"
+SELECTION_LOG = "docs/validation/v0.5.13/manifests/s3-screening-log-2.json"
 SELECTION_SCHEMA = "refute-v0513-s3-screening-log-1"
 MANIFEST_R = "docs/validation/v0.5.13/manifests/s3-manifest-r.json"
 LC_CACHE = ".cache/v0513/s3-screen/lc"
@@ -591,7 +593,7 @@ def chain_problems(entries: list[dict]) -> tuple[list[str], dict]:
     bad += [f"{rel} differs from the screening manifest" for rel, sha in
             (screen_man.get("code_sha256") or {}).items()
             if sc.blob_sha(rel) != sha or not sc.git_clean(rel)]  # fmt: skip
-    why = s3_gate.check("screen", SCREEN_MANIFEST, screen_sha)
+    why = s3_gate.check(sc.SCREEN_KIND, SCREEN_MANIFEST, screen_sha)
     if why:
         bad.append(f"the screening manifest's approval: {why}")
     else:
@@ -604,7 +606,7 @@ def chain_problems(entries: list[dict]) -> tuple[list[str], dict]:
     log = json.loads(log_bytes.decode("utf-8"))
     bad += [f"selection log: {x}" for x in sc.receipt_problems(SELECTION_LOG, log_sha, entries,
                                                                 runs)]  # fmt: skip
-    bad += sc.metered_output_problems(entries, "s3-screen-r5", SELECTION_LOG, log_sha)
+    bad += sc.metered_output_problems(entries, sc.SCREEN_UNIT_NAME, SELECTION_LOG, log_sha)
     bad += selection_problems(log, screen_sha, screen_man)
     out = {"screen_sha": screen_sha, "screen_man": screen_man, "log_sha": log_sha, "log": log}
     return bad, out

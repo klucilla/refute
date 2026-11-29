@@ -1,7 +1,11 @@
 """Step 3 (#224), unit ``s3-approval``: the record of the maintainer's approval of a step 3
 manifest, read from #218 (Codex's screening round 2, finding 5).
 
-    s3_approval.py <screen|synth|synth2|chain> <manifest path> <comment URL>
+    s3_approval.py <screen|synth|synth2|chain|screen2|chain2> <manifest path> <comment URL>
+
+The kinds ``screen2`` and ``chain2`` (block BJ, #218) are the approval of the new screening
+measurement after BI2's attempt: the same rules as ``screen`` and ``chain``, recorded in their
+own files, so that BI2's approval records stay as they are.
 
 The kind ``synth2`` (S2, correction 3 revision 4, section 7: its own approval record and gate
 kind) was added in AY3 (#218). The kind ``chain`` (block BH, Codex BF3 round 2, item 4) records
@@ -36,7 +40,8 @@ URL = re.compile(r"^https://github\.com/klucilla/refute/issues/(\d+)#issuecommen
 
 
 def main() -> int:
-    if len(sys.argv) != 4 or sys.argv[1] not in ("screen", "synth", "synth2", "chain"):
+    kinds = ("screen", "synth", "synth2", "chain", "screen2", "chain2")
+    if len(sys.argv) != 4 or sys.argv[1] not in kinds:
         sys.stderr.write(__doc__)
         return 2
     kind, manifest_rel, url = sys.argv[1:]
@@ -75,7 +80,7 @@ def main() -> int:
         "line": line,
         "line_alone_on_a_line": line in lines,
     }
-    if kind == "chain":
+    if kind in ("chain", "chain2"):
         # the chain's checks are read from the comment itself (BF3 round 3, item 4)
         rec["body"] = body
     ok = (

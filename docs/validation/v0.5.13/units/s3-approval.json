@@ -9,5 +9,5 @@
  "timeout_s": 600,
  "network": {"kind": "github", "endpoints": ["api.github.com:443"], "operations": ["gh api GET repos/klucilla/refute/issues/comments/<id>"], "inbound_estimate_bytes": 5000000},
  "retry_class": "infra",
- "outputs": {"prereg-approval-screen.json": "docs/validation/v0.5.13/step3/prereg-approval-screen.json", "prereg-approval-synth.json": "docs/validation/v0.5.13/step3/prereg-approval-synth.json", "prereg-approval-synth2.json": "docs/validation/v0.5.13/step3/prereg-approval-synth2.json", "prereg-approval-chain.json": "docs/validation/v0.5.13/step3/prereg-approval-chain.json"}
+ "outputs": {"prereg-approval-screen.json": "docs/validation/v0.5.13/step3/prereg-approval-screen.json", "prereg-approval-synth.json": "docs/validation/v0.5.13/step3/prereg-approval-synth.json", "prereg-approval-synth2.json": "docs/validation/v0.5.13/step3/prereg-approval-synth2.json", "prereg-approval-chain.json": "docs/validation/v0.5.13/step3/prereg-approval-chain.json", "prereg-approval-screen2.json": "docs/validation/v0.5.13/step3/prereg-approval-screen2.json", "prereg-approval-chain2.json": "docs/validation/v0.5.13/step3/prereg-approval-chain2.json"}
 }

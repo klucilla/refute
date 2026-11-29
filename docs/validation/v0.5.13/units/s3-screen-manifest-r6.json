@@ -1,0 +1,13 @@
+{
+ "name": "s3-screen-manifest-r6",
+ "question": "Step 3 (#224), BJ4 (#218): the screening manifest of the new measurement (schema 6, v0513-s3-screen-2), frozen once on paper: the same DEV-H and DEV-T lists, order and rules as BF2/BH3's, with BJ2's transfer rule (the closed host list from BJ1's diagnostic), new approval kinds (screen2, chain2), BI2's attempt cited as the earlier one, the binding to the corrected F1 and S2, the chain's bound code and the projection by amendment 9's reading. No light curve is read and nothing is downloaded.",
+ "choices": "docs/validation/v0.5.13/tools/s3_screen.py manifest; committed files only; offline. A data unit writing manifests/s3-screening-manifest-3.json (BI2's manifest and records stay untouched).",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_screen.py"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_screen.py", "docs/validation/v0.5.13/tools/s3_gate.py", "docs/validation/v0.5.13/tools/s3_pools.py", "docs/validation/v0.5.13/step3/pools-r3.json", "docs/validation/v0.5.13/step3/kic-positions.json", "docs/validation/v0.5.13/step3/census-rows.json", "calibration/v0.4/inputs/toi.csv", "calibration/v0.5/inputs/toi.csv", "calibration/pool_snapshot/exofop_toi.csv", "src/refute/packs/tess/adapter.py", "uv.lock", "docs/validation/v0.5.13/manifests/s3-manifest-s2.json", "docs/validation/v0.5.13/step3/prereg-approval-synth2.json", "docs/validation/v0.5.13/step3/s3-result-s2.json", "docs/validation/v0.5.13/step3/cost-probe.json", "docs/plans/v0.5.13-spec-correction-3-r4.md", "docs/validation/v0.5.13/step3/redirect/bj1-redirect-diagnostic.json"],
+ "key": "data",
+ "reserve": {"cpu_s": 180, "disk_bytes": 30000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"s3-screening-manifest.json": "docs/validation/v0.5.13/manifests/s3-screening-manifest-3.json"}
+}

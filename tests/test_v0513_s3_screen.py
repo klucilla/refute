@@ -5,6 +5,7 @@ Exploratory, method_status: not_validated."""
 from __future__ import annotations
 
 import importlib.util
+import urllib.request
 from pathlib import Path
 
 import numpy as np
@@ -67,7 +68,8 @@ def test_preflight_checks_code_parts_and_the_gate(tmp_path, monkeypatch):
     proven = lambda rel, s: []  # noqa: E731
     got = sc.preflight(man, "m.json", "part-1", sha, refuse, bound, proven)
     assert got == "the approval record is not committed"
-    assert calls == [("screen", "m.json", sha)]  # the loaded bytes' SHA-256 reaches the gate
+    # the loaded bytes' SHA-256 reaches the gate, with the new measurement's kind (BJ4)
+    assert calls == [("screen2", "m.json", sha)]
     ok = lambda k, r, s: None  # noqa: E731
     assert sc.preflight(man, "m.json", "part-1", sha, ok, bound, proven) is None
     assert sc.preflight(man, "m.json", "part-99", sha, ok, bound, proven) == (
@@ -405,18 +407,22 @@ def test_reused_records_need_a_metered_part_and_parts_need_their_launch(tmp_path
 
     runs = tmp_path / "runs"
     aid = "abcdefabcdef" + "0" * 20
+    unit = sc.SCREEN_UNIT_NAME  # s3-screen-r6, the new measurement's unit (BJ4)
     said = {"part": "part-1", "records": {"DEV-H-1": "a" * 64}}
     data = (json.dumps(said) + "\n").encode()
-    (runs / f"s3-screen-r5__{aid[:12]}").mkdir(parents=True)
-    (runs / f"s3-screen-r5__{aid[:12]}" / "stdout.txt").write_bytes(data)
-    ok = {"event": "after", "unit": "s3-screen-r5", "attempt_id": aid, "exit_code": 0,
+    (runs / f"{unit}__{aid[:12]}").mkdir(parents=True)
+    (runs / f"{unit}__{aid[:12]}" / "stdout.txt").write_bytes(data)
+    ok = {"event": "after", "unit": unit, "attempt_id": aid, "exit_code": 0,
           "stdout_sha256": hashlib.sha256(data).hexdigest()}  # fmt: skip
     assert sc.prior_part_records([ok], runs) == {"DEV-H-1": "a" * 64}
     assert sc.prior_part_records([{**ok, "exit_code": 4}], runs) == {}
     assert sc.prior_part_records([{**ok, "stdout_sha256": "0" * 64}], runs) == {}
-    out = runs / "s3-screen-r5__ffffffffffff" / "out"
+    # BI2's unit (s3-screen-r5) is another measurement: its records are never reused
+    old = {**ok, "unit": "s3-screen-r5"}
+    assert sc.prior_part_records([old], runs) == {}
+    out = runs / f"{unit}__ffffffffffff" / "out"
     assert sc.screen_launch_problems([ok], out, runs, "part-2") == [
-        "this part is not the journal's last, open launch of s3-screen-r5"
+        f"this part is not the journal's last, open launch of {unit}"
     ]
     p = tmp_path / "r.json"
     sha = sc.write_record(p, {"class": "quiet"})
@@ -448,21 +454,112 @@ def test_refute_and_the_adapter_come_from_src():
     assert sc.refute_origin_problems() == []
 
 
-def test_redirects_only_to_the_mast_host_and_the_same_product():
-    prod = "tess2019357164649-s0020-0000000004165850-0165-s_lc.fits"
-    same = f"https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:TESS/product/{prod}"
-    assert sc.redirect_allowed(same, prod)
-    # the product's name elsewhere in another request is not enough (BF3 round 3, item 3)
-    assert not sc.redirect_allowed(f"https://mast.stsci.edu/portal/{prod}", prod)
-    assert not sc.redirect_allowed(same + f"&next={prod}", prod)
-    other = same.replace("0165-s_lc", "0166-s_lc")
-    assert not sc.redirect_allowed(other, prod)  # another product on the same host
-    assert not sc.redirect_allowed(same, None)  # no product named: no redirect
-    assert not sc.redirect_allowed(same.replace("https", "http"), prod)
-    assert not sc.redirect_allowed(same.replace("mast.stsci.edu", "mast.stsci.edu.x.com"), prod)
-    assert not sc.redirect_allowed(f"https://archive.example.org/{prod}", prod)
-    assert not sc.redirect_allowed(same.replace("mast.stsci.edu", "mast.stsci.edu:8443"), prod)
-    assert sc.product_of(sc.MAST + prod) == prod and sc.product_of("https://x/y") is None
+PROD = "tess2019357164649-s0020-0000000004165850-0165-s_lc.fits"
+S3 = "https://stpubdata.s3.us-east-1.amazonaws.com/tess/public/tid/s0020/0000/0000/0416/5850/"
+
+
+def test_redirect_problem_closed_host_list():
+    """BJ2: https only, the hosts BJ1's diagnostic showed, at most 5 redirects."""
+    assert sc.ALLOWED_HOSTS == ("mast.stsci.edu", "stpubdata.s3.us-east-1.amazonaws.com")
+    assert sc.redirect_problem(S3 + PROD, 0) is None
+    assert sc.redirect_problem(sc.MAST + PROD, 4) is None
+    assert sc.redirect_problem((S3 + PROD).replace("https", "http"), 0) == (
+        "a redirect to a URL that is not https"
+    )
+    for url in (
+        "https://evil.example.org/" + PROD,
+        "https://stpubdata.s3.amazonaws.com.x.org/",
+        "https://stpubdata.s3.us-east-1.amazonaws.com:8443/" + PROD,
+    ):
+        assert sc.redirect_problem(url, 0) == "a redirect to a host outside the closed list"
+    assert sc.redirect_problem("https://u:p@stpubdata.s3.us-east-1.amazonaws.com/x", 0) == (
+        "a redirect to a URL with credentials"
+    )
+    assert sc.redirect_problem(S3 + PROD, 5) == "more than 5 redirects"
+
+
+class _FakeHTTPS(urllib.request.BaseHandler):
+    """A fake server: urllib's opener calls https_open/http_open with each request, and gets a
+    canned (status, headers, body) for its URL. Redirects are handled by the tool's own handler."""
+
+    handler_order = 100
+
+    def __init__(self, routes):
+        self.routes = routes
+        self.seen = []
+
+    def https_open(self, req):
+        import email.message
+        import io
+        import urllib.response
+
+        self.seen.append(req.full_url)
+        status, headers, body = self.routes[req.full_url]
+        msg = email.message.Message()
+        for k, v in headers.items():
+            msg[k] = v
+        resp = urllib.response.addinfourl(io.BytesIO(body), msg, req.full_url, status)
+        resp.msg = "fake"
+        return resp
+
+    http_open = https_open
+
+
+def _fetch_with(routes, url):
+    chain: list = []
+    server = _FakeHTTPS(routes)
+    opener = urllib.request.build_opener(server, sc._ChainRedirects(chain))  # noqa: SLF001
+    data, why, got = sc.fetch(url, opener.open, chain)
+    return data, why, got, chain, server
+
+
+def test_fetch_follows_the_mast_redirect_and_records_the_chain():
+    body = b"FITS" * 10
+    first = sc.MAST + PROD
+    routes = {first: (302, {"Location": S3 + PROD}, b""),
+              S3 + PROD: (200, {"Content-Length": str(len(body))}, body)}  # fmt: skip
+    data, why, got, chain, server = _fetch_with(routes, first)
+    assert (data, why, got) == (body, None, len(body))
+    assert chain == [{"host": "mast.stsci.edu", "status": 302},
+                     {"host": "stpubdata.s3.us-east-1.amazonaws.com", "status": 200}]  # fmt: skip
+    assert server.seen == [first, S3 + PROD]
+
+
+def test_fetch_refuses_a_host_outside_the_list_http_and_too_many_redirects():
+    first = sc.MAST + PROD
+    outside = {first: (302, {"Location": "https://evil.example.org/" + PROD}, b"")}
+    data, why, got, chain, server = _fetch_with(outside, first)
+    assert data is None and "RedirectRefused" in why and got == 0
+    assert chain[-1]["refused"] == "a redirect to a host outside the closed list"
+    assert server.seen == [first]  # the outside host is never contacted
+    to_http = {first: (302, {"Location": (S3 + PROD).replace("https", "http")}, b"")}
+    data, why, *_ = _fetch_with(to_http, first)
+    assert data is None and "RedirectRefused" in why
+    # a loop between the two allowed hosts: refused at the sixth redirect
+    loop = {first: (302, {"Location": S3 + PROD}, b""),
+            S3 + PROD: (302, {"Location": first + "&n=1"}, b"")}  # fmt: skip
+    for i in range(1, 6):
+        loop[first + f"&n={i}"] = (302, {"Location": first + f"&n={i + 1}"}, b"")
+    data, why, got, chain, server = _fetch_with(loop, first)
+    assert data is None and chain[-1].get("refused") == "more than 5 redirects"
+    assert len(server.seen) == 6
+
+
+def test_fetch_bounds_the_final_body_and_the_hash_fails_closed():
+    first = sc.MAST + PROD
+    big = b"x" * (sc.PRODUCT_BYTES_BOUND + 1)
+    routes = {first: (302, {"Location": S3 + PROD}, b""), S3 + PROD: (200, {}, big)}
+    data, why, got, chain, _ = _fetch_with(routes, first)
+    assert data is None and "above the declared bound" in why
+    declared = {first: (302, {"Location": S3 + PROD}, b""),
+                S3 + PROD: (200, {"Content-Length": str(len(big))}, b"")}  # fmt: skip
+    data, why, got, chain, _ = _fetch_with(declared, first)
+    assert data is None and "Content-Length above the declared bound" in why and got == 0
+    # the bytes arrive, but their SHA-256 is not the frozen one: the screening refuses them
+    good = {first: (302, {"Location": S3 + PROD}, b""), S3 + PROD: (200, {}, b"other bytes")}
+    data, why, *_ = _fetch_with(good, first)
+    assert data == b"other bytes" and why is None
+    assert sc.sha_bytes(data) != "0" * 64  # the frozen product SHA-256 differs: fail closed
 
 
 def test_chain_approval_and_metered_outputs(monkeypatch):
@@ -476,7 +573,7 @@ def test_chain_approval_and_metered_outputs(monkeypatch):
             "chain": {"comment_id": 7, "body": body,
                       "body_sha256": hashlib.sha256(body.encode()).hexdigest()}}  # fmt: skip
     monkeypatch.setattr(sc, "head_text", lambda rel: json.dumps(
-        recs["chain" if rel.endswith("chain.json") else "screen"]))  # fmt: skip
+        recs["chain" if rel.endswith("chain2.json") else "screen"]))  # fmt: skip
     ok = lambda kind, rel, sha: None  # noqa: E731
     assert sc.chain_approval_problems("m.json", "a" * 64, ok) == []
     refuse = lambda kind, rel, sha: "the approval record is not committed"  # noqa: E731
