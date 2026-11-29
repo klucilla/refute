@@ -1,0 +1,17 @@
+{
+ "schema": "refute-v0513-s3-prereg-approval-1",
+ "kind": "screen2",
+ "issue": 218,
+ "comment_id": 7262979454,
+ "url": "https://github.com/klucilla/refute/issues/218#issuecomment-7262979454",
+ "issue_url": "https://api.github.com/repos/klucilla/refute/issues/218",
+ "author": "klucilla",
+ "created_at": "2026-11-29T21:34:12Z",
+ "updated_at": "2026-11-29T21:34:12Z",
+ "unedited": true,
+ "body_sha256": "bbb8969d97ce3a8dc7752a5db32969e67e2d83f72fec2c76f90550f5c2e9a305",
+ "manifest": "docs/validation/v0.5.13/manifests/s3-screening-manifest-3.json",
+ "manifest_sha256": "d734e39c24ff61e81633103f5b0731c1de4003da60d014a80b60da7a6ea9e1c0",
+ "line": "APPROVE-S3-SCREEN2 d734e39c24ff61e81633103f5b0731c1de4003da60d014a80b60da7a6ea9e1c0",
+ "line_alone_on_a_line": true
+}
