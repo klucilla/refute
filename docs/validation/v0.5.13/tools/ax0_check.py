@@ -35,18 +35,22 @@ def main() -> int:
         check=True,  # noqa: S607
     ).stdout
     want = hashlib.sha256(blob).hexdigest()
-    found = []
+    found, lines_with_token = [], []
     for c in comments:
         if not c.get("issue_url", "").endswith("/issues/218"):
             continue
         if (c.get("user") or {}).get("login") != "klucilla":
             continue
         for line in (c.get("body") or "").splitlines():
+            if TOKEN in line:
+                row = {"id": c["id"], "url": c["html_url"], "created_at": c["created_at"]}
+                lines_with_token.append(row | {"line": line[:300]})
             m = LINE.match(line)
             if m:
                 found.append({"id": c["id"], "url": c["html_url"], "created_at": c["created_at"],
                               "value": m.group(1), "equals_rev4": m.group(1) == want})  # fmt: skip
-    print(json.dumps({"rev4_sha256_in_git": want, "matches": found,
+    print(json.dumps({"rev4_sha256_in_git": want, "lines_with_token": lines_with_token,
+                      "matches": found,
                       "ok": bool(found) and all(f["equals_rev4"] for f in found)}))  # fmt: skip
     return 0
 
