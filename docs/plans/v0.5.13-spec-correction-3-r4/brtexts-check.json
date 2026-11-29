@@ -1,0 +1,55 @@
+{
+ "answer": "docs/plans/v0.5.13-spec-correction-3-r3-blind-review/result/answer.md",
+ "revision": "docs/plans/v0.5.13-spec-correction-3-r4.md",
+ "blocks": [
+  {
+   "item": "B1",
+   "lines": 5,
+   "first_line": "- **Derived again:** every F1 assertion of #227's manifest (`docs/validation/v0.",
+   "found_at_line": 479
+  },
+  {
+   "item": "B2",
+   "lines": 1,
+   "first_line": "- AV1's 227,000,000 to 227,035,299 (four U cells; nulls at +0 and red controls a",
+   "found_at_line": 503
+  },
+  {
+   "item": "B2",
+   "lines": 1,
+   "first_line": "- Manifest S2's freeze checks the ranges for disjointness against every prior ra",
+   "found_at_line": 513
+  },
+  {
+   "item": "B2",
+   "lines": 1,
+   "first_line": "- S's 36,000 input hashes, AU3's 6,000 and AV1's 13,200 are added to the identit",
+   "found_at_line": 520
+  },
+  {
+   "item": "B3",
+   "lines": 1,
+   "first_line": "- **The values κ = 100 and K = 4, and the floor `max(R_0, shift mean)`, are the ",
+   "found_at_line": 243
+  },
+  {
+   "item": "B3",
+   "lines": 1,
+   "first_line": "- **The floor is post hoc too.** It was chosen knowing AU3's result, the reviewe",
+   "found_at_line": 325
+  },
+  {
+   "item": "B3",
+   "lines": 1,
+   "first_line": "- **The limits S2's result carries,** in its record and in every later result th",
+   "found_at_line": 551
+  },
+  {
+   "item": "B4",
+   "lines": 3,
+   "first_line": "- **The origin:** on a fixture whose earliest valid cadences are not baseline ca",
+   "found_at_line": 615
+  }
+ ],
+ "all_found": true
+}

@@ -1,0 +1,265 @@
+diff --git a/docs/plans/v0.5.13-spec-correction-3-r3.md b/docs/plans/v0.5.13-spec-correction-3-r4.md
+index 25481aea..3c0abfad 100644
+--- a/docs/plans/v0.5.13-spec-correction-3-r3.md
++++ b/docs/plans/v0.5.13-spec-correction-3-r4.md
+@@ -1,7 +1,17 @@
+-# Battery version 5, specification correction 3, revision 3 (v0.5.13, step 3): a weight cap and a shift-averaged red term in F1's noise estimator
++# Battery version 5, specification correction 3, revision 4 (v0.5.13, step 3): a weight cap and a shift-averaged red term in F1's noise estimator
+ 
+ > **PROPOSED, not adopted.** Written on 2026-11-28 under the maintainer's decision AU4 (#218), on the charter's correction path (charter, step 3: "a dated specification correction listing the results already known, an authorized fresh blind review before adoption, tests pushed before source, and approval of the exact source diff").
+-> - **This is revision 3,** written on 2026-11-28 under the maintainer's decision AV3 (#218, comment 7249436350).
++> - **This is revision 4,** written on 2026-11-29 under the maintainer's decisions AW2 and AW3 (#218, block AW, recorded in comment 7249830163).
++>   - Revision 3 (`docs/plans/v0.5.13-spec-correction-3-r3.md`, commit `9db7a2b1720e575eaa40b4404c7a70e75bcfb852`, SHA-256 `824e834c89dcddb2a37a6e5e9dce80a35d1d46724c04a7fe41c067abed02c085`) is not edited.
++>   - Its blind review returned `NOT_APPROVABLE`, with 4 blocking items, all text-only ([stored](v0.5.13-spec-correction-3-r3-blind-review/README.md)).
++>   - **What revision 4 changes from revision 3, and nothing else:**
++>     1. It applies the blind review's blocking items B1 to B4 with their exact replacement texts, each marked *[Inserted word for word: blind review of revision 3, item Bn.]*, and its non-blocking items 1 to 9 as the maintainer decided in AW2, each marked *[Revision 4: non-blocking item n.]*. Item 10 is not applied.
++>     2. It records the maintainer's decision on the floor (kept) and the alternatives considered (section 4).
++>     3. It records the risk of a second failure by chance as a known risk (section 7), and the limit of decision B (section 6).
++>     4. It adds to the known results the literature review and the blind review of revision 3 (section 1).
++>   - The blind review's line numbers are revision 3's.
++> - **Revision 3's own header follows,** unchanged except that it no longer says "This is":
++> - **Revision 3,** written on 2026-11-28 under the maintainer's decision AV3 (#218, comment 7249436350).
+ >   - Revision 2 (`docs/plans/v0.5.13-spec-correction-3-r2.md`, commit `cb6fd60ee4b8fb7a25d1cf4640bb91440c84ffb5`, SHA-256 `a7c1e354a25f45a8291b3ae5eb13190f5d2bb5a16e326cae266324d3858d1b63`) is not edited.
+ >   - **What revision 3 changes from revision 2, and nothing else:**
+ >     1. Section 1 adds the result of the AV1 check, by cell, to the known results, and its list "Not done" says where the rules have run.
+@@ -157,6 +167,21 @@ Two further sets of 3,000 anchored-block nulls gave U 40 and 34, and capped B6 3
+ - In no case did the current `src/` F1 accept a case that rule 2 rejected. The oracle's grid 0 equals the current `src/` estimator to a relative 1.7e-13 in σ_r², and its `s2` is equal.
+ - The median σ̂_r of the red controls moves in the same way (anchored: 7.01e-4 → 8.24e-4).
+ 
++**The literature review** (added by revision 4; [stored](v0.5.13-spec-correction-3-r3-blind-review/README.md), `package/external/literature-review.md`, SHA-256 `97c97754e0e54c19df37fee94daf90bafa943c592c25156ad31a402f158b373d`). One Fable agent, read only, authorized by the maintainer, about 202 thousand tokens, 2026-11-28. It is not a project record: of its leads, only those checked at their source by revision 4 are cited (section 3).
++
++**The blind review of revision 3** (added by revision 4; [stored](v0.5.13-spec-correction-3-r3-blind-review/README.md), `result/answer.md`, SHA-256 `e14c0c2f2104756f225b6b853dd49e81549900f11aa74eb2bdcf8336a4a52ef1`). One Fable agent, read only, authorized by the maintainer, about 295 thousand tokens, 2026-11-29.
++- **Verdict `NOT_APPROVABLE`,** with 4 blocking items, all text-only. None changes κ, K, the floor, a cell or a threshold.
++  - B1: decision B could not be carried out as written, and its result could be vacuous;
++  - B2: AV1's seeds and inputs were missing from S2's disjointness design;
++  - B3: the floor was not listed among the post hoc choices, and S2's record was not required to carry the declared limits;
++  - B4: the described tests missed three implementation errors.
++- **The risks it names:**
++  - the floor's pass of the aligned cell may not generalize: it rests on the generator and the estimator sharing `t_min` (section 4, the floor);
++  - a correctly behaving F1 still has roughly a 10 to 20 % chance of failing at least one of S2's 20 criteria by chance (the reviewer's estimate, not a derivation; section 7);
++  - #227's re-derived assertions cannot detect a missing rule 2 (section 6, decision B);
++  - after adoption no white-only result describes the code in any family (A′).
++- Its 10 non-blocking items are applied as the maintainer decided (AW2), except item 10, which is not.
++
+ **Amendment 6, revision 3,** is adopted (#218, block AT, item AT1; commit `0d2183975c861d38cb06976e31e9171e2b89a277`, SHA-256 `b4d9ddc65e804d38d8d5b00d92438c5cc3043191c04337ad8dc00c91fcaa577e`).
+ - It sets DEV-T's screening cap at 120.
+ - It states that the screening reads no curve until this correction is adopted (AT1).
+@@ -200,14 +225,24 @@ This too is a hypothesis about cause. AU3 measured the counts and the σ̂_r, no
+ - **Kish's effective sample size,** `(Σw)²/Σw²`: "a frequently-used, general metric to indicate how much uncertainty and error increase due to weighting" (reference: Kish 1965, *Survey Sampling*, Wiley). Quoted from the R package `svyweight`, `eff_n`: https://search.r-project.org/CRAN/refmans/svyweight/html/eff_n.html, read 2026-11-28.
+ - **Weight trimming,** the cap of extreme weights in weighted estimates.
+   - "Trims very high or very low sampling weights to reduce the influence of outlying observations" (R package `survey`, `trimWeights`): http://r-survey.r-forge.r-project.org/pkgdown/docs/reference/trimWeights.html, read 2026-11-28.
++    - That function also divides the trimmed amount among the observations that were not trimmed, so that the total weight stays the same (same page, read again 2026-11-29). Rule 1 does not redistribute. *[Revision 4: non-blocking item 5.]*
++  - **The cap's form, a multiple of the median weight:** NAEP's 2015 student-weight trimming. "Any student weight within a given trimming group greater than a specified multiple of the median weight value of the given trimming group has its weight scaled back to that threshold"; the multiples were 3.5 (public schools) and 4.5 (private schools). NCES, "Trimming of Student Weights for the 2015 Assessment", NAEP Technical Documentation: https://nces.ed.gov/nationsreportcard/tdw/weighting/2015/trimming_of_student_weights_for_the_2015_assessment.aspx, read 2026-11-29. It is the direct precedent for rule 1's form; κ = 100 is far looser than those multiples. *[Revision 4: non-blocking item 6.]*
+   - "Weight trimming reduces large weights to a maximum value, reducing variability but introducing bias": M. R. Elliott (2009), *Journal of Official Statistics* 25(1), "Model Averaging Methods for Weight Trimming in Generalized Linear Regression Models", abstract, https://pubmed.ncbi.nlm.nih.gov/23275683/, read 2026-11-28.
+ - **The alternative, an error floor added in quadrature,** is common in astronomical measurement. One example: P. Astier et al. (2013), *A&A* 557, A55, "Photometry of supernovae in an image series: methods and application to the SuperNova Legacy Survey (SNLS)", section 6.1. That paper adds in quadrature a "position noise floor" to the measured position uncertainties (an astrometric floor, not a photometric one): https://www.aanda.org/articles/aa/full_html/2013/09/aa21668-13/aa21668-13.html, read 2026-11-28.
++  - **A photometric example, the alternative to rule 1 considered in section 4:** J. Skowron et al. (2016), "Analysis of photometric uncertainties in the OGLE-IV Galactic Bulge microlensing survey data" (accepted to *Acta Astronomica*, as arXiv records it), Eq. 5: `δm_i,new = √((γ δm_i)² + ε²)`, where ε is "aimed to model the level of the fixed error floor in the observed light curves". https://arxiv.org/abs/1604.01966 and https://arxiv.org/pdf/1604.01966, read 2026-11-29. *[Revision 4: non-blocking item 6.]*
+ - **Red noise estimated from means over windows of the transit's duration, at every position:** F. Pont, S. Zucker and D. Queloz (2006), *MNRAS* 373, 231–242, "The effect of red noise on planetary transit detection".
+   - Pages and DOI (10.1111/j.1365-2966.2006.11012.x) as NASA ADS gives them: https://ui.adsabs.harvard.edu/abs/2006MNRAS.373..231P/abstract, read 2026-11-28. arXiv's journal reference reads "373:217-230"; ADS's pages are used.
+   - Their section 2.6, from the arXiv text (https://arxiv.org/pdf/astro-ph/0608597, read 2026-11-28): "calculate the mean of the flux, F_j, over a sliding interval of duration l, equal to the duration of the detected transit, recording the number of points n_j in the interval. The interval slides along the whole time series, in steps smaller than the time sampling interval". Their section 2.9 gives `V(n) = σ_w²/n + σ_r²`.
+   - It is the antecedent of F1's binned estimate (correction 2, revision 1, section 3). It backs rule 2's average over shifts: means over windows of the transit's duration taken at many positions, not at one fixed phase. It says nothing about weight caps.
++- **The single binning at the transit's duration, the current grid** (*[Revision 4: non-blocking item 6]*): J. D. Hartman and G. Á. Bakos (2016), "VARTOOLS: A Program for Analyzing Astronomical Time-Series Data", section 2.2.1.6, Eq. 16: `σ_r² = σ_bin² − σ_bin,thy²`, "where σ_bin is the r.m.s. of the residual light curve after binning in time with a bin-size equal to the duration of a transit". It does not say where the bins start. https://arxiv.org/pdf/1605.06811, read 2026-11-29.
++- **Averaging over shifted bin origins, the basis of rule 2's average** (*[Revision 4: non-blocking item 6]*):
++  - D. W. Scott (1985), "Averaged Shifted Histograms: Effective Nonparametric Density Estimators in Several Dimensions", *The Annals of Statistics* 13(3), 1024–1040: "form several histograms with equal bin widths but different bin locations and average these shifted histograms". https://www.stat.cmu.edu/~rnugent/PCMI2016/papers/ScottASH, read 2026-11-29.
++  - W. J. Riley (2008), *Handbook of Frequency Stability Analysis*, NIST Special Publication 1065, section 5.2.4, "Overlapping Allan Variance": it "makes maximum use of a data set by forming all possible overlapping samples at each averaging time"; the overlapping differences "are not all statistically independent", but "nevertheless increase the number of degrees of freedom". https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication1065.pdf, read 2026-11-29.
++  - Riley's overlapping estimator uses every position; Scott averages several shifted histograms. Neither prescribes four fixed shifts; K = 4 approximates the average over all positions (section 4).
+ - **The wavelet method,** an alternative set aside (section 4): J. A. Carter and J. N. Winn (2009), *ApJ* 704, 51–67, "Parameter Estimation from Time-Series Data with Correlated Errors: A Wavelet-Based Method and its Application to Transit Light Curves": "We present an accurate and fast [O(N)] algorithm for parameter estimation based on computing the likelihood in a wavelet basis." https://arxiv.org/abs/0909.0747, read 2026-11-28. Its abstract assumes noise with a power spectral density varying as 1/f^γ.
+-- **The values κ = 100 and K = 4 are the project's choices, made post hoc** (section 4). No source gives them.
++- **The values κ = 100 and K = 4, and the floor `max(R_0, shift mean)`, are the project's choices, made post hoc** (section 4). No source gives them.
++
++  *[Inserted word for word: blind review of revision 3, item B3.]*
+ 
+ ## 4. The rules (normative)
+ 
+@@ -227,6 +262,7 @@ This too is a hypothesis about cause. AU3 measured the counts and the σ̂_r, no
+   - Negative indices (cadences before a shifted origin) are bins like any other. An implementation may add a constant to every index of a grid, which changes no bin.
+   - An index that is invalid makes F1 `not_assessed` with the reason "noise unavailable (baseline or bins)", never an exception. Invalid means non-finite, or with an absolute value of 2^53 or more, the two cases `_as_index` refuses.
+   - **A declared change of reason:** the current code reaches that path through `_as_index`'s `ValueError` and reports "numerical failure: ValueError". The corrected code reports "noise unavailable (baseline or bins)" there. This is the one reason that changes.
++    - **The record's form changes with it.** Today that record has coverage 0 and empty metrics (`screen_d5.py`, line 256). The corrected record is the ordinary "noise unavailable" record (line 280): its coverage as computed before the noise, and metrics holding `dropped` and `valid`. *[Revision 4: non-blocking item 2.]*
+ - **`s²`** is computed once, over the whole baseline, with the capped weights, as now. It does not depend on the bins.
+ - **Each grid** takes correction 2, revision 1's bin rules unchanged, on the capped weights:
+   - bins of width T over the baseline cadences;
+@@ -246,10 +282,20 @@ This too is a hypothesis about cause. AU3 measured the counts and the σ̂_r, no
+ - So `σ_par²` is never smaller, and `OE_box` never larger, than correction 2, revision 1's on the same weights.
+ - On every such input whose weights the cap leaves unchanged, F1 rejects no case that correction 2, revision 1 accepts. The cost is in power: a red control may lose rejections.
+ - **The condition is real.** Grid 0 can hold 3 valid bins while a shifted grid holds 2. Then a case that correction 2, revision 1 assessed (`pass` or `fail`) becomes `not_assessed`, and the cell's requirement of 0 `not_assessed` can fail even though no rejection was added. Test 6 of section 8 checks this transition, and S2 reports every such case.
+-- **The average over shifts** is Pont et al.'s sliding window taken at four positions. It estimates the variance of a T-window mean averaged over phases, which is what a transit window at an arbitrary phase carries.
++- **The average over shifts** approximates Pont et al.'s sliding window. *[Revision 4: non-blocking item 4.]* It estimates the variance of a T-window mean averaged over phases, which is what a transit window at an arbitrary phase carries.
+ - **The floor keeps** the current grid's estimate where the noise's structure shares the estimator's grid origin.
+ - **Declared:** the aligned-block cell passes only because its non-transit blocks share the estimator's grid origin (`t_min`). Without the floor, the shift average would see 0.6875 σ_r² there, against whole-block transit windows that carry σ_r².
+ 
++**The floor: the maintainer's decision (AW2, #218, block AW, recorded in comment 7249830163).** *[Revision 4.]*
++- **Kept,** as `max(R_0, shift mean)` above.
++- **The justification is its one-way property:** when all four grids are valid, it adds no rejection on unchanged weights, so the old null counts stay upper bounds (the property above, and section 6).
++- **Its label:** a post hoc choice of the project, with no published precedent (B3, section 3 and below).
++- **The alternatives, considered and not chosen,** with the blind review's reasons (its section 4, item 1):
++  - **the plain K = 4 mean:** better grounded (Pont et al.), but under the frozen rule the aligned B6 null is expected to fail (an expected count of about 39 of 3,000, by section 5's model), so #224 would be expected to stay unmet. The review says "for certain"; the count is an expectation, not a certainty;
++  - **a mean over all offsets:** the best-grounded form, with no K. It sees 2/3 of the block variance, so the aligned cell fails the same way, and the anchored cell sits at about 0.93. It costs more bin work;
++  - **the maximum over shifts:** the anchored red control is expected to fail (about 278 of 300).
++- **No option calibrates block noise in general** (the same item). When the windows match the blocks and the grid does not, rule 2 gives less than the needed variance: 0.6875 (about 0.69) at an offset of half a bin, and as little as 0.65625 at three eighths of a bin; at smaller offsets grid 0 sees more (0.82 at a tenth of a bin), all by `h(x)` of the K criterion below. In the opposite case it gives up to twice the needed variance.
++
+ **Recorded F1 metrics (report-only; not in `not_assessed` records, which keep `dropped` and `valid` as now; non-blocking item 6):**
+ - the cap's metrics:
+   - `baseline_weight_cap`: the value `κ · median_b(w)`;
+@@ -276,6 +322,9 @@ The screen record carries this correction's SHA-256 under `spec_correction_3_sha
+ **κ and K are estimator constants, not decision thresholds.** The thresholds `OE_box > 3`, 19 of 3,000 and 281 of 300 are unchanged.
+ - **Both are post hoc.** κ = 100 was chosen knowing Part S's result and the families' weight ratios (90.25 at most, against 10¹² for B6). K = 4 was chosen knowing AU3's result and the arithmetic of section 5.
+ - The new measurement (section 7) tests them on fresh seeds; it does not validate them.
++- **The floor is post hoc too.** It was chosen knowing AU3's result, the reviewer's check and the arithmetic of section 5, by which the plain shift average is expected to fail the aligned-block null. It rests on the property above (no added rejection on unchanged weights), not on a source or on real data.
++
++  *[Inserted word for word: blind review of revision 3, item B3.]*
+ 
+ **Why κ = 100:** outside B6, the largest ratio of baseline weights in the M1 and M2 recipes (`docs/validation/v0.5.12/step1/m1_common.py`, `sigmas`) is below 100.
+ - U has one σ.
+@@ -296,6 +345,7 @@ In B6, the heavy cadence (`b_idx`, σ = σ0/10⁶) is capped at 100 times the me
+   - **K = 4**, ranging from 0.65625 to 0.6875: **3.125 %**.
+ 
+   K = 4 is the smallest K that meets it.
++- **The criterion is the plain shift average's.** With the floor, rule 2's output still depends on phase, from about 0.656 to 1.0 of the block variance. *[Revision 4: non-blocking item 7.]*
+ - **On the two block cells, K = 2 would also pass on paper:**
+   - aligned: g = 1 (the floor);
+   - anchored: g = 0.75/0.7152 ≈ 1.05.
+@@ -306,7 +356,7 @@ In B6, the heavy cadence (`b_idx`, σ = σ0/10⁶) is capped at 100 times the me
+ K is post hoc, like κ.
+ 
+ **The alternatives considered and set aside, for rule 1:**
+-1. **An error floor added in quadrature to every cadence** (`σ_i' = √(σ_i² + σ_sys²)`).
++1. **An error floor added in quadrature to every cadence** (`σ_i' = √(σ_i² + σ_sys²)`; the photometric example is Skowron et al. 2016, Eq. 5, section 3). *[Revision 4: non-blocking item 6, the source.]*
+    - Its scale could come from the baseline itself (for example a fraction of `median_b(σ)`).
+    - It still changes every weight, U's included.
+    - It changes the relative weights of S9.5, P2.4 and P9.5, and the floor's fraction is a new tuning.
+@@ -386,12 +436,20 @@ The bounds are on the **expected** g (where the expected count meets the limit).
+   - aligned: nulls about 8 and red controls about 293. The reviewer's check gave 8 and 296 for U with the current grid.
+   - AR(1): no expected count is stated. The floor's upward bias in stationary noise is not derived here, so it may cost red-control rejections that this draft does not predict.
+ 
+-  These are hypotheses, stated before any run. The measurement of section 7 decides.
++  These were hypotheses, stated in revision 2 before any run of the rules. The measurement of section 7 decides.
++
++  *Revision 4 (non-blocking item 1):* AV1 (section 1) ran after them. The floor's bias, as the rise of the mean `σ_r²` of rule 2 over the current grid's, over each cell's 3,300 U cases, at a median of 486 grid-0 bins, from a read-only recount of `av1-check-cases.json` (`docs/validation/v0.5.13/step3/aw2-floor-bias.json`; verification, not a rerun):
++  - AR(1), 1 h: +0.73 %;
++  - AR(1), 6 h: +0.14 %;
++  - aligned blocks: 0 % (the shift mean averaged 0.69 of `R_0` and never exceeded it);
++  - anchored blocks: +37.2 %.
++
++  The blind review's own recount gives the same figures (0.73 %, 0.14 %, 0 % and 37 %). The bias is not bounded for short baselines: by the reviewer's reading it grows roughly as one over the square root of the bin count.
+ 
+ ## 6. What else changes
+ - **F1's values.**
+   - Rule 1 changes them on inputs whose baseline has a weight above 100 times the median: every B6 input, white-only ones included, and every real curve with such a cadence.
+-  - Rule 2 may change `sigma_r`, `sigma_odd`, `sigma_even` and `oe_box` on assessed inputs where its clipped `σ_r²` exceeds `max(0, R_0)`, in every family. `oe_box` can stay zero if the odd and even means are equal. A shift mean above a negative `R_0` that still clips to zero changes nothing. How often a change happens is not measured.
++  - Rule 2 may change `sigma_r`, `sigma_odd`, `sigma_even` and `oe_box` on assessed inputs where its clipped `σ_r²` exceeds `max(0, R_0)`, in every family. `oe_box` can stay zero if the odd and even means are equal. A shift mean above a negative `R_0` that still clips to zero changes nothing. How often a change happens is measured only in AV1's four synthetic U cells (section 1). *[Revision 4: non-blocking item 1.]*
+   - Rule 2 can turn an assessed case into `not_assessed` when a shifted grid has fewer than 3 bins (section 4).
+   - **The bit-identity of revision 1 no longer holds** for the families outside B6.
+ - **What stays valid by bit-identity** (test 1 of section 8), on an assessed result whose weights the cap leaves intact, for U, S9.5, P2.4, P9.5, T2 and T6:
+@@ -418,10 +476,19 @@ The bounds are on the **expected** g (where the expected count meets the limit).
+ - **#227's 183 assertions, under decision B, the maintainer's (AV2, #218, comment 7249436350).**
+   - **#227's record is not edited,** because it holds for v0.5.12's code. #227's met status, declared on the code it was frozen for, is not changed by this correction.
+   - The count of 183 is from `docs/validation/v0.5.13/step2/declaration-adopted.md`, the declaration that met #227 (non-blocking item 9).
+-  - **Derived again:** every F1 assertion of #227's manifest (`docs/validation/v0.5.13/manifests/m227-manifest.json`) whose value this correction changes is derived again, by the corrected specification, with the same independent generator (`docs/validation/v0.5.13/tools/m227_expect.py`), reading neither `src/` nor the oracle, as part of the tests that come before the code (section 8). The corrected code must pass them.
++  - **Derived again:** every F1 assertion of #227's manifest (`docs/validation/v0.5.13/manifests/m227-manifest.json`) whose value this correction changes is derived again, by the corrected specification, by the method of the same independent generator (`docs/validation/v0.5.13/tools/m227_expect.py`), reading neither `src/` nor any oracle (`av1_rules.py` and the tests' correction-3 oracle included), as part of the tests that come before the code (section 8). The corrected code must pass them.
++    - **Which ones, fixed here by the rules and by no computed value:** #227's fixtures have one σ on every cadence, so rule 1 caps nothing, and `s2`, `delta_odd` and `delta_even` keep their frozen intervals. Rule 2 changes the law of `sigma_r`, `sigma_odd` and `sigma_even` in C01, C02, C06, C07 and C08, and of `oe_box` in C02. These 16 assertions are derived again; the other 167 stay as they are.
++    - **How:** `m227_expect.py` and #227's manifest are not edited. A new generator file, a copy of `m227_expect.py` changed only in its F1 noise law, writes a new manifest file holding the 16 under their #227 IDs. It keeps #227's frozen tolerance rule (the plan's item 4): the tail α = 2Φ(−5) per assertion, split equally over the assertion's components, exact quantiles, monotone propagation, and both readings of every tie, on each grid's edges. Each grid's `Q₀,j` is one component, with its own bins, count `M_j` and noncentral chi-square law. The upper bound of `σ_r²` is the largest of the four grids' bounds, because `max(R_0, mean) ≤ max_j R_j`. The lower bound of `sigma_r` stays 0. No other widening is allowed. If a grid of a #227 fixture has fewer than 3 bins, the generator stops and the maintainer decides.
++    - **Frozen with the tests:** the new generator, the new manifest and its SHA-256 are in the tests' push and under its freeze. Nothing of them changes after it.
++    - **A declared limit:** these intervals bound `sigma_r` from above only, so they do not distinguish rule 2 from the current grid alone. Rule 2 is tested by tests 5 and 6 of section 8, not by #227's assertions.
++
++    *[Inserted word for word: blind review of revision 3, item B1.]*
++  - **The count, checked before B1 was written** (AW2; `docs/validation/v0.5.13/step3/aw2-m227-count.json`, read only): #227's manifest holds 183 assertions, 86 of them on F1; the 16 named above are all asserted F1 fields, and 167 assertions remain. *[Revision 4.]*
++  - **The limit of B1 is declared by the maintainer** (AW2): #227's assertions bound `sigma_r` from above only and do not detect a missing rule 2. No new two-sided assertion is asked for. *[Revision 4.]*
+   - **Unchanged:** the assertions whose value this correction does not change stay as they are, with no exclusion or `xfail`, and must pass too.
+   - **A failure** in either set stops the work before the new measurement (section 7).
+   - **Known to be at risk when revision 2 was written:** #227's manifest asserts F1's `metrics.sigma_r`, `sigma_odd`, `sigma_even`, `s2`, `delta_odd` and `delta_even` for cases C01, C02, C06, C07 and C08, and `metrics.oe_box` for C02. The `sigma_r` intervals carry the basis "F1 by correction 2 r1, section 4". Rule 2 may change `sigma_r`, `sigma_odd`, `sigma_even` and `oe_box` wherever its clipped `σ_r²` exceeds `max(0, R_0)`.
++    - With one σ on every cadence of #227's fixtures, no rule changes `s2`, `delta_odd` or `delta_even`; they were listed here as at risk in revision 2, and they are not. *[Revision 4: non-blocking item 8.]*
+   - **Their own evidence:** #227's probe (`docs/validation/v0.5.13/step2/probe_m227.py`) is outside the default test collection. So the approved `src/` commit needs, both on that same commit:
+     - full CI (`scripts/ci_evidence.py <sha> --level full`);
+     - a separate JUnit holding exactly #227's assertion IDs, each unchanged or derived again under decision B, all passing.
+@@ -433,6 +500,9 @@ The bounds are on the **expected** g (where the expected count meets the limit).
+   - The ranges used include:
+     - Part S's 224,000,000 to 224,095,299 (`s3_synth.py`: base 224,000,000, a stride of 10,000 per cell, and the controls at +5,000);
+     - AU3's 226,000,000 to 226,002,999, where U and B6 shared seeds;
++    - AV1's 227,000,000 to 227,035,299 (four U cells; nulls at +0 and red controls at +5,000 per cell);
++
++      *[Inserted word for word: blind review of revision 3, item B2.]*
+     - the v0.5.12 exploratory records'.
+   - The blind reviewer used its own generator streams (`default_rng([777002, …])`, `[777003, …]`), not the project's.
+   - **Fixed at adoption:**
+@@ -440,12 +510,16 @@ The bounds are on the **expected** g (where the expected count meets the limit).
+     - the control background is `225,005,000 + 10,000 c + j` (j < 300, one per pair);
+     - c = 0 to 9 in Part S's cell order (the order of `s3-result-s.json`);
+     - this is the same layout moved by 1,000,000. No case in it has been built or scored.
+-  - Manifest S2's freeze checks the ranges for disjointness against every prior range and record before any F1 call, AU3's range and its 6,000 input hashes included.
++  - Manifest S2's freeze checks the ranges for disjointness against every prior range and record before any F1 call: AU3's range and its 6,000 input hashes, AV1's range and its 13,200 input hashes, and the seeds of every test fixture and timing run of this correction included.
++
++    *[Inserted word for word: blind review of revision 3, item B2.]*
+ - **The same generators and pairing:** S2 uses Part S's generators and its white–red control pairing, unchanged (`s3_synth.py`'s generation and control-depth code).
+   - **The scientific logic stays unchanged:** generation, noise, injection, control depths, pairing, the rule and its decision. Apart from the new seed base, any scientific change is outside S2 and follows the charter's process (a new specification correction, with its own stops). A diff against the version Part S used is recorded in S2, with both SHA-256 values.
+   - **The infrastructure changes are authorized here,** each shown in that diff:
+     - the manifest's seed formulas and ranges are derived from the base, not written separately;
+-    - S's 36,000 input hashes and AU3's 6,000 are added to the identity catalogue that S2's freeze checks for collisions;
++    - S's 36,000 input hashes, AU3's 6,000 and AV1's 13,200 are added to the identity catalogue that S2's freeze checks for collisions;
++
++      *[Inserted word for word: blind review of revision 3, item B2.]*
+     - S2 has its own approval record, gate kind, measurement ID and output paths. S's approval record and outputs are never reused;
+     - **each S2 row also records** `sigma_r`, `s2`, `baseline_points_capped`, `red_r0` and `red_shift_mean`. They are required in every `pass` or `fail` row; a `not_assessed` row has none of them. They stay report-only (non-blocking item 3).
+     - **The cap check:**
+@@ -470,8 +544,13 @@ The bounds are on the **expected** g (where the expected count meets the limit).
+   - runs only batches with neither a started marker nor a record;
+   - stops if any batch has a started marker without such a record, or a record that does not check, with or without a marker (a rerun needs its own approval), as Part S's runner already does.
+ - **If any required cell fails,** #224 stays unmet. The work returns to the charter's stop before anything advances to the panel.
++  - **A known risk** (the maintainer's decision AW2): a correctly behaving F1 still has roughly a 10 to 20 % chance of failing at least one of the 20 criteria by chance. This is the blind reviewer's estimate from the U rates of Part S and AV1, not a derivation. The handling of a failure stays as this item says, unchanged. *[Revision 4.]*
++- **The earlier attempts:** S2's manifest and pre-registration cite Part S's failure, AU3 and AV1 as earlier attempts on the same question (Process diet 2, item 4). *[Revision 4: non-blocking item 9.]*
+ - **A new measurement ID,** and a new manifest (S2) pushed with its order proof. Its run needs the maintainer's approval in #218 (charter, Stops, item 5). Adopting this correction is item 4, and the first `src/` commit is item 3.
+ - **The white-only regression:** A1, as section 6 states.
++- **The limits S2's result carries,** in its record and in every later result that cites it: (1) the aligned-block cell is assessed with an estimator grid that shares the generator's block origin (`t_min`), and by section 5 the shift average alone would see 0.6875 of the needed variance there; (2) the white-only regression of the seven families is unmeasured under the corrected F1 (A1, A′); (3) the cap's declared limits of section 5; (4) F1's calibration is unestablished for block-like noise whose phase against the grid and against the transit windows differs from the two cells'.
++
++  *[Inserted word for word: blind review of revision 3, item B3.]*
+ - **Part S's first result stays recorded and reported.** Nothing of it is replaced.
+ - **The real panel** (step 3, Part R) runs only with the corrected F1, after this adoption and its own manifests (AT1).
+ 
+@@ -484,7 +563,7 @@ The bounds are on the **expected** g (where the expected count meets the limit).
+   - AU3, 283 CPU-s for 6,000 cases.
+ - **Rule 2's factor:** it quadruples the bin work. Two cost scenarios, not measurements:
+   - if the bin work were all of F1's time, F1 would cost up to about 188 ms per synthetic case;
+-  - if the source vectorizes the bins, close to the current 47 ms.
++  - if the source vectorizes the bins, close to the current 47 ms. Grid 0 keeps the current code's summation order, which test 1's bit-identity requires; only the shifted grids may be computed otherwise. *[Revision 4: non-blocking item 3.]*
+ 
+ | Item | CPU-s |
+ | --- | --- |
+@@ -501,7 +580,7 @@ The bounds are on the **expected** g (where the expected count meets the limit).
+    - On fixed fixtures of U, S9.5, P2.4, P9.5, T2 and T6 built with the M1 recipe, and of U with red noise (AR(1) 1e-3, 1 h), the current code's values are captured from `src/` at the named pre-change commit and stored exactly (as `float.hex`).
+    - Their seeds are disjoint from every recorded range and from S2's (non-blocking item 4); M2 is not rerun.
+    - The test first requires that both codes assess every fixture of this test (no `not_assessed`), and fails otherwise. The corrected code then reproduces, bit for bit:
+-     - `max(0, red_r0)` equal to the current `σ_r²`;
++     - `max(0, red_r0)` equal to the current `σ_r²` (so grid 0 keeps the current code's summation order; *[Revision 4: non-blocking item 3]*);
+      - `s2`;
+      - `m_b` (through `delta_odd` and `delta_even`);
+      - `state` where the shift mean does not exceed `R_0`, together with `reason`, `coverage`, `coverage_unit`, `threshold` and every unchanged metric.
+@@ -509,7 +588,7 @@ The bounds are on the **expected** g (where the expected count meets the limit).
+      - `baseline_points_capped` = 0;
+      - `baseline_weight_cap` equals `100 · median_b(w)`, computed by the oracle;
+      - `baseline_kish_n` equals `baseline_kish_n_capped`;
+-     - `red_r0` and `red_shift_mean` equal the oracle's.
++     - `red_r0` and `red_shift_mean` equal the oracle's, to a stated relative tolerance (AV1's oracle differs from `src/` by up to 1.7e-13 in `σ_r²`). *[Revision 4: non-blocking item 3.]*
+    - *[Adapted from revision 1's test 1: rule 2 changes `sigma_r`, `sigma_odd`, `sigma_even` and `oe_box` in every family, so whole-record identity is replaced by identity of the fields the rules do not touch and of `red_r0`.]*
+ 2. **The cap.** On a synthetic baseline with one cadence of σ = σ0/10⁶:
+    - `baseline_points_capped` = 1;
+@@ -533,6 +612,13 @@ The bounds are on the **expected** g (where the expected count meets the limit).
+    - The final `σ_r²` is `max(0, max(red_r0, red_shift_mean))`, clipped once, after every grid and the mean are valid.
+    - **The transition:** on a fixture where grid 0 has exactly 3 valid bins and a shifted grid has 2, correction 2, revision 1's code gives `pass` and the corrected code gives `not_assessed` with the reason "noise unavailable (baseline or bins)", not an exception.
+    - **The invalid index:** a fixture with valid epochs whose grid-0 bin index is invalid (non-finite, or 2^53 or more in absolute value) exercises the bin guard in both codes. The corrected code gives `not_assessed` with that reason, where the current code reports "numerical failure: ValueError".
++   - **The origin:** on a fixture whose earliest valid cadences are not baseline cadences (`d(t, 0) ≤ T` at `t_min`), every grid's origin is `t_min + j·T/4` with `t_min` the minimum of the valid times, not of the baseline times. The fixture is built so that the two readings put at least one cadence in different bins of grid 0 and give different `red_r0`.
++   - **The clipping:** on three fixtures fixed by seed, where (i) `R_0 < 0 <` the shift mean, (ii) at least one `R_j < 0` while the shift mean is positive and above `R_0`, and (iii) every `R_j < 0`: `red_r0` and `red_shift_mean` are the unclipped values, and `σ_r²` equals `max(0, max(red_r0, red_shift_mean))` and the oracle's, to the stated tolerance. A mean of clipped `R_j` must fail (ii).
++   - **The final values:** on every fixture of tests 5 and 6, `sigma_r`, `sigma_odd`, `sigma_even` and `oe_box` equal the independent oracle's, to stated tolerances.
++
++   *[Inserted word for word: blind review of revision 3, item B4.]*
++
++   *Note of revision 4 (not part of the review's text):* the fixtures of test 6 whose expected record is `not_assessed` (the transition and the invalid index) have no final values; there, "the final values" means that the corrected code's record, like the oracle's, holds none of `sigma_r`, `sigma_odd`, `sigma_even` and `oe_box`.
+ 7. **In-transit untouched.** With a tiny σ on one in-transit cadence (the T2 and T6 recipe), `W_par`, `N_eff,par` and the in-transit means are unchanged, and no baseline weight is capped.
+ 8. **Kish's n:**
+    - `baseline_kish_n` equals `(Σw)²/Σw²`;
+@@ -543,6 +629,6 @@ The bounds are on the **expected** g (where the expected count meets the limit).
+    - **The goldens:** before the source changes, a pushed listing records every test and recorded value whose expected value is the old estimator's, with its reason and its replacement under the rule of section 6. It covers:
+      - the recorded-value tests;
+      - `tests/test_v0512_correction2.py`;
+-     - #227's F1 assertions, under decision B (section 6): those whose value this correction changes, derived again by `m227_expect.py` from the corrected specification (reading neither `src/` nor the oracle) and pushed with these tests; the others unchanged. A failure in either set stops the work before the new measurement.
++     - #227's F1 assertions, under decision B (section 6): the 16 whose value this correction changes, derived again by the new generator of section 6 (a copy of `m227_expect.py` changed only in its F1 noise law), reading neither `src/` nor any oracle, and pushed with these tests; the other 70 F1 assertions unchanged (167 of #227's 183 assertions stay as they are). A failure in either set stops the work before the new measurement. *[Revision 4: adapted to B1.]*
+    - After the source change, the full suite runs. Only the listed IDs differ from before, each replaced, and none is excluded.
+ 10. **Callers.** `_noise_f1` keeps one caller, `_f1_box`, and `_noise` is byte-identical.
