@@ -1,0 +1,12 @@
+{
+ "name": "bk3-text-check",
+ "question": "BK3 (#218): the single approval text holds every term the tools require, the two approval lines (screen2, chain2, with the screening manifest's blob SHA-256) each alone on a line, and no other approval line. Read only.",
+ "choices": "docs/validation/v0.5.13/tools/bk3_text_check.py <text file> <manifest path>; git show only; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bk3_text_check.py"],
+ "identity": ["docs/validation/v0.5.13/tools/bk3_text_check.py", "docs/validation/v0.5.13/tools/s3_screen.py", "docs/validation/v0.5.13/tools/s3_gate.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}
