@@ -1,0 +1,71 @@
+{
+ "schema": "refute-v0513-bj1-redirect-diagnostic-1",
+ "labels": [
+  "exploratory",
+  "post hoc",
+  "method_status: not_validated"
+ ],
+ "question": "docs/validation/v0.5.13/step3/redirect/bj1-question.md",
+ "request": "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:TESS/product/<file>",
+ "rule": "GET without following redirects; each https hop followed one at a time, at most 5; every response closed after its headers (no body byte read)",
+ "products": [
+  {
+   "product": "tess2018206045859-s0001-0000000025155310-0120-s_lc.fits",
+   "tic": 25155310,
+   "hops": [
+    {
+     "host": "mast.stsci.edu",
+     "status": 302,
+     "location": {
+      "scheme": "https",
+      "host": "stpubdata.s3.us-east-1.amazonaws.com",
+      "port": null,
+      "path": "/tess/public/tid/s0001/0000/0000/2515/5310/tess2018206045859-s0001-0000000025155310-0120-s_lc.fits",
+      "query_parameters": []
+     }
+    },
+    {
+     "host": "stpubdata.s3.us-east-1.amazonaws.com",
+     "status": 200,
+     "location": null
+    }
+   ],
+   "final_status": 200,
+   "hosts": [
+    "mast.stsci.edu",
+    "stpubdata.s3.us-east-1.amazonaws.com"
+   ]
+  },
+  {
+   "product": "tess2018292075959-s0004-0000000025155310-0124-s_lc.fits",
+   "tic": 25155310,
+   "hops": [
+    {
+     "host": "mast.stsci.edu",
+     "status": 302,
+     "location": {
+      "scheme": "https",
+      "host": "stpubdata.s3.us-east-1.amazonaws.com",
+      "port": null,
+      "path": "/tess/public/tid/s0004/0000/0000/2515/5310/tess2018292075959-s0004-0000000025155310-0124-s_lc.fits",
+      "query_parameters": []
+     }
+    },
+    {
+     "host": "stpubdata.s3.us-east-1.amazonaws.com",
+     "status": 200,
+     "location": null
+    }
+   ],
+   "final_status": 200,
+   "hosts": [
+    "mast.stsci.edu",
+    "stpubdata.s3.us-east-1.amazonaws.com"
+   ]
+  }
+ ],
+ "hosts_seen": [
+  "mast.stsci.edu",
+  "stpubdata.s3.us-east-1.amazonaws.com"
+ ]
+}
