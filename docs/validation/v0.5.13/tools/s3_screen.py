@@ -32,9 +32,15 @@ the frozen part IDs, and the code SHA-256 of this tool, the gate, ``s3_pools.py`
   committed blob at HEAD, equal to the working tree. The freeze refuses unless every check
   passes, and src/ at HEAD and in the working tree equals that commit's.
 - **The projection** (BF2): the CPU and the downloads from this freeze to the panel, against the
-  current ceilings (43,200 CPU-s, 8 GB), from recorded costs only (the ledger at the freeze, S2's
-  metered run, the cost probe); a projection, not a measurement. The freeze refuses if the high
-  end does not fit.
+  current ceilings (43,200 CPU-s less 9,000 of reserves; 8 GB less 10 %), from recorded costs
+  only (the ledger at the freeze, S2's metered run, the cost probe, each routine unit's journal
+  CPU and declared inbound estimate, the enforced bound per product); a projection, not a
+  measurement. The freeze refuses if the high end, or the meter's reservations on top of it,
+  do not fit.
+- **BF3 round 1** (Codex): the imported ``refute`` and adapter must come from ``src/`` and the
+  bytecode only from the run's folder; a redirect is followed only to ``https://mast.stsci.edu``;
+  a transfer above the product bound is refused; the order-proof receipt must be committed, its
+  evidence commit checked locally and its metered ``order-proof-v2`` run found in the journal.
 
 **The screening** runs only if all of these hold, checked before any access:
 - the binding to the corrected F1 still checks (every bound record's committed blob equal to the
@@ -100,7 +106,12 @@ import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 
-import numpy as np
+if os.environ.get("REFUTE_RUN_OUT"):
+    # bytecode only under the run's own folder, never a stale __pycache__ (BF3 round 1, item 2,
+    # as S2's tool does)
+    sys.pycache_prefix = str(Path(os.environ["REFUTE_RUN_OUT"]) / "pycache")
+
+import numpy as np  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[4]
 POOLS = "docs/validation/v0.5.13/step3/pools-r3.json"
@@ -126,11 +137,32 @@ DOWNLOAD_CAP_BYTES = 8_000_000_000
 DOWNLOAD_MARGIN = 0.10  # the margin kept below the download ceiling (block AZ2)
 RESERVES_CPU_S = 9000.0  # the reason map (1 CPU-h) and the seal and final review (1.5 CPU-h)
 PANEL_CASES = 8040  # 8,000 planned F1 calls and 40 stress cases (the plan, section 3)
-PRODUCT_BYTES_BOUND = 4_000_000  # a declared bound per SPOC 2-minute light curve (plan: 2-3 MB)
-ROUTINE_UNITS = 120  # git, gh, stage, commit, push and Codex units to the panel (plan, section 5)
-ROUTINE_CPU_S = 7.0  # per routine unit (the plan's 6 to 7 CPU-s, high end)
-ROUTINE_NET_BYTES = 5_000_000  # each network unit's declared inbound estimate
-ROUTINE_NET_SHARE = 0.5  # the share of routine units that are network units (high end)
+# a declared bound per SPOC 2-minute light curve (the plan: about 2 to 3 MB), enforced by fetch
+PRODUCT_BYTES_BOUND = 4_000_000
+UNITS_DIR = "docs/validation/v0.5.13/units"
+# The routine units from this freeze to the panel, at most (BF3 round 1, item 4): a count per
+# unit and phase. Their inbound bytes are each unit's declared estimate, read from its spec; their
+# CPU is the highest of the unit's last 20 completed runs in the journal.
+PHASES = {
+    "BF3's rest (Codex rounds 2 and 3, the order proof, the stop)": {
+        "codex": 2, "gh2": 6, "gh5": 4, "push": 2, "order-proof-v2": 2,
+        "stage": 6, "commit-check": 6, "git-read": 10, "ruff": 6, "pytest": 4, "bd3-blob-sha": 4,
+    },
+    "the screening (the approval, the parts, the selection log)": {
+        "s3-approval": 1, "gh2": 8, "gh5": 4, "push": 3, "order-proof-v2": 2,
+        "stage": 6, "commit-check": 6, "git-read": 10, "bd3-blob-sha": 4,
+    },
+    "manifest R (its tools and tests, Codex, the freeze's order proof)": {
+        "codex": 3, "gh2": 8, "gh5": 4, "push": 4, "order-proof-v2": 2,
+        "stage": 10, "commit-check": 10, "git-read": 15, "ruff": 10, "pytest": 8,
+        "bd3-blob-sha": 4,
+    },
+    "the panel (the run, the decision, the stop)": {
+        "gh2": 8, "gh5": 4, "push": 2, "stage": 4, "commit-check": 4, "git-read": 6,
+        "bd3-blob-sha": 4,
+    },
+}  # fmt: skip
+PANEL_REREADS = 40  # the 40 selected curves read again, if not taken from the screening's bytes
 CAPS = {"DEV-H": 40, "DEV-T": 120}
 GOAL = 20
 MATCH_ARCSEC = 60.0
@@ -254,6 +286,116 @@ def binding_problems(b: dict, read_blob=blob_sha, git=None) -> list[str]:
     return bad
 
 
+RECEIPT_CHECKS = (
+    "one_parent",
+    "trailer",
+    "only_manifests",
+    "pushed_to_origin_main",
+    "ci_push_run_found_before_now",
+    "ci_run_completed",
+    "plan_job_succeeded",
+    "record_only_other_jobs_all_skipped",
+)
+
+
+def receipt_problems(
+    man_rel: str, man_sha: str, entries: list[dict], runs_dir: Path, read_blob=blob_sha, git=None
+) -> list[str]:
+    """The manifest's order-proof receipt is bound to committed and journaled bytes (BF3 round 1,
+    item 5), beyond s3_gate's check of the receipt in the working tree:
+    - the receipt is committed, and its blob equals the working tree;
+    - it passed, names this manifest and SHA-256, and every check of order_proof_v2 is true;
+    - its evidence commit, read locally: one parent, the ``CI: order-proof`` trailer, this
+      manifest alone, the manifest's blob there with this SHA-256, an ancestor of HEAD;
+    - a metered run of ``order-proof-v2`` on this manifest wrote it: its journal 'before' entry
+      names the manifest, its 'after' entry has exit 0, and its stdout (the SHA-256 the journal
+      records) reports passed with the receipt's CI run ID and the same checks."""
+    git = git or _git
+    rel = S2_RECEIPT.format(sha=man_sha)
+    bad = record_problems({"file": rel, "sha256": read_blob(rel)}, read_blob)
+    if bad:
+        return [f"the order-proof receipt: {bad[0]}"]
+    r = json.loads((ROOT / rel).read_text(encoding="utf-8"))
+    checks = r.get("checks") or {}
+    if not (
+        r.get("schema") == "refute-v0513-order-proof-2"
+        and r.get("passed") is True
+        and r.get("manifest") == man_rel
+        and r.get("manifest_sha256") == man_sha
+        and all(checks.get(k) is True for k in RECEIPT_CHECKS)
+        and r.get("evidence_files") == [man_rel]
+        and isinstance(r.get("ci_run_id"), int)
+    ):
+        return ["the order-proof receipt does not pass for this manifest"]
+    commit = str(r.get("evidence_commit") or "")
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        return ["the receipt names no evidence commit"]
+    parents = git("show", "-s", "--format=%P", commit)
+    message = git("show", "-s", "--format=%B", commit)
+    files = git("show", "--format=", "--name-only", commit)
+    blob = git("show", f"{commit}:{man_rel}")
+    if parents.returncode or len(parents.stdout.split()) != 1:
+        bad.append("the evidence commit does not have exactly one parent")
+    if message.returncode or not any(
+        line.strip() == "CI: order-proof" for line in message.stdout.decode().splitlines()
+    ):
+        bad.append("the evidence commit has no 'CI: order-proof' trailer")
+    if files.returncode or [f for f in files.stdout.decode().splitlines() if f] != [man_rel]:
+        bad.append("the evidence commit does not hold this manifest alone")
+    if blob.returncode or sha_bytes(blob.stdout) != man_sha:
+        bad.append("the manifest's blob at the evidence commit differs")
+    if git("merge-base", "--is-ancestor", commit, "HEAD").returncode != 0:
+        bad.append("the evidence commit is not an ancestor of HEAD")
+    befores = {
+        e["attempt_id"]: e
+        for e in entries
+        if e.get("event") == "before"
+        and e.get("unit") == "order-proof-v2"
+        and (e.get("argv") or [])[-1:] == [man_rel]
+    }
+    witnessed = False
+    for e in entries:
+        if not (
+            e.get("event") == "after"
+            and e.get("unit") == "order-proof-v2"
+            and e.get("exit_code") == 0
+            and e.get("attempt_id") in befores
+        ):
+            continue
+        out = runs_dir / f"order-proof-v2__{e['attempt_id'][:12]}" / "stdout.txt"
+        if not out.is_file() or sha_bytes(out.read_bytes()) != e.get("stdout_sha256"):
+            continue
+        try:
+            said = json.loads(out.read_text(encoding="utf-8").strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            continue
+        if (
+            said.get("passed") is True
+            and said.get("run") == r["ci_run_id"]
+            and said.get("checks") == checks
+        ):
+            witnessed = True
+    if not witnessed:
+        bad.append("no metered order-proof-v2 run on this manifest reported this receipt")
+    return bad
+
+
+def refute_origin_problems() -> list[str]:
+    """The adapter actually imported is the checked source under src/ (BF3 round 1, item 2)."""
+    import refute  # noqa: PLC0415
+    import refute.packs.tess.adapter as adapter  # noqa: PLC0415
+
+    src = (ROOT / "src" / "refute").resolve()
+    bad = []
+    if Path(str(refute.__file__)).resolve() != src / "__init__.py":
+        bad.append(f"refute is imported from {refute.__file__}, not from src/refute")
+    if [Path(p).resolve() for p in refute.__path__] != [src]:
+        bad.append("refute's package path is not src/refute alone")
+    if Path(str(adapter.__file__)).resolve() != src / "packs" / "tess" / "adapter.py":
+        bad.append(f"the adapter is imported from {adapter.__file__}")
+    return bad
+
+
 def f1_binding() -> dict:
     s2_sha = blob_sha(S2_MANIFEST)
     s2 = json.loads((ROOT / S2_MANIFEST).read_text(encoding="utf-8"))
@@ -286,32 +428,78 @@ def s2_run_cpu_s(entries: list[dict]) -> float:
     return float(after[0]["unit_cpu_s"])
 
 
-def projection(ledger: dict, s2_cpu_s: float, probe: dict, n_products: int) -> dict:
-    """The CPU and the downloads from the freeze to the panel: a projection, not a measurement."""
+def unit_cpu_high(entries: list[dict], unit: str, last: int = 20) -> float:
+    """The highest metered CPU-s of the unit's last ``last`` completed runs in the journal."""
+    runs = [
+        float(e["cpu_s"])
+        for e in entries
+        if e.get("event") == "after"
+        and e.get("unit") == unit
+        and isinstance(e.get("cpu_s"), (int, float))
+    ]
+    if not runs:
+        raise SystemExit(f"no completed run of {unit} in the journal to project its CPU")
+    return max(runs[-last:])
+
+
+def unit_inbound(specs: dict[str, dict], unit: str) -> int:
+    net = specs[unit].get("network")
+    return int(net.get("inbound_estimate_bytes", 0)) if isinstance(net, dict) else 0
+
+
+def projection(
+    ledger: dict,
+    entries: list[dict],
+    probe: dict,
+    n_products: int,
+    specs: dict[str, dict],
+) -> dict:
+    """The CPU and the downloads from the freeze to the panel: a projection from recorded costs,
+    not a measurement (BF2; made conservative in BF3 round 1, item 4)."""
+    s2_cpu_s = s2_run_cpu_s(entries)
     items = probe["items"]
     f1_s2 = s2_cpu_s / S2_CASES  # the corrected F1 per synthetic case, all overhead included
     f1_scale = f1_s2 / (items["S-F1"]["mean_ms"] / 1000.0)  # against the cost probe's S-F1
     real_f1 = items["R-F1"]["mean_ms"] / 1000.0 * f1_scale
     detrend = items["R-detrend"]["mean_ms"] / 1000.0
+    names = sorted({u for p in PHASES.values() for u in p})
+    per_unit = {u: unit_cpu_high(entries, u) for u in names}
+    routine = {
+        phase: sum(n * per_unit[u] for u, n in counts.items()) for phase, counts in PHASES.items()
+    }
+    panel_high = PANEL_CASES * detrend * 3.0 + PANEL_CASES * max(real_f1, f1_s2) * 3.0
     rows = {
         "screening (reads, masks, activity)": (100.0, 300.0),
         "sizing (draws and reference terms)": (100.0, 300.0),
         "detrending": (PANEL_CASES * detrend, PANEL_CASES * detrend * 3.0),
         "panel F1": (PANEL_CASES * real_f1, PANEL_CASES * max(real_f1, f1_s2) * 3.0),
         "manifest R freeze and selection log": (300.0, 900.0),
-        "routine units": (ROUTINE_UNITS * ROUTINE_CPU_S / 2.0, ROUTINE_UNITS * ROUTINE_CPU_S),
+        **{f"routine units: {p}": (v / 2.0, v) for p, v in routine.items()},
     }
     low = sum(v[0] for v in rows.values())
     high = sum(v[1] for v in rows.values())
     charged = ledger["charged"]
     cpu_left = CPU_CAP_S - float(charged["cpu_s"])
-    dl_products = n_products * PRODUCT_BYTES_BOUND
-    dl_routine = int(ROUTINE_UNITS * ROUTINE_NET_SHARE) * ROUTINE_NET_BYTES
-    dl_high = dl_products + dl_routine
+    dl = {
+        "MAST: the screened products": n_products * PRODUCT_BYTES_BOUND,
+        "MAST: the panel's curves read again": PANEL_REREADS * PRODUCT_BYTES_BOUND,
+        **{
+            f"routine units: {p}": sum(n * unit_inbound(specs, u) for u, n in counts.items())
+            for p, counts in PHASES.items()
+        },
+    }
+    dl_high = sum(dl.values())
     dl_room = DOWNLOAD_CAP_BYTES * (1.0 - DOWNLOAD_MARGIN) - int(charged["download_bytes"])
+    largest_dl_reserve = max(unit_inbound(specs, u) for u in specs)
+    # the meter reserves a unit's declared estimate before it runs: at the last launch the
+    # ceiling must still hold that reserve on top of the high end
+    dl_headroom = DOWNLOAD_CAP_BYTES - int(charged["download_bytes"]) - dl_high
+    cpu_headroom = cpu_left - (high - panel_high)  # the room when the panel run is launched
     return {
         "note": "a projection from recorded costs, not a measurement; the high end multiplies "
-        "the detrending and the real-curve F1 by 3",
+        "the detrending and the real-curve F1 by 3, takes each routine unit at the highest CPU "
+        "of its last 20 runs and at its declared inbound estimate, counts the panel's curves "
+        "read again, and checks the meter's reservations",
         "inputs": {
             "ledger_charged_at_freeze": {
                 "cpu_s": charged["cpu_s"],
@@ -325,17 +513,25 @@ def projection(ledger: dict, s2_cpu_s: float, probe: dict, n_products: int) -> d
             "panel_cases": PANEL_CASES,
             "products_at_most": n_products,
             "product_bytes_bound": PRODUCT_BYTES_BOUND,
-            "routine_units": ROUTINE_UNITS,
+            "panel_rereads": PANEL_REREADS,
+            "routine_units": PHASES,
+            "routine_cpu_s_per_unit_high": per_unit,
+            "routine_inbound_bytes_per_unit": {u: unit_inbound(specs, u) for u in names},
             "reserves_cpu_s": RESERVES_CPU_S,
         },
         "cpu_s": {k: [round(v[0], 1), round(v[1], 1)] for k, v in rows.items()},
         "cpu_s_total": [round(low, 1), round(high, 1)],
         "cpu_s_left_after_reserves": round(cpu_left - RESERVES_CPU_S, 1),
         "cpu_fits": high <= cpu_left - RESERVES_CPU_S,
-        "download_bytes": {"products": dl_products, "routine_units": dl_routine},
+        "panel_run_reserve_high": round(panel_high, 1),
+        "cpu_room_at_panel_launch_high": round(cpu_headroom, 1),
+        "cpu_reservation_fits": panel_high <= cpu_headroom,
+        "download_bytes": dl,
         "download_bytes_high": dl_high,
         "download_bytes_room": int(dl_room),
         "download_fits": dl_high <= dl_room,
+        "largest_download_reserve": largest_dl_reserve,
+        "download_reservation_fits": largest_dl_reserve <= dl_headroom,
     }
 
 
@@ -582,7 +778,7 @@ def manifest() -> int:
     from refute.packs.tess.adapter import _quality_bitmask_value  # noqa: PLC0415
 
     binding = f1_binding()
-    bad = binding_problems(binding)
+    bad = binding_problems(binding) + refute_origin_problems()
     if bad:
         raise SystemExit(f"the binding to the corrected F1 does not check: {bad}")
     pl = pools_module()
@@ -687,13 +883,19 @@ def manifest() -> int:
         if r["status"] == "listed" and not r["mask_covers_every_phase"]
     )
     journal = (ROOT / JOURNAL).read_text(encoding="utf-8").splitlines()
+    specs = {
+        p.stem: json.loads(p.read_text(encoding="utf-8"))
+        for p in sorted((ROOT / UNITS_DIR).glob("*.json"))
+    }
     proj = projection(
         json.loads((ROOT / LEDGER).read_text(encoding="utf-8")),
-        s2_run_cpu_s([json.loads(x) for x in journal if x.strip()]),
+        [json.loads(x) for x in journal if x.strip()],
         json.loads((ROOT / COST_PROBE).read_text(encoding="utf-8")),
         readable,
+        specs,
     )
-    if not (proj["cpu_fits"] and proj["download_fits"]):
+    fits = ("cpu_fits", "cpu_reservation_fits", "download_fits", "download_reservation_fits")
+    if not all(proj[k] for k in fits):
         raise SystemExit(f"the projection does not fit: {json.dumps(proj)}")
     doc = {
         "schema": SCHEMA,
@@ -721,7 +923,9 @@ def manifest() -> int:
         "and recorded as 'refused' with no access; it consumes the position",
         "transfer_failure": "an HTTP error, a truncated read, a timeout or any transfer error is "
         "recorded as 'unusable' with the product and the reason; partial bytes are counted in "
-        "transfer.json; it consumes the position and the walk goes on",
+        "transfer.json; it consumes the position and the walk goes on. A redirect is followed "
+        f"only to https://{MAST_HOST}, and a transfer above {PRODUCT_BYTES_BOUND} bytes "
+        "(declared or received) is refused, both as transfer errors (BF3 round 1)",
         "toi_snapshots_sha256": {rel: sha_file(rel) for rel in pl.TOI},
         "kepler_certified_fps": {
             "rule": "no listed star within 60 arcsec of one (fail closed); the Kepler-field "
@@ -827,12 +1031,25 @@ def manifest() -> int:
 # --- the screening -------------------------------------------------------------------------------
 
 
+def journaled_receipt_problems(man_rel: str, man_sha: str) -> list[str]:
+    log = (ROOT / JOURNAL).read_text(encoding="utf-8").splitlines()
+    entries = [json.loads(x) for x in log if x.strip()]
+    return receipt_problems(man_rel, man_sha, entries, ROOT / ".cache" / "v0513" / "runs")
+
+
 def preflight(
-    man: dict, man_rel: str, part: str, man_sha: str, gate_check=None, binding_check=None
+    man: dict,
+    man_rel: str,
+    part: str,
+    man_sha: str,
+    gate_check=None,
+    binding_check=None,
+    receipt_check=None,
 ) -> str | None:
     """``man_sha`` is the SHA-256 of the manifest bytes actually loaded; the gate checks that
     value, not a second read of the file (Codex screening round 3, finding 3). The binding to
-    the corrected F1 is checked again from the manifest's record (BF2)."""
+    the corrected F1 is checked again from the manifest's record (BF2), and the order-proof
+    receipt is bound to its commit and its metered run (BF3 round 1, item 5)."""
     if man.get("schema") != SCHEMA:
         return "not a screening manifest of this schema"
     for rel in CODE:
@@ -843,6 +1060,9 @@ def preflight(
     bad = (binding_check or binding_problems)(man.get("f1_binding") or {})
     if bad:
         return f"the binding to the corrected F1: {bad[0]}"
+    bad = (receipt_check or journaled_receipt_problems)(man_rel, man_sha)
+    if bad:
+        return f"the order-proof receipt: {bad[0]}"
     if gate_check is None:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import s3_gate  # noqa: PLC0415
@@ -922,6 +1142,33 @@ TRANSFER_ERRORS = (
 )
 
 
+MAST_HOST = "mast.stsci.edu"
+
+
+class RedirectRefused(urllib.error.URLError):
+    pass
+
+
+class _SameHostRedirects(urllib.request.HTTPRedirectHandler):
+    """Follow a redirect only to https on the declared MAST host (BF3 round 1, item 3)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: PLR0913
+        if not redirect_allowed(newurl):
+            raise RedirectRefused(f"redirect outside https://{MAST_HOST}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def redirect_allowed(url: str) -> bool:
+    from urllib.parse import urlsplit  # noqa: PLC0415
+
+    parts = urlsplit(url)
+    return parts.scheme == "https" and parts.hostname == MAST_HOST and parts.port in (None, 443)
+
+
+def _mast_opener() -> urllib.request.OpenerDirector:
+    return urllib.request.build_opener(_SameHostRedirects())
+
+
 def fetch(url: str, opener=None) -> tuple[bytes | None, str | None, int]:
     """(bytes, None, inbound), or (None, reason, partial inbound) on an HTTP error, a truncated
     read, a timeout or any transfer error (Codex r4-1 item 1, r4-2 item 1): the caller records the
@@ -929,19 +1176,28 @@ def fetch(url: str, opener=None) -> tuple[bytes | None, str | None, int]:
 
     The body is read in chunks (``read1`` when the response has it), so every byte received
     before an error is counted; a declared ``Content-Length`` that differs from the bytes
-    received is a failure (Codex r4-3, item 1, applied after the last round, unreviewed)."""
-    opener = opener or urllib.request.urlopen
+    received is a failure (Codex r4-3, item 1, applied after the last round, unreviewed).
+    BF3 round 1 (Codex, items 3 and 4): a redirect is followed only to ``https://`` on the unit's
+    declared host (``mast.stsci.edu``), any other redirect is a transfer failure, before any byte
+    of its target is read; a transfer above ``PRODUCT_BYTES_BOUND`` (declared or received) is a
+    transfer failure, and reading stops at the bound."""
+    opener = opener or _mast_opener().open
     buf = bytearray()
     try:
         with opener(url, timeout=300) as resp:
             headers = getattr(resp, "headers", None)
             declared = headers.get("Content-Length") if headers is not None else None
+            if declared is not None and str(declared).strip().isdigit():
+                if int(declared) > PRODUCT_BYTES_BOUND:
+                    return None, "transfer refused: Content-Length above the declared bound", 0
             reader = getattr(resp, "read1", None) or resp.read
             while True:
                 chunk = reader(CHUNK)
                 if not chunk:
                     break
                 buf += chunk
+                if len(buf) > PRODUCT_BYTES_BOUND:
+                    return None, "transfer refused: above the declared bound", len(buf)
         if declared is not None and str(declared).strip().isdigit():
             if int(declared) != len(buf):
                 return None, "transfer failed: length differs from Content-Length", len(buf)
@@ -986,8 +1242,9 @@ def screen(man_rel: str, part: str) -> int:
     man_sha = sha_bytes(man_bytes)
     man = json.loads(man_bytes.decode("utf-8"))
     why = preflight(man, man_rel, part, man_sha)
-    if why:
-        print(json.dumps({"refused": why}))
+    origin = refute_origin_problems()
+    if why or origin:
+        print(json.dumps({"refused": why or origin[0]}))
         return 2
     try:
         protected = load_protected(man)

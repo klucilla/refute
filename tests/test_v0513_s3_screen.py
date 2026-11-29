@@ -64,19 +64,110 @@ def test_preflight_checks_code_parts_and_the_gate(tmp_path, monkeypatch):
 
     sha = "e" * 64
     bound = lambda b: []  # noqa: E731
-    got = sc.preflight(man, "m.json", "part-1", sha, refuse, bound)
+    proven = lambda rel, s: []  # noqa: E731
+    got = sc.preflight(man, "m.json", "part-1", sha, refuse, bound, proven)
     assert got == "the approval record is not committed"
     assert calls == [("screen", "m.json", sha)]  # the loaded bytes' SHA-256 reaches the gate
     ok = lambda k, r, s: None  # noqa: E731
-    assert sc.preflight(man, "m.json", "part-1", sha, ok, bound) is None
-    assert sc.preflight(man, "m.json", "part-99", sha, ok, bound) == "not a frozen part ID"
+    assert sc.preflight(man, "m.json", "part-1", sha, ok, bound, proven) is None
+    assert sc.preflight(man, "m.json", "part-99", sha, ok, bound, proven) == (
+        "not a frozen part ID"
+    )
     unbound = lambda b: ["S2 did not pass (s2_passes is not true)"]  # noqa: E731
-    got = sc.preflight(man, "m.json", "part-1", sha, ok, unbound)
+    got = sc.preflight(man, "m.json", "part-1", sha, ok, unbound, proven)
     assert got == "the binding to the corrected F1: S2 did not pass (s2_passes is not true)"
+    # the receipt is checked before the gate, from the loaded bytes' SHA-256 (BF3 round 1)
+    seen = []
+
+    def unproven(rel, s):
+        seen.append((rel, s))
+        return ["no metered order-proof-v2 run on this manifest reported this receipt"]
+
+    got = sc.preflight(man, "m.json", "part-1", sha, refuse, bound, unproven)
+    assert got.startswith("the order-proof receipt: no metered") and seen == [("m.json", sha)]
     # without an injected check, a manifest with no binding is refused
     assert "binding" in sc.preflight(man, "m.json", "part-1", sha, ok)
     (tmp_path / sc.CODE[2]).write_text("changed", encoding="utf-8")
-    assert "differs" in sc.preflight(man, "m.json", "part-1", sha, ok, bound)
+    assert "differs" in sc.preflight(man, "m.json", "part-1", sha, ok, bound, proven)
+
+
+def _receipt_fixture(tmp_path, man_rel="docs/m.json", man_sha="c" * 64):
+    """A fake receipt, journal, run folder and git: nothing real is read."""
+    import hashlib
+    import json
+
+    checks = {k: True for k in sc.RECEIPT_CHECKS}
+    commit = "d" * 40
+    r = {"schema": "refute-v0513-order-proof-2", "passed": True, "manifest": man_rel,
+         "manifest_sha256": man_sha, "evidence_commit": commit, "evidence_files": [man_rel],
+         "ci_run_id": 42, "checks": checks}  # fmt: skip
+    rel = sc.S2_RECEIPT.format(sha=man_sha)
+    (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / rel).write_text(json.dumps(r), encoding="utf-8")
+    out = (json.dumps({"passed": True, "checks": checks, "run": 42}) + "\n").encode()
+    runs = tmp_path / "runs"
+    (runs / "order-proof-v2__abcdefabcdef").mkdir(parents=True)
+    (runs / "order-proof-v2__abcdefabcdef" / "stdout.txt").write_bytes(out)
+    attempt = "abcdefabcdef" + "0" * 20
+    entries = [
+        {"event": "before", "unit": "order-proof-v2", "attempt_id": attempt,
+         "argv": ["python", "order_proof_v2.py", man_rel]},
+        {"event": "after", "unit": "order-proof-v2", "attempt_id": attempt, "exit_code": 0,
+         "stdout_sha256": hashlib.sha256(out).hexdigest()},
+    ]  # fmt: skip
+    manifest_bytes = b"manifest"
+
+    def git(*a):
+        d = _Done(0)
+        d.stdout = b""
+        if a[:3] == ("show", "-s", "--format=%P"):
+            d.stdout = b"e" * 40 + b"\n"
+        elif a[:3] == ("show", "-s", "--format=%B"):
+            d.stdout = b"message\n\nCI: order-proof\n"
+        elif a[:2] == ("show", "--format="):
+            d.stdout = man_rel.encode() + b"\n"
+        elif a[0] == "show":
+            d.stdout = manifest_bytes
+        return d
+
+    return rel, hashlib.sha256(manifest_bytes).hexdigest(), entries, runs, git
+
+
+def test_receipt_problems(tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setattr(sc, "ROOT", tmp_path)
+    blob = lambda rel: sc.sha_file(rel)  # noqa: E731
+    man_sha = _receipt_fixture(tmp_path / "probe")[1]  # the fake manifest blob's SHA-256
+    rel, _, entries, runs, git = _receipt_fixture(tmp_path, man_sha=man_sha)
+    assert sc.receipt_problems("docs/m.json", man_sha, entries, runs, blob, git) == []
+    # not committed
+    got = sc.receipt_problems("docs/m.json", man_sha, entries, runs, lambda r: None, git)
+    assert got and "no recorded SHA-256" in got[0]
+    # no metered run: the journal does not hold it
+    got = sc.receipt_problems("docs/m.json", man_sha, entries[:1], runs, blob, git)
+    assert got == ["no metered order-proof-v2 run on this manifest reported this receipt"]
+    # a run on another manifest does not count
+    other = [{**entries[0], "argv": ["python", "x", "docs/other.json"]}, entries[1]]
+    assert sc.receipt_problems("docs/m.json", man_sha, other, runs, blob, git)
+
+    # the evidence commit has two parents and no trailer
+    def bad_git(*a):
+        d = git(*a)
+        if a[:3] == ("show", "-s", "--format=%P"):
+            d.stdout = b"a b\n"
+        if a[:3] == ("show", "-s", "--format=%B"):
+            d.stdout = b"no trailer\n"
+        return d
+
+    got = sc.receipt_problems("docs/m.json", man_sha, entries, runs, blob, bad_git)
+    assert "one parent" in got[0] and "trailer" in got[1]
+    # a receipt that did not pass
+    r = json.loads((tmp_path / rel).read_text(encoding="utf-8"))
+    r["checks"]["ci_run_completed"] = False
+    (tmp_path / rel).write_text(json.dumps(r), encoding="utf-8")
+    got = sc.receipt_problems("docs/m.json", man_sha, entries, runs, blob, git)
+    assert got == ["the order-proof receipt does not pass for this manifest"]
 
 
 def _binding_fixture(tmp_path):
@@ -198,19 +289,50 @@ def test_s2_run_cpu_s():
         sc.s2_run_cpu_s([{**after, "exit_code": 4}])
 
 
+def _fake_specs_and_journal():
+    names = sorted({u for p in sc.PHASES.values() for u in p})
+    specs = {u: {"network": {"inbound_estimate_bytes": 1_000_000}} for u in names}
+    specs["s3-screen-r5"] = {"network": {"inbound_estimate_bytes": 300_000_000}}
+    entries = [{"event": "after", "unit": u, "cpu_s": 2.0} for u in names]
+    entries += [{"event": "after", "unit": "gh2", "cpu_s": 9.0}]
+    entries += [{"event": "after", "unit": "s3-synth2-run", "exit_code": 0, "unit_cpu_s": 3600.0}]
+    return names, specs, entries
+
+
 def test_projection_fits_and_refuses():
     probe = {"items": {"S-F1": {"mean_ms": 50.0}, "R-F1": {"mean_ms": 20.0},
                        "R-detrend": {"mean_ms": 100.0}}}  # fmt: skip
+    names, specs, entries = _fake_specs_and_journal()
     ledger = {"charged": {"cpu_s": 20000.0, "download_bytes": 6_000_000_000}}
-    p = sc.projection(ledger, 36000 * 0.1, probe, 128)  # 100 ms per S2 case: scale 2
+    p = sc.projection(ledger, entries, probe, 128, specs)  # 100 ms per S2 case: scale 2
     assert p["inputs"]["f1_scale_vs_cost_probe"] == 2.0
     assert p["cpu_s"]["panel F1"] == [round(8040 * 0.04, 1), round(8040 * 0.1 * 3, 1)]
     assert p["cpu_s"]["detrending"] == [804.0, 2412.0]
-    assert p["download_bytes_high"] == 128 * 4_000_000 + 60 * 5_000_000
+    assert p["inputs"]["routine_cpu_s_per_unit_high"]["gh2"] == 9.0  # the highest recent run
+    n_units = sum(sum(c.values()) for c in sc.PHASES.values())
+    assert p["download_bytes_high"] == (128 + 40) * 4_000_000 + n_units * 1_000_000
+    assert p["largest_download_reserve"] == 300_000_000
     assert p["cpu_fits"] and p["download_fits"]
-    full = {"charged": {"cpu_s": 40000.0, "download_bytes": 7_000_000_000}}
-    q = sc.projection(full, 36000 * 0.1, probe, 128)
-    assert not q["cpu_fits"] and not q["download_fits"]
+    assert p["cpu_reservation_fits"] and p["download_reservation_fits"]
+    full = {"charged": {"cpu_s": 40000.0, "download_bytes": 7_500_000_000}}
+    q = sc.projection(full, entries, probe, 128, specs)
+    assert not q["cpu_fits"] and not q["download_fits"] and not q["download_reservation_fits"]
+    import pytest
+
+    with pytest.raises(SystemExit):  # a routine unit with no recorded run
+        sc.projection(ledger, entries[1:], probe, 128, specs)
+
+
+def test_refute_and_the_adapter_come_from_src():
+    assert sc.refute_origin_problems() == []
+
+
+def test_redirects_only_to_the_mast_host():
+    assert sc.redirect_allowed("https://mast.stsci.edu/api/v0.1/Download/file?uri=x")
+    assert not sc.redirect_allowed("http://mast.stsci.edu/x")
+    assert not sc.redirect_allowed("https://mast.stsci.edu.example.com/x")
+    assert not sc.redirect_allowed("https://archive.example.org/x")
+    assert not sc.redirect_allowed("https://mast.stsci.edu:8443/x")
 
 
 def test_parts_run_in_order_and_once(tmp_path):
@@ -369,6 +491,21 @@ def test_fetch_failures_consume_the_position():
     assert data is None and "TimeoutError" in why and got == 4
     data, why, got = sc.fetch("u", op(Resp([b"abc"], length=7)))
     assert data is None and "Content-Length" in why and got == 3
+    # the declared bound per product (BF3 round 1): a declared length above it reads nothing,
+    # and reading stops once the received bytes pass it
+    big = sc.PRODUCT_BYTES_BOUND + 1
+    data, why, got = sc.fetch("u", op(Resp([b"x"], length=big)))
+    assert data is None and "above the declared bound" in why and got == 0
+    chunk = b"y" * (sc.PRODUCT_BYTES_BOUND // 2 + 1)
+    data, why, got = sc.fetch("u", op(Resp([chunk, chunk, chunk])))
+    assert data is None and "above the declared bound" in why and got == 2 * len(chunk)
+
+    # a refused redirect is a transfer error
+    def redirected(url, timeout):
+        raise sc.RedirectRefused("redirect outside https://mast.stsci.edu")
+
+    data, why, got = sc.fetch("u", redirected)
+    assert data is None and "RedirectRefused" in why and got == 0
 
 
 def test_walk_goes_on_after_a_failed_transfer():

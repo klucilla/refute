@@ -1,0 +1,15 @@
+{
+ "name": "s3-screen-r5",
+ "question": "Step 3 (#224), Part R: the MAST reads of the pushed screening manifest's products only (schema 5, manifests/s3-screening-manifest-2.json, BF2), each refused unless its SHA-256 equals the manifest's, the activity classification and the selection log. Runs only after the maintainer's approval at the screening pre-registration, checked by s3_screen's preflight (the code hashes, the binding to the corrected F1 and S2, BF2) and s3_gate (the committed approval record and this manifest's order-proof receipt).",
+ "choices": "docs/validation/v0.5.13/tools/s3_screen.py screen <manifest> <part>, with a frozen part ID run in order; sequential downloads; a part starts no star after 25 minutes; the decision and reason of each read logged before the access.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/s3_screen.py", "screen", "docs/validation/v0.5.13/manifests/s3-screening-manifest-2.json"],
+ "identity": ["docs/validation/v0.5.13/tools/s3_screen.py", "docs/validation/v0.5.13/tools/s3_gate.py", "docs/validation/v0.5.13/tools/s3_pools.py", "src/refute/packs/tess/adapter.py", "uv.lock", "docs/validation/v0.5.13/manifests/s3-manifest-s2.json", "docs/validation/v0.5.13/step3/prereg-approval-synth2.json", "docs/validation/v0.5.13/step3/s3-result-s2.json", "docs/plans/v0.5.13-spec-correction-3-r4.md"],
+ "order_proof": "docs/validation/v0.5.13/manifests/s3-screening-manifest-2.json",
+ "key": "data",
+ "scientific": true,
+ "reserve": {"cpu_s": 900, "disk_bytes": 400000000},
+ "timeout_s": 1800,
+ "network": {"kind": "mast", "endpoints": ["mast.stsci.edu:443"], "operations": ["GET Download/file of the manifest's SPOC 2-minute light curves"], "inbound_estimate_bytes": 300000000},
+ "retry_class": "checker",
+ "outputs": {"s3-screening-log.json": "docs/validation/v0.5.13/step3/s3-screening-log.json"}
+}
