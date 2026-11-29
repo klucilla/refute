@@ -1,0 +1,523 @@
+{
+ "schema": "refute-v0513-s3-result-s2-1",
+ "measurement_id": "v0513-s3-s2",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "manifest": "docs/validation/v0.5.13/manifests/s3-manifest-s2.json",
+ "manifest_sha256": "3b2c065ee869cbd509125dce7f7ab01ade259e3073f877a91b485e3424787ebd",
+ "cells": [
+  {
+   "cell": "U-ar1-0.0003-1h",
+   "null": {
+    "n": 3000,
+    "fail": 13,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.0025342196904608117,
+     0.0074002123459123255
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 22,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.04892399383922858,
+     0.10853134160571734
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 290,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.9397381741959452,
+     0.9817950526611452
+    ]
+   },
+   "null_ok": true,
+   "red_ok": true
+  },
+  {
+   "cell": "U-ar1-0.0003-6h",
+   "null": {
+    "n": 3000,
+    "fail": 10,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.0018116337615376188,
+     0.006125355972286172
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 9,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.01586185380943231,
+     0.05602253914164095
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 297,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.9710165066376601,
+     0.9965933815622846
+    ]
+   },
+   "null_ok": true,
+   "red_ok": true
+  },
+  {
+   "cell": "U-ar1-0.001-1h",
+   "null": {
+    "n": 3000,
+    "fail": 7,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.0011307320906370833,
+     0.004808815340637359
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 3,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.003406618437715286,
+     0.02898349336233983
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 294,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.9570603791821393,
+     0.9908023684422964
+    ]
+   },
+   "null_ok": true,
+   "red_ok": true
+  },
+  {
+   "cell": "U-ar1-0.001-6h",
+   "null": {
+    "n": 3000,
+    "fail": 10,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.0018116337615376188,
+     0.006125355972286172
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 2,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.001830148357911785,
+     0.023977583250306973
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 283,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.9111340419775253,
+     0.9643225235367104
+    ]
+   },
+   "null_ok": true,
+   "red_ok": true
+  },
+  {
+   "cell": "B6-ar1-0.0003-1h",
+   "null": {
+    "n": 3000,
+    "fail": 10,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.0018116337615376188,
+     0.006125355972286172
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 25,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.057080874056394275,
+     0.12012160196406074
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 289,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.9355461518281071,
+     0.979404694837147
+    ]
+   },
+   "null_ok": true,
+   "red_ok": true
+  },
+  {
+   "cell": "B6-ar1-0.0003-6h",
+   "null": {
+    "n": 3000,
+    "fail": 8,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.0013518647401935516,
+     0.005253496791930672
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 12,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.023027321487942308,
+     0.06860421203864003
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 292,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.9482710570494102,
+     0.986426930191353
+    ]
+   },
+   "null_ok": true,
+   "red_ok": true
+  },
+  {
+   "cell": "B6-ar1-0.001-1h",
+   "null": {
+    "n": 3000,
+    "fail": 13,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.0025342196904608117,
+     0.0074002123459123255
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 3,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.003406618437715286,
+     0.02898349336233983
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 292,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.9482710570494102,
+     0.986426930191353
+    ]
+   },
+   "null_ok": true,
+   "red_ok": true
+  },
+  {
+   "cell": "B6-ar1-0.001-6h",
+   "null": {
+    "n": 3000,
+    "fail": 10,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.0018116337615376188,
+     0.006125355972286172
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 2,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.001830148357911785,
+     0.023977583250306973
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 290,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.9397381741959452,
+     0.9817950526611452
+    ]
+   },
+   "null_ok": true,
+   "red_ok": true
+  },
+  {
+   "cell": "B6-blocks-aligned-0.001",
+   "null": {
+    "n": 3000,
+    "fail": 13,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.0025342196904608117,
+     0.0074002123459123255
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 2,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.001830148357911785,
+     0.023977583250306973
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 293,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.9526280277317246,
+     0.9886523397008747
+    ]
+   },
+   "null_ok": true,
+   "red_ok": true
+  },
+  {
+   "cell": "B6-blocks-anchored-0.001",
+   "null": {
+    "n": 3000,
+    "fail": 13,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.0025342196904608117,
+     0.0074002123459123255
+    ]
+   },
+   "white": {
+    "n": 300,
+    "fail": 1,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.0005886577218511591,
+     0.018636693694531237
+    ]
+   },
+   "red": {
+    "n": 300,
+    "fail": 294,
+    "not_assessed": 0,
+    "not_assessed_cases": [],
+    "wilson_95": [
+     0.9570603791821393,
+     0.9908023684422964
+    ]
+   },
+   "null_ok": true,
+   "red_ok": true
+  }
+ ],
+ "s2_passes": true,
+ "limits": [
+  "(1) the aligned-block cell is assessed with an estimator grid that shares the generator's block origin (`t_min`), and by section 5 the shift average alone would see 0.6875 of the needed variance there;",
+  "(2) the white-only regression of the seven families is unmeasured under the corrected F1 (A1, A\u2032);",
+  "(3) the cap's declared limits of section 5;",
+  "(4) F1's calibration is unestablished for block-like noise whose phase against the grid and against the transit windows differs from the two cells'."
+ ],
+ "known_risk": "A known risk (the maintainer's decision AW2): a correctly behaving F1 still has roughly a 10 to 20 % chance of failing at least one of the 20 criteria by chance. This is the blind reviewer's estimate from the U rates of Part S and AV1, not a derivation. The handling of a failure stays as this item says, unchanged.",
+ "earlier_attempts": {
+  "note": "Process diet 2, item 4: S2 cites every earlier attempt on the same question (revision 4, section 7). Part S is a measurement under correction 2 revision 1's F1 (its decision failed); AU3 and AV1 are exploratory, post hoc records that decide nothing.",
+  "part_s": {
+   "manifest": {
+    "file": "docs/validation/v0.5.13/manifests/s3-manifest-s.json",
+    "sha256": "4a234cf34bcb8f52c92ea770b2781586ba8f2291a922816b5efd170e01878d04"
+   },
+   "result": {
+    "file": "docs/validation/v0.5.13/step3/s3-result-s.json",
+    "sha256": "8f10fb581ddfa5da201e9c2ef694296ee8fef08c29380b32690fe2aeafd13894"
+   },
+   "part_s_passes": false,
+   "cells": [
+    {
+     "cell": "U-ar1-0.0003-1h",
+     "null_fail": 10,
+     "null_not_assessed": 0,
+     "red_fail": 291,
+     "red_not_assessed": 0,
+     "null_ok": true,
+     "red_ok": true
+    },
+    {
+     "cell": "U-ar1-0.0003-6h",
+     "null_fail": 14,
+     "null_not_assessed": 0,
+     "red_fail": 294,
+     "red_not_assessed": 0,
+     "null_ok": true,
+     "red_ok": true
+    },
+    {
+     "cell": "U-ar1-0.001-1h",
+     "null_fail": 7,
+     "null_not_assessed": 0,
+     "red_fail": 290,
+     "red_not_assessed": 0,
+     "null_ok": true,
+     "red_ok": true
+    },
+    {
+     "cell": "U-ar1-0.001-6h",
+     "null_fail": 13,
+     "null_not_assessed": 0,
+     "red_fail": 293,
+     "red_not_assessed": 0,
+     "null_ok": true,
+     "red_ok": true
+    },
+    {
+     "cell": "B6-ar1-0.0003-1h",
+     "null_fail": 16,
+     "null_not_assessed": 0,
+     "red_fail": 242,
+     "red_not_assessed": 0,
+     "null_ok": true,
+     "red_ok": false
+    },
+    {
+     "cell": "B6-ar1-0.0003-6h",
+     "null_fail": 30,
+     "null_not_assessed": 0,
+     "red_fail": 276,
+     "red_not_assessed": 0,
+     "null_ok": false,
+     "red_ok": false
+    },
+    {
+     "cell": "B6-ar1-0.001-1h",
+     "null_fail": 33,
+     "null_not_assessed": 0,
+     "red_fail": 262,
+     "red_not_assessed": 0,
+     "null_ok": false,
+     "red_ok": false
+    },
+    {
+     "cell": "B6-ar1-0.001-6h",
+     "null_fail": 34,
+     "null_not_assessed": 0,
+     "red_fail": 277,
+     "red_not_assessed": 0,
+     "null_ok": false,
+     "red_ok": false
+    },
+    {
+     "cell": "B6-blocks-aligned-0.001",
+     "null_fail": 37,
+     "null_not_assessed": 0,
+     "red_fail": 277,
+     "red_not_assessed": 0,
+     "null_ok": false,
+     "red_ok": false
+    },
+    {
+     "cell": "B6-blocks-anchored-0.001",
+     "null_fail": 71,
+     "null_not_assessed": 0,
+     "red_fail": 273,
+     "red_not_assessed": 0,
+     "null_ok": false,
+     "red_ok": false
+    }
+   ]
+  },
+  "au3": {
+   "record": {
+    "file": "docs/validation/v0.5.13/step3/au3-diagnostic.json",
+    "sha256": "e1c7a1e86a80984c2c3af64bc46899f800bfd72261ab27bb432b1d53017c475f"
+   },
+   "cases": {
+    "file": "docs/validation/v0.5.13/step3/au3-diagnostic-cases.json",
+    "sha256": "6cc5240605cd9d2868121996a3709778cda5f81b2564e82d4421317b2ba0e064"
+   },
+   "labels": [
+    "exploratory",
+    "post hoc",
+    "method_status: not_validated"
+   ],
+   "seeds": {
+    "null": "226000000 + i, i < 3000, shared by U and B6 (paired backgrounds)",
+    "white_stream": "default_rng([seed, 222])",
+    "red_stream": "default_rng([seed, 224, 1])"
+   }
+  },
+  "av1": {
+   "record": {
+    "file": "docs/validation/v0.5.13/step3/av1-check.json",
+    "sha256": "8c6a934306833d36f37f65c9c12af86ad22aec246ea2ebafb77da728111ff9d4"
+   },
+   "cases": {
+    "file": "docs/validation/v0.5.13/step3/av1-check-cases.json",
+    "sha256": "fd0007de482e76d090b9e2ea12e1eff16d98377b7d83ab21b78128e5f1598f42"
+   },
+   "labels": [
+    "exploratory",
+    "post hoc",
+    "method_status: not_validated"
+   ],
+   "seeds": {
+    "null": "227000000 + 10000 c + i, i < 3000",
+    "red_control": "227005000 + 10000 c + j, j < 300",
+    "range": [
+     227000000,
+     227035299
+    ],
+    "white_stream": "default_rng([seed, 222])",
+    "red_stream": "default_rng([seed, 224, 1])"
+   },
+   "all_cells_within_limits": true
+  }
+ },
+ "white_only_regression": "A1 and A' (revision 4, section 6): declared a limit for the seven families; M2's results are cited as records of the old estimator, not run again"
+}

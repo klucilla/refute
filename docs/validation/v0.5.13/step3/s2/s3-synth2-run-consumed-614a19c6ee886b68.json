@@ -1,0 +1,25 @@
+{
+ "key": "614a19c6ee886b68d923b2543d52432c7020535b9d12ab3bfc490ff6fec9f8ab",
+ "manifest": "docs/validation/v0.5.13/manifests/s3-manifest-s2.json",
+ "manifest_sha256": "3b2c065ee869cbd509125dce7f7ab01ade259e3073f877a91b485e3424787ebd",
+ "src_commit": "774ce6e8a76d3d48b18a9c88b8b7bc767041359f",
+ "run_unit_sha256": "11abf8d17b26900c53a6fe0162a5917ce003ee3b8b9c84254d4d5ad16f7b82b0",
+ "code_sha256": {
+  "docs/validation/v0.5.13/tools/s3_synth2.py": "a6223ce8053c34b66fb6a9979d1b50005596ea3fbe6b9aa2a3a951ccd62af2f3",
+  "docs/validation/v0.5.13/tools/s3_gate.py": "84d899780687bbab3e18b850c39fb42dfc9e9ace93d1e720ea62df5ee0a865a5",
+  "docs/validation/v0.5.12/step1/m1_common.py": "797a3381703f8b0fe5fe0bfc3a3e6faa7b5a1d64f9f647a71352fd37e22ebe4f",
+  "docs/validation/v0.5.12/step4/explore_candidate3.py": "d1b2e32a197f41994b8c56b8dc1751dab07f6398bd1fbd11f79337d35c52c501",
+  "docs/validation/v0.5.12/step4/explore_candidate.py": "478972d6d0685f2049e813644e45ad3a828118aa8937ca664f3e6cbe5d9b7ca5",
+  "docs/validation/v0.5.12/step4/explore_candidate2.py": "c6ac70610a28b7f50a0cd0c9f1ef00f958731c2275e67ac7f6e0f5efec3f627f",
+  "src/refute/packs/tess/screen_d5.py": "f7e3553187869a1b5f7e2a0b265662b4b20d43f596fc46b738362d5d932ea227",
+  "src/refute/packs/tess/synthetic.py": "c1650238af82c395caba57d0c61c26c018da60c0accdb7e3e2143c57bc1f725f",
+  "scripts/ci_evidence.py": "016823495d5ea6309cf37c224803586a62e3e6591d5ea1342fc9d2966f36ffa8",
+  "scripts/ci_plan.py": "c8849c9b58338bb848a15288dcde106bd7483d39bb9f4cc2c80335f406694adb",
+  "scripts/ci_shard.py": "91858c0fdc1f9ec88697b27a6586ce9851e95d556cc82d9b61a2ba2ae18e0049",
+  "uv.lock": "ed37044c7bb37b760ed7829848431f1fbb28b6db30b92af0389d7794c0db516c",
+  "docs/validation/v0.5.13/tools/m227_sc3_probe_v2.py": "bc316e1dea03fc5e265822ef1b6985c1913bcefc90704b415c73c8c535354119",
+  "docs/validation/v0.5.13/units/s3-synth2-run.json": "11abf8d17b26900c53a6fe0162a5917ce003ee3b8b9c84254d4d5ad16f7b82b0",
+  "docs/validation/v0.5.13/units/s3-synth2-decide.json": "49c4635743f84c140ce1e2514e28b274b400c17d7d1203d2fe873692602a7363"
+ },
+ "token_sha256": "af1b0b082bf535e387d75272f4a1740fffa66dc3dc9b1cb7790e2f13df02e4dc"
+}
