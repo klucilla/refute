@@ -1,0 +1,12 @@
+{
+ "name": "bh0-check",
+ "question": "BH0 (#218): the maintainer's APPROVE-BH-AMENDMENT-9 comment, unedited, names amendment 9's commit and SHA-256, equal to its blob at that commit, at HEAD and in the working tree. Read only.",
+ "choices": "docs/validation/v0.5.13/tools/bh0_check.py <comments.json from a gh2 run>; git show, log, status and rev-parse only; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bh0_check.py"],
+ "identity": ["docs/validation/v0.5.13/tools/bh0_check.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}
