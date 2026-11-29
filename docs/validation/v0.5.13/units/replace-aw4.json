@@ -1,0 +1,11 @@
+{
+ "name": "replace-aw4",
+ "question": "AW4 (#218): replace the untracked draft docs/plans/v0.5.13-spec-correction-3-r4/diff-from-r3.patch (the diff Codex's round 1 saw, preserved byte for byte in codex-r1-diff.patch) by the diff regenerated after round 1's fixes, from a meter run's output.",
+ "choices": "docs/validation/v0.5.13/tools/replace_aw4.py <source under .cache/v0513/runs/>; the destination is a literal; nothing is written unless it is untracked and preserved. Offline.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/replace_aw4.py"],
+ "identity": ["docs/validation/v0.5.13/tools/replace_aw4.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 1000000},
+ "network": false,
+ "retry_class": "checker"
+}
