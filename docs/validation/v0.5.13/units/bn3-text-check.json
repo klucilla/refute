@@ -1,0 +1,12 @@
+{
+ "name": "bn3-text-check",
+ "question": "BN3 (#218): the single approval comment (the rerun bm-diag-v2 and the adoption of amendment 10) holds both approval lines, each alone on a line, with the SHA-256 read from the committed blobs, no other approval line, every required hash and term, and passes the rerun's own gate (bm_diag_v2.approval_problems on a record built by bm_approval.record). Read only.",
+ "choices": "docs/validation/v0.5.13/tools/bn3_text_check.py <text file>; git show and git log only; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bn3_text_check.py"],
+ "identity": ["docs/validation/v0.5.13/tools/bn3_text_check.py", "docs/validation/v0.5.13/tools/bm_diag_v2.py", "docs/validation/v0.5.13/tools/bm_approval.py", "docs/validation/v0.5.13/tools/s3_screen.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}
