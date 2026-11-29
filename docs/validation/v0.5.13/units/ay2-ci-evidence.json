@@ -1,0 +1,13 @@
+{
+ "name": "ay2-ci-evidence",
+ "question": "AY2 (#218): does scripts/ci_evidence.py <src/ commit> --level full pass, and do CI's logs show 0 failures in the 32 jobs, the 34 frozen IDs listed in clean jobs of the four pairs (two systems), the frozen IDs as the only failures of the run before the src/ commit, and the same test IDs before and after? GET only.",
+ "choices": "docs/validation/v0.5.13/tools/ay2_ci_evidence.py <after sha> <before sha> tests/v0513_sc3_expected_failing.json; the two SHAs read from git; gh api GET only (runs, jobs, job logs); logs saved under .cache/v0513/ay2/logs/; writes step3/s2/ay2-ci-evidence.json. A data unit; it emits no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/ay2_ci_evidence.py"],
+ "identity": ["docs/validation/v0.5.13/tools/ay2_ci_evidence.py", "scripts/ci_evidence.py", "scripts/ci_plan.py", "scripts/ci_shard.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 200000000},
+ "timeout_s": 1800,
+ "network": {"kind": "github", "endpoints": ["api.github.com:443", "github.com:443", "pipelines.actions.githubusercontent.com:443", "productionresultssa*.blob.core.windows.net:443"], "operations": ["gh api GET actions runs, jobs and job logs of klucilla/refute"], "inbound_estimate_bytes": 150000000},
+ "retry_class": "infra",
+ "outputs": {"ay2-ci-evidence.json": "docs/validation/v0.5.13/step3/s2/ay2-ci-evidence.json"}
+}
