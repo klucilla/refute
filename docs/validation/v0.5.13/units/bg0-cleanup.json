@@ -1,0 +1,12 @@
+{
+ "name": "bg0-cleanup",
+ "question": "BG0 (#218, block BG): record the SHA-256, size and reason of the two obsolete untracked screening manifests (record), then, after that record is committed, delete them by literal path with a prefix guard, only if the committed record matches them (delete). Approved by the maintainer in block BG.",
+ "choices": "docs/validation/v0.5.13/tools/bg0_cleanup.py record|delete; the paths are literals in the script; git ls-files and status before; offline. Nothing is deleted if any check fails. Nothing else outside .cache.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bg0_cleanup.py"],
+ "identity": ["docs/validation/v0.5.13/tools/bg0_cleanup.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"bg0-obsolete-manifests.json": "docs/validation/v0.5.13/step3/screen/bg0-obsolete-manifests.json"}
+}
