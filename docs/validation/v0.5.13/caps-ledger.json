@@ -10,8 +10,8 @@
   "disk_bytes": 5000000000
  },
  "charged": {
-  "cpu_s": 25886.433,
-  "download_bytes": 6844835456,
+  "cpu_s": 25943.731,
+  "download_bytes": 7075312066,
   "disk_peak_bytes": 1199241106
  },
  "within_caps_so_far": true,
@@ -49247,6 +49247,253 @@
    "download_bytes": 5000000,
    "write_bytes": 15498,
    "disk_bound_bytes": 348932882,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "stage",
+   "label": null,
+   "attempt": "8cf7a65bb04343878c4dce879600347f",
+   "start": "2026-11-29T21:37:37Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 50000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.5,
+   "download_bytes": 0,
+   "write_bytes": 2421152,
+   "disk_bound_bytes": 351358917,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "commit-check",
+   "label": null,
+   "attempt": "353fec42325e4b91a7ce15c0f3089f89",
+   "start": "2026-11-29T21:37:41Z",
+   "reserve": {
+    "cpu_s": 300,
+    "disk_bytes": 100000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.953,
+   "download_bytes": 0,
+   "write_bytes": 10699593,
+   "disk_bound_bytes": 361166109,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "git-read",
+   "label": null,
+   "attempt": "5fdb334cf617406b8423314fa1476e48",
+   "start": "2026-11-29T21:37:46Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.281,
+   "download_bytes": 0,
+   "write_bytes": 408,
+   "disk_bound_bytes": 350479548,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "s3-screen-r6",
+   "label": null,
+   "attempt": "0792c42e9a6541c8ade398318f38aef5",
+   "start": "2026-11-29T21:38:02Z",
+   "reserve": {
+    "cpu_s": 900,
+    "disk_bytes": 400000000,
+    "download_bytes": 520000000
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 14.469,
+   "download_bytes": 216408960,
+   "write_bytes": 224834520,
+   "disk_bound_bytes": 575315237,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "push",
+   "label": null,
+   "attempt": "f53da7849ac24ae389279e0478ce5182",
+   "start": "2026-11-29T21:42:24Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 2000000
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 4.172,
+   "download_bytes": 2000000,
+   "write_bytes": 24050,
+   "disk_bound_bytes": 567723610,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "stage",
+   "label": null,
+   "attempt": "a183bc334ee5403f8457c7bc053d3fe7",
+   "start": "2026-11-29T21:42:39Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 50000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.125,
+   "download_bytes": 0,
+   "write_bytes": 914979,
+   "disk_bound_bytes": 568619146,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "commit-check",
+   "label": null,
+   "attempt": "f4eae64fd2cf40699f28e04ea1f7f0ad",
+   "start": "2026-11-29T21:42:43Z",
+   "reserve": {
+    "cpu_s": 300,
+    "disk_bytes": 100000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.719,
+   "download_bytes": 0,
+   "write_bytes": 1075898,
+   "disk_bound_bytes": 568801906,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "git-read",
+   "label": null,
+   "attempt": "03cd45340446435bb9bcbb8282e8e3ee",
+   "start": "2026-11-29T21:42:47Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.297,
+   "download_bytes": 0,
+   "write_bytes": 259,
+   "disk_bound_bytes": 567738317,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "push",
+   "label": null,
+   "attempt": "5667c751a58f4ec1a591a7f1b1ea0fd0",
+   "start": "2026-11-29T21:42:55Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 2000000
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.922,
+   "download_bytes": 2000000,
+   "write_bytes": 39351,
+   "disk_bound_bytes": 567778837,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "gh5",
+   "label": null,
+   "attempt": "5c451271ab2a4a04a65305428eea16c7",
+   "start": "2026-11-29T21:43:01Z",
+   "reserve": {
+    "cpu_s": 120,
+    "disk_bytes": 20000000,
+    "download_bytes": 5000000
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.422,
+   "download_bytes": 5000000,
+   "write_bytes": 328,
+   "disk_bound_bytes": 567746521,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "gh2",
+   "label": null,
+   "attempt": "a94ad0ff20524faca0e9cb99ca42e6f9",
+   "start": "2026-11-29T21:43:13Z",
+   "reserve": {
+    "cpu_s": 120,
+    "disk_bytes": 20000000,
+    "download_bytes": 5000000
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.438,
+   "download_bytes": 5000000,
+   "write_bytes": 1046,
+   "disk_bound_bytes": 567751521,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "order-proof-v2",
+   "label": null,
+   "attempt": "797742ea483d4a718bcf191442a02e3d",
+   "start": "2026-11-29T21:43:40Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 2000000
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.734,
+   "download_bytes": 67650,
+   "write_bytes": 175387,
+   "disk_bound_bytes": 567928116,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "git-read",
+   "label": null,
+   "attempt": "293330972c154e379cd49c2b8dd92eb9",
+   "start": "2026-11-29T21:43:53Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.266,
+   "download_bytes": 0,
+   "write_bytes": 194,
+   "disk_bound_bytes": 567761567,
    "case_outputs": 0,
    "telemetry_complete": true
   }
