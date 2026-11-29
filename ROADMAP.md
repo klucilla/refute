@@ -218,10 +218,20 @@ how later work is done.
   - Its blind review is in
     [docs/plans/v0.5.13-amendment-6-blind-review-result/](docs/plans/v0.5.13-amendment-6-blind-review-result/README.md).
   - The screening reads no curve until the F1 correction is adopted (AT1, AT2).
+- **Amendment 7 is adopted** (#218, block AU, item AU5), at
+  `9eefcdff1df369ab2ea8ab056010aa8ea95b3f4e` (SHA-256
+  `f488840afea4bb5063139fcdfd2e44e28979920e59bd93942db6a9cf562b3e72`):
+  [docs/plans/v0.5.13-charter-amendment-7-cpu-cap.md](docs/plans/v0.5.13-charter-amendment-7-cpu-cap.md).
+  - Part A's CPU ceiling is 12 CPU-h (43,200 CPU-s); nothing else changes.
+  - The meter applies it through `docs/validation/v0.5.13/tools/launch_v7.py`, from its commit on.
 - **Step 3 (#224), in progress:** Part S ran once (#218, comment 7247334194) and the frozen rule
   gave `part_s_passes: false` (`docs/validation/v0.5.13/step3/s3-result-s.json`), so #224 is
   not met in that measurement, whatever the real panel gives. The F1 correction path follows the
   charter (AS5).
+  - Specification correction 3 (`docs/plans/v0.5.13-spec-correction-3.md`) is not adopted (AU2).
+    Its blind review returned `NOT_APPROVABLE`
+    ([docs/plans/v0.5.13-spec-correction-3-blind-review-result/](docs/plans/v0.5.13-spec-correction-3-blind-review-result/README.md)),
+    and it returns for a revision 2 before any S2 manifest exists.
 - **Records:** `docs/validation/v0.5.13/`.
 - **Labels:** `exploratory`, `method_status: not_validated`.
 
