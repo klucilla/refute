@@ -1,0 +1,13 @@
+{
+ "name": "brsc3r3-check",
+ "question": "AW1 (#218): the blind review of specification correction 3, revision 3; check the package's copies of commit 2e5931bb against git, without copying them. Verification, not a rerun of a recorded result.",
+ "choices": "docs/validation/v0.5.13/tools/brsc3r3_check.py <the stored MANIFEST.md> (br6_check.py's rule, accepting CLAUDE.md excerpts written without backticks); git show reads only; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/brsc3r3_check.py"],
+ "identity": ["docs/validation/v0.5.13/tools/brsc3r3_check.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 60000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"brsc3r3-check.json": "docs/plans/v0.5.13-spec-correction-3-r3-blind-review/package-check.json"}
+}
