@@ -1,0 +1,13 @@
+{
+ "name": "sc3-golden",
+ "question": "AX4 (#218): test 1's capture (correction 3 r4, section 8): the current src/ F1 values of the M1 white fixtures of U, S9.5, P2.4, P9.5, T2 and T6 and of U with AR(1) RMS 1e-3 tau 1 h, seeds 228,000,001 to 228,000,006 and 228,000,010 (disjoint from every recorded range and S2's), stored as float.hex before the source changes; and the SHA-256 of _noise's source (test 10). Test fixtures, not a measurement.",
+ "choices": "docs/validation/v0.5.13/tools/sc3_golden.py run; offline; one process. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/sc3_golden.py"],
+ "identity": ["docs/validation/v0.5.13/tools/sc3_golden.py", "tests/v0513_sc3_seeds.py", "docs/validation/v0.5.13/tools/s3_synth.py", "docs/validation/v0.5.12/step1/m1_common.py", "src/refute/packs/tess/screen_d5.py", "src/refute/packs/tess/synthetic.py", "uv.lock"],
+ "key": "data",
+ "reserve": {"cpu_s": 300, "disk_bytes": 20000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"v0513_sc3_golden.json": "tests/v0513_sc3_golden.json"}
+}

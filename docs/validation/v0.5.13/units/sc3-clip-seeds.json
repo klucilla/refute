@@ -1,0 +1,13 @@
+{
+ "name": "sc3-clip-seeds",
+ "question": "AX4 (#218): the seed search for B4's three clipping fixtures (correction 3 r4, section 8, test 6), with the tests' oracle only: the first seed of each class (i) R_0 < 0 < shift mean, (ii) R_0 > 0 with some R_j < 0 and the shift mean above R_0, (iii) every R_j < 0, on the M1 recipe, U, white, seeds 228,001,000 to 228,001,999 in increasing order (disjoint from every recorded range and S2's). No src/ F1 runs; it scores no case of any measurement.",
+ "choices": "docs/validation/v0.5.13/tools/sc3_clip_seeds.py run; offline; one process. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/sc3_clip_seeds.py"],
+ "identity": ["docs/validation/v0.5.13/tools/sc3_clip_seeds.py", "tests/v0513_sc3_oracle.py", "tests/v0513_sc3_seeds.py", "docs/validation/v0.5.12/step1/m1_common.py", "src/refute/packs/tess/synthetic.py", "uv.lock"],
+ "key": "data",
+ "reserve": {"cpu_s": 300, "disk_bytes": 20000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"v0513_sc3_clip_seeds.json": "tests/v0513_sc3_clip_seeds.json"}
+}
