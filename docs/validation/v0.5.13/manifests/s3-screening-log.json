@@ -1,0 +1,3425 @@
+{
+ "schema": "refute-v0513-s3-screening-log-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "manifest": "docs/validation/v0.5.13/manifests/s3-screening-manifest-2.json",
+ "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+ "log_sha256": "4408514061a23bd787ed442df4e855da77f9b7bd3ba564ff195f5a66121ead66",
+ "screened": [
+  {
+   "pool": "DEV-H",
+   "position": 1,
+   "tic": 97814880,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-H",
+   "position": 2,
+   "tic": 146613141,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-H",
+   "position": 3,
+   "tic": 100610422,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-H",
+   "position": 4,
+   "tic": 122616851,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-H",
+   "position": 5,
+   "tic": 88096786,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-H",
+   "position": 6,
+   "tic": 240171830,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-H",
+   "position": 7,
+   "tic": 25155713,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-H",
+   "position": 8,
+   "tic": 210464356,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 1,
+   "tic": 80029842,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 2,
+   "tic": 167418898,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 3,
+   "tic": 86263325,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 4,
+   "tic": 328502522,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 5,
+   "tic": 196286587,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 6,
+   "tic": 219239945,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 7,
+   "tic": 387690507,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 8,
+   "tic": 374778982,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 9,
+   "tic": 219041246,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 10,
+   "tic": 293567206,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 11,
+   "tic": 373614579,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 12,
+   "tic": 134315574,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 13,
+   "tic": 138820713,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 14,
+   "tic": 348054109,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 15,
+   "tic": 67512645,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 16,
+   "tic": 400515645,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 17,
+   "tic": 415741431,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 18,
+   "tic": 260849386,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 19,
+   "tic": 58824746,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 20,
+   "tic": 13023738,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 21,
+   "tic": 29336129,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 22,
+   "tic": 64836837,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 23,
+   "tic": 234994474,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 24,
+   "tic": 464646604,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 25,
+   "tic": 13574905,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 26,
+   "tic": 405837291,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 27,
+   "tic": 440801822,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 28,
+   "tic": 259168516,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 29,
+   "tic": 355636844,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 30,
+   "tic": 203377303,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 31,
+   "tic": 303317324,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 32,
+   "tic": 37749396,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 33,
+   "tic": 352413427,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 34,
+   "tic": 230055368,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 35,
+   "tic": 270471727,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 36,
+   "tic": 333657795,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 37,
+   "tic": 175079720,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 38,
+   "tic": 269341832,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 39,
+   "tic": 178709444,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 40,
+   "tic": 421308357,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 41,
+   "tic": 300599466,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 42,
+   "tic": 55275863,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 43,
+   "tic": 4165850,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 44,
+   "tic": 201186294,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 45,
+   "tic": 14956304,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 46,
+   "tic": 115446313,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 47,
+   "tic": 258796169,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 48,
+   "tic": 293708935,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 49,
+   "tic": 358186451,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 50,
+   "tic": 151759246,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 51,
+   "tic": 224297258,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 52,
+   "tic": 237929468,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 53,
+   "tic": 262530407,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 54,
+   "tic": 219388773,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 55,
+   "tic": 379629854,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 56,
+   "tic": 322862882,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 57,
+   "tic": 356461227,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 58,
+   "tic": 288471040,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 59,
+   "tic": 399967279,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 60,
+   "tic": 303432813,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 61,
+   "tic": 198485881,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 62,
+   "tic": 9348006,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 63,
+   "tic": 54390047,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 64,
+   "tic": 59003115,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 65,
+   "tic": 417931300,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 66,
+   "tic": 260004324,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 67,
+   "tic": 97568467,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 68,
+   "tic": 369861731,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 69,
+   "tic": 37770169,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 70,
+   "tic": 360286627,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 71,
+   "tic": 299799658,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 72,
+   "tic": 56231866,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 73,
+   "tic": 188589164,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 74,
+   "tic": 233684822,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 75,
+   "tic": 166184426,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 76,
+   "tic": 96925186,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 77,
+   "tic": 18318288,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 78,
+   "tic": 33397739,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 79,
+   "tic": 393965778,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 80,
+   "tic": 294869729,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 81,
+   "tic": 125520907,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 82,
+   "tic": 436764867,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 83,
+   "tic": 269859655,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 84,
+   "tic": 319735319,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 85,
+   "tic": 403224672,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 86,
+   "tic": 289580577,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 87,
+   "tic": 142381532,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 88,
+   "tic": 359271092,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 89,
+   "tic": 50618703,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 90,
+   "tic": 82362447,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 91,
+   "tic": 459762279,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 92,
+   "tic": 388624270,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 93,
+   "tic": 154867950,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 94,
+   "tic": 237232044,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 95,
+   "tic": 259129875,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 96,
+   "tic": 441334829,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 97,
+   "tic": 230386397,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 98,
+   "tic": 308073360,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 99,
+   "tic": 366602797,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 100,
+   "tic": 350033870,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 101,
+   "tic": 352924930,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 102,
+   "tic": 230086768,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 103,
+   "tic": 348755723,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 104,
+   "tic": 193634953,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 105,
+   "tic": 360156606,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 106,
+   "tic": 296898634,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 107,
+   "tic": 100267480,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 108,
+   "tic": 137543637,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 109,
+   "tic": 349576261,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 110,
+   "tic": 459970307,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 111,
+   "tic": 148960849,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 112,
+   "tic": 113553629,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 113,
+   "tic": 364107753,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 114,
+   "tic": 328934980,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 115,
+   "tic": 22221375,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 116,
+   "tic": 368287008,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 117,
+   "tic": 408261725,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 118,
+   "tic": 337216118,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 119,
+   "tic": 360816293,
+   "class": "unusable"
+  },
+  {
+   "pool": "DEV-T",
+   "position": 120,
+   "tic": 172630205,
+   "class": "unusable"
+  }
+ ],
+ "selected": {
+  "quiet": [],
+  "active": []
+ },
+ "shortfall": {
+  "quiet": 20,
+  "active": 20
+ },
+ "stars": [
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-H",
+   "tic": 100610422,
+   "product": {
+    "sector": 32,
+    "file": "tess2020324010417-s0032-0000000100610422-0200-s_lc.fits",
+    "sha256": "4c0a66f5ee4708d1b93a6b016410a14d3c92bd5fd9dc009ef508873e02a23528",
+    "evidence": [
+     {
+      "source": ".cache/v04/pilot/stage1/funnel-s1/TIC-100610422/data/manifest.json",
+      "revealed": true,
+      "reveal_evidence": "read: n_cadences_used=17630, verdict status OK, verdict INCONCLUSIVE, every holdout round with a status: True; release: hidden year 2020 was accessed (access_log recorded)",
+      "sha256": "4c0a66f5ee4708d1b93a6b016410a14d3c92bd5fd9dc009ef508873e02a23528"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-H",
+   "tic": 122616851,
+   "class": "unusable",
+   "access": false,
+   "reason": "a mask covers every phase (no access)"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-H",
+   "tic": 146613141,
+   "product": {
+    "sector": 8,
+    "file": "tess2019032160000-s0008-0000000146613141-0136-s_lc.fits",
+    "sha256": "64967b46680b5daf7efdac6e793d3009168b8e91378c019117eb6a4dd96adb9c",
+    "evidence": [
+     {
+      "source": ".cache/v04/pilot/stage1/funnel-s1/TIC-146613141/data/manifest.json",
+      "revealed": true,
+      "reveal_evidence": "read: n_cadences_used=13031, verdict status OK, verdict INCONCLUSIVE, every holdout round with a status: True; release: hidden year 2019 was accessed (access_log recorded)",
+      "sha256": "64967b46680b5daf7efdac6e793d3009168b8e91378c019117eb6a4dd96adb9c"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-H",
+   "tic": 210464356,
+   "class": "unusable",
+   "access": false,
+   "reason": "a mask covers every phase (no access)"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-H",
+   "tic": 240171830,
+   "class": "unusable",
+   "access": false,
+   "reason": "a mask covers every phase (no access)"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-H",
+   "tic": 25155713,
+   "class": "unusable",
+   "access": false,
+   "reason": "a mask covers every phase (no access)"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-H",
+   "tic": 88096786,
+   "product": {
+    "sector": 45,
+    "file": "tess2021310001228-s0045-0000000088096786-0216-s_lc.fits",
+    "sha256": "dc3d8541f76d5dae624b80eebf8d70f593bc2b30b6d9f2c913c0cc4dedfb09fb",
+    "evidence": [
+     {
+      "source": ".cache/v04/pilot/stage1/funnel-s1/TIC-88096786/data/manifest.json",
+      "revealed": true,
+      "reveal_evidence": "read: n_cadences_used=16508, verdict status OK, verdict INCONCLUSIVE, every holdout round with a status: True; release: hidden year 2021 was accessed (access_log recorded)",
+      "sha256": "dc3d8541f76d5dae624b80eebf8d70f593bc2b30b6d9f2c913c0cc4dedfb09fb"
+     },
+     {
+      "source": "v0.4-stage2-originals.zip:promoted-s2/TIC-88096786/data/manifest.json",
+      "revealed": false,
+      "reveal_evidence": "Drive dossier: verdict.json content not in the evidence (unresolved, fail closed)",
+      "sha256": "dc3d8541f76d5dae624b80eebf8d70f593bc2b30b6d9f2c913c0cc4dedfb09fb"
+     },
+     {
+      "source": "v0.4-stage2-dossiers.zip:promoted-s2/TIC-88096786/data/manifest.json",
+      "revealed": false,
+      "reveal_evidence": "Drive dossier: verdict.json content not in the evidence (unresolved, fail closed)",
+      "sha256": "dc3d8541f76d5dae624b80eebf8d70f593bc2b30b6d9f2c913c0cc4dedfb09fb"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-H",
+   "tic": 97814880,
+   "class": "unusable",
+   "access": false,
+   "reason": "a mask covers every phase (no access)"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 100267480,
+   "product": {
+    "sector": 67,
+    "file": "tess2023181235917-s0067-0000000100267480-0261-s_lc.fits",
+    "sha256": "51ba282d8591983c5261e6c622695e630586835615b859c1a53996c8ff8d1b52",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-100267480.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome WEAKENED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "51ba282d8591983c5261e6c622695e630586835615b859c1a53996c8ff8d1b52"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 113553629,
+   "product": {
+    "sector": 34,
+    "file": "tess2021014023720-s0034-0000000113553629-0204-s_lc.fits",
+    "sha256": "635e90b420f6889b5cface73f10704b7e0551a4c09301f74b10815d7565f2200",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-113553629.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "635e90b420f6889b5cface73f10704b7e0551a4c09301f74b10815d7565f2200"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 115446313,
+   "product": {
+    "sector": 24,
+    "file": "tess2020106103520-s0024-0000000115446313-0180-s_lc.fits",
+    "sha256": "5424247d5f737a4d3e4f36fcafa9f021a930b8c4ce4e2f73d4423de577591f45",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-115446313.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "5424247d5f737a4d3e4f36fcafa9f021a930b8c4ce4e2f73d4423de577591f45"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 125520907,
+   "product": {
+    "sector": 57,
+    "file": "tess2022273165103-s0057-0000000125520907-0245-s_lc.fits",
+    "sha256": "0e84075876c4bab87589d4c5d19e254fa56564e672c71d45f9fbf52f718ccaf5",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-125520907.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "0e84075876c4bab87589d4c5d19e254fa56564e672c71d45f9fbf52f718ccaf5"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 13023738,
+   "product": {
+    "sector": 29,
+    "file": "tess2020238165205-s0029-0000000013023738-0193-s_lc.fits",
+    "sha256": "d5ab83823868461e59e2220f1919fa884399eea28d0b9e39222d765ad9813305",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-13023738.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "d5ab83823868461e59e2220f1919fa884399eea28d0b9e39222d765ad9813305"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 134315574,
+   "product": {
+    "sector": 61,
+    "file": "tess2023018032328-s0061-0000000134315574-0250-s_lc.fits",
+    "sha256": "1d4d1f6d086a5aafd5a177e0d7debb2858734be6120c92e60f2cf3e37df3b748",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-134315574.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "1d4d1f6d086a5aafd5a177e0d7debb2858734be6120c92e60f2cf3e37df3b748"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 13574905,
+   "product": {
+    "sector": 55,
+    "file": "tess2022217014003-s0055-0000000013574905-0242-s_lc.fits",
+    "sha256": "587ec07595c4506e69fb8d74793b436670de618efb3645f786e8fe1455529d58",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-13574905.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "587ec07595c4506e69fb8d74793b436670de618efb3645f786e8fe1455529d58"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 137543637,
+   "product": {
+    "sector": 73,
+    "file": "tess2023341045131-s0073-0000000137543637-0268-s_lc.fits",
+    "sha256": "72d730e570d59528df28601c9c9c0f22f12db9646c8da4546258181ad89d7c3b",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-137543637.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "72d730e570d59528df28601c9c9c0f22f12db9646c8da4546258181ad89d7c3b"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 138820713,
+   "product": {
+    "sector": 22,
+    "file": "tess2020049080258-s0022-0000000138820713-0174-s_lc.fits",
+    "sha256": "e75fc193f3742d2efa98e872fa5de89f314f9b4cada58fc47a0b5e22cfae410e",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-138820713.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "e75fc193f3742d2efa98e872fa5de89f314f9b4cada58fc47a0b5e22cfae410e"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 142381532,
+   "product": {
+    "sector": 14,
+    "file": "tess2019198215352-s0014-0000000142381532-0150-s_lc.fits",
+    "sha256": "1a1060c3a77897c08a7025c8cd9e6786c8d33faa6dd0087e02d75db6ff26aa39",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-142381532.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "1a1060c3a77897c08a7025c8cd9e6786c8d33faa6dd0087e02d75db6ff26aa39"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 148960849,
+   "product": {
+    "sector": 74,
+    "file": "tess2024003055635-s0074-0000000148960849-0269-s_lc.fits",
+    "sha256": "203800fb5167aff57abc697a7b3a2bdf263b10d8686b6e7a285b81c79fb56528",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-148960849.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "203800fb5167aff57abc697a7b3a2bdf263b10d8686b6e7a285b81c79fb56528"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 14956304,
+   "product": {
+    "sector": 81,
+    "file": "tess2024196212429-s0081-0000000014956304-0276-s_lc.fits",
+    "sha256": "eb85c10a7fbab2d8646242e59232f68a2ac8c53e9b531a6889e00fa5afcbe9ae",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-14956304.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "eb85c10a7fbab2d8646242e59232f68a2ac8c53e9b531a6889e00fa5afcbe9ae"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 151759246,
+   "product": {
+    "sector": 54,
+    "file": "tess2022190063128-s0054-0000000151759246-0227-s_lc.fits",
+    "sha256": "1827d695648487d144c93f96fa29a4c70a09d4846a49239c353c313a26404f87",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-151759246.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "1827d695648487d144c93f96fa29a4c70a09d4846a49239c353c313a26404f87"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 154867950,
+   "product": {
+    "sector": 21,
+    "file": "tess2020020091053-s0021-0000000154867950-0167-s_lc.fits",
+    "sha256": "c6a2692699b20fa4941c548bfd21e7ed435d9bae9fd6ed3961bade285ed19dea",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-154867950.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "c6a2692699b20fa4941c548bfd21e7ed435d9bae9fd6ed3961bade285ed19dea"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 166184426,
+   "product": {
+    "sector": 11,
+    "file": "tess2019112060037-s0011-0000000166184426-0143-s_lc.fits",
+    "sha256": "2725ae34b3856dbe9ae1f46b7091f9c8df1c582c428dbc30094b07a8a988fc63",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-166184426.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "2725ae34b3856dbe9ae1f46b7091f9c8df1c582c428dbc30094b07a8a988fc63"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 167418898,
+   "product": {
+    "sector": 1,
+    "file": "tess2018206045859-s0001-0000000167418898-0120-s_lc.fits",
+    "sha256": "699f722ba97397764b30363e6bf5d09e7e854bd5fb39a37d59ae689a0cc9b4b8",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-167418898.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "699f722ba97397764b30363e6bf5d09e7e854bd5fb39a37d59ae689a0cc9b4b8"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 172630205,
+   "product": {
+    "sector": 87,
+    "file": "tess2024353092137-s0087-0000000172630205-0284-s_lc.fits",
+    "sha256": "bb0148d13d3ed01ccf66e5857fceec913472a4737d2fe4844951c98e17af5ab9",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-172630205.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "bb0148d13d3ed01ccf66e5857fceec913472a4737d2fe4844951c98e17af5ab9"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 175079720,
+   "product": {
+    "sector": 61,
+    "file": "tess2023018032328-s0061-0000000175079720-0250-s_lc.fits",
+    "sha256": "e9a9bf48bea998c0881b29deed343df9ca7b12aada40f6d0d6a3dae499c52340",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-175079720.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "e9a9bf48bea998c0881b29deed343df9ca7b12aada40f6d0d6a3dae499c52340"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 178709444,
+   "product": {
+    "sector": 10,
+    "file": "tess2019085135100-s0010-0000000178709444-0140-s_lc.fits",
+    "sha256": "04efe282bada6227452fb6ede9ecb23964b81d9e6ec41e8404d868863b0419b1",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-178709444.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome WEAKENED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "04efe282bada6227452fb6ede9ecb23964b81d9e6ec41e8404d868863b0419b1"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 18318288,
+   "product": {
+    "sector": 25,
+    "file": "tess2020133194932-s0025-0000000018318288-0182-s_lc.fits",
+    "sha256": "fcdd98648b92dfcc3b7603f333401bd099c9ae2da56afe2aa37a02838ff09c67",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-18318288.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "fcdd98648b92dfcc3b7603f333401bd099c9ae2da56afe2aa37a02838ff09c67"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 188589164,
+   "product": {
+    "sector": 24,
+    "file": "tess2020106103520-s0024-0000000188589164-0180-s_lc.fits",
+    "sha256": "4d0dcff394548f2211a67d47ef759797095d13aa571591d722349ff6e0028b26",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-188589164.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "4d0dcff394548f2211a67d47ef759797095d13aa571591d722349ff6e0028b26"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 193634953,
+   "product": {
+    "sector": 74,
+    "file": "tess2024003055635-s0074-0000000193634953-0269-s_lc.fits",
+    "sha256": "c95eb7e25992fe03382a1db44ecdc5110d6147f03653e51541f8a8d18c0b149e",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-193634953.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "c95eb7e25992fe03382a1db44ecdc5110d6147f03653e51541f8a8d18c0b149e"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 196286587,
+   "product": {
+    "sector": 34,
+    "file": "tess2021014023720-s0034-0000000196286587-0204-s_lc.fits",
+    "sha256": "8c0068fd97dcbd467a1861f7b5542381cd8a69ecaed387630c9b53b3f26ee134",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-196286587.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "8c0068fd97dcbd467a1861f7b5542381cd8a69ecaed387630c9b53b3f26ee134"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 198485881,
+   "product": {
+    "sector": 14,
+    "file": "tess2019198215352-s0014-0000000198485881-0150-s_lc.fits",
+    "sha256": "883350f1eb728468f3d70272cef5c0c4061b52b03c1751933bd98feddda6db04",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-198485881.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "883350f1eb728468f3d70272cef5c0c4061b52b03c1751933bd98feddda6db04"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 201186294,
+   "product": {
+    "sector": 18,
+    "file": "tess2019306063752-s0018-0000000201186294-0162-s_lc.fits",
+    "sha256": "4df605deba6bb88bc2980be7d45d8e707ddd2171755cd5f065927faf2d87029c",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-201186294.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "4df605deba6bb88bc2980be7d45d8e707ddd2171755cd5f065927faf2d87029c"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 203377303,
+   "product": {
+    "sector": 37,
+    "file": "tess2021091135823-s0037-0000000203377303-0208-s_lc.fits",
+    "sha256": "e676321fe57b67e98a4403d2817d11eb9333a1954386557aa87477b1d6652f93",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-203377303.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "e676321fe57b67e98a4403d2817d11eb9333a1954386557aa87477b1d6652f93"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 219041246,
+   "product": {
+    "sector": 16,
+    "file": "tess2019253231442-s0016-0000000219041246-0152-s_lc.fits",
+    "sha256": "21491722707a310b18e98201ba9d6a27f15e991948c9c4e3676551a4e38afddf",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-219041246.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "21491722707a310b18e98201ba9d6a27f15e991948c9c4e3676551a4e38afddf"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 219239945,
+   "product": {
+    "sector": 3,
+    "file": "tess2018263035959-s0003-0000000219239945-0123-s_lc.fits",
+    "sha256": "67bffd3f9d8f583530cb18b6db24e1d8b4c2f0d2d47710f40f7782ff7ae2fd78",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-219239945.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "67bffd3f9d8f583530cb18b6db24e1d8b4c2f0d2d47710f40f7782ff7ae2fd78"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 219388773,
+   "product": {
+    "sector": 4,
+    "file": "tess2018292075959-s0004-0000000219388773-0124-s_lc.fits",
+    "sha256": "ecc1dec22da8819d6af88b8d93ed42b68da4b8af4712f4750d97bb7a9cff278e",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-219388773.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome WEAKENED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "ecc1dec22da8819d6af88b8d93ed42b68da4b8af4712f4750d97bb7a9cff278e"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 22221375,
+   "product": {
+    "sector": 9,
+    "file": "tess2019058134432-s0009-0000000022221375-0139-s_lc.fits",
+    "sha256": "e823bd96cfbf9fbba3744c5a82bae04de6e4a7d51ccaa86b7f964b81cad9335c",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-22221375.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "e823bd96cfbf9fbba3744c5a82bae04de6e4a7d51ccaa86b7f964b81cad9335c"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 224297258,
+   "product": {
+    "sector": 15,
+    "file": "tess2019226182529-s0015-0000000224297258-0151-s_lc.fits",
+    "sha256": "efaaa5950087774bd4dec40324b25c7966367ce0f17fea5eb5dfce0de7389f68",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-224297258.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "efaaa5950087774bd4dec40324b25c7966367ce0f17fea5eb5dfce0de7389f68"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 230055368,
+   "product": {
+    "sector": 22,
+    "file": "tess2020049080258-s0022-0000000230055368-0174-s_lc.fits",
+    "sha256": "dcc9f7ac972f9e8f0fad5f57b136bc63db7e2507e5a6912df8830130678574f7",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-230055368.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "dcc9f7ac972f9e8f0fad5f57b136bc63db7e2507e5a6912df8830130678574f7"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 230086768,
+   "product": {
+    "sector": 15,
+    "file": "tess2019226182529-s0015-0000000230086768-0151-s_lc.fits",
+    "sha256": "7f525f92b038c63b4f0db7173f574fb5edece83fe0192f4733937991cd2045d3",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-230086768.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "7f525f92b038c63b4f0db7173f574fb5edece83fe0192f4733937991cd2045d3"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 230386397,
+   "product": {
+    "sector": 14,
+    "file": "tess2019198215352-s0014-0000000230386397-0150-s_lc.fits",
+    "sha256": "b72dd8c526cfe8f6f9117157c78633081067a229ffccb86dac81da0a2cd9156a",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-230386397.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "b72dd8c526cfe8f6f9117157c78633081067a229ffccb86dac81da0a2cd9156a"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 233684822,
+   "product": {
+    "sector": 14,
+    "file": "tess2019198215352-s0014-0000000233684822-0150-s_lc.fits",
+    "sha256": "c25664dd020e2a8ee7866ed3a06a79ab2a84f04be21dba57635b71842f59664e",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-233684822.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "c25664dd020e2a8ee7866ed3a06a79ab2a84f04be21dba57635b71842f59664e"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 234994474,
+   "product": {
+    "sector": 1,
+    "file": "tess2018206045859-s0001-0000000234994474-0120-s_lc.fits",
+    "sha256": "ddf7595e991b0b836bb49f86914df8c0b29d0d57fd90bf8f375fb8a95f9de733",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-234994474.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "ddf7595e991b0b836bb49f86914df8c0b29d0d57fd90bf8f375fb8a95f9de733"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 237232044,
+   "product": {
+    "sector": 14,
+    "file": "tess2019198215352-s0014-0000000237232044-0150-s_lc.fits",
+    "sha256": "4e24383b4e10263f6d13f7a362819089fc6bb887d89ff049cfbc5e6d91b04941",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-237232044.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "4e24383b4e10263f6d13f7a362819089fc6bb887d89ff049cfbc5e6d91b04941"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 237929468,
+   "product": {
+    "sector": 61,
+    "file": "tess2023018032328-s0061-0000000237929468-0250-s_lc.fits",
+    "sha256": "13c672d85f12301f09971839e89662ccc611855eeb7e1be6f30dfb6d3d576ce5",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-237929468.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "13c672d85f12301f09971839e89662ccc611855eeb7e1be6f30dfb6d3d576ce5"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 258796169,
+   "product": {
+    "sector": 17,
+    "file": "tess2019279210107-s0017-0000000258796169-0161-s_lc.fits",
+    "sha256": "5eaa2caa1515272f4185a1b64e125f067558a41d167cc5dc60b7b5e045ab43dc",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-258796169.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "5eaa2caa1515272f4185a1b64e125f067558a41d167cc5dc60b7b5e045ab43dc"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 259129875,
+   "product": {
+    "sector": 40,
+    "file": "tess2021175071901-s0040-0000000259129875-0211-s_lc.fits",
+    "sha256": "85b12b20765d633ced2adf4a1a2b93c7a5283fff54c934b03c468f4aad1c7bb6",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-259129875.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "85b12b20765d633ced2adf4a1a2b93c7a5283fff54c934b03c468f4aad1c7bb6"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 259168516,
+   "product": {
+    "sector": 14,
+    "file": "tess2019198215352-s0014-0000000259168516-0150-s_lc.fits",
+    "sha256": "7b57b6e789148a9a61b124bcfacbfaabd6fb1587b50e9e0723286d90c3958ad7",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-259168516.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "7b57b6e789148a9a61b124bcfacbfaabd6fb1587b50e9e0723286d90c3958ad7"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 260004324,
+   "product": {
+    "sector": 1,
+    "file": "tess2018206045859-s0001-0000000260004324-0120-s_lc.fits",
+    "sha256": "3319bc87a7fc7408607664f2c0dafbd6a551756ebf96f31088ea72e93cbb95d9",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-260004324.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "3319bc87a7fc7408607664f2c0dafbd6a551756ebf96f31088ea72e93cbb95d9"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 260849386,
+   "product": {
+    "sector": 88,
+    "file": "tess2025014115807-s0088-0000000260849386-0285-s_lc.fits",
+    "sha256": "873e30609a53b482af2e151ca0dfe439cf3bc42a841fe4e132d4d122621df072",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-260849386.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "873e30609a53b482af2e151ca0dfe439cf3bc42a841fe4e132d4d122621df072"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 262530407,
+   "product": {
+    "sector": 2,
+    "file": "tess2018234235059-s0002-0000000262530407-0121-s_lc.fits",
+    "sha256": "2ef61468dd689098ac34a80afaa72e97f59074114a5b593264619d1d15fb5aba",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-262530407.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome SURVIVED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "2ef61468dd689098ac34a80afaa72e97f59074114a5b593264619d1d15fb5aba"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 269341832,
+   "product": {
+    "sector": 88,
+    "file": "tess2025014115807-s0088-0000000269341832-0285-s_lc.fits",
+    "sha256": "f4265a3f719426360190e996af979af6628896937c2faf43720fa8d01f97c7f1",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-269341832.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "f4265a3f719426360190e996af979af6628896937c2faf43720fa8d01f97c7f1"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 269859655,
+   "product": {
+    "sector": 64,
+    "file": "tess2023096110322-s0064-0000000269859655-0257-s_lc.fits",
+    "sha256": "9b552808ec049e90d9bd8a660bbd957f4766f812e50415312761ff8bf296e170",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-269859655.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome WEAKENED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "9b552808ec049e90d9bd8a660bbd957f4766f812e50415312761ff8bf296e170"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 270471727,
+   "product": {
+    "sector": 87,
+    "file": "tess2024353092137-s0087-0000000270471727-0284-s_lc.fits",
+    "sha256": "00bb707bf1c739c90eb15e7cd12c895ce7428cf6244be047c70cd978c1211482",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-270471727.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "00bb707bf1c739c90eb15e7cd12c895ce7428cf6244be047c70cd978c1211482"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 288471040,
+   "product": {
+    "sector": 47,
+    "file": "tess2021364111932-s0047-0000000288471040-0218-s_lc.fits",
+    "sha256": "91072742f6aa81a0724c642444d38454e080fdb7da1775a63216a927d916d583",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-288471040.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "91072742f6aa81a0724c642444d38454e080fdb7da1775a63216a927d916d583"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 289580577,
+   "product": {
+    "sector": 14,
+    "file": "tess2019198215352-s0014-0000000289580577-0150-s_lc.fits",
+    "sha256": "368d89fb7a7387d283e1d8bfaa6e833820a156972c3b055fe7594aacaef4afe1",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-289580577.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "368d89fb7a7387d283e1d8bfaa6e833820a156972c3b055fe7594aacaef4afe1"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 29336129,
+   "product": {
+    "sector": 62,
+    "file": "tess2023043185947-s0062-0000000029336129-0254-s_lc.fits",
+    "sha256": "7d91c8a40dd4d32734527d8adf7d91f99c9086be384d0b5526e00c7dab6b7568",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-29336129.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "7d91c8a40dd4d32734527d8adf7d91f99c9086be384d0b5526e00c7dab6b7568"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 293567206,
+   "product": {
+    "sector": 40,
+    "file": "tess2021175071901-s0040-0000000293567206-0211-s_lc.fits",
+    "sha256": "2c43c977da178afd768bd6e17dd96ea1648a9d7637e46b77b65731a24519cd9c",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-293567206.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "2c43c977da178afd768bd6e17dd96ea1648a9d7637e46b77b65731a24519cd9c"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 293708935,
+   "product": {
+    "sector": 11,
+    "file": "tess2019112060037-s0011-0000000293708935-0143-s_lc.fits",
+    "sha256": "0b5d7803765122fc8a59e3d64f1408f20a404383857414efdf48e41c3d5c0caa",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-293708935.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "0b5d7803765122fc8a59e3d64f1408f20a404383857414efdf48e41c3d5c0caa"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 294869729,
+   "product": {
+    "sector": 27,
+    "file": "tess2020186164531-s0027-0000000294869729-0189-s_lc.fits",
+    "sha256": "98307ae3372ef6de513b5b00a1c3c64b921abcad5626097a0176b9d752febd0b",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-294869729.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "98307ae3372ef6de513b5b00a1c3c64b921abcad5626097a0176b9d752febd0b"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 296898634,
+   "product": {
+    "sector": 75,
+    "file": "tess2024030031500-s0075-0000000296898634-0270-s_lc.fits",
+    "sha256": "1da0da474df5cfeb35fbd6d2bc6291102a67835384fc72727d4b98913eeb40f3",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-296898634.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "1da0da474df5cfeb35fbd6d2bc6291102a67835384fc72727d4b98913eeb40f3"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 299799658,
+   "product": {
+    "sector": 1,
+    "file": "tess2018206045859-s0001-0000000299799658-0120-s_lc.fits",
+    "sha256": "54e99261723e63934bf93e5eaf331b6cd1d521246fb8277c616a4bf6690ae0d7",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-299799658.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome SURVIVED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "54e99261723e63934bf93e5eaf331b6cd1d521246fb8277c616a4bf6690ae0d7"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 300599466,
+   "product": {
+    "sector": 27,
+    "file": "tess2020186164531-s0027-0000000300599466-0189-s_lc.fits",
+    "sha256": "e7ffedafc1ff681fefbc7b7446160712a9e02b2193e6248d1a6ec1465143e1aa",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-300599466.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "e7ffedafc1ff681fefbc7b7446160712a9e02b2193e6248d1a6ec1465143e1aa"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 303317324,
+   "product": {
+    "sector": 2,
+    "file": "tess2018234235059-s0002-0000000303317324-0121-s_lc.fits",
+    "sha256": "29aaa36250588ee78bcc25855f7e873e89b50bf56edcd8567257b63c22136af2",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-303317324.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "29aaa36250588ee78bcc25855f7e873e89b50bf56edcd8567257b63c22136af2"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 303432813,
+   "product": {
+    "sector": 70,
+    "file": "tess2023263165758-s0070-0000000303432813-0265-s_lc.fits",
+    "sha256": "3dffb22f9258206eef84b256860aad118780ba2b05ee9a7f7e059851bfe7a250",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-303432813.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "3dffb22f9258206eef84b256860aad118780ba2b05ee9a7f7e059851bfe7a250"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 308073360,
+   "product": {
+    "sector": 45,
+    "file": "tess2021310001228-s0045-0000000308073360-0216-s_lc.fits",
+    "sha256": "7a2be674561763f410656c47e986ba82fa622f6af6d2e0b770585e1df1bd53c7",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-308073360.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "7a2be674561763f410656c47e986ba82fa622f6af6d2e0b770585e1df1bd53c7"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 319735319,
+   "product": {
+    "sector": 87,
+    "file": "tess2024353092137-s0087-0000000319735319-0284-s_lc.fits",
+    "sha256": "8806db8562ce39153e0865efc5143b55fdeb744fd8f967844a558a8843190d6d",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-319735319.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "8806db8562ce39153e0865efc5143b55fdeb744fd8f967844a558a8843190d6d"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 322862882,
+   "product": {
+    "sector": 91,
+    "file": "tess2025099153000-s0091-0000000322862882-0288-s_lc.fits",
+    "sha256": "13c823b192eee437e8d558ec8fa85d7505c7202ffa37fcad2ae2e1a554db034f",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-322862882.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "13c823b192eee437e8d558ec8fa85d7505c7202ffa37fcad2ae2e1a554db034f"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 328502522,
+   "product": {
+    "sector": 44,
+    "file": "tess2021284114741-s0044-0000000328502522-0215-s_lc.fits",
+    "sha256": "4089cf0c30d975cbe254980d03ecbd0ca2843260e66e3818ff3a2444d65db0f3",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-328502522.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "4089cf0c30d975cbe254980d03ecbd0ca2843260e66e3818ff3a2444d65db0f3"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 328934980,
+   "product": {
+    "sector": 23,
+    "file": "tess2020078014623-s0023-0000000328934980-0177-s_lc.fits",
+    "sha256": "c6b1929b02a3c72590f5810373ad648b3a9aa5ca028d689d1590284f10af111b",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-328934980.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "c6b1929b02a3c72590f5810373ad648b3a9aa5ca028d689d1590284f10af111b"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 333657795,
+   "product": {
+    "sector": 42,
+    "file": "tess2021232031932-s0042-0000000333657795-0213-s_lc.fits",
+    "sha256": "cbb6b9cf79e5695f79855341d5b73ce5885e3226ecf48a0b6a1290de4e411028",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-333657795.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "cbb6b9cf79e5695f79855341d5b73ce5885e3226ecf48a0b6a1290de4e411028"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 33397739,
+   "product": {
+    "sector": 70,
+    "file": "tess2023263165758-s0070-0000000033397739-0265-s_lc.fits",
+    "sha256": "919b25fbfac8a8da7da47460a209c77390bc33645c26a29d6eb39eb9b468dd8e",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-33397739.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome WEAKENED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "919b25fbfac8a8da7da47460a209c77390bc33645c26a29d6eb39eb9b468dd8e"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 337216118,
+   "product": {
+    "sector": 42,
+    "file": "tess2021232031932-s0042-0000000337216118-0213-s_lc.fits",
+    "sha256": "3546b44610080dc4ac9c1e8db6a248b62b39d44d59d7fbc7fa7733d5e848aa5e",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-337216118.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "3546b44610080dc4ac9c1e8db6a248b62b39d44d59d7fbc7fa7733d5e848aa5e"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 348054109,
+   "product": {
+    "sector": 26,
+    "file": "tess2020160202036-s0026-0000000348054109-0188-s_lc.fits",
+    "sha256": "7761b56c9b1c8c2cc45b57a1e2adbcd7e818af7785230273a1647b6657249462",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-348054109.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "7761b56c9b1c8c2cc45b57a1e2adbcd7e818af7785230273a1647b6657249462"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 348755723,
+   "product": {
+    "sector": 8,
+    "file": "tess2019032160000-s0008-0000000348755723-0136-s_lc.fits",
+    "sha256": "49f1f6bef60274512cb0221846492fe2355cf458833ced678dee1e00ce6093de",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-348755723.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "49f1f6bef60274512cb0221846492fe2355cf458833ced678dee1e00ce6093de"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 349576261,
+   "product": {
+    "sector": 27,
+    "file": "tess2020186164531-s0027-0000000349576261-0189-s_lc.fits",
+    "sha256": "99ceeb822e43f2d7edf7c5d5d798c767c3c8c1adf6a14b168c0334e7d5d44d56",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-349576261.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "99ceeb822e43f2d7edf7c5d5d798c767c3c8c1adf6a14b168c0334e7d5d44d56"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 350033870,
+   "product": {
+    "sector": 45,
+    "file": "tess2021310001228-s0045-0000000350033870-0216-s_lc.fits",
+    "sha256": "9f175e7eac5060e455faf654bb46fb8b5355cd9684a669e9b95c4c1ad561cc92",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-350033870.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "9f175e7eac5060e455faf654bb46fb8b5355cd9684a669e9b95c4c1ad561cc92"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 352413427,
+   "product": {
+    "sector": 17,
+    "file": "tess2019279210107-s0017-0000000352413427-0161-s_lc.fits",
+    "sha256": "0ee2fb32f327a450edad8bc1894f9307d1963b9ad6ad8ef39f8bd1b70e51aa05",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-352413427.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome WEAKENED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "0ee2fb32f327a450edad8bc1894f9307d1963b9ad6ad8ef39f8bd1b70e51aa05"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 352924930,
+   "product": {
+    "sector": 52,
+    "file": "tess2022138205153-s0052-0000000352924930-0224-s_lc.fits",
+    "sha256": "01a97fe41e18dc3b4f00894495f5fdc81cc84ba975b0176e8963cf9a6ee2ce66",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-352924930.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "01a97fe41e18dc3b4f00894495f5fdc81cc84ba975b0176e8963cf9a6ee2ce66"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 355636844,
+   "product": {
+    "sector": 28,
+    "file": "tess2020212050318-s0028-0000000355636844-0190-s_lc.fits",
+    "sha256": "8ba26fb52986ed8c6c01dc2652bf8cf8e13711f3e8a4e9bc1f6f8404b8ce5eef",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-355636844.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "8ba26fb52986ed8c6c01dc2652bf8cf8e13711f3e8a4e9bc1f6f8404b8ce5eef"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 356461227,
+   "product": {
+    "sector": 62,
+    "file": "tess2023043185947-s0062-0000000356461227-0254-s_lc.fits",
+    "sha256": "664e037f5771a98d77eb4465630ddc2eea943e82391f9784bd6b6f9d4d04dbc0",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-356461227.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "664e037f5771a98d77eb4465630ddc2eea943e82391f9784bd6b6f9d4d04dbc0"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 358186451,
+   "product": {
+    "sector": 55,
+    "file": "tess2022217014003-s0055-0000000358186451-0242-s_lc.fits",
+    "sha256": "c9c192a01471134c136f90f7b8d76ddd91759589b7f8389d10ed5aa8bd0ee303",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-358186451.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "c9c192a01471134c136f90f7b8d76ddd91759589b7f8389d10ed5aa8bd0ee303"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 359271092,
+   "product": {
+    "sector": 9,
+    "file": "tess2019058134432-s0009-0000000359271092-0139-s_lc.fits",
+    "sha256": "0cf7d664c91ad003c6f844d7898849d8081ce10caafc06e36614a54eb334176c",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-359271092.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "0cf7d664c91ad003c6f844d7898849d8081ce10caafc06e36614a54eb334176c"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 360156606,
+   "product": {
+    "sector": 11,
+    "file": "tess2019112060037-s0011-0000000360156606-0143-s_lc.fits",
+    "sha256": "e8d7dd6826c0b73f15e83c8a5e588e47f6cf715c71683526a998ec8824325020",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-360156606.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "e8d7dd6826c0b73f15e83c8a5e588e47f6cf715c71683526a998ec8824325020"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 360286627,
+   "product": {
+    "sector": 36,
+    "file": "tess2021065132309-s0036-0000000360286627-0207-s_lc.fits",
+    "sha256": "197a80c1d70178593d14db3574a552ebfb67ab7f881c16087e60936b89561c91",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-360286627.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "197a80c1d70178593d14db3574a552ebfb67ab7f881c16087e60936b89561c91"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 360816293,
+   "product": {
+    "sector": 93,
+    "file": "tess2025154050500-s0093-0000000360816293-0290-s_lc.fits",
+    "sha256": "668803f81e52e2cae840f3fc977bca482d9c4b8657bcc2937256ff03836ec618",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-360816293.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "668803f81e52e2cae840f3fc977bca482d9c4b8657bcc2937256ff03836ec618"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 364107753,
+   "product": {
+    "sector": 12,
+    "file": "tess2019140104343-s0012-0000000364107753-0144-s_lc.fits",
+    "sha256": "15cb1e43d13e0640e727a96c50a528d62a4ebb5f6f325835ae163456ce0052f5",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-364107753.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "15cb1e43d13e0640e727a96c50a528d62a4ebb5f6f325835ae163456ce0052f5"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 366602797,
+   "product": {
+    "sector": 71,
+    "file": "tess2023289093419-s0071-0000000366602797-0266-s_lc.fits",
+    "sha256": "b87447b4128e6fe8152eed5a38df5bf4f60b9903d197153edc2b2cecf96bc396",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-366602797.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "b87447b4128e6fe8152eed5a38df5bf4f60b9903d197153edc2b2cecf96bc396"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 368287008,
+   "product": {
+    "sector": 24,
+    "file": "tess2020106103520-s0024-0000000368287008-0180-s_lc.fits",
+    "sha256": "6851504f8b599c717b44ab0ca4e347c4fc5e4ed0c303408479c71b522981d23a",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-368287008.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "6851504f8b599c717b44ab0ca4e347c4fc5e4ed0c303408479c71b522981d23a"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 369861731,
+   "product": {
+    "sector": 94,
+    "file": "tess2025180145000-s0094-0000000369861731-0291-s_lc.fits",
+    "sha256": "7ed2e2a2ca02a963becf63587372cf15fce970a89377f785391b8894b4f62976",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-369861731.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "7ed2e2a2ca02a963becf63587372cf15fce970a89377f785391b8894b4f62976"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 373614579,
+   "product": {
+    "sector": 47,
+    "file": "tess2021364111932-s0047-0000000373614579-0218-s_lc.fits",
+    "sha256": "5301259074d856fb45cebc4bd46b426d2949f6dc09e1d23fa50dab506694071d",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-373614579.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome SURVIVED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "5301259074d856fb45cebc4bd46b426d2949f6dc09e1d23fa50dab506694071d"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 374778982,
+   "product": {
+    "sector": 58,
+    "file": "tess2022302161335-s0058-0000000374778982-0247-s_lc.fits",
+    "sha256": "68a8d6b120205b91ae9eeef2be7e412ac5e2f43b712bd47a6a87cbd78d2cb74e",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-374778982.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "68a8d6b120205b91ae9eeef2be7e412ac5e2f43b712bd47a6a87cbd78d2cb74e"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 37749396,
+   "product": {
+    "sector": 3,
+    "file": "tess2018263035959-s0003-0000000037749396-0123-s_lc.fits",
+    "sha256": "939ea7bbd43435e665bf4b71cf50fb6d91229294de5cdbe1ae0c9a915974fc77",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-37749396.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "939ea7bbd43435e665bf4b71cf50fb6d91229294de5cdbe1ae0c9a915974fc77"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 37770169,
+   "product": {
+    "sector": 6,
+    "file": "tess2018349182500-s0006-0000000037770169-0126-s_lc.fits",
+    "sha256": "25ce7cb8b219fc9b3031a26885f45dea257188c83723b699087a6691485a91ec",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-37770169.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "25ce7cb8b219fc9b3031a26885f45dea257188c83723b699087a6691485a91ec"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 379629854,
+   "product": {
+    "sector": 52,
+    "file": "tess2022138205153-s0052-0000000379629854-0224-s_lc.fits",
+    "sha256": "855bbab9532863132ebcbdf71b3359f296aea103a35ff9570785ae050e7eb432",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-379629854.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "855bbab9532863132ebcbdf71b3359f296aea103a35ff9570785ae050e7eb432"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 387690507,
+   "product": {
+    "sector": 6,
+    "file": "tess2018349182500-s0006-0000000387690507-0126-s_lc.fits",
+    "sha256": "030a4c386de4b42a19e197a63d5e0ed016e201a1643176e8d3506738d1e16a1e",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-387690507.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome WEAKENED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "030a4c386de4b42a19e197a63d5e0ed016e201a1643176e8d3506738d1e16a1e"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 388624270,
+   "product": {
+    "sector": 34,
+    "file": "tess2021014023720-s0034-0000000388624270-0204-s_lc.fits",
+    "sha256": "fd9d1e35ead959f783872150cfa6477e6feab0ffde449012229858007178aac7",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-388624270.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "fd9d1e35ead959f783872150cfa6477e6feab0ffde449012229858007178aac7"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 393965778,
+   "product": {
+    "sector": 16,
+    "file": "tess2019253231442-s0016-0000000393965778-0152-s_lc.fits",
+    "sha256": "bf10de74f9449336fc36da63c950a5cdc77f57d87adc16085936a9f8e7c4cae7",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-393965778.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "bf10de74f9449336fc36da63c950a5cdc77f57d87adc16085936a9f8e7c4cae7"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 399967279,
+   "product": {
+    "sector": 42,
+    "file": "tess2021232031932-s0042-0000000399967279-0213-s_lc.fits",
+    "sha256": "2c001aa8edb426015fef7fbdf900f93c73c8f27f9a132620affdc0beff543c11",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-399967279.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "2c001aa8edb426015fef7fbdf900f93c73c8f27f9a132620affdc0beff543c11"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 400515645,
+   "product": {
+    "sector": 60,
+    "file": "tess2022357055054-s0060-0000000400515645-0249-s_lc.fits",
+    "sha256": "ea212026c621b0cff79e2ff33bbbdc247b1c21fff37f7b446ee9aba811932caf",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-400515645.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "ea212026c621b0cff79e2ff33bbbdc247b1c21fff37f7b446ee9aba811932caf"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 403224672,
+   "product": {
+    "sector": 1,
+    "file": "tess2018206045859-s0001-0000000403224672-0120-s_lc.fits",
+    "sha256": "40f5cd324a3096abe47bedb0a066b29e51c9e1645851cddeb23ed58ae04f53fd",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-403224672.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome WEAKENED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "40f5cd324a3096abe47bedb0a066b29e51c9e1645851cddeb23ed58ae04f53fd"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 405837291,
+   "product": {
+    "sector": 84,
+    "file": "tess2024274222008-s0084-0000000405837291-0281-s_lc.fits",
+    "sha256": "f24e3d06c4c6c2dd73cf66c84a372a1805ff2cd0990ebc2cc4c90a96136f24a7",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-405837291.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "f24e3d06c4c6c2dd73cf66c84a372a1805ff2cd0990ebc2cc4c90a96136f24a7"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 408261725,
+   "product": {
+    "sector": 42,
+    "file": "tess2021232031932-s0042-0000000408261725-0213-s_lc.fits",
+    "sha256": "f3bc0d565a70931e4f73638482a35d08fa3f1208d501959c5c2e137ec41866ce",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-408261725.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "f3bc0d565a70931e4f73638482a35d08fa3f1208d501959c5c2e137ec41866ce"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 415741431,
+   "product": {
+    "sector": 57,
+    "file": "tess2022273165103-s0057-0000000415741431-0245-s_lc.fits",
+    "sha256": "e622c199284c6e3e0dbb7137816000f08812eaedd6eaa79a7493f2aca1e5e866",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-415741431.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "e622c199284c6e3e0dbb7137816000f08812eaedd6eaa79a7493f2aca1e5e866"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 4165850,
+   "product": {
+    "sector": 20,
+    "file": "tess2019357164649-s0020-0000000004165850-0165-s_lc.fits",
+    "sha256": "06eec0fbecc86efbb15c0537c87b6e8a27c690f252ee7388527b84b5b35835f9",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-4165850.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "06eec0fbecc86efbb15c0537c87b6e8a27c690f252ee7388527b84b5b35835f9"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 417931300,
+   "product": {
+    "sector": 14,
+    "file": "tess2019198215352-s0014-0000000417931300-0150-s_lc.fits",
+    "sha256": "604a0fd5b1288e8e8fa610a442f847fa969c783fd167947b349cead124275420",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-417931300.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "604a0fd5b1288e8e8fa610a442f847fa969c783fd167947b349cead124275420"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 421308357,
+   "product": {
+    "sector": 40,
+    "file": "tess2021175071901-s0040-0000000421308357-0211-s_lc.fits",
+    "sha256": "6cc44e8f71ff68683ab5b7a62ea9e09a643692b43c1a2175c3d704eb9f93781d",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-421308357.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "6cc44e8f71ff68683ab5b7a62ea9e09a643692b43c1a2175c3d704eb9f93781d"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 436764867,
+   "product": {
+    "sector": 56,
+    "file": "tess2022244194134-s0056-0000000436764867-0243-s_lc.fits",
+    "sha256": "55639cb5681874fc51459d4ea06b51e36597b59a69f8db6ae727116e3d5d6db8",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-436764867.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "55639cb5681874fc51459d4ea06b51e36597b59a69f8db6ae727116e3d5d6db8"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 440801822,
+   "product": {
+    "sector": 33,
+    "file": "tess2020351194500-s0033-0000000440801822-0203-s_lc.fits",
+    "sha256": "526795fe60b3ad2543693b7fcfd4e393007924bd1af13f34e8eda9757c5a31e1",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-440801822.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "526795fe60b3ad2543693b7fcfd4e393007924bd1af13f34e8eda9757c5a31e1"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 441334829,
+   "product": {
+    "sector": 62,
+    "file": "tess2023043185947-s0062-0000000441334829-0254-s_lc.fits",
+    "sha256": "95548f88632acd6907b867f951d899442c6bbc332040c073e02ff8409539cb69",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-441334829.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "95548f88632acd6907b867f951d899442c6bbc332040c073e02ff8409539cb69"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 459762279,
+   "product": {
+    "sector": 74,
+    "file": "tess2024003055635-s0074-0000000459762279-0269-s_lc.fits",
+    "sha256": "651b79a01b883322d4b75c3dec03ac5d222749ce78207d21e7b351e0c95d5920",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-459762279.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "651b79a01b883322d4b75c3dec03ac5d222749ce78207d21e7b351e0c95d5920"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 459970307,
+   "product": {
+    "sector": 14,
+    "file": "tess2019198215352-s0014-0000000459970307-0150-s_lc.fits",
+    "sha256": "80a54dc09719687675efdf4c94205c9bd516b8a4f2659f2c1c11e696c225c0ea",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-459970307.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "80a54dc09719687675efdf4c94205c9bd516b8a4f2659f2c1c11e696c225c0ea"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 464646604,
+   "product": {
+    "sector": 27,
+    "file": "tess2020186164531-s0027-0000000464646604-0189-s_lc.fits",
+    "sha256": "7a98a17475103c7550e1d01450aa3fdd196849c21698b97747fb57f3ce26d093",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-464646604.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome REFUTED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "7a98a17475103c7550e1d01450aa3fdd196849c21698b97747fb57f3ce26d093"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 50618703,
+   "product": {
+    "sector": 6,
+    "file": "tess2018349182500-s0006-0000000050618703-0126-s_lc.fits",
+    "sha256": "241b045aec2bbd0f995e12631c244298784022dd510a53f5d9812e6baef1d919",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-50618703.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome SURVIVED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "241b045aec2bbd0f995e12631c244298784022dd510a53f5d9812e6baef1d919"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 54390047,
+   "product": {
+    "sector": 34,
+    "file": "tess2021014023720-s0034-0000000054390047-0204-s_lc.fits",
+    "sha256": "1734ab0be88cc4dca8c54a251b1ced9a14a5f30fbc9880ae058b73dbfa5a28c3",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-54390047.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "1734ab0be88cc4dca8c54a251b1ced9a14a5f30fbc9880ae058b73dbfa5a28c3"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 55275863,
+   "product": {
+    "sector": 44,
+    "file": "tess2021284114741-s0044-0000000055275863-0215-s_lc.fits",
+    "sha256": "8de65a90d44424ebabe17cee92ae1e0c83a488e9e8b7729003fc9438971cfc63",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-55275863.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome SURVIVED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "8de65a90d44424ebabe17cee92ae1e0c83a488e9e8b7729003fc9438971cfc63"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 56231866,
+   "product": {
+    "sector": 83,
+    "file": "tess2024249191853-s0083-0000000056231866-0280-s_lc.fits",
+    "sha256": "1e57aabb51ee70e5bad5e2492bb41068c267f2ed0695e50bddb1f4a4577b9781",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-56231866.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "1e57aabb51ee70e5bad5e2492bb41068c267f2ed0695e50bddb1f4a4577b9781"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 58824746,
+   "product": {
+    "sector": 42,
+    "file": "tess2021232031932-s0042-0000000058824746-0213-s_lc.fits",
+    "sha256": "3a1ae031544133063fd1fc3f34aec799bb7eb0e5b77425f116af96176043c8af",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-58824746.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "3a1ae031544133063fd1fc3f34aec799bb7eb0e5b77425f116af96176043c8af"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 59003115,
+   "product": {
+    "sector": 5,
+    "file": "tess2018319095959-s0005-0000000059003115-0125-s_lc.fits",
+    "sha256": "883264a868986039207ec79665338a6f64872c7b9f96064d90d6f144149715ac",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-59003115.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "883264a868986039207ec79665338a6f64872c7b9f96064d90d6f144149715ac"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 64836837,
+   "product": {
+    "sector": 57,
+    "file": "tess2022273165103-s0057-0000000064836837-0245-s_lc.fits",
+    "sha256": "e7a302a0c7a6d9ebe1db67f1da0d2b0e4009b1019c737534075ae0badca4201a",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-64836837.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "e7a302a0c7a6d9ebe1db67f1da0d2b0e4009b1019c737534075ae0badca4201a"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 67512645,
+   "product": {
+    "sector": 72,
+    "file": "tess2023315124025-s0072-0000000067512645-0267-s_lc.fits",
+    "sha256": "3b7d1acea644a00191460edeb63a6b8f636a7b9f4d6f2192d03dc6941e997b1e",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-67512645.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome SURVIVED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "3b7d1acea644a00191460edeb63a6b8f636a7b9f4d6f2192d03dc6941e997b1e"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 80029842,
+   "product": {
+    "sector": 88,
+    "file": "tess2025014115807-s0088-0000000080029842-0285-s_lc.fits",
+    "sha256": "12920753605943f22dd0cff6998fb13383dc79692d30ecaac24d259d1a8aa1df",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-80029842.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "12920753605943f22dd0cff6998fb13383dc79692d30ecaac24d259d1a8aa1df"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 82362447,
+   "product": {
+    "sector": 8,
+    "file": "tess2019032160000-s0008-0000000082362447-0136-s_lc.fits",
+    "sha256": "e4599727181cf8d691a74c0d6efde8de101e3fc71c92e707e3ff192b6f45e155",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-82362447.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "e4599727181cf8d691a74c0d6efde8de101e3fc71c92e707e3ff192b6f45e155"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 86263325,
+   "product": {
+    "sector": 46,
+    "file": "tess2021336043614-s0046-0000000086263325-0217-s_lc.fits",
+    "sha256": "d7b191ce1038004dbd69ac000266aa29f07dd38686f9770880c840bf9c1fd8fa",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-86263325.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome WEAKENED, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "d7b191ce1038004dbd69ac000266aa29f07dd38686f9770880c840bf9c1fd8fa"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 9348006,
+   "product": {
+    "sector": 21,
+    "file": "tess2020020091053-s0021-0000000009348006-0167-s_lc.fits",
+    "sha256": "eec2fb852c4b055cabba00483236d1e33b237ff26696fa2bc60b39411cea81ae",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-9348006.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "eec2fb852c4b055cabba00483236d1e33b237ff26696fa2bc60b39411cea81ae"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 96925186,
+   "product": {
+    "sector": 61,
+    "file": "tess2023018032328-s0061-0000000096925186-0250-s_lc.fits",
+    "sha256": "608fdf80ebb5db541f30253d0373a65682b1ae099b4944ba9607cda202e041ff",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-96925186.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "608fdf80ebb5db541f30253d0373a65682b1ae099b4944ba9607cda202e041ff"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  },
+  {
+   "manifest_sha256": "5cdd44e794f8515dc3049e682d093058c4eed87d0d64ea222b39ff5f537cc17d",
+   "pool": "DEV-T",
+   "tic": 97568467,
+   "product": {
+    "sector": 33,
+    "file": "tess2020351194500-s0033-0000000097568467-0203-s_lc.fits",
+    "sha256": "c1623cc74c1ae6944a82310598b51461c1866ce75267e4e9808ff71b67360519",
+    "evidence": [
+     {
+      "source": "docs/validation/v0.5.6/part-b-records.json:TIC-97568467.json",
+      "revealed": true,
+      "reveal_evidence": "read: part B status OK, outcome INCONCLUSIVE, sector in light_curve_sectors: True; release (no protection applies): the record enumerates its tests ['aperture_depth', 'centroid_shift', 'duty_cycle', 'edge_events', 'event_consistency', 'nearby_contamination', 'odd_even', 'period_alias', 'plausibility', 'secondary_eclipse', 'single_event', 'sinusoid', 'snr', 'systematics'], none a holdout or hidden-window test, and src/refute/packs/tess/battery.py states its functions are never given to the blind holdout: True",
+      "sha256": "c1623cc74c1ae6944a82310598b51461c1866ce75267e4e9808ff71b67360519"
+     }
+    ]
+   },
+   "class": "unusable",
+   "access": true,
+   "reason": "transfer failed: RedirectRefused"
+  }
+ ]
+}
