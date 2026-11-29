@@ -188,6 +188,35 @@ CODE = [
     "docs/validation/v0.5.13/tools/s3_pools.py",
 ]
 NO_ACCESS = ("skipped", "unusable")
+# the code of the rest of the chain the maintainer's single approval covers (BH3, BH4): bound in
+# the screening manifest by its committed blobs; s3_panel refuses to freeze or run unless each
+# file is still committed as it is with that SHA-256
+CHAIN_CODE = [
+    "docs/validation/v0.5.13/tools/s3_panel.py",
+    "docs/validation/v0.5.13/units/s3-panel-freeze.json",
+    "docs/validation/v0.5.13/units/s3-panel-run.json",
+    "docs/validation/v0.5.13/units/s3-panel-decide.json",
+    "docs/validation/v0.5.13/units/s3-screen-r5.json",
+    "docs/validation/v0.5.13/units/s3-approval.json",
+    "docs/validation/v0.5.13/units/order-proof-v2.json",
+    "docs/validation/v0.5.13/tools/s3_approval.py",
+    "docs/validation/v0.5.13/tools/order_proof_v2.py",
+    "docs/validation/v0.5.13/tools/launch_v9.py",
+    "src/refute/packs/tess/detrend.py",
+    "src/refute/packs/tess/params.py",
+    "src/refute/packs/tess/types.py",
+    "src/refute/packs/tess/screen_d5.py",
+]
+
+
+def chain_code_problems(recorded: dict, read_blob=None, clean=None) -> list[str]:
+    """Each chain file committed as it is, with the SHA-256 the screening manifest records."""
+    read_blob = read_blob or blob_sha
+    clean = clean or git_clean
+    if sorted(recorded) != sorted(CHAIN_CODE):
+        return ["the screening manifest does not bind the chain's code"]
+    return [f"{rel} differs from the screening manifest's chain" for rel in CHAIN_CODE
+            if read_blob(rel) != recorded[rel] or not clean(rel)]  # fmt: skip
 
 
 def sha_bytes(b: bytes) -> str:
@@ -314,8 +343,10 @@ def receipt_problems(
     - its evidence commit, read locally: one parent, the ``CI: order-proof`` trailer, this
       manifest alone, the manifest's blob there with this SHA-256, an ancestor of HEAD;
     - a metered run of ``order-proof-v2`` on this manifest wrote it: its journal 'before' entry
-      names the manifest, its 'after' entry has exit 0, and its stdout (the SHA-256 the journal
-      records) reports passed with the receipt's CI run ID and the same checks."""
+      names the manifest, its HEAD descends from the evidence commit, the receipt's ``utc`` lies
+      between its 'before' and 'after' entries, its 'after' entry has exit 0, and its stdout (the
+      SHA-256 the journal records) reports passed with the receipt's CI run ID and the same
+      checks (BG4 round 3, item 3)."""
     git = git or _git
     rel = S2_RECEIPT.format(sha=man_sha)
     bad = record_problems({"file": rel, "sha256": read_blob(rel)}, read_blob)
@@ -367,6 +398,17 @@ def receipt_problems(
             and e.get("exit_code") == 0
             and e.get("attempt_id") in befores
         ):
+            continue
+        # the witness launch is bound to this receipt's revision and time (Codex BG4 round 3,
+        # item 3): the evidence commit is an ancestor of (or is) the launch's HEAD, and the
+        # receipt was written between the launch's before and after entries
+        b = befores[e["attempt_id"]]
+        head = str(b.get("head") or "")
+        if not re.fullmatch(r"[0-9a-f]{40}", head) or (
+            git("merge-base", "--is-ancestor", commit, head).returncode != 0
+        ):
+            continue
+        if not (str(b.get("utc") or "~") <= str(r.get("utc") or "") <= str(e.get("utc") or "")):
             continue
         out = runs_dir / f"order-proof-v2__{e['attempt_id'][:12]}" / "stdout.txt"
         if not out.is_file() or sha_bytes(out.read_bytes()) != e.get("stdout_sha256"):
@@ -854,6 +896,8 @@ def manifest() -> int:
 
     binding = f1_binding()
     bad = binding_problems(binding) + refute_origin_problems() + amendment9_problems()
+    chain = {rel: blob_sha(rel) for rel in CHAIN_CODE}
+    bad += chain_code_problems(chain)
     if bad:
         raise SystemExit(f"the binding to the corrected F1 does not check: {bad}")
     pl = pools_module()
@@ -980,6 +1024,7 @@ def manifest() -> int:
         "manifest S2 and S2's passed result, with the projection to the panel, in BF2 (a new "
         "Codex conversation)",
         "f1_binding": binding,
+        "chain_code_sha256": chain,
         "projection": proj,
         "cost_probe_record": bound_record(COST_PROBE),
         "amendment": AMENDMENT,
@@ -1318,6 +1363,7 @@ def screen(man_rel: str, part: str) -> int:
     man = json.loads(man_bytes.decode("utf-8"))
     why = preflight(man, man_rel, part, man_sha)
     origin = refute_origin_problems() + amendment9_problems()
+    origin += chain_code_problems(man.get("chain_code_sha256") or {})
     if why or origin:
         print(json.dumps({"refused": why or origin[0]}))
         return 2

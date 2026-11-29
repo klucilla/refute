@@ -367,6 +367,23 @@ def test_bh1_3_the_decision_refuses_rows_that_do_not_match_manifest_r():
     assert any("stress row" in x for x in sp.records_problems(man, [stress]))
     other = copy.deepcopy(rec) | {"class": "active"}
     assert any("TIC or class" in x for x in sp.records_problems(man, [other]))
+    # the record's shape (BG4 round 3, item 2): no list of rows, or no stress row
+    for broken in ({**rec, "rows": None}, {k: v for k, v in rec.items() if k != "stress"}):
+        assert any("no list of rows" in x for x in sp.records_problems(man, [broken]))
+
+
+def test_stress_reference_is_checked_like_the_slots():
+    """BG4 round 3, item 1: a stress case with a non-finite parity epoch count is
+    non-evaluable even when its pooled standard error is finite."""
+    good = {"w_odd": 4e8, "w_even": 4e8, "sigma_r2": 0.0, "n_eff": 8.0, "n_eff_odd": 4.0,
+            "n_eff_even": 4.0, "se_common": 1e-4}  # fmt: skip
+    assert sp.reference_problem(good) is None
+    assert sp.reference_problem({**good, "n_eff_odd": float("nan")}) == (
+        "a reference term or a depth is not finite"
+    )
+    assert sp.reference_problem({**good, "n_eff": 0.0}) == (
+        "a reference weight or epoch count is not positive"
+    )
 
 
 def test_the_seed_source_must_be_committed_as_it_is(monkeypatch):
@@ -450,7 +467,8 @@ def test_bh1_5_manifest_r_is_checked_against_the_screened_selection(monkeypatch)
         return {"tic": tic, "pool": "DEV-H", "class": cls, "product": p, "mask": mask,
                 "slots": [{"slot": i, "seed": sp.slot_seed(base, tic, i)}
                           for i in range(sp.SLOTS)],
-                "stress": {"seed": sp.slot_seed(base, tic, "stress")}}  # fmt: skip
+                "stress": {"slot": "stress",
+                           "seed": sp.slot_seed(base, tic, "stress")}}  # fmt: skip
 
     man = {"measurement_id": sp.MEASUREMENT_ID, "seeds": {"base_seed": base},
            "read": {"quality_bitmask_value": 175},
@@ -474,5 +492,9 @@ def test_bh1_5_manifest_r_is_checked_against_the_screened_selection(monkeypatch)
     ]
     bad = copy.deepcopy(man)
     bad["stars"][0]["slots"][4]["seed"] += 1
+    assert any("slot seeds" in x for x in sp.manifest_r_problems(bad, screen_man, log, base))
+    # the right seeds in position but a repeated slot ID (BG4 round 3, item 4)
+    bad = copy.deepcopy(man)
+    bad["stars"][0]["slots"][5]["slot"] = 4
     assert any("slot seeds" in x for x in sp.manifest_r_problems(bad, screen_man, log, base))
     assert any("base seed" in x for x in sp.manifest_r_problems(man, screen_man, log, "0" * 64))

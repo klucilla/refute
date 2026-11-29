@@ -100,7 +100,7 @@ def _receipt_fixture(tmp_path, man_rel="docs/m.json", man_sha="c" * 64):
     commit = "d" * 40
     r = {"schema": "refute-v0513-order-proof-2", "passed": True, "manifest": man_rel,
          "manifest_sha256": man_sha, "evidence_commit": commit, "evidence_files": [man_rel],
-         "ci_run_id": 42, "checks": checks}  # fmt: skip
+         "ci_run_id": 42, "checks": checks, "utc": "2026-01-01T00:05:00Z"}  # fmt: skip
     rel = sc.S2_RECEIPT.format(sha=man_sha)
     (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
     (tmp_path / rel).write_text(json.dumps(r), encoding="utf-8")
@@ -111,9 +111,10 @@ def _receipt_fixture(tmp_path, man_rel="docs/m.json", man_sha="c" * 64):
     attempt = "abcdefabcdef" + "0" * 20
     entries = [
         {"event": "before", "unit": "order-proof-v2", "attempt_id": attempt,
-         "argv": ["python", "order_proof_v2.py", man_rel]},
+         "argv": ["python", "order_proof_v2.py", man_rel], "head": "f" * 40,
+         "utc": "2026-01-01T00:00:00Z"},
         {"event": "after", "unit": "order-proof-v2", "attempt_id": attempt, "exit_code": 0,
-         "stdout_sha256": hashlib.sha256(out).hexdigest()},
+         "stdout_sha256": hashlib.sha256(out).hexdigest(), "utc": "2026-01-01T00:10:00Z"},
     ]  # fmt: skip
     manifest_bytes = b"manifest"
 
@@ -150,6 +151,19 @@ def test_receipt_problems(tmp_path, monkeypatch):
     # a run on another manifest does not count
     other = [{**entries[0], "argv": ["python", "x", "docs/other.json"]}, entries[1]]
     assert sc.receipt_problems("docs/m.json", man_sha, other, runs, blob, git)
+    # a witness launch outside the receipt's time, or whose HEAD does not descend from the
+    # evidence commit, does not count (BG4 round 3, item 3)
+    late = [{**entries[0], "utc": "2026-01-01T00:06:00Z"}, entries[1]]
+    assert sc.receipt_problems("docs/m.json", man_sha, late, runs, blob, git) == [
+        "no metered order-proof-v2 run on this manifest reported this receipt"
+    ]
+
+    def not_ancestor(*a):
+        return _Done(1) if a[0] == "merge-base" and a[-1] == "f" * 40 else git(*a)
+
+    assert sc.receipt_problems("docs/m.json", man_sha, entries, runs, blob, not_ancestor) == [
+        "no metered order-proof-v2 run on this manifest reported this receipt"
+    ]
 
     # the evidence commit has two parents and no trailer
     def bad_git(*a):
@@ -367,6 +381,25 @@ def test_amendment9_adoption_gate(tmp_path, monkeypatch):
     put(check, json.dumps({"ok": False}).encode())
     assert sc.amendment9_problems(blob, clean, head) == [
         "amendment 9's stored adoption check is not ok"
+    ]
+
+
+def test_chain_code_is_bound_by_the_screening_manifest():
+    """BH3/BH4: the screening manifest binds the rest of the chain's code; a changed or
+    uncommitted file, or a manifest that does not bind the whole list, is refused."""
+    rec = {rel: f"{i + 1:064x}" for i, rel in enumerate(sc.CHAIN_CODE)}
+    blob = lambda rel: rec[rel]  # noqa: E731
+    clean = lambda rel: True  # noqa: E731
+    assert sc.chain_code_problems(rec, blob, clean) == []
+    changed = {**rec, sc.CHAIN_CODE[0]: "0" * 64}
+    assert sc.chain_code_problems(changed, blob, clean) == [
+        f"{sc.CHAIN_CODE[0]} differs from the screening manifest's chain"
+    ]
+    dirty = lambda rel: rel != sc.CHAIN_CODE[1]  # noqa: E731
+    assert len(sc.chain_code_problems(rec, blob, dirty)) == 1
+    partial = dict(list(rec.items())[1:])
+    assert sc.chain_code_problems(partial, blob, clean) == [
+        "the screening manifest does not bind the chain's code"
     ]
 
 

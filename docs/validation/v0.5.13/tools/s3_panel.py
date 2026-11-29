@@ -306,16 +306,27 @@ def reference_terms(t: np.ndarray, f: np.ndarray, s: np.ndarray, period: float, 
             "red_bins": int(ok.sum())}  # fmt: skip
 
 
+REF_TERMS = ("w_odd", "w_even", "sigma_r2", "n_eff", "n_eff_odd", "n_eff_even", "se_common")
+
+
+def reference_problem(ref: dict) -> str | None:
+    """None if every reference term is finite and the weights and effective epoch counts are
+    positive; otherwise why the slot (or stress case) is non-evaluable (the plan, line 129)."""
+    values = [ref.get(k) for k in REF_TERMS]
+    if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in values):
+        return "a reference term or a depth is not finite"
+    if min(ref["w_odd"], ref["w_even"], ref["n_eff_odd"], ref["n_eff_even"], ref["n_eff"]) <= 0:
+        return "a reference weight or epoch count is not positive"
+    return None
+
+
 def slot_depths(ref: dict, target: float, deeper: str) -> dict:
     """The four arms' depths per parity, or the reason the slot is non-evaluable. Every reference
     term is checked finite, and the weights and effective epoch counts positive, before any
     division (Codex BG4 round 2, item 3): a slot that fails is non-evaluable, never an error."""
-    terms = ("w_odd", "w_even", "sigma_r2", "n_eff", "n_eff_odd", "n_eff_even", "se_common")
-    values = [ref.get(k) for k in terms]
-    if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in values):
-        return {"evaluable": False, "reason": "a reference term or a depth is not finite"}
-    if min(ref["w_odd"], ref["w_even"], ref["n_eff_odd"], ref["n_eff_even"], ref["n_eff"]) <= 0:
-        return {"evaluable": False, "reason": "a reference weight or epoch count is not positive"}
+    why = reference_problem(ref)
+    if why:
+        return {"evaluable": False, "reason": why}
     d = target * ref["se_common"]
     white = CONTROL_SIGMA * math.sqrt(1.0 / ref["w_odd"] + 1.0 / ref["w_even"])
     red = CONTROL_SIGMA * math.sqrt(
@@ -397,9 +408,12 @@ def size_star(t, f, s, base: str, tic: int) -> dict:
         stress |= {"evaluable": False, "reason": "the stress case exhausted its 128 draws"}
     else:
         ref = reference_terms(t, f, s, geo["period_days"], geo["t0_btjd"])
-        d = STRESS_SNR * ref["se_common"]
         stress["reference"] = ref
-        if not (math.isfinite(d) and 0.0 < d <= DEPTH_MAX):
+        why = reference_problem(ref)  # every term, as for the slots (BG4 round 3, item 1)
+        d = STRESS_SNR * ref["se_common"] if why is None else float("nan")
+        if why is not None:
+            stress |= {"evaluable": False, "reason": why}
+        elif not (math.isfinite(d) and 0.0 < d <= DEPTH_MAX):
             stress |= {"evaluable": False, "reason": "a depth outside (0, 0.20] or not finite"}
         else:
             depths = {"odd": d, "even": d}
@@ -572,6 +586,7 @@ def chain_problems(entries: list[dict]) -> tuple[list[str], dict]:
     screen_sha = hashlib.sha256(screen_bytes).hexdigest()
     screen_man = json.loads(screen_bytes.decode("utf-8"))
     bad += sc.binding_problems(screen_man.get("f1_binding") or {})
+    bad += sc.chain_code_problems(screen_man.get("chain_code_sha256") or {})
     why = s3_gate.check("screen", SCREEN_MANIFEST, screen_sha)
     if why:
         bad.append(f"the screening manifest's approval: {why}")
@@ -613,9 +628,12 @@ def manifest_r_problems(man: dict, screen_man: dict, log: dict, base: str) -> li
             bad.append(f"{s['tic']}: manifest R's product is not the screened product")
         if s.get("mask") != w["row"]["mask"]:
             bad.append(f"{s['tic']}: manifest R's masks are not the screening manifest's")
-        seeds = [r.get("seed") for r in s.get("slots") or []]
-        if seeds != [slot_seed(base, s["tic"], i) for i in range(SLOTS)] or (
-            (s.get("stress") or {}).get("seed") != slot_seed(base, s["tic"], "stress")
+        # each seed bound to its declared slot ID, the slots 0 to 49 in order (BG4 round 3, 4)
+        pairs = [(r.get("slot"), r.get("seed")) for r in s.get("slots") or []]
+        stress = s.get("stress") or {}
+        if pairs != [(i, slot_seed(base, s["tic"], i)) for i in range(SLOTS)] or (
+            stress.get("slot") != "stress"
+            or stress.get("seed") != slot_seed(base, s["tic"], "stress")
         ):
             bad.append(f"{s['tic']}: manifest R's slot seeds are not the rule's")
     return bad
@@ -1098,9 +1116,17 @@ def records_problems(man: dict, records: list[dict]) -> list[str]:
         if rec.get("tic") != s["tic"] or rec.get("class") != s["class"]:
             bad.append(f"{tag}: the record's TIC or class differs from manifest R")
             continue
+        rows = rec.get("rows")
+        if (
+            not isinstance(rows, list)
+            or not all(isinstance(r, dict) for r in rows)
+            or (not isinstance(rec.get("stress"), dict))
+        ):  # the shape decide_from reads (BG4 round 3, item 2)
+            bad.append(f"{tag}: the record has no list of rows or no stress row")
+            continue
         seen = set()
         slots = {r["slot"]: r for r in s["slots"]}
-        for row in rec.get("rows") or []:
+        for row in rows:
             key = (row.get("slot"), row.get("arm"))
             if key in seen:
                 bad.append(f"{tag}: a duplicate row {key}")
