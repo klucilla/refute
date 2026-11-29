@@ -624,7 +624,9 @@ def test_obtain_product_bound_hash_and_cache(tmp_path):
 
 def test_fetch_bounds_the_final_body_and_the_hash_fails_closed():
     first = sc.MAST + PROD
-    big = b"x" * (sc.PRODUCT_BYTES_BOUND + 1)
+    # far more than the bound and no Content-Length: the old 64 KiB reads would have taken up to
+    # 65,535 bytes past the bound; the reader stops one byte past it (BJ3 round 3, item 3)
+    big = b"x" * (sc.PRODUCT_BYTES_BOUND + 70_000)
     routes = {first: (302, {"Location": S3 + PROD}, b""), S3 + PROD: (200, {}, big)}
     data, why, got, chain, _ = _fetch_with(routes, first)
     assert data is None and "above the declared bound" in why

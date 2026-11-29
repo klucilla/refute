@@ -1808,6 +1808,13 @@ def screen(man_rel: str, part: str) -> int:
         complete = False
     except StartedError as exc:
         complete, refused = False, f"{exc} started without a complete record (needs an approval)"
+    except BaseException:
+        # a failure after a transfer (the cache write, the parse): the measured inbound bytes
+        # are still written for the meter, and the part fails with no end marker, so the next
+        # part refuses to start (BJ3 round 3, item 1)
+        (out / "transfer.json").write_text(json.dumps({"inbound_bytes": inbound}) + "\n",
+                                           encoding="utf-8")  # fmt: skip
+        raise
     (out / "transfer.json").write_text(json.dumps({"inbound_bytes": inbound}) + "\n",
                                        encoding="utf-8")  # fmt: skip
     (folder / "parts" / f"{part}.ended").write_text(now() + "\n", encoding="utf-8")
