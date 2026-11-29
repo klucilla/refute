@@ -1,0 +1,972 @@
+{
+ "schema": "refute-v0513-ay2-ci-evidence-1",
+ "decision": "AY2 (#218): the full CI evidence on the src/ commit, before any step of S2",
+ "after_sha": "774ce6e8a76d3d48b18a9c88b8b7bc767041359f",
+ "before_sha": "9870b6d9c525e91b3cb297cdc2b7141fa3635621",
+ "frozen": {
+  "file": "tests/v0513_sc3_expected_failing.json",
+  "n": 34,
+  "sha256": "52af9fadc662e486577212dd0f32a3739e66de37c389f6266b2940bd752f61f6"
+ },
+ "ci_evidence": {
+  "argv": [
+   "scripts/ci_evidence.py",
+   "774ce6e8a76d3d48b18a9c88b8b7bc767041359f",
+   "--level",
+   "full"
+  ],
+  "exit_code": 0,
+  "stdout": [
+   "run 46256318246 (push): 32 jobs, all success",
+   "evidence holds"
+  ],
+  "stderr_tail": []
+ },
+ "expected_full_jobs": 32,
+ "after_totals": {
+  "tests": 21844,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 490
+ },
+ "missing_jobs": [],
+ "not_success_jobs": [],
+ "jobs_without_counts": [],
+ "f1_files_skip_or_xfail_marker": {
+  "tests/test_v0513_sc3.py": false,
+  "tests/test_v0511_screen.py": false,
+  "tests/test_v0512_correction2.py": false,
+  "tests/test_v0513_av1_check.py": false
+ },
+ "frozen_after_by_pair": {
+  "ubuntu-24.04 / Python 3.12.15": {
+   "listed": 34,
+   "listed_in_clean_jobs": 34,
+   "missing": []
+  },
+  "ubuntu-24.04 / Python 3.13.16": {
+   "listed": 34,
+   "listed_in_clean_jobs": 34,
+   "missing": []
+  },
+  "windows-2025 / Python 3.12.15": {
+   "listed": 34,
+   "listed_in_clean_jobs": 34,
+   "missing": []
+  },
+  "windows-2025 / Python 3.13.16": {
+   "listed": 34,
+   "listed_in_clean_jobs": 34,
+   "missing": []
+  }
+ },
+ "before_failing_by_pair": {
+  "ubuntu-24.04 / Python 3.12.15": {
+   "failing": 34,
+   "equal_to_frozen": true,
+   "unexpected": [],
+   "frozen_not_failing": []
+  },
+  "windows-2025 / Python 3.13.16": {
+   "failing": 34,
+   "equal_to_frozen": true,
+   "unexpected": [],
+   "frozen_not_failing": []
+  }
+ },
+ "ids_before_and_after_by_pair": {
+  "ubuntu-24.04 / Python 3.12.15": {
+   "before": 5461,
+   "after": 5461,
+   "equal": true,
+   "only_before": [],
+   "only_after": []
+  },
+  "windows-2025 / Python 3.13.16": {
+   "before": 5461,
+   "after": 5461,
+   "equal": true,
+   "only_before": [],
+   "only_after": []
+  }
+ },
+ "after": {
+  "sha": "774ce6e8a76d3d48b18a9c88b8b7bc767041359f",
+  "run": {
+   "id": 46256318246,
+   "html_url": "https://github.com/klucilla/refute/actions/runs/46256318246",
+   "event": "push",
+   "conclusion": "success",
+   "created_at": "2026-11-29T11:15:15Z",
+   "updated_at": "2026-11-29T12:05:09Z"
+  },
+  "jobs": {
+   "plan": {
+    "id": 141325623148,
+    "conclusion": "success"
+   },
+   "ubuntu-24.04 / Python 3.12.15 / heavy-c": {
+    "id": 141325680582,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "heavy-c",
+    "log_sha256": "a200e0b7d00cda67dce54dd3d74e04e34d6356788f3569a78c7bba8888b4bde7",
+    "counts": {
+     "tests": 431,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 26
+    },
+    "n_ids": 431,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.12.15 / heavy-b": {
+    "id": 141325680585,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "heavy-b",
+    "log_sha256": "9575b73558f9cefeeb3e705219047c1a071e79739dfa6b65fe4b8c70676afa94",
+    "counts": {
+     "tests": 191,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 6
+    },
+    "n_ids": 191,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.12.15 / heavy-f": {
+    "id": 141325680586,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "heavy-f",
+    "log_sha256": "1ea18cbcb70ca831682e1f01ee16e09db949d4b62fffc0bdacaab5e43dd73ca6",
+    "counts": {
+     "tests": 146,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 1
+    },
+    "n_ids": 146,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.13.16 / heavy-d": {
+    "id": 141325680594,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.13.16",
+    "shard": "heavy-d",
+    "log_sha256": "ed5ffe74eb0b3eb5c9c51933b38cb0a58966964c4475d3a5b9b648bf3d55675e",
+    "counts": {
+     "tests": 198,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+    },
+    "n_ids": 198,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.12.15 / heavy-e": {
+    "id": 141325680599,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "heavy-e",
+    "log_sha256": "d30bc2887153e535b4486a73daab21ce72981fea557485ba5e8f016acd313096",
+    "counts": {
+     "tests": 84,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 13
+    },
+    "n_ids": 84,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.13.16 / heavy-a": {
+    "id": 141325680603,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.13.16",
+    "shard": "heavy-a",
+    "log_sha256": "65e2807350f4a4fe6ee325687c3505c2ac356f88d0c9fabbfdb096e7dbc2da6b",
+    "counts": {
+     "tests": 98,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 2
+    },
+    "n_ids": 98,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.12.15 / heavy-d": {
+    "id": 141325680606,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "heavy-d",
+    "log_sha256": "d3301070085197ef142493b5eb33cf18a2139194e861637edba967acdcb2c112",
+    "counts": {
+     "tests": 198,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+    },
+    "n_ids": 198,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.13.16 / heavy-b": {
+    "id": 141325680614,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.13.16",
+    "shard": "heavy-b",
+    "log_sha256": "97475b7507bc0308ebb8da87c379caa0cec22cc39417f1eec77434b7b0d2010c",
+    "counts": {
+     "tests": 191,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 6
+    },
+    "n_ids": 191,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.12.15 / heavy-g": {
+    "id": 141325680620,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "heavy-g",
+    "log_sha256": "b9b153ce3fbbd92e57ee654d23d676196e2e5cf6e0a1ca171c790bf9fcb15226",
+    "counts": {
+     "tests": 42,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+    },
+    "n_ids": 42,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.13.16 / heavy-g": {
+    "id": 141325680630,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.13.16",
+    "shard": "heavy-g",
+    "log_sha256": "0c8f83b9ef9ddf2b636e2deef5ce11f270bb7d4cab689543f1597de9b83e9799",
+    "counts": {
+     "tests": 42,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+    },
+    "n_ids": 42,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.12.15 / heavy-a": {
+    "id": 141325680632,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "heavy-a",
+    "log_sha256": "e7e2d49125ffe201a17f51d5db3e724bbe6e87f9fd925e4c0a75415bb32111a6",
+    "counts": {
+     "tests": 98,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 2
+    },
+    "n_ids": 98,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.13.16 / rest": {
+    "id": 141325680633,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.13.16",
+    "shard": "rest",
+    "log_sha256": "6d794f0617240df2cf979b68239fb52bf3fb2995562e9b605cfdb4bee53cadb1",
+    "counts": {
+     "tests": 4271,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 126
+    },
+    "n_ids": 4271,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.13.16 / heavy-e": {
+    "id": 141325680636,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.13.16",
+    "shard": "heavy-e",
+    "log_sha256": "a336303eefab91f7736fa5c72c8deebc55b65b4eba608a473b7746198f830e8b",
+    "counts": {
+     "tests": 84,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 13
+    },
+    "n_ids": 84,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.13.16 / heavy-c": {
+    "id": 141325680648,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.13.16",
+    "shard": "heavy-c",
+    "log_sha256": "8f1cd355465f324b2ae62b942210825745a2f16c09c059caebd6f8844b0e83ef",
+    "counts": {
+     "tests": 431,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 26
+    },
+    "n_ids": 431,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.13.16 / heavy-f": {
+    "id": 141325680661,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.13.16",
+    "shard": "heavy-f",
+    "log_sha256": "18dc6320c8b612de727b8107b841b32e02c0a86c16a0c9f759268737ff4077be",
+    "counts": {
+     "tests": 146,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 1
+    },
+    "n_ids": 146,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.12.15 / rest": {
+    "id": 141325680665,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "rest",
+    "log_sha256": "c496844b705bc49e353a44bc2b4743daa541167bcdad71a6ec0af17ead1c6601",
+    "counts": {
+     "tests": 4271,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 126
+    },
+    "n_ids": 4271,
+    "failing": []
+   },
+   "windows-2025 / Python 3.12.15 / rest": {
+    "id": 141325680730,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.12.15",
+    "shard": "rest",
+    "log_sha256": "dd4facad3f924248eb8ec3d662e38b0767adc3cd5a33fa127a5d323e7a9f5b06",
+    "counts": {
+     "tests": 4271,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 30
+    },
+    "n_ids": 4271,
+    "failing": []
+   },
+   "windows-2025 / Python 3.13.16 / heavy-b": {
+    "id": 141325680741,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "heavy-b",
+    "log_sha256": "ae4078f9a04147459a3bc2f604f44b3bf547c51b173f3691848013aa2072e74e",
+    "counts": {
+     "tests": 191,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 6
+    },
+    "n_ids": 191,
+    "failing": []
+   },
+   "windows-2025 / Python 3.13.16 / heavy-e": {
+    "id": 141325680763,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "heavy-e",
+    "log_sha256": "4e9808f798fc1c388ea1540fd19e7d612248e8e8543d93dc58fe97a2a5b9d189",
+    "counts": {
+     "tests": 84,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 13
+    },
+    "n_ids": 84,
+    "failing": []
+   },
+   "windows-2025 / Python 3.12.15 / heavy-g": {
+    "id": 141325680764,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.12.15",
+    "shard": "heavy-g",
+    "log_sha256": "b538b22d655d4a5ec5d2a96d9f1d7bc913ae3d313d030f1f52747bc6aae39bc4",
+    "counts": {
+     "tests": 42,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+    },
+    "n_ids": 42,
+    "failing": []
+   },
+   "windows-2025 / Python 3.13.16 / rest": {
+    "id": 141325680765,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "rest",
+    "log_sha256": "7613a7d3cdf0353110e161795352a8f2ffc0a24737a5472f98e339fec4f2cf5f",
+    "counts": {
+     "tests": 4271,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 30
+    },
+    "n_ids": 4271,
+    "failing": []
+   },
+   "windows-2025 / Python 3.12.15 / heavy-c": {
+    "id": 141325680771,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.12.15",
+    "shard": "heavy-c",
+    "log_sha256": "0c6bbdb053bd78f3294937526546597c29500875f71643c0cc1b79e341f11584",
+    "counts": {
+     "tests": 431,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 19
+    },
+    "n_ids": 431,
+    "failing": []
+   },
+   "windows-2025 / Python 3.12.15 / heavy-b": {
+    "id": 141325680779,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.12.15",
+    "shard": "heavy-b",
+    "log_sha256": "d4a8b74802af3f7039d9824e44a102a7e807f3afa0b837c0243fb44971f65dae",
+    "counts": {
+     "tests": 191,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 6
+    },
+    "n_ids": 191,
+    "failing": []
+   },
+   "windows-2025 / Python 3.13.16 / heavy-c": {
+    "id": 141325680780,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "heavy-c",
+    "log_sha256": "fe1fda7294e05e172402c5af881da8043dec0b73d0d88cc1fab55fa5bf622dd0",
+    "counts": {
+     "tests": 431,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 19
+    },
+    "n_ids": 431,
+    "failing": []
+   },
+   "windows-2025 / Python 3.13.16 / heavy-a": {
+    "id": 141325680781,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "heavy-a",
+    "log_sha256": "0bd538c6894b0d4fa2b8366cb3661b75b8d79c8572d45094d1126e71095fdb95",
+    "counts": {
+     "tests": 98,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 2
+    },
+    "n_ids": 98,
+    "failing": []
+   },
+   "windows-2025 / Python 3.12.15 / heavy-f": {
+    "id": 141325680782,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.12.15",
+    "shard": "heavy-f",
+    "log_sha256": "559541214194fd8a239e44d59d16c30c560b4b8b299ed063306d12964f36e2b3",
+    "counts": {
+     "tests": 146,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 1
+    },
+    "n_ids": 146,
+    "failing": []
+   },
+   "windows-2025 / Python 3.12.15 / heavy-a": {
+    "id": 141325680791,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.12.15",
+    "shard": "heavy-a",
+    "log_sha256": "1e9199703fd9b4dea90c80ea249a0daac8f961c2dfff88ff3b3c41beb4e40e11",
+    "counts": {
+     "tests": 98,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 2
+    },
+    "n_ids": 98,
+    "failing": []
+   },
+   "windows-2025 / Python 3.13.16 / heavy-f": {
+    "id": 141325680792,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "heavy-f",
+    "log_sha256": "5fc9090a9cc9c13a228b8c0f8c93781ec1855c8426e111099aa8048693bd1227",
+    "counts": {
+     "tests": 146,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 1
+    },
+    "n_ids": 146,
+    "failing": []
+   },
+   "windows-2025 / Python 3.12.15 / heavy-d": {
+    "id": 141325680818,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.12.15",
+    "shard": "heavy-d",
+    "log_sha256": "2604bab3db298e8c0ba7da88638f59842448ef7ffe7da805c130c9eca68b3606",
+    "counts": {
+     "tests": 198,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+    },
+    "n_ids": 198,
+    "failing": []
+   },
+   "windows-2025 / Python 3.12.15 / heavy-e": {
+    "id": 141325680828,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.12.15",
+    "shard": "heavy-e",
+    "log_sha256": "ff3dc2e74ea01ebed0fbe96b1f50ac5af49a848b705a2997213a174c83875ac6",
+    "counts": {
+     "tests": 84,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 13
+    },
+    "n_ids": 84,
+    "failing": []
+   },
+   "windows-2025 / Python 3.13.16 / heavy-g": {
+    "id": 141325680855,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "heavy-g",
+    "log_sha256": "e4479cea808625ccf8f817f022d6a319f11edc1cf561810e192a8e3a00ce823d",
+    "counts": {
+     "tests": 42,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+    },
+    "n_ids": 42,
+    "failing": []
+   },
+   "windows-2025 / Python 3.13.16 / heavy-d": {
+    "id": 141325680869,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "heavy-d",
+    "log_sha256": "c8e1f51e0c6f1544d3e47abd4a8d559d98b24884426292e91350d1930be92b54",
+    "counts": {
+     "tests": 198,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+    },
+    "n_ids": 198,
+    "failing": []
+   },
+   "${{ matrix.pair.os }} / Python ${{ matrix.pair.python }} / recorded-values": {
+    "id": 141325682018,
+    "conclusion": "skipped"
+   }
+  }
+ },
+ "before": {
+  "sha": "9870b6d9c525e91b3cb297cdc2b7141fa3635621",
+  "run": {
+   "id": 46226152476,
+   "html_url": "https://github.com/klucilla/refute/actions/runs/46226152476",
+   "event": "push",
+   "conclusion": "failure",
+   "created_at": "2026-11-29T04:45:03Z",
+   "updated_at": "2026-11-29T05:31:30Z"
+  },
+  "jobs": {
+   "plan": {
+    "id": 141231573211,
+    "conclusion": "success"
+   },
+   "windows-2025 / Python 3.12.15 / recorded-values": {
+    "id": 141231640114,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.12.15",
+    "shard": "recorded-values",
+    "log_sha256": "e8c97afc95b3993a1b72da3af0b633ce656f9883116ef4105e073b7b055a6255",
+    "counts": {
+     "tests": 413,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+    },
+    "n_ids": 413,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.13.16 / recorded-values": {
+    "id": 141231640230,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.13.16",
+    "shard": "recorded-values",
+    "log_sha256": "5b0a698578b94950187ff95da8c30f8a55ec87efcdada5a190f4bd43e6b9433f",
+    "counts": {
+     "tests": 413,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+    },
+    "n_ids": 413,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.12.15 / heavy-a": {
+    "id": 141231640292,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "heavy-a",
+    "log_sha256": "073478edf9967bad59b28beee84f970ed352443d06460a383e8244223e73b7c3",
+    "counts": {
+     "tests": 98,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 2
+    },
+    "n_ids": 98,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.12.15 / heavy-c": {
+    "id": 141231640296,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "heavy-c",
+    "log_sha256": "53de00d4553840ef9bf6b9194724245d5a08d0877c3fefd05f8ffe98ad052991",
+    "counts": {
+     "tests": 431,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 26
+    },
+    "n_ids": 431,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.12.15 / heavy-b": {
+    "id": 141231640301,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "heavy-b",
+    "log_sha256": "3b0904906170787f49d9c72f85ec408e20fda03db91785d49ffc7521d1eb2254",
+    "counts": {
+     "tests": 191,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 6
+    },
+    "n_ids": 191,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.12.15 / heavy-d": {
+    "id": 141231640311,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "heavy-d",
+    "log_sha256": "88c6997a05eb02e968cf7a2c6b2e1b3bc2feada41b20b9e3fa9c735cc913d1ac",
+    "counts": {
+     "tests": 198,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+    },
+    "n_ids": 198,
+    "failing": []
+   },
+   "windows-2025 / Python 3.13.16 / heavy-b": {
+    "id": 141231640312,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "heavy-b",
+    "log_sha256": "1bb49a8439d67d52d5b89c233eba1a913d386f0b7986c2675efd6803c6e3fc40",
+    "counts": {
+     "tests": 191,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 6
+    },
+    "n_ids": 191,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.12.15 / heavy-f": {
+    "id": 141231640326,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "heavy-f",
+    "log_sha256": "581f86629757dab10cc30e7b2663e40c327abc1fc6026904fc00fed8771b2a43",
+    "counts": {
+     "tests": 146,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 1
+    },
+    "n_ids": 146,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.12.15 / rest": {
+    "id": 141231640328,
+    "conclusion": "failure",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "rest",
+    "log_sha256": "6b5ff92c391e5104f4b404a2f086869073634fa5a7022cf5a95c733fe46d4bf8",
+    "counts": {
+     "tests": 4271,
+     "failures": 34,
+     "errors": 0,
+     "skipped": 126
+    },
+    "n_ids": 4271,
+    "failing": [
+     "tests/test_v0511_screen.py::test_f1_reproduces_the_corrected_oracle_on_the_calibration_fixtures[correlated]",
+     "tests/test_v0511_screen.py::test_f1_reproduces_the_corrected_oracle_on_the_calibration_fixtures[white]",
+     "tests/test_v0511_screen.py::test_ordinary_errors_follow_the_corrected_f1[eb_half-spec1]",
+     "tests/test_v0511_screen.py::test_ordinary_errors_follow_the_corrected_f1[planet-spec0]",
+     "tests/test_v0511_screen.py::test_the_ends_of_the_range_are_assessed_like_ordinary_errors[ceiling]",
+     "tests/test_v0511_screen.py::test_the_ends_of_the_range_are_assessed_like_ordinary_errors[floor]",
+     "tests/test_v0512_correction2.py::test_src_f1_matches_the_oracle[B6]",
+     "tests/test_v0513_av1_check.py::test_grid_zero_of_the_oracle_is_the_current_estimator_on_u",
+     "tests/test_v0513_sc3.py::test_1_the_rules_reproduce_the_current_values_where_they_do_not_act[P2.4-white]",
+     "tests/test_v0513_sc3.py::test_1_the_rules_reproduce_the_current_values_where_they_do_not_act[P9.5-white]",
+     "tests/test_v0513_sc3.py::test_1_the_rules_reproduce_the_current_values_where_they_do_not_act[S9.5-white]",
+     "tests/test_v0513_sc3.py::test_1_the_rules_reproduce_the_current_values_where_they_do_not_act[T2-white]",
+     "tests/test_v0513_sc3.py::test_1_the_rules_reproduce_the_current_values_where_they_do_not_act[T6-white]",
+     "tests/test_v0513_sc3.py::test_1_the_rules_reproduce_the_current_values_where_they_do_not_act[U-ar1-0.001-1h]",
+     "tests/test_v0513_sc3.py::test_1_the_rules_reproduce_the_current_values_where_they_do_not_act[U-white]",
+     "tests/test_v0513_sc3.py::test_2_the_cap",
+     "tests/test_v0513_sc3.py::test_3_a_weight_at_the_cap_is_kept_and_the_next_float_is_capped",
+     "tests/test_v0513_sc3.py::test_3_any_heavy_weight_from_the_cap_up_leaves_the_noise_and_oe_unchanged",
+     "tests/test_v0513_sc3.py::test_4_the_median_is_numpys_and_counts_an_isolated_baseline_cadence",
+     "tests/test_v0513_sc3.py::test_4_the_median_is_the_baselines_not_all_cadences",
+     "tests/test_v0513_sc3.py::test_5_each_grids_intermediates_equal_the_oracles",
+     "tests/test_v0513_sc3.py::test_6_aligned_blocks_whole_variance_kept_by_the_floor",
+     "tests/test_v0513_sc3.py::test_6_an_invalid_bin_index",
+     "tests/test_v0513_sc3.py::test_6_anchored_blocks_half_and_about_0_6875",
+     "tests/test_v0513_sc3.py::test_6_the_clipping[i]",
+     "tests/test_v0513_sc3.py::test_6_the_clipping[ii]",
+     "tests/test_v0513_sc3.py::test_6_the_clipping[iii]",
+     "tests/test_v0513_sc3.py::test_6_the_final_values_equal_the_oracles",
+     "tests/test_v0513_sc3.py::test_6_the_grid_index_negative_indices_and_a_constant_shift",
+     "tests/test_v0513_sc3.py::test_6_the_origin_is_the_minimum_of_the_valid_times",
+     "tests/test_v0513_sc3.py::test_6_the_transition_to_not_assessed",
+     "tests/test_v0513_sc3.py::test_7_in_transit_untouched[T2-white]",
+     "tests/test_v0513_sc3.py::test_7_in_transit_untouched[T6-white]",
+     "tests/test_v0513_sc3.py::test_8_kish"
+    ]
+   },
+   "windows-2025 / Python 3.13.16 / heavy-a": {
+    "id": 141231640339,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "heavy-a",
+    "log_sha256": "1a49eae032d79b9348085b4ccdac2ef63bb9332361eb97df0d6b7d09f24d5fcf",
+    "counts": {
+     "tests": 98,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 2
+    },
+    "n_ids": 98,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.12.15 / heavy-e": {
+    "id": 141231640341,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "heavy-e",
+    "log_sha256": "ee9a9a987968f0cad712b5192122dd5a1f6707a9a8e5671a01239195a393d563",
+    "counts": {
+     "tests": 84,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 13
+    },
+    "n_ids": 84,
+    "failing": []
+   },
+   "windows-2025 / Python 3.13.16 / heavy-d": {
+    "id": 141231640350,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "heavy-d",
+    "log_sha256": "ab17cf134fd40cd3c2c2dafb4c05da0f2d0af5a0ae0a1254da74298cb247fcf3",
+    "counts": {
+     "tests": 198,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+    },
+    "n_ids": 198,
+    "failing": []
+   },
+   "ubuntu-24.04 / Python 3.12.15 / heavy-g": {
+    "id": 141231640363,
+    "conclusion": "success",
+    "pair": "ubuntu-24.04 / Python 3.12.15",
+    "shard": "heavy-g",
+    "log_sha256": "7309161343a0e23a518a6ea4d9a0caa5cb5937ec42c462aece75df5d231520b9",
+    "counts": {
+     "tests": 42,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+    },
+    "n_ids": 42,
+    "failing": []
+   },
+   "windows-2025 / Python 3.13.16 / rest": {
+    "id": 141231640375,
+    "conclusion": "failure",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "rest",
+    "log_sha256": "0754d0d1631b469914d3710c8d45f61d53722c177cc360525b0703376a43cf94",
+    "counts": {
+     "tests": 4271,
+     "failures": 34,
+     "errors": 0,
+     "skipped": 30
+    },
+    "n_ids": 4271,
+    "failing": [
+     "tests/test_v0511_screen.py::test_f1_reproduces_the_corrected_oracle_on_the_calibration_fixtures[correlated]",
+     "tests/test_v0511_screen.py::test_f1_reproduces_the_corrected_oracle_on_the_calibration_fixtures[white]",
+     "tests/test_v0511_screen.py::test_ordinary_errors_follow_the_corrected_f1[eb_half-spec1]",
+     "tests/test_v0511_screen.py::test_ordinary_errors_follow_the_corrected_f1[planet-spec0]",
+     "tests/test_v0511_screen.py::test_the_ends_of_the_range_are_assessed_like_ordinary_errors[ceiling]",
+     "tests/test_v0511_screen.py::test_the_ends_of_the_range_are_assessed_like_ordinary_errors[floor]",
+     "tests/test_v0512_correction2.py::test_src_f1_matches_the_oracle[B6]",
+     "tests/test_v0513_av1_check.py::test_grid_zero_of_the_oracle_is_the_current_estimator_on_u",
+     "tests/test_v0513_sc3.py::test_1_the_rules_reproduce_the_current_values_where_they_do_not_act[P2.4-white]",
+     "tests/test_v0513_sc3.py::test_1_the_rules_reproduce_the_current_values_where_they_do_not_act[P9.5-white]",
+     "tests/test_v0513_sc3.py::test_1_the_rules_reproduce_the_current_values_where_they_do_not_act[S9.5-white]",
+     "tests/test_v0513_sc3.py::test_1_the_rules_reproduce_the_current_values_where_they_do_not_act[T2-white]",
+     "tests/test_v0513_sc3.py::test_1_the_rules_reproduce_the_current_values_where_they_do_not_act[T6-white]",
+     "tests/test_v0513_sc3.py::test_1_the_rules_reproduce_the_current_values_where_they_do_not_act[U-ar1-0.001-1h]",
+     "tests/test_v0513_sc3.py::test_1_the_rules_reproduce_the_current_values_where_they_do_not_act[U-white]",
+     "tests/test_v0513_sc3.py::test_2_the_cap",
+     "tests/test_v0513_sc3.py::test_3_a_weight_at_the_cap_is_kept_and_the_next_float_is_capped",
+     "tests/test_v0513_sc3.py::test_3_any_heavy_weight_from_the_cap_up_leaves_the_noise_and_oe_unchanged",
+     "tests/test_v0513_sc3.py::test_4_the_median_is_numpys_and_counts_an_isolated_baseline_cadence",
+     "tests/test_v0513_sc3.py::test_4_the_median_is_the_baselines_not_all_cadences",
+     "tests/test_v0513_sc3.py::test_5_each_grids_intermediates_equal_the_oracles",
+     "tests/test_v0513_sc3.py::test_6_aligned_blocks_whole_variance_kept_by_the_floor",
+     "tests/test_v0513_sc3.py::test_6_an_invalid_bin_index",
+     "tests/test_v0513_sc3.py::test_6_anchored_blocks_half_and_about_0_6875",
+     "tests/test_v0513_sc3.py::test_6_the_clipping[i]",
+     "tests/test_v0513_sc3.py::test_6_the_clipping[ii]",
+     "tests/test_v0513_sc3.py::test_6_the_clipping[iii]",
+     "tests/test_v0513_sc3.py::test_6_the_final_values_equal_the_oracles",
+     "tests/test_v0513_sc3.py::test_6_the_grid_index_negative_indices_and_a_constant_shift",
+     "tests/test_v0513_sc3.py::test_6_the_origin_is_the_minimum_of_the_valid_times",
+     "tests/test_v0513_sc3.py::test_6_the_transition_to_not_assessed",
+     "tests/test_v0513_sc3.py::test_7_in_transit_untouched[T2-white]",
+     "tests/test_v0513_sc3.py::test_7_in_transit_untouched[T6-white]",
+     "tests/test_v0513_sc3.py::test_8_kish"
+    ]
+   },
+   "windows-2025 / Python 3.13.16 / heavy-f": {
+    "id": 141231640390,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "heavy-f",
+    "log_sha256": "efe063ccb4e56a64111c3623ab929b63301be18810b49ae9aaf2b570b7ec377b",
+    "counts": {
+     "tests": 146,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 1
+    },
+    "n_ids": 146,
+    "failing": []
+   },
+   "windows-2025 / Python 3.13.16 / heavy-g": {
+    "id": 141231640419,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "heavy-g",
+    "log_sha256": "2b9b7b9a8a4dbb76d3ef96a8e1aad3facfcef22b99de373400e9afe503f77774",
+    "counts": {
+     "tests": 42,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+    },
+    "n_ids": 42,
+    "failing": []
+   },
+   "windows-2025 / Python 3.13.16 / heavy-e": {
+    "id": 141231640474,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "heavy-e",
+    "log_sha256": "01c1a3098cd60559e693f05fe39948e306ee2001cca76f9bcb89bb74abd88938",
+    "counts": {
+     "tests": 84,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+    },
+    "n_ids": 84,
+    "failing": []
+   },
+   "windows-2025 / Python 3.13.16 / heavy-c": {
+    "id": 141231640607,
+    "conclusion": "success",
+    "pair": "windows-2025 / Python 3.13.16",
+    "shard": "heavy-c",
+    "log_sha256": "8e3828af17092b0704fe58bb25aacac5b9c870ce02c5039fafe52478aadd39db",
+    "counts": {
+     "tests": 431,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 19
+    },
+    "n_ids": 431,
+    "failing": []
+   }
+  }
+ },
+ "log_bytes_downloaded": 6674264,
+ "checks": {
+  "ci_evidence_exit_0": true,
+  "after_all_full_jobs_present_and_success": true,
+  "after_counts_in_every_job": true,
+  "after_failures_plus_errors": 0,
+  "after_four_pairs": true,
+  "frozen_listed_in_clean_jobs_every_pair": true,
+  "no_skip_or_xfail_marker_in_f1_files": true,
+  "before_failing_equals_frozen_every_pair": true,
+  "same_ids_before_and_after": true,
+  "pairs_compared_before_and_after": [
+   "ubuntu-24.04 / Python 3.12.15",
+   "windows-2025 / Python 3.13.16"
+  ],
+  "pairs_before_with_recorded_values_only": [
+   "ubuntu-24.04 / Python 3.13.16",
+   "windows-2025 / Python 3.12.15"
+  ]
+ },
+ "ok": true
+}
