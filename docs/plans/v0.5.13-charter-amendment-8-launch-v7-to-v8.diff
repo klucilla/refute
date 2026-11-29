@@ -1,0 +1,59 @@
+diff --git a/docs/validation/v0.5.13/tools/launch_v7.py b/docs/validation/v0.5.13/tools/launch_v8.py
+index a2214109..cf97bd91 100644
+--- a/docs/validation/v0.5.13/tools/launch_v7.py
++++ b/docs/validation/v0.5.13/tools/launch_v8.py
+@@ -1,15 +1,16 @@
+-"""The metered launcher of v0.5.13, version 7: launch_v6.py, unchanged, with the CPU ceiling of
+-amendment 7.
+-
+-    .venv/Scripts/python.exe -I -B docs/validation/v0.5.13/tools/launch_v7.py <unit spec> [...]
+-
+-The maintainer's decision AU5 (#218) adopts amendment 7
+-(``docs/plans/v0.5.13-charter-amendment-7-cpu-cap.md``, commit ``9eefcdff``): Part A's CPU ceiling
+-is 12 CPU-h (43,200 CPU-s) from then on. As the amendment describes, this version changes only
+-``CAPS["cpu_s"]`` and records its name and SHA-256 in every ``before`` event. Everything else is
+-``launch_v6.py``'s, including what ``launch_v5.py`` added (the 6 GB download ceiling and the
+-``zenodo`` network kind) and ``launch_v6.py``'s consumable approval. Past charges are not
+-recomputed.
++"""The metered launcher of v0.5.13, version 8: launch_v7.py, unchanged, with the download ceiling
++of amendment 8.
++
++    .venv/Scripts/python.exe -I -B docs/validation/v0.5.13/tools/launch_v8.py <unit spec> [...]
++
++The maintainer's decision BA0 (#218) adopts amendment 8
++(``docs/plans/v0.5.13-charter-amendment-8-download-ceiling.md``, commit ``47cc20de``): the phase's
++download ceiling is 8 GB (8,000,000,000 bytes) from then on. As decision BB1 states, this version
++changes only the download ceiling and records its name and SHA-256 in every ``before`` event.
++``launch_v5.py``'s ``main`` writes ``DOWNLOAD_CEILING_5B`` into ``CAPS`` when it runs, so this
++version sets that module constant before it runs. Everything else is ``launch_v7.py``'s: the CPU
++ceiling of amendment 7, ``launch_v6.py``'s consumable approval and what ``launch_v5.py`` added.
++Past charges are not recomputed.
+ """
+ 
+ from __future__ import annotations
+@@ -20,6 +21,7 @@ from pathlib import Path
+ 
+ _HERE = Path(__file__).resolve().parent
+ CPU_CEILING_7 = 12 * 3600.0
++DOWNLOAD_CEILING_8 = 8_000_000_000
+ 
+ 
+ def patch(v1) -> None:
+@@ -33,7 +35,7 @@ def patch(v1) -> None:
+     def tagged(entry: dict) -> None:
+         if entry.get("event") == "before":
+             entry = dict(entry)
+-            entry["launcher"] = "launch_v7.py"
++            entry["launcher"] = "launch_v8.py"
+             entry["identity_sha256"] = {me: my_sha, **entry.get("identity_sha256", {})}
+         inner(entry)
+ 
+@@ -51,6 +53,8 @@ def main() -> int:
+         mod = inner_load(name)
+         if name == "launch_v5":
+             patch(mod.v1)
++            # amendment 8: launch_v5.main writes this constant into CAPS["download_bytes"]
++            mod.DOWNLOAD_CEILING_5B = DOWNLOAD_CEILING_8
+         return mod
+ 
+     v6._load = load
