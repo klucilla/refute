@@ -696,8 +696,9 @@ def projection(
     charged = ledger["charged"]
     cpu_left = CPU_CAP_S - float(charged["cpu_s"])
     dl = {
-        "MAST: the screened products": n_products * PRODUCT_BYTES_BOUND,
-        "MAST: the panel's curves read again": PANEL_REREADS * PRODUCT_BYTES_BOUND,
+        # at most one byte past the bound per transfer (BJ3 round 2, item 2)
+        "MAST: the screened products": n_products * (PRODUCT_BYTES_BOUND + 1),
+        "MAST: the panel's curves read again": PANEL_REREADS * (PRODUCT_BYTES_BOUND + 1),
         # the panel run's GitHub read at launch (BF3 round 2, item 1)
         "the panel run's launch": unit_inbound(specs, "s3-panel-run")
         if "s3-panel-run" in specs
@@ -1566,21 +1567,29 @@ LC_DIR_REL = f".cache/v0513/s3-screen/{MEASUREMENT_ID}/lc"  # this measurement's
 
 def obtain_product(prod: dict, lc_dir: Path, fetcher=None) -> tuple:
     """The product's bytes, or why not (BJ3 round 1, items 1 and 4). Returns (data or None,
-    reason or None, inbound bytes, chain). A cached file is used only if it is within the byte
-    bound and has the frozen SHA-256; otherwise the product is fetched, refused unless its bytes
-    have the frozen SHA-256, and only then written to the cache. Nothing is parsed here."""
+    reason or None, inbound bytes, chain, fetched). A cached file is used only if it is within
+    the byte bound and has the frozen SHA-256; otherwise the product is fetched and refused
+    unless its bytes have the frozen SHA-256. Nothing is written or parsed here: the caller
+    records the transfer first, then stores the bytes (``store_product``), then parses (BJ3
+    round 2, item 1)."""
     path = lc_dir / f"{prod['sha256']}.fits"
     data = path.read_bytes() if path.is_file() else b""
     if data and len(data) <= PRODUCT_BYTES_BOUND and sha_bytes(data) == prod["sha256"]:
-        return data, None, 0, [{"cache": True}]
+        return data, None, 0, [{"cache": True}], False
     chain: list = []
     data, failed, got = (fetcher or fetch)(MAST + prod["file"], chain=chain)
     if data is None:
-        return None, failed, got, chain
+        return None, failed, got, chain, True
     if sha_bytes(data) != prod["sha256"]:
-        return None, "the file's SHA-256 differs (fail closed)", got, chain
-    path.write_bytes(data)
-    return data, None, got, chain
+        return None, "the file's SHA-256 differs (fail closed)", got, chain, True
+    return data, None, got, chain, True
+
+
+def store_product(prod: dict, lc_dir: Path, data: bytes) -> None:
+    """Write checked bytes to this measurement's cache, under their SHA-256."""
+    if len(data) > PRODUCT_BYTES_BOUND or sha_bytes(data) != prod["sha256"]:
+        raise ValueError("refusing to cache bytes that do not check")
+    (lc_dir / f"{prod['sha256']}.fits").write_bytes(data)
 
 
 def fetch(url: str, opener=None, chain: list | None = None) -> tuple[bytes | None, str | None, int]:
@@ -1611,7 +1620,8 @@ def fetch(url: str, opener=None, chain: list | None = None) -> tuple[bytes | Non
                     return None, "transfer refused: Content-Length above the declared bound", 0
             reader = getattr(resp, "read1", None) or resp.read
             while True:
-                chunk = reader(CHUNK)
+                # never more than one byte past the bound (BJ3 round 2, item 2)
+                chunk = reader(min(CHUNK, PRODUCT_BYTES_BOUND + 1 - len(buf)))
                 if not chunk:
                     break
                 buf += chunk
@@ -1682,6 +1692,7 @@ def screen(man_rel: str, part: str) -> int:
         return 2
     folder = ROOT / ".cache" / "v0513" / "s3-screen" / MEASUREMENT_ID / man_sha[:16]
     (folder / "stars").mkdir(parents=True, exist_ok=True)
+    (folder / "transfers").mkdir(parents=True, exist_ok=True)  # each transfer's outcome first
     (folder / "parts").mkdir(parents=True, exist_ok=True)
     why = part_may_start(folder / "parts", man["parts"], part)
     if why or not create_exclusive(folder / "parts" / f"{part}.started", now() + "\n"):
@@ -1763,12 +1774,19 @@ def screen(man_rel: str, part: str) -> int:
                 "product": prod["file"], "sha256": prod["sha256"],
                 "eligibility_evidence": prod.get("evidence")})  # fmt: skip
         # BJ2/BJ3: the bound, the frozen SHA-256 and the hop chain, before any parse or cache
-        data, failed, got, chain = obtain_product(prod, lc_dir)
+        data, failed, got, chain, fetched = obtain_product(prod, lc_dir)
         inbound += got
         if data is None:
             put(rec_path,{**base, "product": prod, "class": "unusable", "access": True,
                           "reason": failed, "transfer_chain": chain})  # fmt: skip
             return "unusable"
+        # the transfer's outcome is persisted before the cache write and the parse, so a later
+        # failure cannot lose it; such a failure still stops the part (BJ3 round 2, item 1)
+        write_record(folder / "transfers" / f"{pool}-{tic}.json",
+                     {**base, "product": prod, "transfer_chain": chain, "inbound_bytes": got,
+                      "sha256_checked": True})  # fmt: skip
+        if fetched:
+            store_product(prod, lc_dir, data)
         lc = read_spoc_lightcurve(io.BytesIO(data), int(man["read"]["quality_bitmask_value"]))
         t, f, s = lc["time"], lc["flux"], lc["flux_err"]
         good = np.isfinite(s) & (s > 0) & np.isfinite(f) & np.isfinite(t)

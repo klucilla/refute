@@ -9,6 +9,7 @@ import urllib.request
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "docs" / "validation" / "v0.5.13" / "tools" / "s3_screen.py"
@@ -339,7 +340,8 @@ def test_projection_fits_and_refuses():
     assert p["cpu_s"]["detrending"] == [804.0, 2412.0]
     assert p["inputs"]["routine_cpu_s_per_unit_high"]["gh2"] == 9.0  # the highest recent run
     n_units = sum(sum(c.values()) for c in sc.PHASES.values())
-    assert p["download_bytes_high"] == (128 + 40) * 4_000_000 + n_units * 1_000_000
+    # one byte past the bound per transfer at most (BJ3 round 2, item 2)
+    assert p["download_bytes_high"] == (128 + 40) * 4_000_001 + n_units * 1_000_000
     assert p["largest_download_reserve"] == 300_000_000
     assert p["cpu_fits"] and p["download_fits"]
     assert p["cpu_reservation_fits"] and p["download_reservation_fits"]
@@ -595,13 +597,18 @@ def test_obtain_product_bound_hash_and_cache(tmp_path):
 
         return f
 
-    data, why, got, chain = sc.obtain_product(prod, tmp_path, fetcher_with(b"other bytes"))
-    assert (data, why, got) == (None, "the file's SHA-256 differs (fail closed)", 11)
+    data, why, got, chain, fetched = sc.obtain_product(prod, tmp_path, fetcher_with(b"other"))
+    assert (data, why, got, fetched) == (None, "the file's SHA-256 differs (fail closed)", 5, True)
     assert chain and not (tmp_path / f"{prod['sha256']}.fits").exists()  # no cache write
-    data, why, got, chain = sc.obtain_product(prod, tmp_path, fetcher_with(good))
-    assert data == good and why is None and (tmp_path / f"{prod['sha256']}.fits").exists()
-    data, why, got, chain = sc.obtain_product(prod, tmp_path, fetcher_with(b"unused"))
-    assert data == good and got == 0 and chain == [{"cache": True}]  # a checked cache hit
+    data, why, got, chain, fetched = sc.obtain_product(prod, tmp_path, fetcher_with(good))
+    assert data == good and why is None and fetched
+    # nothing is written by the read itself: the caller records the transfer, then stores
+    assert not (tmp_path / f"{prod['sha256']}.fits").exists()
+    sc.store_product(prod, tmp_path, data)
+    with pytest.raises(ValueError):
+        sc.store_product(prod, tmp_path, b"not the product")
+    data, why, got, chain, fetched = sc.obtain_product(prod, tmp_path, fetcher_with(b"unused"))
+    assert data == good and got == 0 and chain == [{"cache": True}] and not fetched
     big = b"x" * (sc.PRODUCT_BYTES_BOUND + 1)
     big_prod = {"file": PROD, "sha256": hashlib.sha256(big).hexdigest()}
     (tmp_path / f"{big_prod['sha256']}.fits").write_bytes(big)
@@ -611,7 +618,7 @@ def test_obtain_product_bound_hash_and_cache(tmp_path):
         calls.append(url)
         return None, "transfer refused: above the declared bound", 0
 
-    data, why, got, chain = sc.obtain_product(big_prod, tmp_path, refuse)
+    data, *_ = sc.obtain_product(big_prod, tmp_path, refuse)
     assert data is None and calls == [sc.MAST + PROD]  # the oversized cache was not trusted
 
 
@@ -621,6 +628,7 @@ def test_fetch_bounds_the_final_body_and_the_hash_fails_closed():
     routes = {first: (302, {"Location": S3 + PROD}, b""), S3 + PROD: (200, {}, big)}
     data, why, got, chain, _ = _fetch_with(routes, first)
     assert data is None and "above the declared bound" in why
+    assert got == sc.PRODUCT_BYTES_BOUND + 1  # at most one byte past the bound is read
     declared = {first: (302, {"Location": S3 + PROD}, b""),
                 S3 + PROD: (200, {"Content-Length": str(len(big))}, b"")}  # fmt: skip
     data, why, got, chain, _ = _fetch_with(declared, first)
