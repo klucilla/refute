@@ -10,7 +10,7 @@
   "disk_bytes": 5000000000
  },
  "charged": {
-  "cpu_s": 24808.978,
+  "cpu_s": 24822.462,
   "download_bytes": 6000437972,
   "disk_peak_bytes": 1199241106
  },
@@ -44990,6 +44990,82 @@
    "download_bytes": 0,
    "write_bytes": 356,
    "disk_bound_bytes": 289618335,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "stage",
+   "label": null,
+   "attempt": "5ab7f5f0059440e1acfaf8d3953691f5",
+   "start": "2026-11-29T18:04:20Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 50000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.25,
+   "download_bytes": 0,
+   "write_bytes": 2265888,
+   "disk_bound_bytes": 291886236,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "commit-check",
+   "label": null,
+   "attempt": "6605abc640284ddc90bc240e6478ac39",
+   "start": "2026-11-29T18:04:26Z",
+   "reserve": {
+    "cpu_s": 300,
+    "disk_bytes": 100000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 4.031,
+   "download_bytes": 0,
+   "write_bytes": 9786291,
+   "disk_bound_bytes": 300788206,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "bd3-blob-sha",
+   "label": null,
+   "attempt": "08fdb35888e0420195004623c583a71c",
+   "start": "2026-11-29T18:04:35Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 5000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.141,
+   "download_bytes": 0,
+   "write_bytes": 14303,
+   "disk_bound_bytes": 291027304,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "git-read",
+   "label": null,
+   "attempt": "385b08b490284efa90f16233cb9209eb",
+   "start": "2026-11-29T18:04:40Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.062,
+   "download_bytes": 0,
+   "write_bytes": 260,
+   "disk_bound_bytes": 291020359,
    "case_outputs": 0,
    "telemetry_complete": true
   }
