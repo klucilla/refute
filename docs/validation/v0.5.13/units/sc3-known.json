@@ -1,0 +1,13 @@
+{
+ "name": "sc3-known",
+ "question": "Specification correction 3 (#218, AT2): the appendix of known results, generated from the committed v0.5.12 and Part S records (Codex round 1, finding 4). No case value is computed.",
+ "choices": "docs/validation/v0.5.13/tools/sc3_known.py; committed files only; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/sc3_known.py"],
+ "identity": ["docs/validation/v0.5.13/tools/sc3_known.py", "docs/validation/v0.5.12/step4/m2-summary.json", "docs/validation/v0.5.12/step4/control-summary.json", "docs/validation/v0.5.12/step4/explore-candidate3.json", "docs/validation/v0.5.12/step4/explore-candidate.json", "docs/validation/v0.5.12/step4/explore-candidate2.json", "docs/validation/v0.5.13/step3/s3-result-s.json"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 300,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"known-results.md": "docs/plans/v0.5.13-spec-correction-3/known-results.md"}
+}
