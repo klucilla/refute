@@ -1,0 +1,13 @@
+{
+ "name": "bm-approval",
+ "question": "Block BN (#218): record the maintainer's approval of the rerun bm-diag-v2 from its #218 comment, verified (the maintainer's login, unedited, the line APPROVE-BM-DIAG <plan v2 SHA-256> alone on a line). Runs only after the maintainer posts the approval.",
+ "choices": "docs/validation/v0.5.13/tools/bm_approval.py <comment URL>; gh api GET only; writes the record for commit; refuses with no record otherwise.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bm_approval.py"],
+ "identity": ["docs/validation/v0.5.13/tools/bm_approval.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": {"kind": "github", "endpoints": ["api.github.com:443"], "operations": ["gh api GET repos/klucilla/refute/issues/comments/<id>"], "inbound_estimate_bytes": 5000000},
+ "retry_class": "infra",
+ "outputs": {"rerun-approval.json": "docs/validation/v0.5.13/step3/bm/rerun-approval.json"}
+}

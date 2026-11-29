@@ -1,0 +1,16 @@
+{
+ "name": "bm-diag-v2",
+ "question": "Block BN (#218), a rerun to be approved by the maintainer, exploratory and post hoc: why did Part R's null arm fail (51 and 79 of 1,000, read from s3-result-r.json)? Plan step3/bm/plan-v2.md. Cases: the 40 panel stars of manifest R (their cached screened curves of v0513-s3-screen-2, checked by SHA-256, no download) and the evaluable null slots of manifest R (each null input rebuilt and checked against manifest R's frozen SHA-256); the non-evaluable slots and stress cases from manifest R's reference terms; the viability from pools-r3.json, manifest -3 and the selection log -2. Quantities: delta_raw and delta_det (odd minus even in-box weighted means, before and after the panel's detrend repeated on the same frozen null input, its upper-clip mask not counted), sigma_white, sigma_ref, z_white_raw, z_white_det, z_ref_det, chi2_point, chi2_window, chi2_bins, d_gap, d_orbit, d_dump, d_mask, n_flare_near; per class the recorded null fail counts READ from the result, the stars holding half of them, the recorded OE_box distribution against |N(0,1)|, robust z spreads, fail rates with Wilson 95 % intervals near (at most 0.5 day) and far, by flare and by |z| above 3; the non-evaluable slots' arm depths and their white and red terms, with no limit applied; the DEV-T class fractions and the exact binomial and joint probabilities over the free positions from 121.",
+ "choices": "docs/validation/v0.5.13/tools/bm_diag_v2.py run; offline; single use (the maintainer's approval record step3/bm/rerun-approval.json naming the plan, the tool and the unit; the unit's only launch; an exclusive consumption marker); no F1 call, no OE_box, no pass or fail, no class, no evaluability and no decision count computed. Writes bm-diagnostic-v2.json, labelled exploratory and post hoc; replaces and re-scores nothing. Cap 3,000 CPU-s.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bm_diag_v2.py", "run"],
+ "identity": ["docs/validation/v0.5.13/tools/bm_diag_v2.py", "docs/validation/v0.5.13/tools/s3_panel.py", "docs/validation/v0.5.13/tools/s3_screen.py", "docs/validation/v0.5.13/step3/bm/plan-v2.md", "docs/validation/v0.5.13/step3/bm/rerun-approval.json", "src/refute/packs/tess/adapter.py", "src/refute/packs/tess/detrend.py", "src/refute/packs/tess/params.py", "src/refute/packs/tess/types.py", "uv.lock"],
+ "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"},
+ "key": "data",
+ "scientific": true,
+ "emits_case_values": true,
+ "reserve": {"cpu_s": 3000, "disk_bytes": 100000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"bm-diagnostic-v2.json": "docs/validation/v0.5.13/step3/bm/bm-diagnostic-v2.json"}
+}
