@@ -1,0 +1,17 @@
+No blocking findings. The revised correction addresses the round 2 findings. Budget feasibility remains a separate check for amendment 10 revision 2.
+
+1. **Q1. Yes.** The reference law requires independent Gaussian epoch means, a common expected mean within each parity, and fixed, known \(V_k\). The draft leaves S2’s behavior to measurement and distinguishes \(\phi\) from BO2’s `chi2_window`. The refusal rule requires a finite center and places each check before the reciprocal or division that uses the checked quantity. [Reference law and refusals](/C:/Projetos/refute/docs/plans/v0.5.13-spec-correction-4.md:212) · [S2 interpretation](/C:/Projetos/refute/docs/plans/v0.5.13-spec-correction-4.md:347)
+
+2. **Q3. Yes.** Section 8 puts the written and pushed tests before the source diff and the single adoption comment. Calibration needs a later, separate approval and must fit amendment 9’s caps if run before adoption. Splitting the approvals requires a new maintainer decision. The exception is keyed by manifest R’s `(TIC, slot)` pairs, which match the 23 non-evaluable slots I checked. Every other planned null and red row must be assessed. The draft explicitly preserves the original records while allowing the approved re-scoring of their cases. [Test order](/C:/Projetos/refute/docs/plans/v0.5.13-spec-correction-4.md:401) · [Calibration exception](/C:/Projetos/refute/docs/plans/v0.5.13-spec-correction-4.md:272) · [Record preservation and authorization](/C:/Projetos/refute/docs/plans/v0.5.13-spec-correction-4.md:290)
+
+3. **Q6. Yes on the requirement. Cannot tell whether the budget fits.** The draft names amendment 10 revision 2 as the companion draft, requires headroom checks before and after adoption, and specifies a stop if the projection fails. I found only the earlier amendment draft in the workspace, so the revised projection remains unverified. [Companion projection requirement](/C:/Projetos/refute/docs/plans/v0.5.13-spec-correction-4.md:386) · [Earlier projection](/C:/Projetos/refute/docs/plans/v0.5.13-charter-amendment-10-fresh-stars.md:199)
+
+4. **Q7. Yes.** Test 3 now specifies independent Gaussian epoch means with fixed, known \(V_k\) and a shared generating mean within each parity. [Test 3](/C:/Projetos/refute/docs/plans/v0.5.13-spec-correction-4.md:415)
+
+5. **Q4. Yes.** The t claim is explicitly conditional on using the proxy as the degrees of freedom. The draft gives \(c\ge5.5202\) and \(c<1.2033\) as requested. These are rounded bounds, so use the original score ratios if applying either cutoff exactly. [Proxy wording and bounds](/C:/Projetos/refute/docs/plans/v0.5.13-spec-correction-4.md:332)
+
+6. **Q5 and Q9. Yes.** The Part S diagnosis link resolves. Section 6 names the field-only change in the versioned R2 panel tool and preserves the sizing and decision rules. [Diagnosis link](/C:/Projetos/refute/docs/plans/v0.5.13-spec-correction-4.md:120) · [Panel tool change](/C:/Projetos/refute/docs/plans/v0.5.13-spec-correction-4.md:360)
+
+7. **Anything new. No scope expansion.** One nonblocking wording fix remains: inflation can lower red-control scores while leaving the number above threshold unchanged. “Red detection cannot increase under inflation” states the guarantee precisely. [S2 margin](/C:/Projetos/refute/docs/plans/v0.5.13-spec-correction-4.md:347)
+
+VERDICT: SURVIVED
