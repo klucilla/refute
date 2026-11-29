@@ -1,0 +1,70 @@
+{
+ "schema": "refute-v0513-aw2-m227-1",
+ "labels": [
+  "exploratory",
+  "post hoc",
+  "method_status: not_validated"
+ ],
+ "decision": "AW2 (#218)",
+ "kind": "verification, not a rerun",
+ "manifest": "docs/validation/v0.5.13/manifests/m227-manifest.json",
+ "manifest_counts_assertions": 183,
+ "asserted": 183,
+ "asserted_test_ids_distinct": 183,
+ "f1_asserted": 86,
+ "rule2_changed": 16,
+ "rule2_changed_missing": [],
+ "others": 167,
+ "expected": {
+  "rule2_changed": 16,
+  "f1_asserted": 86,
+  "others": 167
+ },
+ "as_expected": true,
+ "rule2_changed_test_ids": [
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C01-F1-metrics.sigma_even]",
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C01-F1-metrics.sigma_odd]",
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C01-F1-metrics.sigma_r]",
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C02-F1-metrics.oe_box]",
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C02-F1-metrics.sigma_even]",
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C02-F1-metrics.sigma_odd]",
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C02-F1-metrics.sigma_r]",
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C06-F1-metrics.sigma_even]",
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C06-F1-metrics.sigma_odd]",
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C06-F1-metrics.sigma_r]",
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C07-F1-metrics.sigma_even]",
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C07-F1-metrics.sigma_odd]",
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C07-F1-metrics.sigma_r]",
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C08-F1-metrics.sigma_even]",
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C08-F1-metrics.sigma_odd]",
+  "docs/validation/v0.5.13/step2/probe_m227.py::test_m227[C08-F1-metrics.sigma_r]"
+ ],
+ "f1_asserted_by_field": {
+  "coverage": 5,
+  "metrics.delta_even": 5,
+  "metrics.delta_odd": 5,
+  "metrics.dropped": 5,
+  "metrics.epochs_eff_even": 5,
+  "metrics.epochs_eff_odd": 5,
+  "metrics.epochs_even": 5,
+  "metrics.epochs_odd": 5,
+  "metrics.n_even": 5,
+  "metrics.n_odd": 5,
+  "metrics.oe_box": 1,
+  "metrics.s2": 5,
+  "metrics.sigma_even": 5,
+  "metrics.sigma_odd": 5,
+  "metrics.sigma_r": 5,
+  "metrics.valid": 5,
+  "metrics.weight_even": 5,
+  "metrics.weight_odd": 5
+ },
+ "f1_asserted_by_case": {
+  "C01": 17,
+  "C02": 18,
+  "C06": 17,
+  "C07": 17,
+  "C08": 17
+ },
+ "f1_noise_fields_outside_the_rule": []
+}
