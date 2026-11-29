@@ -153,7 +153,9 @@ def pairs_of(doc: dict) -> dict[str, dict]:
     for row in doc.get("jobs", {}).values():
         if "pair" not in row:
             continue
-        p = out.setdefault(row["pair"], {"ids": set(), "failing": set(), "clean_ids": set()})
+        p = out.setdefault(row["pair"], {"ids": set(), "failing": set(), "clean_ids": set(),
+                                         "shards": set()})  # fmt: skip
+        p["shards"].add(row["shard"])
         p["ids"] |= set(row["_ids"])
         p["failing"] |= set(row["failing"])
         c = row["counts"] or {}
@@ -174,7 +176,11 @@ def main() -> int:
     downloaded = [0]
     after = read_run("after", after_sha, downloaded)
     before = read_run("before", before_sha, downloaded)
-    pa, pb = pairs_of(after), pairs_of(before)
+    pa, pb_all = pairs_of(after), pairs_of(before)
+    # a fast run tests two pairs fully and the two others with the recorded-value tests only;
+    # only the pairs the before run tested fully are compared (second run of this unit)
+    pb = {k: v for k, v in pb_all.items() if v["shards"] - {"recorded-values"}}
+    recorded_only = sorted(set(pb_all) - set(pb))
     jobs_a = after.get("jobs", {})
     missing = sorted(want - set(jobs_a))
     not_success = sorted(n for n in want & set(jobs_a) if jobs_a[n]["conclusion"] != "success")
@@ -212,6 +218,8 @@ def main() -> int:
         "before_failing_equals_frozen_every_pair": bool(before_check) and all(
             v["equal_to_frozen"] for v in before_check.values()),
         "same_ids_before_and_after": bool(same_ids) and all(v["equal"] for v in same_ids.values()),
+        "pairs_compared_before_and_after": sorted(pb),
+        "pairs_before_with_recorded_values_only": recorded_only,
     }  # fmt: skip
     ok = (checks["ci_evidence_exit_0"] and checks["after_all_full_jobs_present_and_success"]
           and checks["after_counts_in_every_job"] and bad == 0 and checks["after_four_pairs"]

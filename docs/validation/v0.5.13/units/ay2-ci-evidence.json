@@ -7,7 +7,7 @@
  "key": "data",
  "reserve": {"cpu_s": 120, "disk_bytes": 200000000},
  "timeout_s": 1800,
- "network": {"kind": "github", "endpoints": ["api.github.com:443", "github.com:443", "pipelines.actions.githubusercontent.com:443", "productionresultssa*.blob.core.windows.net:443"], "operations": ["gh api GET actions runs, jobs and job logs of klucilla/refute"], "inbound_estimate_bytes": 150000000},
+ "network": {"kind": "github", "endpoints": ["api.github.com:443", "github.com:443", "pipelines.actions.githubusercontent.com:443", "productionresultssa*.blob.core.windows.net:443"], "operations": ["gh api GET actions runs, jobs and job logs of klucilla/refute"], "inbound_estimate_bytes": 30000000},
  "retry_class": "infra",
  "outputs": {"ay2-ci-evidence.json": "docs/validation/v0.5.13/step3/s2/ay2-ci-evidence.json"}
 }
