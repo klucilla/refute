@@ -42,6 +42,8 @@ the frozen part IDs, and the code SHA-256 of this tool, the gate, ``s3_pools.py`
   bytecode only from the run's folder; a redirect is followed only to ``https://mast.stsci.edu``;
   a transfer above the product bound is refused; the order-proof receipt must be committed, its
   evidence commit checked locally and its metered ``order-proof-v2`` run found in the journal.
+- **BH0/BH1:** the freeze and every screening part refuse unless amendment 9's adoption record
+  (``docs/plans/v0.5.13-amendment-9/adoption.md``) checks (``amendment9_problems``).
 
 **The screening** runs only if all of these hold, checked before any access:
 - the binding to the corrected F1 still checks (every bound record's committed blob equal to the
@@ -382,6 +384,43 @@ def receipt_problems(
     if not witnessed:
         bad.append("no metered order-proof-v2 run on this manifest reported this receipt")
     return bad
+
+
+AMENDMENT_9 = "docs/plans/v0.5.13-charter-amendment-9-cpu-download.md"
+ADOPTION_9 = "docs/plans/v0.5.13-amendment-9/adoption.md"
+
+
+def amendment9_problems(read_blob=blob_sha) -> list[str]:
+    """Amendment 9 is adopted (BH0; BG4 round 1, item 4): its adoption record is committed and
+    equal to the tree; its machine lines name the amendment's path, its SHA-256 (equal to the
+    amendment's blob at HEAD and its working-tree bytes) and a stored check with ``ok: true``."""
+    bad = record_problems({"file": ADOPTION_9, "sha256": read_blob(ADOPTION_9)}, read_blob)
+    if bad:
+        return [f"amendment 9's adoption record: {bad[0]}"]
+    text = (ROOT / ADOPTION_9).read_text(encoding="utf-8")
+    fields = dict(re.findall(r"^(amendment|amendment_sha256|approval_comment|check): (\S+)$",
+                             text, flags=re.MULTILINE))  # fmt: skip
+    if fields.get("amendment") != AMENDMENT_9:
+        return ["amendment 9's adoption record does not name the amendment"]
+    sha = fields.get("amendment_sha256", "")
+    if read_blob(AMENDMENT_9) != sha or not (ROOT / AMENDMENT_9).is_file():
+        return ["amendment 9's SHA-256 is not its blob at HEAD"]
+    if sha_file(AMENDMENT_9) != sha:
+        return ["amendment 9 in the working tree differs from its adopted SHA-256"]
+    check = fields.get("check", "")
+    if not check or record_problems({"file": check, "sha256": read_blob(check)}, read_blob):
+        return ["amendment 9's stored adoption check is not committed as it is"]
+    try:
+        ok = json.loads((ROOT / check).read_text(encoding="utf-8")).get("ok") is True
+    except ValueError:
+        ok = False
+    if not ok:
+        return ["amendment 9's stored adoption check is not ok"]
+    if not str(fields.get("approval_comment", "")).startswith(
+        "https://github.com/klucilla/refute/issues/218#issuecomment-"
+    ):
+        return ["amendment 9's adoption record names no #218 comment"]
+    return []
 
 
 def refute_origin_problems() -> list[str]:
@@ -792,7 +831,7 @@ def manifest() -> int:
     from refute.packs.tess.adapter import _quality_bitmask_value  # noqa: PLC0415
 
     binding = f1_binding()
-    bad = binding_problems(binding) + refute_origin_problems()
+    bad = binding_problems(binding) + refute_origin_problems() + amendment9_problems()
     if bad:
         raise SystemExit(f"the binding to the corrected F1 does not check: {bad}")
     pl = pools_module()
@@ -1256,7 +1295,7 @@ def screen(man_rel: str, part: str) -> int:
     man_sha = sha_bytes(man_bytes)
     man = json.loads(man_bytes.decode("utf-8"))
     why = preflight(man, man_rel, part, man_sha)
-    origin = refute_origin_problems()
+    origin = refute_origin_problems() + amendment9_problems()
     if why or origin:
         print(json.dumps({"refused": why or origin[0]}))
         return 2

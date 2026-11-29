@@ -328,6 +328,42 @@ def test_projection_fits_and_refuses():
         sc.projection(ledger, entries[1:], probe, 128, specs)
 
 
+def test_amendment9_adoption_gate(tmp_path, monkeypatch):
+    """BH1 item 5 (BG4 round 1, item 4): the tools read amendment 9's adoption record. Fake
+    files in a temporary root; the fake blob reader stands for the committed blobs."""
+    import hashlib
+    import json
+
+    monkeypatch.setattr(sc, "ROOT", tmp_path)
+
+    def put(rel, data: bytes) -> str:
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_bytes(data)
+        return hashlib.sha256(data).hexdigest()
+
+    amend_sha = put(sc.AMENDMENT_9, b"amendment 9\n")
+    check = "docs/plans/v0.5.13-amendment-9/bh0-check.json"
+    put(check, json.dumps({"ok": True}).encode())
+    lines = (f"amendment: {sc.AMENDMENT_9}\namendment_sha256: {amend_sha}\n"
+             "approval_comment: https://github.com/klucilla/refute/issues/218#issuecomment-1\n"
+             f"check: {check}\n")  # fmt: skip
+    put(sc.ADOPTION_9, ("# adopted\n\n```\n" + lines + "```\n").encode())
+    blob = lambda rel: sc.sha_file(rel) if (tmp_path / rel).is_file() else None  # noqa: E731
+    assert sc.amendment9_problems(blob) == []
+    # the adoption record not committed
+    assert "adoption record" in sc.amendment9_problems(lambda rel: None)[0]
+    # the amendment edited after its adoption
+    committed = {rel: blob(rel) for rel in (sc.AMENDMENT_9, sc.ADOPTION_9, check)}
+    put(sc.AMENDMENT_9, b"amendment 9, edited\n")
+    assert sc.amendment9_problems(lambda rel: committed.get(rel)) == [
+        "amendment 9 in the working tree differs from its adopted SHA-256"
+    ]
+    put(sc.AMENDMENT_9, b"amendment 9\n")
+    # a check that did not pass
+    put(check, json.dumps({"ok": False}).encode())
+    assert sc.amendment9_problems(blob) == ["amendment 9's stored adoption check is not ok"]
+
+
 def test_refute_and_the_adapter_come_from_src():
     assert sc.refute_origin_problems() == []
 

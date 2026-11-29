@@ -240,3 +240,213 @@ def test_input_sha256_sees_every_array():
     assert a != sp.input_sha256(t, f * (1 - 1e-12), s)
     assert a != sp.input_sha256(t, f, s * 2)
     assert a == sp.input_sha256(t.copy(), f.copy(), s.copy())
+
+
+# --- BH1: the maintainer's decisions on BG4 round 1 (synthetic data and fake fixtures only) ---
+
+
+def _grid(spacing_min: float, days: float = 27.0):
+    t = 2000.0 + np.arange(0.0, days, spacing_min / 1440.0)
+    return t
+
+
+def test_bh1_1_the_80_rule_counts_nominal_two_minute_cadences():
+    assert (sp.NOMINAL_PER_EPOCH, sp.MIN_PER_EPOCH) == (75, 60)
+    # 2.55-minute spacing: about 58.8 cadences per 150-minute box, below 60 of the 75 nominal
+    # (a rule on the median spacing would have asked for 47 and accepted)
+    assert sp.draw_geometry(_grid(2.55), 42)["exhausted"]
+    # 2.4-minute spacing: about 62.5 per box, at least 60: accepted
+    assert not sp.draw_geometry(_grid(2.4), 42)["exhausted"]
+    # full two-minute cadence: 75 per box
+    assert not sp.draw_geometry(_grid(2.0), 42)["exhausted"]
+
+
+def test_bh1_2_the_red_term_is_the_plans_prescription_with_no_bin_minimum():
+    # three out-of-box bins only: a finite red term (no 10-bin minimum)
+    t = 2000.0 + np.arange(0.0, 5 * sp.BOX_DAYS, 2.0 / 1440.0)
+    rng = np.random.default_rng(1)
+    s = np.full(t.size, 1e-3)
+    f = 1.0 + 1e-3 * rng.standard_normal(t.size)
+    period, t0 = 4.0, float(t[0] + 4.0 * sp.BOX_DAYS + sp.BOX_DAYS / 2)
+    ref = sp.reference_terms(t, f, s, period, t0)
+    assert 1 <= ref["red_bins"] < 10 and math.isfinite(ref["sigma_r2"])
+    # the prescription by hand: variance of the inverse-variance weighted bin means minus the
+    # mean of 1/W_b, floored at zero
+    sel = sp.in_box(t, period, t0)
+    w = 1.0 / s**2
+    idx = np.floor((t[~sel] - t[0]) / sp.BOX_DAYS).astype(int)
+    wb = np.bincount(idx, weights=w[~sel])
+    fb = np.bincount(idx, weights=w[~sel] * f[~sel])
+    ok = wb > 0
+    want = max(0.0, float(np.var(fb[ok] / wb[ok])) - float(np.mean(1.0 / wb[ok])))
+    assert ref["sigma_r2"] == want
+    # no out-of-box bin at all: a non-finite reference, so the slot is non-evaluable
+    inside = t[np.abs(t - t0) <= sp.BOX_DAYS / 2.0]
+    ref0 = sp.reference_terms(inside, np.ones(inside.size), np.full(inside.size, 1e-3),
+                              period, t0)  # fmt: skip
+    assert math.isnan(ref0["sigma_r2"]) and ref0["red_bins"] == 0
+    depths = sp.slot_depths({**ref0, "n_eff_odd": 1.0, "n_eff_even": 1.0, "w_odd": 1e6,
+                             "w_even": 1e6}, 12.5, "odd")  # fmt: skip
+    assert depths == {"evaluable": False, "reason": "a reference term or a depth is not finite"}
+
+
+def _fake_r(n_slots=sp.SLOTS, bad_slot=3):
+    slots = []
+    for i in range(n_slots):
+        ev = i != bad_slot
+        row = {"slot": i, "evaluable": ev}
+        if ev:
+            row["input_sha256"] = {a: f"{i:02d}{a}".ljust(64, "0") for a in sp.ARMS}
+        else:
+            row["reason"] = "a depth outside (0, 0.20]"
+        slots.append(row)
+    star = {"tic": 7, "class": "quiet", "slots": slots,
+            "stress": {"evaluable": True, "input_sha256": "s" * 64}}  # fmt: skip
+    return {"stars": [star]}
+
+
+def _fake_record(man):
+    star = man["stars"][0]
+    rows = []
+    for slot in star["slots"]:
+        for arm in sp.ARMS:
+            if slot["evaluable"]:
+                rows.append({"slot": slot["slot"], "arm": arm, "state": "pass",
+                             "input_sha256": slot["input_sha256"][arm],
+                             "upper_clip_would_remove": 2})  # fmt: skip
+            else:
+                rows.append({"slot": slot["slot"], "arm": arm, "state": "not_assessed",
+                             "reason": slot["reason"]})  # fmt: skip
+    return {"tic": 7, "class": "quiet", "rows": rows,
+            "stress": {"slot": "stress", "state": "fail", "input_sha256": "s" * 64,
+                       "upper_clip_would_remove": 5}}  # fmt: skip
+
+
+def test_bh1_3_the_decision_refuses_rows_that_do_not_match_manifest_r():
+    import copy
+
+    man = _fake_r()
+    rec = _fake_record(man)
+    assert sp.records_problems(man, [rec]) == []
+    wrong = copy.deepcopy(rec)
+    wrong["rows"][0]["input_sha256"] = "f" * 64
+    assert any("input SHA-256 differs" in x for x in sp.records_problems(man, [wrong]))
+    dup = copy.deepcopy(rec)
+    dup["rows"].append(dict(dup["rows"][0]))
+    assert any("duplicate row" in x for x in sp.records_problems(man, [dup]))
+    unknown = copy.deepcopy(rec)
+    unknown["rows"][5]["state"] = "maybe"
+    assert any("unknown state" in x for x in sp.records_problems(man, [unknown]))
+    missing = copy.deepcopy(rec)
+    missing["rows"].pop()
+    assert any("one row per planned slot" in x for x in sp.records_problems(man, [missing]))
+    scored = copy.deepcopy(rec)
+    i = next(k for k, r in enumerate(scored["rows"]) if r["slot"] == 3)
+    scored["rows"][i] |= {"state": "pass", "input_sha256": "a" * 64}
+    assert any("non-evaluable" in x for x in sp.records_problems(man, [scored]))
+    stress = copy.deepcopy(rec)
+    stress["stress"]["input_sha256"] = "0" * 64
+    assert any("stress row" in x for x in sp.records_problems(man, [stress]))
+    other = copy.deepcopy(rec) | {"class": "active"}
+    assert any("TIC or class" in x for x in sp.records_problems(man, [other]))
+
+
+def test_bh1_3_the_decision_checks_its_own_code(tmp_path, monkeypatch):
+    monkeypatch.setattr(sp.sc, "ROOT", tmp_path)
+    for rel in (sp.CODE[0], sp.DECIDE_UNIT):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(rel, encoding="utf-8")
+    man = {"code_sha256": {r: sp.sc.sha_file(r) for r in (sp.CODE[0], sp.DECIDE_UNIT)}}
+    assert sp.decide_code_problems(man) == []
+    (tmp_path / sp.DECIDE_UNIT).write_text("changed", encoding="utf-8")
+    assert sp.decide_code_problems(man) == [f"{sp.DECIDE_UNIT} differs from manifest R"]
+
+
+def test_bh1_4_the_reports_am2_clip_counts_and_limits(monkeypatch):
+    text = (
+        "- The declared limit, as written by the maintainer: "
+        '"the production pipeline\n  (battery and discover) keeps X. Not demonstrated."\n'
+    )
+    assert sp.am2_limit(text) == (
+        "the production pipeline (battery and discover) keeps X. Not demonstrated."
+    )
+    with pytest.raises(SystemExit):
+        sp.am2_limit("no quotation")
+    monkeypatch.setattr(sp, "GOAL", 1)
+    monkeypatch.setattr(sp, "PLANNED_PER_CLASS", 50)
+    man = _fake_r()
+    man["seeds"] = {"base_seed": "c" * 64}
+    rec = _fake_record(man)
+    res = sp.decide_from(man, [rec])
+    q = res["classes"]["quiet"]
+    assert q["per_star"][0]["upper_clip_would_remove"] == 49 * 4 * 2
+    assert q["per_star"][0]["upper_clip_would_remove_stress"] == 5
+    assert q["upper_clip_would_remove"] == 392 and q["upper_clip_would_remove_stress"] == 5
+    assert res["classes"]["active"]["upper_clip_would_remove"] == 0
+    # JSON with no NaN or Infinity
+    text = sp.dump({"a": float("nan"), "b": [math.inf, 1.0], "c": {"d": -math.inf}})
+    assert "NaN" not in text and "Infinity" not in text and '"b": [\n  null,' in text
+
+
+def test_bh1_4_s2_limits_word_for_word(tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setattr(sp, "ROOT", tmp_path)
+    limits = ["(1) one;", "(2) two;", "(3) three;", "(4) four."]
+    data = (json.dumps({"limits": limits}) + "\n").encode()
+    (tmp_path / sp.sc.S2_RESULT).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / sp.sc.S2_RESULT).write_bytes(data)
+    import hashlib
+
+    monkeypatch.setattr(sp.sc, "blob_sha", lambda rel: hashlib.sha256(data).hexdigest())
+    assert sp.s2_limits() == limits
+    monkeypatch.setattr(sp.sc, "blob_sha", lambda rel: "0" * 64)
+    with pytest.raises(SystemExit):
+        sp.s2_limits()
+
+
+def test_bh1_5_manifest_r_is_checked_against_the_screened_selection(monkeypatch):
+    import copy
+
+    monkeypatch.setattr(sp, "GOAL", 1)
+    monkeypatch.setattr(sp.sc, "GOAL", 1)
+    prod = {"file": "f.fits", "sha256": "e" * 64, "sector": 9}
+    screen_man = {"read": {"quality_bitmask_value": 175},
+                  "lists": {"DEV-H": [{"tic": 1, "product": prod, "mask": []},
+                                      {"tic": 2, "product": {**prod, "file": "g.fits"},
+                                       "mask": [{"period_days": 3.0}]}],
+                            "DEV-T": []}}  # fmt: skip
+    classes = {("DEV-H", 1): "quiet", ("DEV-H", 2): "active"}
+    log = sp.sc.walk([1, 2], [], lambda p, t: classes[(p, t)])
+    base = sp.base_seed("d" * 40)
+
+    def star(tic, cls, p, mask):
+        return {"tic": tic, "pool": "DEV-H", "class": cls, "product": p, "mask": mask,
+                "slots": [{"slot": i, "seed": sp.slot_seed(base, tic, i)}
+                          for i in range(sp.SLOTS)],
+                "stress": {"seed": sp.slot_seed(base, tic, "stress")}}  # fmt: skip
+
+    man = {"measurement_id": sp.MEASUREMENT_ID, "seeds": {"base_seed": base},
+           "read": {"quality_bitmask_value": 175},
+           "stars": [star(1, "quiet", prod, []),
+                     star(2, "active", {**prod, "file": "g.fits"},
+                          [{"period_days": 3.0}])]}  # fmt: skip
+    assert sp.manifest_r_problems(man, screen_man, log, base) == []
+    bad = copy.deepcopy(man)
+    bad["stars"][0]["product"]["sha256"] = "f" * 64
+    assert any("screened product" in x for x in sp.manifest_r_problems(bad, screen_man, log, base))
+    bad = copy.deepcopy(man)
+    bad["stars"][1]["mask"] = []
+    assert any("masks" in x for x in sp.manifest_r_problems(bad, screen_man, log, base))
+    bad = copy.deepcopy(man)
+    bad["read"]["quality_bitmask_value"] = 0
+    assert any("bitmask" in x for x in sp.manifest_r_problems(bad, screen_man, log, base))
+    bad = copy.deepcopy(man)
+    bad["stars"].reverse()
+    assert sp.manifest_r_problems(bad, screen_man, log, base) == [
+        "manifest R's stars are not the selection, in its order"
+    ]
+    bad = copy.deepcopy(man)
+    bad["stars"][0]["slots"][4]["seed"] += 1
+    assert any("slot seeds" in x for x in sp.manifest_r_problems(bad, screen_man, log, base))
+    assert any("base seed" in x for x in sp.manifest_r_problems(man, screen_man, log, "0" * 64))

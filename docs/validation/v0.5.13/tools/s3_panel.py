@@ -10,6 +10,7 @@ the run and the decision only after manifest R is pushed with its order proof. W
 BG with tests on synthetic data and fake fixtures only; no light curve was read to write it.
 
 **The freeze** (manifest R) refuses unless:
+- amendment 9's adoption record checks (``s3_screen.amendment9_problems``, BH0);
 - the imported ``refute`` and adapter come from ``src/``, and the binding to the corrected F1
   and S2 (``s3_screen.binding_problems``) checks;
 - the screening manifest is committed, its approval record checks (``s3_gate.check("screen")``,
@@ -33,12 +34,13 @@ For each of the 40 selected stars (the plan, section 3):
   expected-SNR bands [10, 15), [15, 30) and [30, inf) with targets 12.5, 22.5 and 45;
 - the geometry: 2.5-hour boxes, the period log-uniform over 1 to 6 days, the epoch uniform over
   one period from the first cadence; the first of at most 128 draws with at least two epochs per
-  parity holding at least 80 % of their nominal cadences (the box over the median cadence); a
-  slot that exhausts its draws is unassessed;
-- the sizing, on the uninjected curve, with inverse-variance weights ``w = 1/s^2``: ``W_odd`` and
-  ``W_even`` the in-box weight sums by parity; the red term ``sigma_r^2`` = max(0, the variance
-  of the out-of-box bin means (nonoverlapping box-width bins anchored at the first cadence, at
-  least 10 bins) about their weighted mean, minus the mean of ``1/W_b``); the effective epoch
+  parity holding at least 80 % of their NOMINAL cadences (BH1 item 1: the SPOC two-minute
+  product's 75 in a 150-minute box, so 60); a slot that exhausts its draws is unassessed;
+- the sizing, on the uninjected curve, with inverse-variance weights ``w = 1/s^2`` (BH1 item 2,
+  the plan's lines 115 to 119 exactly): ``W_odd`` and ``W_even`` the in-box weight sums by
+  parity; the red term ``sigma_r^2`` = max(0, the variance of the out-of-box bin means
+  (inverse-variance weighted means of nonoverlapping box-width bins anchored at the first
+  cadence; no bin minimum), minus the mean of ``1/W_b``); the effective epoch
   counts ``N_eff = (sum W_e)^2 / sum W_e^2`` over the epochs (all, odd, even); the reference
   standard error of the common depth ``SE = sqrt(1/(W_odd + W_even) + sigma_r^2 / N_eff)``;
   the mean depth ``delta = target * SE``;
@@ -66,6 +68,15 @@ the trend fit, the flux and its error divided by the trend at EVERY cadence (no 
 the count the upper clip would have removed is recorded), then F1
 (``refute.packs.tess.screen_d5.f1_box``) at the injected ephemeris. A refused or incomplete run is
 a stop, never resumed.
+
+**BH1** (the maintainer's decisions on BG4 round 1): the run also checks manifest R's per-star
+fields (stars in selection order, pool, class, product, masks, bitmask, base seed, every slot
+seed) against the screened selection; the decision refuses a record whose row has an input
+SHA-256 other than manifest R's, a duplicate row, an unknown state or a missing planned row,
+and checks its own code's SHA-256; manifest R and the result carry the default detrend's
+upper-clip would-be removals per star and per class, AM2's declared limit in the maintainer's
+words (read from ``step3/approval.md``), the red-control approximation and S2's four limits
+word for word (read from S2's committed result); JSON is written with no NaN or Infinity.
 
 **The decision** (from manifest R and the batch records only): per activity class, the null arm
 fails at most 3 of 1,000 with zero ``not_assessed``, and the red control fails at least 937 of
@@ -145,8 +156,12 @@ BOX_DAYS = 2.5 / 24.0
 P_MIN, P_MAX = 1.0, 6.0
 MAX_DRAWS = 128
 MIN_EPOCH_FRACTION = 0.80
+# BH1 item 1: the 80 % rule counts the NOMINAL cadences of the SPOC two-minute product (the plan,
+# line 113; the cost probe): a 150-minute box holds 75 nominal cadences, so a good epoch has 60
+NOMINAL_CADENCE_MIN = 2
+NOMINAL_PER_EPOCH = 150 // NOMINAL_CADENCE_MIN  # 75
+MIN_PER_EPOCH = (NOMINAL_PER_EPOCH * 4) // 5  # 60, 80 % of 75 in integers
 MIN_GOOD_EPOCHS_PER_PARITY = 2
-MIN_RED_BINS = 10
 SHALLOW_TO_DEEP = 0.60
 CONTROL_SIGMA = 5.0
 DEPTH_MAX = 0.20
@@ -226,16 +241,16 @@ def cadence_days(t: np.ndarray) -> float:
 
 
 def draw_geometry(t: np.ndarray, seed: int) -> dict:
-    """The first of at most 128 draws meeting the timestamp rule, or exhausted."""
+    """The first of at most 128 draws meeting the timestamp rule, or exhausted. A good epoch
+    holds at least 60 of the 75 nominal two-minute cadences of its box (BH1 item 1)."""
     rng = np.random.Generator(np.random.PCG64(seed))
-    nominal = BOX_DAYS / cadence_days(t)
     for draw in range(1, MAX_DRAWS + 1):
         period = math.exp(rng.uniform(math.log(P_MIN), math.log(P_MAX)))
         t0 = float(t[0] + rng.uniform(0.0, period))
         k = epochs(t, period, t0)
         sel = in_box(t, period, t0)
         ks, counts = np.unique(k[sel], return_counts=True)
-        good = ks[counts >= MIN_EPOCH_FRACTION * nominal]
+        good = ks[counts >= MIN_PER_EPOCH]
         n_odd = int((np.mod(good, 2) == 1).sum())
         n_even = int((np.mod(good, 2) == 0).sum())
         if n_odd >= MIN_GOOD_EPOCHS_PER_PARITY and n_even >= MIN_GOOD_EPOCHS_PER_PARITY:
@@ -263,12 +278,14 @@ def reference_terms(t: np.ndarray, f: np.ndarray, s: np.ndarray, period: float, 
     wb = np.bincount(idx, weights=w[base])
     fb = np.bincount(idx, weights=w[base] * f[base])
     ok = wb > 0
-    if int(ok.sum()) < MIN_RED_BINS:
-        sigma_r2 = float("nan")
+    if not np.any(ok):
+        sigma_r2 = float("nan")  # no out-of-transit bin: a non-finite reference (plan, line 129)
     else:
+        # BH1 item 2, the plan's lines 115 to 119 exactly: the variance of the nonoverlapping
+        # duration-width out-of-transit bin means (inverse-variance weighted means), minus their
+        # expected white variance (the mean of 1/W_b), floored at zero; no bin minimum
         mu = fb[ok] / wb[ok]
-        mu_bar = float(np.sum(wb[ok] * mu) / np.sum(wb[ok]))
-        sigma_r2 = max(0.0, float(np.var(mu - mu_bar)) - float(np.mean(1.0 / wb[ok])))
+        sigma_r2 = max(0.0, float(np.var(mu)) - float(np.mean(1.0 / wb[ok])))
 
     def by_epoch(mask: np.ndarray) -> np.ndarray:
         if not np.any(mask):
@@ -475,6 +492,49 @@ def selected_stars(log: dict, screen_man: dict) -> list[dict]:
     return out
 
 
+AM2_RECORD = "docs/validation/v0.5.13/step3/approval.md"
+RED_APPROXIMATION = (
+    "the red control's added depth 5 sqrt(1/W_odd + 1/W_even + sigma_r^2 (1/N_eff,odd + "
+    "1/N_eff,even)) uses the independent uninjected reference noise; this approximation (the "
+    "plan, section 8, item 2) is reported with both controls' results"
+)
+
+
+def am2_limit(text: str) -> str:
+    """AM2's declared limit, as written by the maintainer, read from the committed approval
+    record (whitespace joined to single spaces)."""
+    m = re.search(r'as written by the maintainer: "(.+?)"', text, flags=re.DOTALL)
+    if not m:
+        raise SystemExit("AM2's declared limit is not found in the approval record")
+    return " ".join(m.group(1).split())
+
+
+def s2_limits() -> list[str]:
+    """S2's four limits, word for word, from S2's committed result (bound by its SHA-256)."""
+    data = (ROOT / sc.S2_RESULT).read_bytes()
+    if hashlib.sha256(data).hexdigest() != sc.blob_sha(sc.S2_RESULT):
+        raise SystemExit("S2's result differs from its committed blob")
+    limits = json.loads(data.decode("utf-8")).get("limits")
+    if not isinstance(limits, list) or len(limits) != 4:
+        raise SystemExit("S2's result does not hold its four limits")
+    return limits
+
+
+def clean(x):
+    """JSON without NaN or Infinity: a non-finite float becomes None (BG4 round 1, item 7)."""
+    if isinstance(x, float) and not math.isfinite(x):
+        return None
+    if isinstance(x, dict):
+        return {k: clean(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [clean(v) for v in x]
+    return x
+
+
+def dump(doc: dict) -> str:
+    return json.dumps(clean(doc), indent=1, allow_nan=False) + "\n"
+
+
 def lc_bytes(product_sha: str) -> bytes:
     data = (ROOT / LC_CACHE / f"{product_sha}.fits").read_bytes()
     if hashlib.sha256(data).hexdigest() != product_sha:
@@ -487,7 +547,7 @@ def chain_problems(entries: list[dict]) -> tuple[list[str], dict]:
     manifest's approval and receipt, and the selection log's commit, receipt and content."""
     import s3_gate  # noqa: PLC0415
 
-    bad = sc.refute_origin_problems()
+    bad = sc.refute_origin_problems() + sc.amendment9_problems()
     out: dict = {}
     if bad:
         return bad, out
@@ -512,6 +572,39 @@ def chain_problems(entries: list[dict]) -> tuple[list[str], dict]:
     bad += selection_problems(log, screen_sha, screen_man)
     out = {"screen_sha": screen_sha, "screen_man": screen_man, "log_sha": log_sha, "log": log}
     return bad, out
+
+
+def manifest_r_problems(man: dict, screen_man: dict, log: dict, base: str) -> list[str]:
+    """Manifest R's per-star fields equal the screened selection's (BG4 round 1, item 3): the
+    stars in selection order with their pool, class, product (file, SHA-256, sector) and masks;
+    the quality bitmask; the base seed and the measurement ID; every slot's seed."""
+    bad = []
+    if man.get("measurement_id") != MEASUREMENT_ID:
+        bad.append("manifest R's measurement ID is not v0513-s3-initial")
+    if (man.get("seeds") or {}).get("base_seed") != base:
+        bad.append("manifest R's base seed is not the plan's approval commit's")
+    if (man.get("read") or {}).get("quality_bitmask_value") != int(
+        screen_man["read"]["quality_bitmask_value"]
+    ):
+        bad.append("manifest R's quality bitmask is not the screening manifest's")
+    want = selected_stars(log, screen_man)
+    stars = man.get("stars") or []
+    if [(s.get("tic"), s.get("pool"), s.get("class")) for s in stars] != [
+        (w["tic"], w["pool"], w["class"]) for w in want
+    ]:
+        return [*bad, "manifest R's stars are not the selection, in its order"]
+    for s, w in zip(stars, want, strict=True):
+        p = w["row"]["product"]
+        if s.get("product") != {"file": p["file"], "sha256": p["sha256"], "sector": p["sector"]}:
+            bad.append(f"{s['tic']}: manifest R's product is not the screened product")
+        if s.get("mask") != w["row"]["mask"]:
+            bad.append(f"{s['tic']}: manifest R's masks are not the screening manifest's")
+        seeds = [r.get("seed") for r in s.get("slots") or []]
+        if seeds != [slot_seed(base, s["tic"], i) for i in range(SLOTS)] or (
+            (s.get("stress") or {}).get("seed") != slot_seed(base, s["tic"], "stress")
+        ):
+            bad.append(f"{s['tic']}: manifest R's slot seeds are not the rule's")
+    return bad
 
 
 def freeze() -> int:
@@ -580,12 +673,23 @@ def freeze() -> int:
             "period_days": [P_MIN, P_MAX],
             "max_draws": MAX_DRAWS,
             "min_epoch_fraction": MIN_EPOCH_FRACTION,
+            "nominal_cadence_minutes": NOMINAL_CADENCE_MIN,
+            "nominal_cadences_per_epoch": NOMINAL_PER_EPOCH,
+            "min_cadences_per_good_epoch": MIN_PER_EPOCH,
             "min_good_epochs_per_parity": MIN_GOOD_EPOCHS_PER_PARITY,
         },  # fmt: skip
-        "sizing": "w = 1/s^2; W_odd, W_even in-box sums; sigma_r^2 = max(0, var(bin means about "
-        "their weighted mean) - mean(1/W_b)) over box-width out-of-box bins anchored at the "
-        f"first cadence (at least {MIN_RED_BINS}); N_eff = (sum W_e)^2/sum W_e^2; SE = "
-        "sqrt(1/(W_odd+W_even) + sigma_r^2/N_eff); mean depth = target x SE",
+        "sizing": "w = 1/s^2 (inverse variance); W_odd, W_even the in-box weight sums; sigma_r^2 "
+        "= max(0, the variance of the inverse-variance weighted means of the nonoverlapping "
+        "box-width out-of-box bins, anchored at the first cadence, minus the mean of 1/W_b); no "
+        "bin minimum; N_eff = (sum W_e)^2/sum W_e^2 over the epoch weight sums; SE = "
+        "sqrt(1/(W_odd+W_even) + sigma_r^2/N_eff); mean depth = target x SE; a non-finite "
+        "reference makes the slot non-evaluable (the plan, lines 115 to 119 and 129; BH1)",
+        "red_control_approximation": RED_APPROXIMATION,
+        "am2": {
+            "record": {"file": AM2_RECORD, "sha256": sc.blob_sha(AM2_RECORD)},
+            "declared_limit": am2_limit((ROOT / AM2_RECORD).read_text(encoding="utf-8")),
+            "reported": "the default detrend's upper-clip would-be removals per star and per class",
+        },  # fmt: skip
         "arms": {
             "null": "equal depth",
             "alternating": "shallow to deep 0.60 at the same mean",
@@ -626,12 +730,11 @@ def freeze() -> int:
             "repeated injections on one star establish neither independent-target confidence "
             "nor a population-wide bound",
         ],
-        "s2_limits": "S2's result carries revision 4's four limits (B3); every result citing it "
-        "carries them",
+        "s2_limits": s2_limits(),
         "stars": stars,
     }
     out = Path(os.environ["REFUTE_RUN_OUT"]) / "s3-manifest-r.json"
-    out.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
+    out.write_text(dump(doc), encoding="utf-8", newline="\n")
     n_eval = sum(1 for s in stars for r in s["slots"] if r.get("evaluable"))
     print(json.dumps({"stars": len(stars), "evaluable_slots": n_eval}))
     return 0
@@ -889,6 +992,9 @@ def run(man_rel: str) -> int:
         bad.append("manifest R names another screening manifest")
     if not bad and (man.get("selection_log") or {}).get("sha256") != ctx["log_sha"]:
         bad.append("manifest R names another selection log")
+    if not bad:
+        base = base_seed(plan_approval_commit())
+        bad += manifest_r_problems(man, ctx["screen_man"], ctx["log"], base)
     runs = ROOT / ".cache" / "v0513" / "runs"
     bad += [f"manifest R: {x}" for x in sc.receipt_problems(man_rel, man_sha, entries, runs)]
     bad += sc.binding_problems(man.get("f1_binding") or {})
@@ -961,6 +1067,63 @@ def read_star(path: Path, man_sha: str) -> dict | None:
     return rec if rec.get("manifest_sha256") == man_sha else None
 
 
+STATES = ("pass", "fail", "not_assessed")
+
+
+def records_problems(man: dict, records: list[dict]) -> list[str]:
+    """Every star's record matches manifest R (BH1 item 3): its TIC and class; exactly one row
+    per (slot, arm) of the 200 planned, each with a known state; an evaluable slot's row carries
+    manifest R's input SHA-256 for its arm; a non-evaluable slot's rows are not_assessed with no
+    input; the stress row has a known state and, if evaluable, manifest R's input SHA-256."""
+    bad = []
+    if len(records) != len(man["stars"]):
+        return ["not one record per star of manifest R"]
+    for s, rec in zip(man["stars"], records, strict=True):
+        tag = f"star {s['tic']}"
+        if rec.get("tic") != s["tic"] or rec.get("class") != s["class"]:
+            bad.append(f"{tag}: the record's TIC or class differs from manifest R")
+            continue
+        seen = set()
+        slots = {r["slot"]: r for r in s["slots"]}
+        for row in rec.get("rows") or []:
+            key = (row.get("slot"), row.get("arm"))
+            if key in seen:
+                bad.append(f"{tag}: a duplicate row {key}")
+                continue
+            seen.add(key)
+            if row.get("slot") not in slots or row.get("arm") not in ARMS:
+                bad.append(f"{tag}: a row outside the planned slots and arms {key}")
+                continue
+            if row.get("state") not in STATES:
+                bad.append(f"{tag}: an unknown state in row {key}")
+                continue
+            slot = slots[row["slot"]]
+            if slot.get("evaluable"):
+                if row.get("input_sha256") != slot["input_sha256"][row["arm"]]:
+                    bad.append(f"{tag}: row {key}'s input SHA-256 differs from manifest R")
+            elif row["state"] != "not_assessed" or row.get("input_sha256") is not None:
+                bad.append(f"{tag}: a non-evaluable slot's row {key} was scored")
+        if len(seen) != SLOTS * len(ARMS):
+            bad.append(f"{tag}: not one row per planned slot and arm")
+        st, frozen = rec.get("stress") or {}, s.get("stress") or {}
+        if st.get("state") not in STATES:
+            bad.append(f"{tag}: the stress row has an unknown state")
+        elif frozen.get("evaluable") and st.get("input_sha256") != frozen.get("input_sha256"):
+            bad.append(f"{tag}: the stress row's input SHA-256 differs from manifest R")
+    return bad
+
+
+def decide_code_problems(man: dict) -> list[str]:
+    """The decision's own code and unit have manifest R's SHA-256 (BH1 item 3)."""
+    code = man.get("code_sha256") or {}
+    return [f"{rel} differs from manifest R" for rel in (CODE[0], DECIDE_UNIT)
+            if code.get(rel) != sc.sha_file(rel)]  # fmt: skip
+
+
+def clip_counts(rows: list[dict]) -> int:
+    return int(sum(int(r.get("upper_clip_would_remove") or 0) for r in rows))
+
+
 def tally(rows: list[dict]) -> dict:
     n = len(rows)
     fail = sum(r["state"] == "fail" for r in rows)
@@ -1004,8 +1167,11 @@ def decide_from(man: dict, records: list[dict]) -> dict:
                 ]
                 planned[arm].extend(arm_rows)
                 star_counts[arm] = tally(arm_rows)
-            per_star.append({"tic": s["tic"], **{a: star_counts[a] for a in ARMS}})
-            stress.append({"tic": s["tic"], **((rec or {}).get("stress") or {"state": "missing"})})
+            st = (rec or {}).get("stress") or {"state": "missing"}
+            per_star.append({"tic": s["tic"], **{a: star_counts[a] for a in ARMS},
+                             "upper_clip_would_remove": clip_counts(rows),
+                             "upper_clip_would_remove_stress": clip_counts([st])})  # fmt: skip
+            stress.append({"tic": s["tic"], **st})
         null, red = tally(planned["null"]), tally(planned["red"])
         null_ok = (
             null["n"] == PLANNED_PER_CLASS
@@ -1033,6 +1199,9 @@ def decide_from(man: dict, records: list[dict]) -> dict:
             "red_cluster_95": cluster_interval(
                 [(p["red"]["fail"], p["red"]["n"]) for p in per_star], seed + 1),
             "per_star": per_star, "stress": stress,
+            "upper_clip_would_remove": sum(p["upper_clip_would_remove"] for p in per_star),
+            "upper_clip_would_remove_stress": sum(
+                p["upper_clip_would_remove_stress"] for p in per_star),
         }  # fmt: skip
     return {"classes": out, "panel_passes": passes}
 
@@ -1047,14 +1216,22 @@ def decide(man_rel: str) -> int:
     if man.get("schema") != SCHEMA:
         print(json.dumps({"refused": "not manifest R of this schema"}))
         return 4
+    bad = decide_code_problems(man)
+    if bad:
+        print(json.dumps({"refused": bad}))
+        return 4
     folder = ROOT / BATCH_FOLDER / man_sha[:16]
     records = []
     for i, s in enumerate(man["stars"]):
         rec = read_star(folder / f"star-{i:02d}-{s['tic']}.json", man_sha)
-        if rec is None or rec.get("tic") != s["tic"]:
+        if rec is None:
             print(json.dumps({"refused": f"missing or unchecked record of star {i} ({s['tic']})"}))
             return 4
         records.append(rec)
+    bad = records_problems(man, records)
+    if bad:
+        print(json.dumps({"refused": bad}))
+        return 4
     res = decide_from(man, records)
     doc = {
         "schema": RESULT_SCHEMA,
@@ -1065,10 +1242,12 @@ def decide(man_rel: str) -> int:
         **res,
         "rule": man["rule"],
         "declared_limits": man["declared_limits"],
+        "am2_declared_limit": man["am2"]["declared_limit"],
+        "red_control_approximation": man["red_control_approximation"],
         "s2_limits": man["s2_limits"],
     }
     out = Path(os.environ["REFUTE_RUN_OUT"]) / "s3-result-r.json"
-    out.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
+    out.write_text(dump(doc), encoding="utf-8", newline="\n")
     print(json.dumps({"panel_passes": res["panel_passes"]}))
     return 0
 
