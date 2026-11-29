@@ -1,0 +1,17 @@
+{
+ "schema": "refute-v0513-bm-rerun-approval-1",
+ "issue": 218,
+ "comment_id": 7264151266,
+ "url": "https://github.com/klucilla/refute/issues/218#issuecomment-7264151266",
+ "issue_url": "https://api.github.com/repos/klucilla/refute/issues/218",
+ "author": "klucilla",
+ "created_at": "2026-11-29T23:02:47Z",
+ "updated_at": "2026-11-29T23:02:47Z",
+ "unedited": true,
+ "body": "APPROVE-BM-DIAG 2b48c6d478bb3e9a719246adfde5c09e7d9a88550dc906e18b3f2b29dbb2af51\n\nOne explicit approval (block BN, #218). Amendment 10 is not approved here: it will be approved separately, after its fresh blind review.\n\n**1. The rerun of the diagnostic `bm-diag-v2`** (Process diet 2, item 4).\n\n- **The reason:** to understand the failure of Part R's panel before correction 4 is written. The\n  panel's result is `step3/s3-result-r.json`, SHA-256\n  `69b98b33875ec88f3c02138a03ac0abb95499ecae7ad5b69e6593259551923da`, with `panel_passes` false\n  (null 51 and 79 of 1,000, against at most 3).\n- **Why it is a rerun:** its \"with detrend\" measure repeats the panel's detrend on the same frozen\n  null inputs. The upper-clip count is not formed or written.\n- **The exact procedure** (version 2, commit `37670819016df7fc227e00e6bf0dfdcbe0aa672a`):\n  - the plan `docs/validation/v0.5.13/step3/bm/plan-v2.md`, SHA-256\n    `2b48c6d478bb3e9a719246adfde5c09e7d9a88550dc906e18b3f2b29dbb2af51`;\n  - the tool `docs/validation/v0.5.13/tools/bm_diag_v2.py`, SHA-256\n    `b672bd40d5e6ef2427d0cdd99f8b45c7294ea5cec34fc200129e8bc4d38a751f`;\n  - the unit `docs/validation/v0.5.13/units/bm-diag-v2.json`, SHA-256\n    `a300cb56afbc85700b1d28cdedabe2229c32accbc5f299ccdbf315f60fd250f8`;\n  - the approval recorder `docs/validation/v0.5.13/tools/bm_approval.py`, SHA-256\n    `4f30078a57c0e50788350505bc0685813b3356c25596d2fc3c417939196f64d2`, and its unit\n    `docs/validation/v0.5.13/units/bm-approval.json`, SHA-256\n    `73356d617b0b2dfb33661b8456729d0d851505e652192514b2bee144b998b0a7`.\n- **The order:** first the unit `bm-approval` records this comment, and the record is committed.\n  Then `bm-diag-v2` runs once, as a single use, through `launch_v9.py`, with no argument, no\n  approval flag and no retry.\n- **The limits:** a cap of 3,000 CPU-s, enforced by the meter's polling, so it can be exceeded by\n  up to about one second of the workers' CPU. There is no download: only the cache of the\n  measurement `v0513-s3-screen-2`, and a missing or different file stops the work.\n- **The result:** labelled exploratory and post hoc (`method_status: not_validated`), reported\n  beside the panel's result, replacing and re-scoring nothing. No F1 call, no OE_box, no pass or\n  fail, no class, no evaluability and no decision count is computed.\n- **Declared limits** (Codex BN1 round 2, WEAKENED, not corrected because no correction may stay\n  unreviewed):\n  - the cap's polling overshoot above;\n  - plan-v2's older BM1 table row describes arms for the stress case, which its BN1 table",
+ "body_sha256": "33197056cf645cab37a145de0fe78a2c958aa3dfc2019dc6271317577df07491",
+ "plan": "docs/validation/v0.5.13/step3/bm/plan-v2.md",
+ "plan_sha256": "2b48c6d478bb3e9a719246adfde5c09e7d9a88550dc906e18b3f2b29dbb2af51",
+ "line": "APPROVE-BM-DIAG 2b48c6d478bb3e9a719246adfde5c09e7d9a88550dc906e18b3f2b29dbb2af51",
+ "line_alone_on_a_line": true
+}
