@@ -1,0 +1,12 @@
+{
+ "name": "ay0-check",
+ "question": "AY0 (#218): is the maintainer's comment with the approval token for the src/ diff of correction 3, revision 4 on #218, and are its two SHA-256 values (the patch and revision 4) the ones in git? Read only.",
+ "choices": "docs/validation/v0.5.13/tools/ay0_check.py <comments JSON from a gh2 run>; git show reads only; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/ay0_check.py"],
+ "identity": ["docs/validation/v0.5.13/tools/ay0_check.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}

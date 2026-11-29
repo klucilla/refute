@@ -1,0 +1,12 @@
+{
+ "name": "ay1-apply",
+ "question": "AY1 (#218): does the approved src/ diff of correction 3, revision 4, applied to main's screen_d5.py, give byte for byte the working tree's file of AX5? Read only for the repository: a temporary index and copies under .cache/v0513/ay1/.",
+ "choices": "docs/validation/v0.5.13/tools/ay1_apply.py <AY0 result JSON>; git read-tree/apply --cached on a temporary GIT_INDEX_FILE; offline. A data unit; it emits no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/ay1_apply.py"],
+ "identity": ["docs/validation/v0.5.13/tools/ay1_apply.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 10000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}
