@@ -15,7 +15,7 @@ here, before the code):
   with ``mu`` and ``W`` (arrays, the retained bins in index order), ``B``, ``mu_bar``, ``Q0``,
   ``C``, ``M`` and ``R``, given the baseline's times, fluxes and capped weights;
 - ``f1_box``'s assessed records carry the seven metrics above; its ``not_assessed`` records keep
-  ``dropped`` and ``valid`` only.
+  ``dropped`` and ``valid`` only (empty metrics on a contained numerical failure, as now).
 
 **The tolerances** (stated before the code): a value against the oracle, relative 1e-9 with an
 absolute floor of 1e-20 (variances, in flux squared) or 1e-12 (``oe_box``); bit identity where
@@ -138,9 +138,38 @@ def transition_input():
 
 
 def invalid_index_input():
-    """Valid epochs; grid 0's bin index reaches 1e17 (above 2^53)."""
-    t = np.linspace(0.0, 1e7, 200)
-    return t, 1.0 + 1e-3 * np.sin(np.arange(200)), np.full(200, 1e-3), 1.37, 0.1, 1e-10
+    """Valid epochs and parity coverage (two transits of 5 points); one baseline cadence at
+    t = 2^54, whose grid-0 bin index is above 2^53 while its epoch index (about 1.8e15) is not."""
+    p, t0, d = 10.0, 0.25, 1.0
+    tr = [c + x for c in (10.25, 20.25) for x in (-0.2, -0.1, 0.0, 0.1, 0.2)]
+    base = [2.0 + 0.5 * i for i in range(12)] + [2.0**54]
+    t = np.array(sorted(tr + base))
+    rng = np.random.default_rng([seeds.SMALL, 5])
+    f = 1.0 + 1e-3 * rng.standard_normal(t.size)
+    return t, f, np.full(t.size, 1e-3), p, t0, d
+
+
+def index_input():
+    """A full F1 input whose shifted grids hold negative indices: baseline cadences at exact
+    binary times from t_min = 0, two transits (k = 0, even; k = 1, odd)."""
+    p, t0, d = 10.0, 5.25, 1.0
+    tr = [c + x for c in (5.25, 15.25) for x in (-0.25, -0.125, 0.0, 0.125, 0.25)]
+    base = [i / 8 for i in range(0, 29)] + [7.5 + i / 8 for i in range(49)]
+    base += [17.5 + i / 8 for i in range(17)]
+    t = np.array(sorted(tr + base))
+    rng = np.random.default_rng([seeds.SMALL, 6])
+    f = 1.0 + 1e-3 * rng.standard_normal(t.size)
+    return t, f, np.full(t.size, 1e-3), p, t0, d
+
+
+def few_baseline_input():
+    """At least 20 valid points but only 9 baseline cadences."""
+    base = [0.0, 0.6, 0.7, 0.8, 0.9, 1.1, 1.6, 2.1, 2.6]
+    tr = [c + x for c in (50.0, 150.0) for x in (-0.25, -0.15, -0.05, 0.05, 0.15, 0.25)]
+    rng = np.random.default_rng([seeds.SMALL, 7])
+    t = np.array(base + tr)
+    f = np.concatenate([1.0 + 1e-3 * rng.standard_normal(len(base)), np.ones(len(tr))])
+    return t, f, np.full(t.size, 1e-3), 100.0, 50.0, 1.0
 
 
 def origin_input():
@@ -362,6 +391,7 @@ def test_5_each_grids_intermediates_equal_the_oracles():
         assert np.allclose(got["W"], want["W"], rtol=REL, atol=0.0)
         for key in ("B", "mu_bar", "Q0", "C", "R"):
             assert close(got[key], want[key]), (j, key)
+    assert src_noise(t, f, s)[3]["red_bins"] == nz["metrics"]["red_bins"]
 
 
 # --- test 6: rule 2's shifts --------------------------------------------------------------------
@@ -385,14 +415,23 @@ def test_6_aligned_blocks_whole_variance_kept_by_the_floor():
 
 
 def test_6_the_grid_index_negative_indices_and_a_constant_shift():
-    t, f, w, p, t0, d = all_baseline([4, 4, 4, 4, 4], [1e-3] * 5, 6)
-    s2 = oracle.noise(t, f, w, p, t0, d)["s2"]
+    t, f, s, p, t0, d = index_input()
+    w = 1.0 / s**2
+    base = oracle.phase_distance(t, p, t0) > d
+    nz = oracle.noise(t, f, w, p, t0, d)
+    tb, fb, wb = t[base], f[base], w[base]
+    t_min = float(t.min())
+    assert np.floor((tb - (t_min + d / 4)) / d).min() < 0  # grid 1 holds negative indices
     for j in range(4):
-        got = screen()._red_grid(t, f, w, s2, float(t.min()), d, j)
-        want = oracle.grid(t, f, w, s2, float(t.min()), d, j)
-        assert got["M"] == want["M"] and close(got["R"], want["R"]), j
-    a, b = screen()._noise_f1(t, f, w, p, t0, d), screen()._noise_f1(t + 1024.0, f, w, p, t0, d)
-    assert a[:3] == b[:3] and a[3] == b[3]
+        want = oracle.grid(tb, fb, wb, nz["s2"], t_min, d, j)
+        for origin in (t_min, t_min - 5.0 * d, t_min + 5.0 * d):  # every index plus a constant
+            got = screen()._red_grid(tb, fb, wb, nz["s2"], origin, d, j)
+            assert got["M"] == want["M"] and close(got["R"], want["R"]), (j, origin)
+            assert np.allclose(got["mu"], want["mu"], rtol=REL, atol=0.0)
+    m = screen().f1_box(t, f, s, p, t0, d)["metrics"]
+    assert m["red_bins"] == nz["metrics"]["red_bins"]
+    assert close(m["red_r0"], nz["metrics"]["red_r0"])
+    assert close(m["red_shift_mean"], nz["metrics"]["red_shift_mean"])
 
 
 def test_6_the_transition_to_not_assessed():
@@ -400,15 +439,19 @@ def test_6_the_transition_to_not_assessed():
     assert oc2.f1_corrected(*args)["state"] == "pass"
     rec = screen().f1_box(*args)
     assert (rec["state"], rec["reason"]) == ("not_assessed", NOISE_REASON)
-    assert oracle.f1(*args)["state"] == "not_assessed"
+    assert set(rec["metrics"]) == {"dropped", "valid"}
+    assert rec == oracle.f1(*args)
 
 
 def test_6_an_invalid_bin_index():
     args = invalid_index_input()
+    t, _, _, p, t0, d = args
+    assert bool((oracle.phase_distance(t, p, t0) > d)[-1])  # the far cadence is a baseline one
     assert oc2.f1_corrected(*args)["reason"] == "numerical failure: ValueError"
     rec = screen().f1_box(*args)
     assert (rec["state"], rec["reason"]) == ("not_assessed", NOISE_REASON)
-    assert rec["metrics"] == {"dropped": 0, "valid": 200}
+    assert rec["coverage"] == 2
+    assert rec["metrics"] == {"dropped": 0, "valid": int(t.size)}
     assert rec == oracle.f1(*args)
 
 
@@ -422,6 +465,9 @@ def test_6_the_origin_is_the_minimum_of_the_valid_times():
     assert not close(other["R"], nz["metrics"]["red_r0"])
     m = screen().f1_box(t, f, s, p, t0, d)["metrics"]
     assert close(m["red_r0"], nz["metrics"]["red_r0"])
+    assert close(m["red_shift_mean"], nz["metrics"]["red_shift_mean"])
+    assert close(m["sigma_r"] ** 2, nz["sigma_r2"])
+    assert m["red_bins"] == nz["metrics"]["red_bins"]
 
 
 @pytest.mark.parametrize("cls", ["i", "ii", "iii"])
@@ -444,6 +490,7 @@ def final_fixtures():
     yield "aligned", (*block_input("aligned", seeds.TEST6_ALIGNED_U), mc.P, mc.T0, mc.T)
     yield "transition", transition_input()
     yield "invalid-index", invalid_index_input()
+    yield "index", index_input()
     yield "origin", origin_input()
     for cls in ("i", "ii", "iii"):
         yield f"clip-{cls}", (*clip_input(cls), mc.P, mc.T0, mc.T)
@@ -460,6 +507,7 @@ def test_6_the_final_values_equal_the_oracles():
             tol = ABS_OE if key == "oe_box" else math.sqrt(ABS_VAR)
             assert math.isclose(got["metrics"][key], want["metrics"][key], rel_tol=REL,
                                 abs_tol=tol), (name, key)  # fmt: skip
+        assert got["metrics"]["red_bins"] == want["metrics"]["red_bins"], name
 
 
 # --- tests 7 and 8 ---------------------------------------------------------------------------
@@ -476,14 +524,26 @@ def test_7_in_transit_untouched(name):
         assert m[key] == unhex(cur[key]), key
 
 
+def kish(w):
+    return float(np.sum(w)) ** 2 / float(np.sum(w * w))
+
+
 def test_8_kish():
     fx = GOLDEN["fixtures"]["U-white"]
     t, f, s = golden_input("U-white", fx["seed"])
     m = screen().f1_box(t, f, s, mc.P, mc.T0, mc.T)["metrics"]
     wb = (1.0 / s**2)[base_mask(t)]
-    assert close(m["baseline_kish_n"], float(np.sum(wb)) ** 2 / float(np.sum(wb * wb)), 0.0)
+    assert close(m["baseline_kish_n"], kish(wb), 0.0)
     assert m["baseline_kish_n_capped"] == m["baseline_kish_n"]
     assert close(m["baseline_kish_n"], float(wb.size), 0.0)
+    # unequal weights and a capped cadence: the two values differ, each from its own weights
+    t, f, s = b6_red_input()
+    m = screen().f1_box(t, f, s, mc.P, mc.T0, mc.T)["metrics"]
+    wb = (1.0 / s**2)[base_mask(t)]
+    wt, _, _ = oracle.cap(wb)
+    assert close(m["baseline_kish_n"], kish(wb), 0.0)
+    assert close(m["baseline_kish_n_capped"], kish(wt), 0.0)
+    assert not close(m["baseline_kish_n"], m["baseline_kish_n_capped"], 0.0)
 
 
 # --- test 9: the guards (they pass before and after the code) ----------------------------------
@@ -495,8 +555,8 @@ def guard_inputs():
     s_bad = s.copy()
     s_bad[0] = 1e-13
     yield "invalid_uncertainty", (t, f, s_bad, mc.P, mc.T0, mc.T)
+    yield "fewer than 10 baseline points", few_baseline_input()
     tt, ff, ss, p, t0, d = transition_input()
-    yield "fewer than 10 baseline points", (tt[1:], ff[1:], ss[1:], p, t0, d)
     f_flat = ff.copy()
     f_flat[:10] = 1.0
     yield "s2 = 0", (tt, f_flat, ss, p, t0, d)
@@ -512,6 +572,10 @@ def test_9_the_guards_keep_their_reasons_and_carry_no_new_metric(case):
     rec, ref = screen().f1_box(*args), oc2.f1_corrected(*args)
     assert rec["state"] == ref["state"] == "not_assessed"
     assert rec["reason"] == ref["reason"]
+    assert rec["reason"] == ("invalid_uncertainty" if case == "invalid_uncertainty"
+                             else NOISE_REASON)  # fmt: skip
+    if case != "invalid_uncertainty":  # the guard is the noise's, after 20 valid points
+        assert int(np.asarray(args[0]).size) >= 20
     assert set(rec["metrics"]) <= {"dropped", "valid"}
 
 

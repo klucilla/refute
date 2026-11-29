@@ -2,7 +2,11 @@
 section 6, decision B and B1 (#218, AX4): ``bin_extremes`` takes a grid ``j``,
 ``noise_laws_grids`` gives each grid's laws, and ``f1_assertions`` bounds the red term over the four
 grids, with the tail split over s2 and the four Q0,j. ``main`` is not used: the 16 re-derived
-assertions are written by ``m227_sc3_write.py``. Its original text follows.]
+assertions are written by ``m227_sc3_write.py``. Declared: the split follows the plan's item 4
+exactly, each component taking alpha divided by the assertion's components, used as stated (one
+side, or two sides halving it); the inherited code took sigma_r's s2 side at alpha/4 and
+sigma_par's at oe_box's split, both wider than the rule, and B1 allows no widening. Its original
+text follows.]
 
 Step 2 (#227), unit ``m227-expect``: the branch-to-assertion manifest, from the recipes, the
 fixtures and the spec only (the approved plan, ``step2/plan-proposed-r2.md``, AD2, with reading A
@@ -133,10 +137,10 @@ F1_TAIL = {
     "metrics.delta_even": "alpha, one component (Gaussian, two-sided)",
     "metrics.s2": "alpha, one component (two-sided)",
     # correction 3, revision 4, rule 2 (B1): one component per grid's Q0,j
-    "metrics.sigma_r": "alpha/5 to s2 (lower) and alpha/5 to each grid's Q0,j (upper); the upper "
-    "bound is the largest of the four grids'; the lower bound is 0",
-    "metrics.sigma_odd": "alpha/6 to s2 (two-sided) and alpha/6 to each grid's Q0,j (upper)",
-    "metrics.sigma_even": "alpha/6 to s2 (two-sided) and alpha/6 to each grid's Q0,j (upper)",
+    "metrics.sigma_r": "alpha/5 to s2 (lower, one-sided) and alpha/5 to each grid's Q0,j (upper); "
+    "the upper bound is the largest of the four grids'; the lower bound is 0",
+    "metrics.sigma_odd": "alpha/5 to s2 (two-sided) and alpha/5 to each grid's Q0,j (upper)",
+    "metrics.sigma_even": "alpha/5 to s2 (two-sided) and alpha/5 to each grid's Q0,j (upper)",
     "metrics.oe_box": "alpha/6 each to the parity contrast (two-sided), s2 (two-sided) and each "
     "grid's Q0,j (upper)",
 }
@@ -681,19 +685,28 @@ def f1_assertions(g, case_id):
         s2_lo = q_ncx2(ALPHA / 2, dfs, lam) / dfs
         s2_hi = q_ncx2(1 - ALPHA / 2, dfs, lam) / dfs
         acc["s2"] = [min(acc["s2"][0], s2_lo), max(acc["s2"][1], s2_hi)]
-        a2 = ALPHA / (1 + GRIDS)  # s2 (lower) and the four Q0,j (upper)
-        sl2 = q_ncx2(a2 / 2, dfs, lam) / dfs
+        # The tail of each assertion is split equally over its components, each used as stated
+        # (Codex AX4 round 1, finding 1; no widening beyond the rule):
+        # - sigma_r: s2 (its lower side, one-sided) and the four Q0,j (upper): alpha/5 each;
+        a2 = ALPHA / (1 + GRIDS)
+        sl2 = q_ncx2(a2, dfs, lam) / dfs
         sr_hi = red_hi(law, a2, sl2)
         acc["sr"][1] = max(acc["sr"][1], sr_hi)
-        a3 = ALPHA / (2 + GRIDS)  # s2 (two-sided), the four Q0,j (upper), the parity contrast
+        # - sigma_odd, sigma_even: s2 (two-sided) and the four Q0,j (upper): alpha/5 each;
+        a5 = ALPHA / (1 + GRIDS)
+        sl5 = q_ncx2(a5 / 2, dfs, lam) / dfs
+        sh5 = q_ncx2(1 - a5 / 2, dfs, lam) / dfs
+        sr5 = red_hi(law, a5, sl5)
+        for name in ("odd", "even"):
+            pz = par[name]
+            lo = math.sqrt(sl5 * sigma**2 / pz["n"])
+            hi = math.sqrt(sh5 * sigma**2 / pz["n"] + sr5 / pz["Neff"])
+            sp[name] = [min(sp[name][0], lo), max(sp[name][1], hi)]
+        # - oe_box: the parity contrast (two-sided), s2 (two-sided) and the four Q0,j: alpha/6 each
+        a3 = ALPHA / (2 + GRIDS)
         sl3 = q_ncx2(a3 / 2, dfs, lam) / dfs
         sh3 = q_ncx2(1 - a3 / 2, dfs, lam) / dfs
         sr3 = red_hi(law, a3, sl3)
-        for name in ("odd", "even"):
-            pz = par[name]
-            lo = math.sqrt(sl3 * sigma**2 / pz["n"])
-            hi = math.sqrt(sh3 * sigma**2 / pz["n"] + sr3 / pz["Neff"])
-            sp[name] = [min(sp[name][0], lo), max(sp[name][1], hi)]
         zn = norm.isf(a3 / 2)
         num_lo, num_hi = max(0.0, d_true - zn * se_num), d_true + zn * se_num
         den_lo = math.sqrt(sl3 * sigma**2 * (1 / par["odd"]["n"] + 1 / par["even"]["n"]))
