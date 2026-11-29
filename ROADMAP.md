@@ -224,6 +224,16 @@ how later work is done.
   [docs/plans/v0.5.13-charter-amendment-7-cpu-cap.md](docs/plans/v0.5.13-charter-amendment-7-cpu-cap.md).
   - Part A's CPU ceiling is 12 CPU-h (43,200 CPU-s); nothing else changes.
   - The meter applies it through `docs/validation/v0.5.13/tools/launch_v7.py`, from its commit on.
+- **Amendment 9 is adopted** (#218, block BH, item BH0, comment 7261313180), at
+  `bc7fe81535bfc2302d234fd713fd079d04a1af1a` (SHA-256
+  `efe362390f45b2d0c051f3543943ae700ed055c5799be29bde798dea2dc74e32`):
+  [docs/plans/v0.5.13-charter-amendment-9-cpu-download.md](docs/plans/v0.5.13-charter-amendment-9-cpu-download.md),
+  with its adoption record
+  [docs/plans/v0.5.13-amendment-9/adoption.md](docs/plans/v0.5.13-amendment-9/adoption.md).
+  - Part A's CPU ceiling is 14 CPU-h (50,400 CPU-s) and its download ceiling 9 GB.
+  - A projection fits only if `consumed + 1.1 × (remaining projection + reserves) ≤ ceiling`.
+  - Nothing else changes. The meter applies it through
+    `docs/validation/v0.5.13/tools/launch_v9.py` from the adoption on.
 - **Step 3 (#224), in progress:** Part S ran once (#218, comment 7247334194) and the frozen rule
   gave `part_s_passes: false` (`docs/validation/v0.5.13/step3/s3-result-s.json`), so #224 is
   not met in that measurement, whatever the real panel gives. The F1 correction path follows the
