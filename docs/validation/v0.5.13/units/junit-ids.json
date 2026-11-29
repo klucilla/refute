@@ -1,0 +1,12 @@
+{
+ "name": "junit-ids",
+ "question": "AX4 and AX5 (#218): the test IDs of a JUnit XML file by outcome, and an optional set comparison of the failing IDs with an expected list. Read only.",
+ "choices": "docs/validation/v0.5.13/tools/junit_ids.py <junit.xml> [<expected-failing.json>]; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/junit_ids.py"],
+ "identity": ["docs/validation/v0.5.13/tools/junit_ids.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}
