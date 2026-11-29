@@ -10,13 +10,13 @@
   "disk_bytes": 5000000000
  },
  "charged": {
-  "cpu_s": 26011.949,
-  "download_bytes": 7094379696,
+  "cpu_s": 27024.292,
+  "download_bytes": 7101379696,
   "disk_peak_bytes": 1199241106
  },
  "within_caps_so_far": true,
  "telemetry_complete": false,
- "exceptions_outside_meter": 30,
+ "exceptions_outside_meter": 31,
  "charging_rule": "measured use for settled attempts with complete telemetry; otherwise the larger of the reservation and the measured use; plus the conservative estimates of every execution recorded outside the meter (exceptions.jsonl)",
  "downloads_rule": "offline units run with UV_OFFLINE=1 and pytest --disable-socket (no process-wide socket isolation); network units are named (github, review, mast) and charge their measured inbound bytes, or their declared conservative estimate",
  "reconciliation": "at the seal, through the sealed journal cursor, with headroom reserved for the final review, gate and closure; the post-seal tail is appended and reconciled before report approval (charter, section 8, Codex r2, item 5)",
@@ -49798,6 +49798,139 @@
    "download_bytes": 0,
    "write_bytes": 41,
    "disk_bound_bytes": 576526141,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "stage",
+   "label": null,
+   "attempt": "27653f9db3c745158ff6fe65dd2cfa76",
+   "start": "2026-11-29T21:52:29Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 50000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.312,
+   "download_bytes": 0,
+   "write_bytes": 2444715,
+   "disk_bound_bytes": 578973577,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "commit-check",
+   "label": null,
+   "attempt": "a4af7578a54f4150ade3c583310396d6",
+   "start": "2026-11-29T21:52:33Z",
+   "reserve": {
+    "cpu_s": 300,
+    "disk_bytes": 100000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 4.031,
+   "download_bytes": 0,
+   "write_bytes": 10836846,
+   "disk_bound_bytes": 588917430,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "push",
+   "label": null,
+   "attempt": "101009c9556545f5a02842be8327ef92",
+   "start": "2026-11-29T21:52:38Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 2000000
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.859,
+   "download_bytes": 2000000,
+   "write_bytes": 24862,
+   "disk_bound_bytes": 578114891,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "git-read",
+   "label": null,
+   "attempt": "6685b21da77c49c68ad83fcf6c1a725c",
+   "start": "2026-11-29T21:52:46Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.297,
+   "download_bytes": 0,
+   "write_bytes": 103,
+   "disk_bound_bytes": 578096485,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "s3-panel-run",
+   "label": null,
+   "attempt": "86132ae97728427d8d4a9d0f55b2dc8c",
+   "start": "2026-11-29T21:53:00Z",
+   "reserve": {
+    "cpu_s": 8000,
+    "disk_bytes": 200000000,
+    "download_bytes": 5000000
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 988.719,
+   "download_bytes": 5000000,
+   "write_bytes": 20347090,
+   "disk_bound_bytes": 598444744,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "s3-panel-decide",
+   "label": null,
+   "attempt": "6e97483aac67408e98cf29016dd387be",
+   "start": "2026-11-29T21:54:22Z",
+   "reserve": {
+    "cpu_s": 300,
+    "disk_bytes": 20000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.875,
+   "download_bytes": 0,
+   "write_bytes": 46804,
+   "disk_bound_bytes": 579962293,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "git-read",
+   "label": null,
+   "attempt": "c8a4a6f1e55048bdbf8baaebd9a6c54d",
+   "start": "2026-11-29T21:54:34Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.25,
+   "download_bytes": 0,
+   "write_bytes": 214,
+   "disk_bound_bytes": 580013100,
    "case_outputs": 0,
    "telemetry_complete": true
   }

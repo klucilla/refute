@@ -1,0 +1,27 @@
+{
+ "key": "2ee870177a16d98bb80744298749343b77db817e3fc8bde9d452cd10aa57c64c",
+ "manifest": "docs/validation/v0.5.13/manifests/s3-manifest-r.json",
+ "manifest_sha256": "fc0affe14f512f22e4a440c0b92cfc01f0562ec26ef02b96b8f27b1baf15d391",
+ "src_commit": "774ce6e8a76d3d48b18a9c88b8b7bc767041359f",
+ "run_unit_sha256": "e88a19b70ab79ddb064d9c65701f2b1413922ce5cdb12acac735ed682b798608",
+ "code_sha256": {
+  "docs/validation/v0.5.13/tools/s3_panel.py": "baa34a50eda2764fa564e297964b590ff6a0a8f47ede6799e30ed7c32cf5b7b6",
+  "docs/validation/v0.5.13/tools/s3_screen.py": "8b6802d7f72cd473c1700e18789eb57bd95645c39b186e89571545b5404b22dd",
+  "docs/validation/v0.5.13/tools/s3_gate.py": "84d899780687bbab3e18b850c39fb42dfc9e9ace93d1e720ea62df5ee0a865a5",
+  "docs/validation/v0.5.13/tools/s3_pools.py": "b9bbe9c0ea258b617f91ac46909826107ac0320afa7bd25e4d587b3ed475f3ef",
+  "docs/validation/v0.5.13/tools/m227_sc3_probe_v2.py": "bc316e1dea03fc5e265822ef1b6985c1913bcefc90704b415c73c8c535354119",
+  "src/refute/packs/tess/adapter.py": "ccb11ad3cdb29be180d30bd22d28c5496e74d6fc04db1a4e268d1bce6b7ff5f4",
+  "src/refute/packs/tess/detrend.py": "5dc4cf517534f25a1f9bf582f2b4800c793f9039bb097758110f52eeff710d07",
+  "src/refute/packs/tess/params.py": "939df1b99d06b604817a2c52bec7ccb445ff93ceeec975ca7baf96af7b702264",
+  "src/refute/packs/tess/types.py": "13a658fca1f87129061ecaf2bd873bc5b15d47d6cc7f0ae6cb7ede8f412adbde",
+  "src/refute/packs/tess/screen_d5.py": "f7e3553187869a1b5f7e2a0b265662b4b20d43f596fc46b738362d5d932ea227",
+  "scripts/ci_evidence.py": "016823495d5ea6309cf37c224803586a62e3e6591d5ea1342fc9d2966f36ffa8",
+  "scripts/ci_plan.py": "c8849c9b58338bb848a15288dcde106bd7483d39bb9f4cc2c80335f406694adb",
+  "scripts/ci_shard.py": "91858c0fdc1f9ec88697b27a6586ce9851e95d556cc82d9b61a2ba2ae18e0049",
+  "pyproject.toml": "d320e50b135277faddf66fc74014b5a39445334c18d5964add68f93b088a00e9",
+  "uv.lock": "ed37044c7bb37b760ed7829848431f1fbb28b6db30b92af0389d7794c0db516c",
+  "docs/validation/v0.5.13/units/s3-panel-run.json": "e88a19b70ab79ddb064d9c65701f2b1413922ce5cdb12acac735ed682b798608",
+  "docs/validation/v0.5.13/units/s3-panel-decide.json": "869cf7a8afbf92c7a670c100ca7f257d2c2fa8c35a300550f6698c64ea284e70"
+ },
+ "token_sha256": "cd7c61016815196750881923762c1410f8168e5f76170e7b35f66399ea09a29a"
+}
