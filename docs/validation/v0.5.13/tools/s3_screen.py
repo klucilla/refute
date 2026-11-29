@@ -1,17 +1,30 @@
 """Step 3 (#224), Part R's screening (the approved plan, sections 3 and 8 items 2 and 3; AO1 to
-AO5, #218), revised after Codex's rounds 1 and 2 on the screening manifest.
+AO5, #218), revised after Codex's rounds 1 and 2 on the screening manifest, and rebuilt on paper
+under amendment 6, revision 3 (adopted in AT1; rebuilt under AT4).
 
     s3_screen.py manifest                  # the screening manifest, from step3/pools-r3.json
     s3_screen.py screen <manifest> <part>  # the MAST reads and the activity classification
                                            # (only after the maintainer's approval)
 
 **The manifest** freezes, from the committed ``step3/pools-r3.json`` (its SHA-256 recorded): the
-DEV-H and DEV-T screening lists (at most 40 each, in the frozen order); for each star its chosen
-product and every eligible product with its provenance, its masks (DEV-T from the dated ExoFOP
-snapshot; DEV-H from its stage-1 verdict, the rule adopted by the maintainer in AO5), whether a
-mask covers every phase, and its stage-1 manifest and verdict hashes; the quality bitmask value,
-the activity and selection rules, the frozen part IDs, and the code SHA-256 of this tool, the
-adapter and ``uv.lock``.
+DEV-H list (its whole frozen eligible order, at most 40) and the DEV-T list (the first 120 entries
+of its frozen eligible order, amendment 6 rev3); for each star its chosen product and every
+eligible product with its provenance, its masks, whether a mask covers every phase, and its
+stage-1 manifest and verdict hashes; the quality bitmask value, the activity and selection rules,
+the frozen part IDs, and the code SHA-256 of this tool, the gate, ``s3_pools.py``, the adapter and
+``uv.lock``.
+- **DEV-T masks (amendment 6 rev3, the rule of non-blocking item 7):** every recorded TOI of the
+  TIC, from the union of the three committed TOI snapshots (``s3_pools.TOI``). Each distinct
+  complete row (period, epoch, duration) of each TOI is masked within one recorded duration either
+  side of each predicted centre. A TOI with no complete row in any snapshot makes the star
+  ``skipped``: it keeps and consumes its position and is never read.
+- **DEV-H masks:** unchanged (AO5, from the star's anchored stage-1 ``verdict.json``).
+- **The 9 Kepler certified FPs without a TIC** (AP3, AQ2): their positions are converted from the
+  recorded MAST responses in ``step3/kic-positions.json`` (each response's SHA-256 checked), and
+  no listed star may lie within 60 arcsec of one (fail closed). Each position is also reported
+  against the Kepler-field region of ``pools-r3.json``, which stays the eligibility rule.
+- **The differences** between the manifest's lists and ``pools-r3.json`` (its ``screened`` lists,
+  masks and flags) are listed, each with its reason.
 
 **The screening** runs only if all of these hold, checked before any access:
 - ``s3_gate.check("screen", <manifest>)``: the committed approval record, written by
@@ -40,9 +53,14 @@ It walks DEV-H in its frozen order, then DEV-T for a class shortfall only:
   star is ``unusable``; ``m_b`` the bin's inverse-variance weighted mean and ``W_b`` its weight
   sum; ``A = sqrt(mean((m_b - mean(m_b))^2)) / sqrt(mean(1 / W_b))``;
 - the class: ``quiet`` if ``A < 1.5``, ``active`` if ``A >= 3``, otherwise ``intermediate``;
-- the selection: the first 20 quiet and the first 20 active stars in the frozen order; DEV-H until
-  both classes are filled or its 40 stars are screened; then DEV-T for the short class(es) only,
-  until filled or its 40 stars are screened. A class shortfall leaves the real-curve check unmet.
+- the selection (amendment 6 rev3): the panel is the first 20 quiet and the first 20 active
+  distinct TICs in walk order, DEV-H then DEV-T, counted over both pools together. DEV-H is walked
+  first, over its whole frozen list up to 40. DEV-T is walked, for the short class(es) only, over
+  the first 120 entries of the manifest's DEV-T order, and stops at the first position at which
+  both classes have 20. An entry that is skipped, fails its pre-read check, fails to download, or
+  is intermediate or unusable consumes its position and is not replaced. The selection is a
+  function of the classification log by position alone. A class shortfall leaves the real-curve
+  check unmet (AN3).
 Each star's record is written atomically with the SHA-256 of its content; a resumed part trusts a
 record only if that hash checks and it matches the manifest's SHA-256, the pool, the TIC and the
 product's SHA-256. A part stops starting stars after 25 minutes. Downloads are
@@ -53,7 +71,9 @@ method_status: not_validated.
 
 from __future__ import annotations
 
+import csv
 import hashlib
+import importlib.util
 import io
 import json
 import math
@@ -68,10 +88,14 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[4]
 POOLS = "docs/validation/v0.5.13/step3/pools-r3.json"
+POOLS_SHA256 = "b4aaa92f020d63cf45bce5c88be3113d88e3d118c2415c3e6fcbc3b6b3dccb1f"
+KIC = "docs/validation/v0.5.13/step3/kic-positions.json"
+AMENDMENT = "docs/plans/v0.5.13-charter-amendment-6-rev3.md"
 APPROVAL = "docs/validation/v0.5.13/step3/prereg-approval-screen.json"
-SCHEMA = "refute-v0513-s3-screening-manifest-3"
-CAP = 40
+SCHEMA = "refute-v0513-s3-screening-manifest-4"
+CAPS = {"DEV-H": 40, "DEV-T": 120}
 GOAL = 20
+MATCH_ARCSEC = 60.0
 BIN_DAYS = 2.0 / 24.0
 MIN_PER_BIN = 45
 MIN_BINS = 24
@@ -85,7 +109,9 @@ CODE = [
     "docs/validation/v0.5.13/tools/s3_gate.py",
     "src/refute/packs/tess/adapter.py",
     "uv.lock",
+    "docs/validation/v0.5.13/tools/s3_pools.py",
 ]
+NO_ACCESS = ("skipped", "unusable")
 
 
 def sha_bytes(b: bytes) -> str:
@@ -131,24 +157,37 @@ def activity(t: np.ndarray, f: np.ndarray, s: np.ndarray) -> dict:
 
 
 def walk(order_h: list[int], order_t: list[int], classify) -> dict:
-    """The selection walk; ``classify(pool, tic)`` returns the class (it does the read)."""
+    """The selection walk of amendment 6 rev3; ``classify(pool, tic)`` returns the class (it does
+    the read, or none for a skipped or fully masked entry).
+
+    DEV-H is walked first, over its list up to its cap. DEV-T is walked only for a short class,
+    over the first 120 entries of its list, and stops at the first position at which both classes
+    have 20. Every entry walked consumes its position, whatever its class; nothing is replaced.
+    A TIC already selected is not selected twice (the panel counts distinct TICs)."""
     chosen = {"quiet": [], "active": []}
     screened = []
-    for tic in order_h[:CAP]:
-        if all(len(v) >= GOAL for v in chosen.values()):
-            break
-        cls = classify("DEV-H", tic)
-        screened.append({"pool": "DEV-H", "tic": tic, "class": cls})
-        if cls in chosen and len(chosen[cls]) < GOAL:
+    seen: set[int] = set()
+
+    def full() -> bool:
+        return all(len(v) >= GOAL for v in chosen.values())
+
+    def take(pool: str, position: int, tic: int, cls: str) -> None:
+        entry = {"pool": pool, "position": position, "tic": tic, "class": cls}
+        if cls in chosen and len(chosen[cls]) < GOAL and tic not in seen:
             chosen[cls].append(tic)
-    short = {k for k, v in chosen.items() if len(v) < GOAL}
-    for tic in order_t[:CAP] if short else []:
-        if all(len(chosen[k]) >= GOAL for k in short):
+            seen.add(tic)
+            entry["selected"] = cls
+        screened.append(entry)
+
+    for position, tic in enumerate(order_h[: CAPS["DEV-H"]], 1):
+        if full():
             break
-        cls = classify("DEV-T", tic)
-        screened.append({"pool": "DEV-T", "tic": tic, "class": cls})
-        if cls in short and len(chosen[cls]) < GOAL:
-            chosen[cls].append(tic)
+        take("DEV-H", position, tic, classify("DEV-H", tic))
+    if not full():
+        for position, tic in enumerate(order_t[: CAPS["DEV-T"]], 1):
+            if full():
+                break
+            take("DEV-T", position, tic, classify("DEV-T", tic))
     return {
         "screened": screened,
         "selected": chosen,
@@ -176,31 +215,193 @@ def read_record(path: Path) -> dict | None:
 # --- the manifest --------------------------------------------------------------------------------
 
 
+def pools_module():
+    """``s3_pools.py`` (the TOI snapshots, the parsers and the mask rule), imported by path."""
+    spec = importlib.util.spec_from_file_location(
+        "s3_pools", Path(__file__).resolve().parent / "s3_pools.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def toi_union(pl, tics: set[int]) -> dict[int, list[dict]]:
+    """Every row of every committed TOI snapshot (``s3_pools.TOI``) for the given TICs, each with
+    its snapshot path and line."""
+    out: dict[int, list[dict]] = {}
+    for rel in pl.TOI:
+        with (ROOT / rel).open(encoding="utf-8", newline="") as fh:
+            lines = [ln for ln in fh if not ln.startswith("#")]
+        for n, row in enumerate(csv.DictReader(lines), 2):
+            m = pl.TIC_FIELD.match(row.get("TIC ID") or "")
+            if m and int(m.group(1)) in tics:
+                out.setdefault(int(m.group(1)), []).append({"source": rel, "line": n, **row})
+    return out
+
+
+def dev_t_masks(pl, rows: list[dict]) -> tuple[list[dict] | None, str, list[dict]]:
+    """Every recorded TOI of the TIC (amendment 6 rev3, the rule of non-blocking item 7).
+
+    Rows are grouped by TOI designation. Each distinct complete row (period, epoch, duration) is
+    one mask, within one recorded duration either side of each predicted centre. A TOI with no
+    complete row in any snapshot makes the star skipped. Returns (masks, skip reason, the
+    incomplete rows of TOIs that also have a complete row)."""
+    if not rows:
+        return None, "no TOI row in any committed TOI snapshot", []
+    by_toi: dict[str, list[dict]] = {}
+    for r in rows:
+        by_toi.setdefault(str(r.get("TOI") or "").strip(), []).append(r)
+    masks, notes = [], []
+    for toi in sorted(by_toi):
+        complete, incomplete = {}, []
+        for r in by_toi[toi]:
+            period = pl.positive(r.get("Period (days)"))
+            epoch = pl.finite(r.get("Epoch (BJD)"))
+            dur_h = pl.positive(r.get("Duration (hours)"))
+            where = {"source": r["source"], "line": r["line"]}
+            if period is None or epoch is None or dur_h is None:
+                incomplete.append({"toi": toi, **where})
+                continue
+            complete.setdefault((period, epoch, dur_h), []).append(where)
+        if not complete:
+            return None, f"TOI {toi}: no complete ephemeris in any committed snapshot", []
+        notes += incomplete
+        for (period, epoch, dur_h), sources in sorted(complete.items()):
+            masks.append(
+                {
+                    "toi": toi,
+                    "period_days": period,
+                    "epoch_btjd": epoch - pl.BJD_OFFSET,
+                    "duration_days": dur_h / 24.0,
+                    "half_width_days": dur_h / 24.0,
+                    "sources": sources,
+                }
+            )
+    return masks, "", notes
+
+
+def kic_position(result: dict, pl) -> tuple[float, float]:
+    """(RA, Dec) in degrees from one recorded MAST KIC response (AQ2): its SHA-256 is checked, its
+    third line must name the same KIC, and the sexagesimal fields (space-separated, RA in hours)
+    are converted. Fails closed."""
+    text = result["response"]
+    if sha_bytes(text.encode("utf-8")) != result["sha256"]:
+        raise SystemExit(f"KIC {result['kic']}: the response differs from its SHA-256")
+    lines = [ln for ln in text.split("\n") if ln.strip()]
+    if len(lines) != 3:
+        raise SystemExit(f"KIC {result['kic']}: not one data row")
+    kic, ra_txt, dec_txt = (x.strip() for x in lines[2].split(","))
+    if int(kic) != int(result["kic"]):
+        raise SystemExit(f"KIC {result['kic']}: the response names KIC {kic}")
+    ra = pl.angle(":".join(ra_txt.split()), hours=True)
+    dec = pl.angle(":".join(dec_txt.split()), hours=False)
+    if ra is None or dec is None or not (0.0 <= ra < 360.0 and -90.0 <= dec <= 90.0):
+        raise SystemExit(f"KIC {result['kic']}: unreadable position")
+    return ra, dec
+
+
+def mask_key(masks: list[dict] | None) -> list | None:
+    if masks is None:
+        return None
+    return sorted(
+        (round(m["period_days"], 12), round(m["epoch_btjd"], 9), round(m["half_width_days"], 12))
+        for m in masks
+    )
+
+
 def manifest() -> int:
     from refute.packs.tess.adapter import _quality_bitmask_value  # noqa: PLC0415
 
-    pools = json.loads((ROOT / POOLS).read_text(encoding="utf-8"))
+    pl = pools_module()
+    pools_bytes = (ROOT / POOLS).read_bytes()
+    if sha_bytes(pools_bytes) != POOLS_SHA256:
+        raise SystemExit("pools-r3.json differs from the SHA-256 named in amendment 6 rev3")
+    pools = json.loads(pools_bytes.decode("utf-8"))
     by_tic = {r["tic"]: r for r in pools["stars"]}
-    lists = {}
+
+    def ordered(pool: str) -> list[int]:
+        el = [r for r in pools["stars"] if r["pool"] == pool and r["status"] == "eligible"]
+        el.sort(key=lambda r: (r["order_sha256"], r["tic"]))
+        return [r["tic"] for r in el]
+
+    orders = {}
+    for pool in ("DEV-H", "DEV-T"):
+        order = ordered(pool)
+        if order != pools["order"][pool]:
+            raise SystemExit(f"{pool}: the recomputed order differs from pools-r3.json's")
+        if pools["screened"][pool] != order[: len(pools["screened"][pool])]:
+            raise SystemExit(f"{pool}: pools-r3.json's screened list is not its order's prefix")
+        orders[pool] = order[: CAPS[pool]]
+    if set(orders["DEV-H"]) & set(orders["DEV-T"]):
+        raise SystemExit("a TIC is in both lists")
+
+    kic_doc = json.loads((ROOT / KIC).read_text(encoding="utf-8"))
+    kic_pos = [
+        {"koi": r["koi"], "kic": r["kic"], "position_deg": list(kic_position(r, pl))}
+        for r in kic_doc["results"]
+    ]
+    if len(kic_pos) != 9:
+        raise SystemExit("not the 9 Kepler certified FPs of AP3")
+    region = pools["census_links"]["kepler_region"]
+    for k in kic_pos:
+        k["inside_kepler_region"] = pl.in_box(k["position_deg"], region)
+
+    toi = toi_union(pl, set(orders["DEV-T"]))
+    lists, differences = {}, []
     for pool in ("DEV-H", "DEV-T"):
         rows = []
-        for rank, tic in enumerate(pools["screened"][pool][:CAP], 1):
+        for position, tic in enumerate(orders[pool], 1):
             r = by_tic[tic]
-            if r["pool"] != pool or r["status"] != "eligible":
-                raise SystemExit(f"{tic}: not eligible in {pool}")
-            rows.append(
-                {
-                    "rank": rank,
-                    "tic": tic,
-                    "order_sha256": r["order_sha256"],
-                    "product": r["product"],
-                    "eligible_products": r["eligible_products"],
-                    "mask": r["mask"],
-                    "mask_covers_every_phase": r["mask_covers_every_phase"],
-                    "position_deg": r["position_deg"],
-                    "stage1": r["stage1"],
-                }
-            )
+            status, reasons, notes = "listed", [], []
+            mask = r["mask"]
+            if pool == "DEV-T":
+                mask, skip, notes = dev_t_masks(pl, toi.get(tic, []))
+                if mask is None:
+                    status, reasons = "skipped", [skip]
+            pos = r["position_deg"]
+            if not pos or None in pos:
+                raise SystemExit(f"{tic}: no position to test the 9 Kepler positions")
+            near = [
+                k["kic"]
+                for k in kic_pos
+                if pl.separation_arcsec(pos[0], pos[1], *k["position_deg"]) <= MATCH_ARCSEC
+            ]
+            if near:
+                raise SystemExit(f"{tic}: within 60 arcsec of KIC {near} (fail closed)")
+            covers = pl.covers_every_phase(mask)
+            row = {
+                "position": position,
+                "tic": tic,
+                "status": status,
+                "reasons": reasons,
+                "order_sha256": r["order_sha256"],
+                "product": r["product"],
+                "eligible_products": r["eligible_products"],
+                "mask": mask,
+                "mask_covers_every_phase": covers,
+                "position_deg": pos,
+                "stage1": r["stage1"],
+            }
+            if notes:
+                row["incomplete_toi_rows_also_complete"] = notes
+            rows.append(row)
+            diff = []
+            if position > len(pools["screened"][pool]):
+                diff.append(
+                    f"beyond pools-r3.json's screened list of {len(pools['screened'][pool])} "
+                    f"(amendment 6 rev3: the DEV-T cap is {CAPS['DEV-T']})"
+                )
+            if mask_key(mask) != mask_key(r["mask"]):
+                diff.append(
+                    "masks: every recorded TOI of the TIC from the union of the committed TOI "
+                    "snapshots (amendment 6 rev3), against pools-r3.json's single snapshot"
+                )
+            if covers != r["mask_covers_every_phase"]:
+                diff.append("mask_covers_every_phase changed with the masks")
+            if status != "listed":
+                diff.append(f"skipped: {reasons[0]}")
+            if diff:
+                differences.append({"pool": pool, "position": position, "tic": tic, "what": diff})
         lists[pool] = rows
     bitmask = _quality_bitmask_value("default")
     if bitmask is None:
@@ -208,10 +409,20 @@ def manifest() -> int:
     doc = {
         "schema": SCHEMA,
         "labels": ["exploratory", "method_status: not_validated"],
-        "decisions": "the approved step 3 plan (AM), AO1 to AO5 (#218); Codex screening round 1",
+        "decisions": "the approved step 3 plan (AM), AO1 to AO5 (#218); amendment 6, revision 3, "
+        "adopted in AT1; rebuilt on paper under AT4 (a new Codex conversation)",
+        "amendment": AMENDMENT,
         "tool": CODE[0],
         "code_sha256": {rel: sha_file(rel) for rel in CODE},
-        "pools_record": {"path": POOLS, "sha256": sha_file(POOLS)},
+        "pools_record": {"path": POOLS, "sha256": POOLS_SHA256},
+        "kic_positions_record": {"path": KIC, "sha256": sha_file(KIC)},
+        "toi_snapshots_sha256": {rel: sha_file(rel) for rel in pl.TOI},
+        "kepler_certified_fps": {
+            "rule": "no listed star within 60 arcsec of one (fail closed); the Kepler-field "
+            "region of pools-r3.json stays the eligibility rule",
+            "positions": kic_pos,
+        },
+        "differences_from_pools_r3": differences,
         "pools_counts": pools["counts"],
         "pools_inputs_sha256": pools["inputs_sha256"],
         "census": pools["census"],
@@ -219,11 +430,21 @@ def manifest() -> int:
             k: pools["unresolved_catalogue_rows"][k]
             for k in ("count", "without_position", "match_arcsec")
         },
-        "dev_t_mask_source": pools["dev_t_mask_source"],
+        "dev_t_mask_source": {
+            "rule": "every recorded TOI of the TIC: the union of the committed TOI snapshots; "
+            "each distinct complete row (period, epoch, duration) of each TOI is masked within "
+            "one recorded duration either side of each predicted centre; a TOI with no complete "
+            "row in any snapshot makes the star skipped (it keeps and consumes its position)",
+            "snapshots": list(pl.TOI),
+            "pools_r3_source": pools["dev_t_mask_source"],
+        },
         "tie_breaker": pools["tie_breaker"],
         "stage1": pools["stage1"],
         "declared_limits": pools["declared_limits"],
-        "screened_mask_covers_every_phase": pools["screened_mask_covers_every_phase"],
+        "listed_mask_covers_every_phase": {
+            p: sum(1 for r in lists[p] if r["mask_covers_every_phase"]) for p in lists
+        },
+        "listed_skipped": {p: sum(1 for r in lists[p] if r["status"] == "skipped") for p in lists},
         "ao5": (
             "Adopted by the maintainer in AO5 (#218): the DEV-H stars from the v0.4 funnel have a "
             "periodic signal recorded in their verdict.json ('candidate': period, t0, duration); "
@@ -238,15 +459,18 @@ def manifest() -> int:
         "order_rule": "SHA-256 of 'v0513-f1-real-20261126/<TIC>' ascending, then numeric TIC",
         "approval_gate": {
             "record": APPROVAL,
-            "rule": "s3_gate.check('screen'): the record committed and equal to HEAD, written by "
-            "s3_approval.py from an unedited #218 comment by the maintainer holding "
-            "'APPROVE-S3-SCREEN <this manifest's SHA-256>' alone on a line; this manifest's "
-            "order-proof receipt passed, with its evidence commit an ancestor of HEAD",
+            "rule": "s3_gate.check('screen', <manifest>, <the SHA-256 of the bytes loaded>): the "
+            "record committed and equal to HEAD, written by s3_approval.py from an unedited #218 "
+            "comment by the maintainer holding the approval line with this manifest's SHA-256 "
+            "alone on a line; this manifest's order-proof receipt passed, with its evidence "
+            "commit an ancestor of HEAD",
         },
         "resumption": "parts run in their frozen order; each part and each star's access is "
         "marked by an exclusive, fsynced start file; a started part or star without its end "
         "or record refuses the run (a rerun needs an approval); a reused record must match "
-        "the manifest's SHA-256, the pool, the TIC and the product's SHA-256",
+        "the manifest's SHA-256, the pool and the TIC, and carry the product with its SHA-256 "
+        "equal to the manifest's, except a no-access record (a skipped entry or a mask "
+        "covering every phase), which must carry no product",
         "outer_limit": "the unit's timeout is 1,800 s; a part starts no star after 1,500 s",
         "parts": PARTS,
         "read": {
@@ -256,7 +480,8 @@ def manifest() -> int:
             "reader": "refute.packs.tess.adapter.read_spoc_lightcurve",
             "quality_bitmask_value": bitmask,
             "error_rule": "cadences with a non-positive or non-finite error are dropped",
-            "full_phase_mask": "classified unusable with no access; counts as screened",
+            "full_phase_mask": "classified unusable with no access; consumes its position",
+            "skipped": "classified skipped with no access; consumes its position",
             "downloads": "sequential, one at a time",
         },
         "activity": {
@@ -270,10 +495,16 @@ def manifest() -> int:
         },
         "selection": {
             "goal_per_class": GOAL,
-            "cap_per_pool": CAP,
-            "rule": "DEV-H in order until both classes are filled or 40 screened; then DEV-T for "
-            "the short class(es) only, until filled or 40 screened; a class shortfall leaves "
-            "the real-curve check unmet",
+            "caps": CAPS,
+            "rule": "amendment 6 rev3: the panel is the first 20 quiet and the first 20 active "
+            "distinct TICs in walk order, DEV-H then DEV-T, counted over both pools together. "
+            "DEV-H is walked first, over its whole list up to 40. DEV-T is walked only for a "
+            "short class, over the first 120 entries of this manifest's DEV-T list, and stops "
+            "at the first position at which both classes have 20. An entry that is skipped, "
+            "fails its pre-read check, fails to download, or is intermediate or unusable "
+            "consumes its position and is not replaced. The selection is computed from the "
+            "classification log by position alone. A class shortfall leaves the real-curve "
+            "check unmet and the work stops (AN3)",
             "after": "the selection log is pushed with its order proof before manifest R and "
             "before any F1 call on a real curve",
         },
@@ -290,7 +521,9 @@ def manifest() -> int:
 # --- the screening -------------------------------------------------------------------------------
 
 
-def preflight(man: dict, man_rel: str, part: str, gate_check=None) -> str | None:
+def preflight(man: dict, man_rel: str, part: str, man_sha: str, gate_check=None) -> str | None:
+    """``man_sha`` is the SHA-256 of the manifest bytes actually loaded; the gate checks that
+    value, not a second read of the file (Codex screening round 3, finding 3)."""
     if man.get("schema") != SCHEMA:
         return "not a screening manifest of this schema"
     for rel in CODE:
@@ -303,7 +536,7 @@ def preflight(man: dict, man_rel: str, part: str, gate_check=None) -> str | None
         import s3_gate  # noqa: PLC0415
 
         gate_check = s3_gate.check
-    return gate_check("screen", man_rel)
+    return gate_check("screen", man_rel, man_sha)
 
 
 def create_exclusive(path: Path, text: str) -> bool:
@@ -333,15 +566,30 @@ def part_may_start(parts_dir: Path, parts: list[str], part: str) -> str | None:
     return None
 
 
+def no_access(row: dict) -> str | None:
+    """The class of an entry that is never read, or None for an entry to read."""
+    if row.get("status") == "skipped":
+        return "skipped"
+    if row["mask_covers_every_phase"]:
+        return "unusable"
+    return None
+
+
 def record_matches(rec: dict | None, man_sha: str, pool: str, tic: int, row: dict | None) -> bool:
-    if rec is None or rec.get("manifest_sha256") != man_sha:
+    """A reused record must match the manifest, the pool and the TIC. A record of an entry to
+    read must carry the product with the manifest's SHA-256; a no-access record must carry none
+    (Codex screening round 3, finding 4)."""
+    if rec is None or row is None or rec.get("manifest_sha256") != man_sha:
         return False
     if rec.get("pool") != pool or rec.get("tic") != tic:
         return False
+    expected = no_access(row)
+    if expected is not None:
+        return rec.get("class") == expected and "product" not in rec and rec.get("access") is False
     if rec.get("class") not in ("quiet", "active", "intermediate", "unusable"):
         return False
     prod = rec.get("product")
-    return prod is None or (row is not None and prod.get("sha256") == row["product"]["sha256"])
+    return isinstance(prod, dict) and prod.get("sha256") == row["product"]["sha256"]
 
 
 def screen(man_rel: str, part: str) -> int:
@@ -351,7 +599,7 @@ def screen(man_rel: str, part: str) -> int:
     man_bytes = man_path.read_bytes()
     man_sha = sha_bytes(man_bytes)
     man = json.loads(man_bytes.decode("utf-8"))
-    why = preflight(man, man_rel, part)
+    why = preflight(man, man_rel, part, man_sha)
     if why:
         print(json.dumps({"refused": why}))
         return 2
@@ -400,12 +648,16 @@ def screen(man_rel: str, part: str) -> int:
                     "reason": "not in the pushed screening manifest"})  # fmt: skip
             return "refused"
         base = {"manifest_sha256": man_sha, "pool": pool, "tic": tic}
-        if row["mask_covers_every_phase"]:
+        cls_none = no_access(row)
+        if cls_none is not None:
+            reason = (
+                "; ".join(row["reasons"]) if cls_none == "skipped" else "a mask covers every phase"
+            )
             append({"utc": now(), "part": part, **base, "decision": "no access",
-                    "reason": "a mask covers every phase"})  # fmt: skip
-            write_record(rec_path, {**base, "class": "unusable",
-                                    "reason": "a mask covers every phase (no access)"})  # fmt: skip
-            return "unusable"
+                    "reason": reason})  # fmt: skip
+            write_record(rec_path, {**base, "class": cls_none, "access": False,
+                                    "reason": f"{reason} (no access)"})  # fmt: skip
+            return cls_none
         prod = row["product"]
         if not create_exclusive(started, now() + "\n"):
             raise StartedError(f"{pool} {tic}")
@@ -422,6 +674,7 @@ def screen(man_rel: str, part: str) -> int:
             inbound += len(data)
             if sha_bytes(data) != prod["sha256"]:
                 write_record(rec_path, {**base, "product": prod, "class": "unusable",
+                             "access": True,
                              "reason": "the file's SHA-256 differs (fail closed)"})  # fmt: skip
                 return "unusable"
             path.write_bytes(data)
@@ -431,7 +684,8 @@ def screen(man_rel: str, part: str) -> int:
         t, f, s = t[good], f[good], s[good]
         keep = apply_masks(t, row["mask"])
         res = activity(t[keep], f[keep], s[keep])
-        write_record(rec_path, {**base, "product": prod, "cadences": int(t.size),
+        write_record(rec_path, {**base, "product": prod, "access": True,
+                                "cadences": int(t.size),
                                 "masked_out": int((~keep).sum()), **res})  # fmt: skip
         return res["class"]
 

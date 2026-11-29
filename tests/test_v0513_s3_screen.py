@@ -58,16 +58,19 @@ def test_preflight_checks_code_parts_and_the_gate(tmp_path, monkeypatch):
     }
     calls = []
 
-    def refuse(kind, rel):
-        calls.append((kind, rel))
+    def refuse(kind, rel, sha):
+        calls.append((kind, rel, sha))
         return "the approval record is not committed"
 
-    assert sc.preflight(man, "m.json", "part-1", refuse) == "the approval record is not committed"
-    assert calls == [("screen", "m.json")]
-    assert sc.preflight(man, "m.json", "part-1", lambda k, r: None) is None
-    assert sc.preflight(man, "m.json", "part-99", lambda k, r: None) == "not a frozen part ID"
+    sha = "e" * 64
+    got = sc.preflight(man, "m.json", "part-1", sha, refuse)
+    assert got == "the approval record is not committed"
+    assert calls == [("screen", "m.json", sha)]  # the loaded bytes' SHA-256 reaches the gate
+    ok = lambda k, r, s: None  # noqa: E731
+    assert sc.preflight(man, "m.json", "part-1", sha, ok) is None
+    assert sc.preflight(man, "m.json", "part-99", sha, ok) == "not a frozen part ID"
     (tmp_path / sc.CODE[2]).write_text("changed", encoding="utf-8")
-    assert "differs" in sc.preflight(man, "m.json", "part-1", lambda k, r: None)
+    assert "differs" in sc.preflight(man, "m.json", "part-1", sha, ok)
 
 
 def test_parts_run_in_order_and_once(tmp_path):
@@ -83,9 +86,9 @@ def test_parts_run_in_order_and_once(tmp_path):
 
 
 def test_record_matches():
-    row = {"product": {"sha256": "c" * 64}}
+    row = {"product": {"sha256": "c" * 64}, "mask_covers_every_phase": False, "status": "listed"}
     rec = {"manifest_sha256": "a" * 64, "pool": "DEV-H", "tic": 5, "class": "quiet",
-           "product": {"sha256": "c" * 64}}  # fmt: skip
+           "product": {"sha256": "c" * 64}, "access": True}  # fmt: skip
     assert sc.record_matches(rec, "a" * 64, "DEV-H", 5, row)
     assert not sc.record_matches(rec, "b" * 64, "DEV-H", 5, row)
     assert not sc.record_matches(rec, "a" * 64, "DEV-T", 5, row)
@@ -93,21 +96,114 @@ def test_record_matches():
         {**rec, "product": {"sha256": "d" * 64}}, "a" * 64, "DEV-H", 5, row
     )
     assert not sc.record_matches({**rec, "class": "x"}, "a" * 64, "DEV-H", 5, row)
+    # a record of an entry to read must carry its product (Codex screening round 3, finding 4)
+    no_prod = {k: v for k, v in rec.items() if k != "product"}
+    assert not sc.record_matches(no_prod, "a" * 64, "DEV-H", 5, row)
+    assert not sc.record_matches(rec, "a" * 64, "DEV-H", 5, None)
+
+
+def test_record_matches_no_access_entries():
+    base = {"manifest_sha256": "a" * 64, "pool": "DEV-T", "tic": 7, "access": False}
+    full = {"product": {"sha256": "c" * 64}, "mask_covers_every_phase": True, "status": "listed"}
+    skip = {"product": {"sha256": "c" * 64}, "mask_covers_every_phase": False, "status": "skipped"}
+    assert sc.record_matches({**base, "class": "unusable"}, "a" * 64, "DEV-T", 7, full)
+    assert sc.record_matches({**base, "class": "skipped"}, "a" * 64, "DEV-T", 7, skip)
+    assert not sc.record_matches({**base, "class": "quiet"}, "a" * 64, "DEV-T", 7, full)
+    assert not sc.record_matches({**base, "class": "unusable"}, "a" * 64, "DEV-T", 7, skip)
+    with_prod = {**base, "class": "unusable", "product": {"sha256": "c" * 64}}
+    assert not sc.record_matches(with_prod, "a" * 64, "DEV-T", 7, full)
+    assert not sc.record_matches({**base, "class": "unusable", "access": True}, "a" * 64,
+                                 "DEV-T", 7, full)  # fmt: skip
 
 
 def test_walk_fills_from_dev_t_only_for_shortfall():
     classes = {**{i: "quiet" for i in range(1, 31)}, **{i: "active" for i in range(31, 41)}}
-    classes.update({100 + i: ("active" if i % 2 else "quiet") for i in range(40)})
+    classes.update({100 + i: ("active" if i % 2 else "quiet") for i in range(120)})
     seen = []
 
     def classify(pool, tic):
         seen.append((pool, tic))
         return classes[tic]
 
-    out = sc.walk(list(range(1, 41)), [100 + i for i in range(40)], classify)
+    out = sc.walk(list(range(1, 41)), [100 + i for i in range(120)], classify)
     assert len(out["selected"]["quiet"]) == 20
     assert len(out["selected"]["active"]) == 20
     assert all(t >= 100 for t in out["selected"]["active"][10:])
     assert all(t < 100 for t in out["selected"]["quiet"])
     assert out["shortfall"] == {}
+    # DEV-T stops at the first position at which both classes have 20
     assert sum(1 for p, _ in seen if p == "DEV-T") == 20
+    assert [e["position"] for e in out["screened"] if e["pool"] == "DEV-T"] == list(range(1, 21))
+
+
+def test_walk_positions_are_consumed_not_replaced():
+    """Skipped, unusable and intermediate entries, and stars of a full class, consume their
+    DEV-T position; the DEV-T walk never goes past 120 entries; a shortfall is reported."""
+    order_h = [1, 2]
+    order_t = list(range(100, 300))  # 200 entries; only the first 120 may be walked
+    classes = {1: "quiet", 2: "active"}
+    kinds = ["skipped", "unusable", "intermediate", "quiet", "active"]
+    classes.update({t: kinds[(t - 100) % 5] for t in order_t})
+    seen = []
+
+    def classify(pool, tic):
+        seen.append((pool, tic))
+        return classes[tic]
+
+    out = sc.walk(order_h, order_t, classify)
+    walked_t = [t for p, t in seen if p == "DEV-T"]
+    assert walked_t == order_t[: len(walked_t)] and len(walked_t) <= sc.CAPS["DEV-T"]
+    assert len(out["selected"]["quiet"]) == 20 and len(out["selected"]["active"]) == 20
+    # 19 more of each class are needed; every fifth entry is quiet or active
+    assert walked_t[-1] == 100 + 5 * 18 + 4
+    short = sc.walk(order_h, order_t[:20], classify)
+    assert short["shortfall"] == {"quiet": 15, "active": 15}
+
+
+def test_walk_counts_distinct_tics():
+    out = sc.walk([5], [5, 6], lambda p, t: "quiet")
+    assert out["selected"]["quiet"] == [5, 6]
+
+
+def test_kic_position_from_the_recorded_response():
+    pl = sc.pools_module()
+    text = "Kepler ID,RA (J2000),Dec (J2000)\ninteger,ra,dec\n2436378,19 20 34.020,+37 44 28.92\n"
+    res = {"kic": 2436378, "response": text, "sha256": sc.sha_bytes(text.encode("utf-8"))}
+    ra, dec = sc.kic_position(res, pl)
+    assert abs(ra - (19 + 20 / 60 + 34.02 / 3600) * 15) < 1e-9
+    assert abs(dec - (37 + 44 / 60 + 28.92 / 3600)) < 1e-9
+    neg = text.replace("+37 44 28.92", "-05 30 00.00")
+    ra2, dec2 = sc.kic_position({**res, "response": neg, "sha256": sc.sha_bytes(neg.encode())}, pl)
+    assert abs(dec2 + 5.5) < 1e-12
+    for bad in ({**res, "sha256": "0" * 64}, {**res, "kic": 1}):
+        try:
+            sc.kic_position(bad, pl)
+        except SystemExit:
+            continue
+        raise AssertionError("must fail closed")
+
+
+def test_dev_t_masks_union_every_toi():
+    pl = sc.pools_module()
+
+    def row(toi, period, epoch, dur, src="a.csv", line=2):
+        return {"TOI": toi, "Period (days)": period, "Epoch (BJD)": epoch,
+                "Duration (hours)": dur, "source": src, "line": line}  # fmt: skip
+
+    rows = [
+        row("101.01", "2.0", "2459000.5", "2.4"),
+        row("101.01", "2.0", "2459000.5", "2.4", "b.csv"),  # the same row in two snapshots
+        row("101.01", "2.0001", "2459000.6", "2.4", "c.csv"),  # an updated ephemeris
+        row("101.02", "5.0", "2459001.0", "3.0"),
+        row("101.02", "", "2459001.0", "3.0", "b.csv"),  # incomplete, but 101.02 has a full row
+    ]
+    masks, skip, notes = sc.dev_t_masks(pl, rows)
+    assert skip == ""
+    assert len(masks) == 3 and {m["toi"] for m in masks} == {"101.01", "101.02"}
+    first = next(m for m in masks if m["period_days"] == 2.0)
+    assert len(first["sources"]) == 2 and abs(first["epoch_btjd"] - 2000.5) < 1e-9
+    assert abs(first["half_width_days"] - 0.1) < 1e-12
+    assert notes == [{"toi": "101.02", "source": "b.csv", "line": 2}]
+    masks, skip, _ = sc.dev_t_masks(pl, rows + [row("101.03", "3.0", "", "2.0")])
+    assert masks is None and "101.03" in skip
+    assert sc.dev_t_masks(pl, [])[0] is None
