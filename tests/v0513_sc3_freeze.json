@@ -1,0 +1,67 @@
+{
+ "schema": "refute-v0513-sc3-freeze-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "what": "the files frozen by the push of correction 3 r4's tests (section 6 and B1)",
+ "expected_failing": 34,
+ "files": {
+  "tests/test_v0513_sc3.py": {
+   "sha256": "1555a6435db84de54a994bc95288f7b4555835058c41f69d88301920352f7a38",
+   "bytes": 26461
+  },
+  "tests/v0513_sc3_oracle.py": {
+   "sha256": "c780809bb529527c1dfb5a8566c689e431b9aa4e938b729e63ee0c2b95fdd547",
+   "bytes": 10146
+  },
+  "tests/v0513_sc3_seeds.py": {
+   "sha256": "c1567a243cc115a43207d34534f9a85b95efb8f35d2dcf637fb2c9b870daf7de",
+   "bytes": 1655
+  },
+  "tests/v0513_sc3_golden.json": {
+   "sha256": "dd043764d020f95cae1410161a3bfa9658504ad9a816b466fe555f6923161296",
+   "bytes": 7750
+  },
+  "tests/v0513_sc3_clip_seeds.json": {
+   "sha256": "88a38c7e34af7423fe928d6acd7ddb9173baedfb6188c9ac50858af82249024f",
+   "bytes": 764
+  },
+  "tests/v0513_sc3_goldens.json": {
+   "sha256": "5f45c8abc8ae7a7a9296ec61898fc6815b229b8638fe69543aff5e2b1311ce42",
+   "bytes": 4112
+  },
+  "tests/v0513_sc3_expected_failing.json": {
+   "sha256": "52af9fadc662e486577212dd0f32a3739e66de37c389f6266b2940bd752f61f6",
+   "bytes": 3440
+  },
+  "tests/v0513_sc3_swap.py": {
+   "sha256": "eff105539525c2899ec3d1524d1ac6f27cc17076b7487f5a0f11bd2bce6339f8",
+   "bytes": 1681
+  },
+  "tests/test_v0511_screen.py": {
+   "sha256": "ca1598b795d23cdfb092bcfb378bef73aa0cdcff4abef94801c8f1643b23210e",
+   "bytes": 19016
+  },
+  "tests/test_v0512_correction2.py": {
+   "sha256": "5e956f416be111e128d5ab63d45db1ccf8e9a26bcb343a00f1687957f228dd19",
+   "bytes": 9593
+  },
+  "tests/test_v0513_av1_check.py": {
+   "sha256": "9edf4e0e586f0a052ac5ea1a8f6c82a01eb8a5a7167e20b1b811bf40a403e6af",
+   "bytes": 4111
+  },
+  "docs/validation/v0.5.13/tools/m227_sc3_expect.py": {
+   "sha256": "200496cbd9876a25d081f5aee998d4b9f6b785c9f2ce8401a187d68fecbdfb6a",
+   "bytes": 63405
+  },
+  "docs/validation/v0.5.13/tools/m227_sc3_write.py": {
+   "sha256": "9033d9f4fc35bc7146c57e661c8bcdeee184be15d54e55971258c299e31fa7d7",
+   "bytes": 4575
+  },
+  "docs/validation/v0.5.13/manifests/m227-sc3-manifest.json": {
+   "sha256": "60cf99b39434e4acf89a22d3c6f8bcab56b12d72a8b83c3c9a4f5c092412ba84",
+   "bytes": 9697
+  }
+ }
+}
