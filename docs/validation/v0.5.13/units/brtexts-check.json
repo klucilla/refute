@@ -1,0 +1,13 @@
+{
+ "name": "brtexts-check",
+ "question": "AW4 (#218): check that each exact replacement text of the blind review of correction 3, revision 3 (result/answer.md, section 2, quoted blocks B1 to B4) appears in revision 4, line by line and in order, up to leading indentation. Read only; verification, not a rerun.",
+ "choices": "docs/validation/v0.5.13/tools/brtexts_check.py <answer.md> <revision.md>; offline. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/brtexts_check.py"],
+ "identity": ["docs/validation/v0.5.13/tools/brtexts_check.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"brtexts-check.json": "docs/plans/v0.5.13-spec-correction-3-r4/brtexts-check.json"}
+}
