@@ -83,7 +83,9 @@ def main() -> int:
         "assertions": out,
     }  # fmt: skip
     (Path(os.environ["REFUTE_RUN_OUT"]) / "m227-sc3-manifest.json").write_text(
-        json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n"
+        json.dumps(doc, indent=1, default=lambda o: o.item()) + "\n",
+        encoding="utf-8",
+        newline="\n",
     )
     print(
         json.dumps(
