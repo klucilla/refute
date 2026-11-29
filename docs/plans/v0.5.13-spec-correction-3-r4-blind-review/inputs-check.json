@@ -1,0 +1,39 @@
+{
+ "commit": "5759e26b7a884e4eaf4529238095c32f214dd319",
+ "files": [
+  {
+   "path": "docs/plans/v0.5.13-spec-correction-3-r4.md",
+   "bytes": 72860,
+   "sha256_at_5759e26b": "72fa6ab6baafd2f87f82cab0e4ef9751b0ec82184a963324a0d5350259129481",
+   "equal_at_head": true
+  },
+  {
+   "path": "docs/plans/v0.5.13-spec-correction-3-r4/diff-from-r3.patch",
+   "bytes": 38533,
+   "sha256_at_5759e26b": "520837036243521421614b58c84e91a3499b43992fc1f20a70c2234aed15e610",
+   "equal_at_head": true
+  },
+  {
+   "path": "docs/validation/v0.5.13/step3/aw2-floor-bias.json",
+   "bytes": 3523,
+   "sha256_at_5759e26b": "aa639a7e75dcb878385d93261c5abc3eb9ab51a09510430b70445713a4e5cf4c",
+   "equal_at_head": true
+  },
+  {
+   "path": "docs/validation/v0.5.13/step3/aw2-m227-count.json",
+   "bytes": 2553,
+   "sha256_at_5759e26b": "01e85c09e1808a5a99fbfed18d0f4bac9dd8ebc2cdd612005edb72017fad8409",
+   "equal_at_head": true
+  }
+ ],
+ "comment": {
+  "id": 7249830163,
+  "author": "klucilla",
+  "sha256": {
+   "as_returned": "01b01c36c9a7ea210eaa7d988b1dc6be9c86806a63bd8cad7828affe5143b1d3",
+   "with_final_lf": "61cc28e2d03ad565c8949bdd45aacaf27a18eaf76b040da2cc9dda57c689aaf0"
+  },
+  "expected": "61cc28e2d03ad565c8949bdd45aacaf27a18eaf76b040da2cc9dda57c689aaf0",
+  "equal": true
+ }
+}
