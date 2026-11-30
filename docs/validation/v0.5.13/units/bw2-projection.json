@@ -1,0 +1,12 @@
+{
+ "name": "bw2-projection",
+ "question": "The caps projection of the v0.5.14 charter draft (the maintainer's block BW, item 2, the caps, recorded in #218 comment 7283752079): v0.5.13's measured costs by unit, from the committed cost basis, times the planning counts, multipliers and bounds written in the tool, under amendment 9's reading.",
+ "choices": "docs/plans/v0.5.14-charter-prep/projection.py <cost-basis.json> <output.json>; read only, offline; the output must not exist. A data unit: the arguments make the unit.",
+ "argv": ["{python}", "-I", "-B", "docs/plans/v0.5.14-charter-prep/projection.py"],
+ "identity": ["docs/plans/v0.5.14-charter-prep/projection.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 50000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}

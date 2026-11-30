@@ -1,0 +1,12 @@
+{
+ "name": "bw2-known-results",
+ "question": "The known results of the v0.5.14 charter draft (the maintainer's block BW, item 2, recorded in #218 comment 7283752079): the SHA-256 of each cited v0.5.13 record read from its committed blob at HEAD, with the commit that last changed it, written as a markdown table.",
+ "choices": "docs/plans/v0.5.14-charter-prep/known_results.py <output.md>; git show, log and rev-parse only; offline; the output must not exist; it stops with no output if a record is not committed or differs from the working tree. A data unit.",
+ "argv": ["{python}", "-I", "-B", "docs/plans/v0.5.14-charter-prep/known_results.py"],
+ "identity": ["docs/plans/v0.5.14-charter-prep/known_results.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 50000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}
