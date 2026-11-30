@@ -1,0 +1,16 @@
+{
+ "name": "c4a-stage-a",
+ "question": "Block BP (#218), a rerun to be approved, exploratory and post hoc on exposed data only (Process diet 2, item 4): does rule 3 of specification correction 4, exactly as written (docs/plans/v0.5.13-spec-correction-4.md, SHA-256 5f11c32761e352e236c8376adae170a7921d58cbf412dd7d66eefad64504d490), meet the panel's gates for any nu0 in the frozen grid {2, 4, 8, 16, 32, 64}? Cases: only the 40 stars of manifest R (SHA-256 fc0affe14f512f22e4a440c0b92cfc01f0562ec26ef02b96b8f27b1baf15d391), every evaluable slot's null, red, white and alternating inputs rebuilt and checked by SHA-256; nothing from S2; no DEV-T position from 121; no download. Gates per class: null fails at most 3 and red fails at least 937 of the 1,000 planned rows, every other planned null and red row assessed, with correction 4's calibration-only exception for manifest R's 23 non-evaluable (TIC, slot) pairs; white and alternating report-only. No choice rule: the full table per nu0 and class, meets_every_gate, the exit (1: none meets every gate in both classes; 2: one or more do, stop, nothing frozen), and a post hoc summary of phi and phi-hat.",
+ "choices": "docs/validation/v0.5.13/tools/c4a_stage_a.py run; offline; single use (the maintainer's approval record step3/c4a/rerun-approval.json, metered, naming the plan, the tool, the unit, the checker and the commit; the unit's only launch; the meter's child; an exclusive consumption marker). Each case is scored once by src's correction 3 F1 after the panel's detrend; rule 3 is computed outside src/ and the grid applied by arithmetic. Writes c4a-stage-a.json, labelled exploratory and post hoc; replaces and re-scores no recorded result. Cap 3,000 CPU-s.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/c4a_stage_a.py", "run"],
+ "identity": ["docs/validation/v0.5.13/tools/c4a_stage_a.py", "docs/validation/v0.5.13/tools/c4a_approval.py", "docs/validation/v0.5.13/units/c4a-approval.json","docs/validation/v0.5.13/tools/s3_panel.py", "docs/validation/v0.5.13/tools/s3_screen.py", "docs/validation/v0.5.13/step3/c4a/plan.md", "docs/validation/v0.5.13/step3/c4a/rerun-approval.json", "src/refute/packs/tess/adapter.py", "src/refute/packs/tess/detrend.py", "src/refute/packs/tess/params.py", "src/refute/packs/tess/types.py", "src/refute/packs/tess/screen_d5.py", "uv.lock"],
+ "env": {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"},
+ "key": "data",
+ "scientific": true,
+ "emits_case_values": true,
+ "reserve": {"cpu_s": 3000, "disk_bytes": 100000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"c4a-stage-a.json": "docs/validation/v0.5.13/step3/c4a/c4a-stage-a.json"}
+}
