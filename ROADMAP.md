@@ -73,12 +73,22 @@ how later work is done.
 
 ## Current phase
 
-**No phase is open.** The v0.5.14 charter draft on #224's follow-up was not approved and stays as a
-record. The next phase is the F1 real-noise finding: a research note and a Zenodo draft; its charter
-is a draft, not approved. Part B stays blocked: a close with declared limits does not satisfy a
-failed precondition (the v0.5.13 charter, section 2). The decision:
-[DIRECTION-2026-11-30](https://github.com/klucilla/refute/issues/218#issuecomment-7291090958)
-(#218), items 1 to 3.
+**v0.5.14 The F1 real-noise finding: research note and data record.** Open since
+2026-11-30T20:52:48Z, the timestamp of the maintainer's approval
+([#218, comment 7291597965](https://github.com/klucilla/refute/issues/218#issuecomment-7291597965)),
+which cites the charter's commit `189d016ceb68613c89f072b5c95ab4e52fc4d006`.
+- **Charter:** [docs/plans/v0.5.14-f1-note-charter.md](docs/plans/v0.5.14-f1-note-charter.md),
+  SHA-256 `cb2525e4b75f79bef199334cc044389263d93f5a00fb7f95f310f7fbcfa1cb29`, with choice Z and caps
+  of 7,200 CPU-s, 1 GB of downloads and 1 GB of peak disk (the approval, items 3 and 4).
+- **Time box:** seven calendar days, to 2026-12-07T20:52:48Z.
+- **Scope:** a research note and a Zenodo draft from committed records only; no scientific
+  execution. Two stops: the charter's approval (given) and the approval of the note, the Zenodo
+  draft and the phase report.
+- **Not changed:** the v0.5.14 charter draft on #224's follow-up was not approved and stays as a
+  record; #224 stays open and unmet; Part B stays blocked: a close with declared limits does not
+  satisfy a failed precondition (the v0.5.13 charter, section 2). The decision:
+  [DIRECTION-2026-11-30](https://github.com/klucilla/refute/issues/218#issuecomment-7291090958)
+  (#218), items 1 to 3.
 
 ### Previous phase record: v0.5.13 Battery version 5: calibration on development data, Part A
 
