@@ -49,9 +49,9 @@ misses the red gate from ν₀ = 2 to 32.
 
 The read-only unit `br-recount` recounted the record. Its output is
 [`br-recount.json`](br-recount.json); this is verification, not a rerun.
-- **Correction 3 against the panel:** in every class and arm, the correction 3 states that stage A
-  recomputed equal the panel's recorded result (`step3/s3-result-r.json`, SHA-256
-  `69b98b33875ec88f3c02138a03ac0abb95499ecae7ad5b69e6593259551923da`):
+- **Correction 3 against the panel:** the correction 3 fail and `not_assessed` counts that stage A
+  recomputed match the panel's recorded result in every class and arm (`step3/s3-result-r.json`,
+  SHA-256 `69b98b33875ec88f3c02138a03ac0abb95499ecae7ad5b69e6593259551923da`):
 
   | Class | Null fail / n.a. | Red fail / n.a. | White fail / n.a. | Alternating fail / n.a. |
   | --- | --- | --- | --- | --- |
@@ -60,7 +60,9 @@ The read-only unit `br-recount` recounted the record. Its output is
 
 - **Correction 3 against rule 3:** no case that passes under correction 3 fails under rule 3 at
   any ν₀ (0 cases).
-- **The gate table,** recounted from the rows' state strings, equals the record's table.
+- **The gate table.** It was recomputed from the rows' state strings alone, and it equals the
+  record's table at every grid value. That covers every arm's rows, scored denominators, fails
+  and `not_assessed`, the gate booleans, the qualifying values (none) and the exit (exit 1).
 - **The adviser's check:** the maintainer's adviser reported the same checks in block BR's
   preamble.
 

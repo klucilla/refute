@@ -1,0 +1,12 @@
+{
+ "name": "delete-br5",
+ "question": "Delete, by literal path with a prefix guard, the finished M45 build trees and builds (.cache/v0513prep/m45/tree-1..3 and dist-1..3), regenerable and recorded in the committed docs/plans/release-workflow-review/m45-builds.json, after checking that none is tracked and that each build's wheel and sdist match that record (the maintainer's block BR, item 5, recorded in #218 comment 7266310897).",
+ "choices": "docs/validation/v0.5.13/tools/delete_br5.py, no arguments; the six paths are literals in the script. Offline. Nothing is deleted if any check fails. It prints each path's file count and bytes.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/delete_br5.py"],
+ "identity": ["docs/validation/v0.5.13/tools/delete_br5.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 300, "disk_bytes": 5000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker"
+}
