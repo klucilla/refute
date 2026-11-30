@@ -1,0 +1,279 @@
+{
+ "schema": "refute-v0514-charter-projection-2",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "cost_basis": {
+  "path": "docs/plans/v0.5.14-charter-prep/cost-basis-r2.json",
+  "sha256": "7e95e97c6b6d4b1cb37f5d00efb08b7cf328be074b3801867f27329b05792fc4",
+  "commit": "2389be26c3603beb44d729698106d87a63cfad4d"
+ },
+ "disk_rows": [
+  {
+   "item": "v0.5.13's charged peak disk",
+   "bytes": 1270404952
+  },
+  {
+   "item": "the new screening's products at the transfer bound",
+   "bytes": 668000167
+  },
+  {
+   "item": "this phase's records, raw outputs in .cache, retry remnants, the seal",
+   "bytes": 1000000000
+  }
+ ],
+ "disk_total": 2938405119,
+ "disk_high_end_x1_1": 3232245631,
+ "reading": "fits only if consumed + 1.1 x (projection + reserves) <= ceiling; consumed 0",
+ "cpu_rows": [
+  {
+   "item": "E1-R: the panel part of E1 (3 phantom detrends per slot and the null and red arms again)",
+   "basis": "s3-panel-run 988.719 x 4.0",
+   "why": "about 10,000 detrend-and-F1 equivalents against the panel's 8,040 cases (1.24 passes), a new tool: 4 passes",
+   "cpu_s": 3954.9
+  },
+  {
+   "item": "E2-A: the panel stage of E2 (correction 5 on the 40 stars)",
+   "basis": "s3-panel-run 988.719 x 4.0",
+   "why": "a pass plus the smoother weights per window, a new tool: 4 passes",
+   "cpu_s": 3954.9
+  },
+  {
+   "item": "S3: the manifest freeze",
+   "basis": "s3-synth2-freeze 526.547 x 1.25",
+   "why": "S2's freeze, same size",
+   "cpu_s": 658.2
+  },
+  {
+   "item": "S3: the run",
+   "basis": "s3-synth2-run 6226.391 x 1.25",
+   "why": "S2's run, same size (the changed F1 is estimated)",
+   "cpu_s": 7783.0
+  },
+  {
+   "item": "R2: the panel run",
+   "basis": "s3-panel-run 988.719 x 4.0",
+   "why": "the first panel, with correction 5's term: 4 passes",
+   "cpu_s": 3954.9
+  },
+  {
+   "item": "E1-S: the S2 part of E1 (30,000 null and 3,000 red-control cases)",
+   "why": "S2's per-case cost x 33,000 cases x 3.0",
+   "basis": "s3-synth2-run 6226.391 / 36000 x 33000 x 3.0",
+   "cpu_s": 17122.6
+  },
+  {
+   "item": "E2-B: the S2 stage of E2 (if the panel stage passes)",
+   "why": "S2's per-case cost x 33,000 cases x 1.25",
+   "basis": "s3-synth2-run 6226.391 / 36000 x 33000 x 1.25",
+   "cpu_s": 7134.4
+  },
+  {
+   "item": "S3: the decision",
+   "basis": "a bound or planning estimate",
+   "why": "a bound (S2's decision unit was far smaller)",
+   "cpu_s": 300.0
+  },
+  {
+   "item": "The screening from position 121: the manifest freeze and its parts",
+   "basis": "a bound or planning estimate",
+   "why": "a bound (v0.5.13: 17.2 and 14.5 CPU-s for 113 stars read)",
+   "cpu_s": 300.0
+  },
+  {
+   "item": "Manifest R2's freeze",
+   "basis": "a bound or planning estimate",
+   "why": "a bound (v0.5.13: 15.7 CPU-s)",
+   "cpu_s": 100.0
+  },
+  {
+   "item": "The decisions of E1, E2 and R2 (S3's is the row above)",
+   "basis": "a bound or planning estimate",
+   "why": "3 at 20, a bound",
+   "cpu_s": 60.0
+  },
+  {
+   "item": "Step 0: the meter v0.5.14 (launch_v10.py), its tests and its demonstration",
+   "basis": "a bound or planning estimate",
+   "why": "a planning estimate",
+   "cpu_s": 600.0
+  },
+  {
+   "item": "Step 4: the reason map (code, tests)",
+   "basis": "a bound or planning estimate",
+   "why": "the v0.5.13 charter's reservation, 1 CPU-h",
+   "cpu_s": 3600.0
+  },
+  {
+   "item": "Step 5: the seal (ID-AFTER, CI evidence, the reconciliation, the local review tail)",
+   "basis": "a bound or planning estimate",
+   "why": "the v0.5.13 charter's reservation, 1.5 CPU-h",
+   "cpu_s": 5400.0
+  },
+  {
+   "item": "Outside-meter executions (the agent's shell calls, X2)",
+   "basis": "a bound or planning estimate",
+   "why": "v0.5.13's outside-meter estimates were 1,190.8 CPU-s in all (its report)",
+   "cpu_s": 1200.0
+  },
+  {
+   "item": "Correction 5's tests and the suite runs",
+   "basis": "pytest max 210.422 x 12",
+   "why": "12 runs at the largest recent pytest run",
+   "cpu_s": 2525.1
+  },
+  {
+   "item": "#227: the F1 assertions derived again and the 183-assertion run",
+   "basis": "v0.5.13's m227-expect, m227-sc3-write, m227-sc3-probe-v2, junit-ids: 174.06 x 3.0",
+   "why": "the same work as v0.5.13's correction 3 path, x 3",
+   "cpu_s": 522.2
+  },
+  {
+   "item": "Routine: codex",
+   "why": "up to 3 rounds for each of about 9 closed questions, and the final review",
+   "basis": "30 rows x mean 16.388 CPU-s (102 rows in v0.5.13)",
+   "cpu_s": 491.6
+  },
+  {
+   "item": "Routine: gh2+gh3+gh4+gh5+gh6+gh7+gh",
+   "why": "posts, reads and CI states",
+   "basis": "150 rows x mean 2.594 CPU-s (463 rows in v0.5.13)",
+   "cpu_s": 389.1
+  },
+  {
+   "item": "Routine: push",
+   "why": "one push per batch",
+   "basis": "60 rows x mean 3.459 CPU-s (138 rows in v0.5.13)",
+   "cpu_s": 207.5
+  },
+  {
+   "item": "Routine: commit-check",
+   "why": "commits",
+   "basis": "150 rows x mean 4.257 CPU-s (372 rows in v0.5.13)",
+   "cpu_s": 638.6
+  },
+  {
+   "item": "Routine: stage",
+   "why": "stagings",
+   "basis": "150 rows x mean 2.615 CPU-s (373 rows in v0.5.13)",
+   "cpu_s": 392.3
+  },
+  {
+   "item": "Routine: ruff",
+   "why": "lint runs",
+   "basis": "150 rows x mean 2.54 CPU-s (536 rows in v0.5.13)",
+   "cpu_s": 381.0
+  },
+  {
+   "item": "Routine: git-read",
+   "why": "git reads",
+   "basis": "150 rows x mean 2.704 CPU-s (292 rows in v0.5.13)",
+   "cpu_s": 405.6
+  },
+  {
+   "item": "Routine: store-file",
+   "why": "stored prompts, answers and records",
+   "basis": "100 rows x mean 2.475 CPU-s (220 rows in v0.5.13)",
+   "cpu_s": 247.5
+  },
+  {
+   "item": "Routine: bd3-blob-sha+bytes-vs-head",
+   "why": "SHA-256 reads and byte checks",
+   "basis": "50 rows x mean 3.132 CPU-s (56 rows in v0.5.13)",
+   "cpu_s": 156.6
+  },
+  {
+   "item": "Routine: order-proof-v2",
+   "why": "order-proof receipts",
+   "basis": "12 rows x mean 3.24 CPU-s (18 rows in v0.5.13)",
+   "cpu_s": 38.9
+  },
+  {
+   "item": "Routine: s3-approval",
+   "why": "approval recorders",
+   "basis": "10 rows x mean 3.224 CPU-s (6 rows in v0.5.13)",
+   "cpu_s": 32.2
+  },
+  {
+   "item": "Routine: ci-evidence",
+   "why": "fast CI evidence reads",
+   "basis": "6 rows x mean 2.042 CPU-s (3 rows in v0.5.13)",
+   "cpu_s": 12.3
+  },
+  {
+   "item": "Routine: ay2-ci-evidence",
+   "why": "full CI evidence reads (the src/ commit, S3, R2, the seal)",
+   "basis": "4 rows x mean 8.885 CPU-s (3 rows in v0.5.13)",
+   "cpu_s": 35.5
+  }
+ ],
+ "download_rows": [
+  {
+   "item": "Routine: codex",
+   "why": "up to 3 rounds for each of about 9 closed questions, and the final review",
+   "basis": "30 rows x mean 50000000 bytes (102 rows in v0.5.13)",
+   "bytes": 1500000000
+  },
+  {
+   "item": "Routine: gh2+gh3+gh4+gh5+gh6+gh7+gh",
+   "why": "posts, reads and CI states",
+   "basis": "150 rows x mean 4941685 bytes (463 rows in v0.5.13)",
+   "bytes": 741252700
+  },
+  {
+   "item": "Routine: push",
+   "why": "one push per batch",
+   "basis": "60 rows x mean 2000000 bytes (138 rows in v0.5.13)",
+   "bytes": 120000000
+  },
+  {
+   "item": "Routine: order-proof-v2",
+   "why": "order-proof receipts",
+   "basis": "12 rows x mean 67678 bytes (18 rows in v0.5.13)",
+   "bytes": 812139
+  },
+  {
+   "item": "Routine: s3-approval",
+   "why": "approval recorders",
+   "basis": "10 rows x mean 5000000 bytes (6 rows in v0.5.13)",
+   "bytes": 50000000
+  },
+  {
+   "item": "Routine: ci-evidence",
+   "why": "fast CI evidence reads",
+   "basis": "6 rows x mean 3000000 bytes (3 rows in v0.5.13)",
+   "bytes": 18000000
+  },
+  {
+   "item": "Routine: ay2-ci-evidence",
+   "why": "full CI evidence reads (the src/ commit, S3, R2, the seal)",
+   "basis": "4 rows x mean 110000000 bytes (3 rows in v0.5.13)",
+   "bytes": 440000000
+  },
+  {
+   "item": "The screening from position 121: at most 167 products at the 4,000,001-byte transfer bound",
+   "basis": "a bound",
+   "why": "BJ2's transfer bound; v0.5.13 read 216,408,960 bytes for 113 stars",
+   "bytes": 668000167
+  }
+ ],
+ "cpu_total": 62598.9,
+ "download_total": 3538065006,
+ "cpu_high_end_x1_1": 68858.8,
+ "download_high_end_x1_1": 3891871507,
+ "caps_proposed": {
+  "cpu_s": 79200.0,
+  "download_bytes": 5000000000,
+  "disk_bytes": 5000000000
+ },
+ "fits": {
+  "cpu": true,
+  "downloads": true,
+  "disk": true
+ },
+ "slack": {
+  "cpu_s": 10341.2,
+  "download_bytes": 1108128493
+ }
+}
