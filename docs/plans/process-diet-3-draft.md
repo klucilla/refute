@@ -135,15 +135,15 @@ The review's S7, as written:
 > - Unit tests and CI must NOT depend on the network. Use synthetic data (injected signals) for tests.
 > - No check may PASS without evidence that it examined data. Every TestResult reports its coverage; zero coverage is INCONCLUSIVE, never PASS. This applies to every domain pack.
 
-Also unchanged, from the proposal's section 4: the ask-first list of "Working mode (v0.3)", item 3
-(first run of third-party code, public text, deletion outside `.cache/`, force push), each an
-individual approval; the engineering lane never merges a change of its own lane rule and never
-changes a dependency.
+*(Codex's round, blocking item on section 5, as written:)*
+
+> All safeguards and examples in section 4 of `two-lanes-proposal.md` carry forward. The full ask-first list in `CLAUDE.md`, Working mode (v0.3), item 3, and the individual approvals under GitHub operations remain in force. Each applicable approval is individual. The engineering lane never merges a change to its own lane rule. A dependency change stays a confirmatory-lane step, planned before a lock.
 
 ## 6. Known results (the v0.5.13 numbers the review used)
 
-Copied from the review's sections 3 and 5 ("my estimate from comment titles" where it says so).
-They are the review's counts from the records; they are not recomputed here.
+*(Codex's round, as written:)* "The counts below are reported by the blind review in sections 2, 3
+and 5. They were not independently recomputed for this draft. The projected effects of S1 to S6 are
+the reviewer's estimates from comment titles, without reading each decision block."
 
 - **The journal:** `docs/validation/v0.5.13/log.jsonl`, 6,038 lines, 3,019 metered executions, of
   which 20 emitted a case value.
@@ -163,14 +163,48 @@ They are the review's counts from the records; they are not recomputed here.
   about 45 to 55; blind reviews 8 to 4; amendments 11 to 4; journal 3,019 entries to about 100.
 - **The v0.5.12 package work:** seven single approvals (D4, D5, E5, F2, F3, J4, J5), recorded as
   "work outside the charter".
+- *(Codex's round, as written:)* "The review attributes 2,999 of 3,019 journal entries and nine
+  launcher versions to the accounting burden addressed by S1. The 6,038-line journal includes
+  metering after the v0.5.13 close. The reviewer estimated about zero effect from the original
+  two-lanes proposal alone. Of the roughly 26 stops estimated to go under S1 to S6, roughly 16
+  concern ceilings, time box, metering or accounting, and roughly 10 concern F1 blind reviews and
+  adoptions. The estimate leaves amendment 2's eight revisions and three blind reviews, and every
+  rerun approval, in place."
 
 ## 7. What adoption would take (none taken)
 
 1. The confirmation blind review of this draft (the approval, item 6 (c)).
 2. The maintainer's decision on S7 and on the text, citing a commit SHA in #218.
 3. Then, in one commit, the adopted rows applied to `CLAUDE.md` and `ROADMAP.md`; `scripts/lane.py`
-   and its tests as a guarded change (B6).
+   and its tests as a guarded change (B6). *(Codex's round, as written:)* "The adoption record also
+   identifies the implementation status of B3's open-lock registry and B7's commit-time and CI
+   checks. Any unresolved safeguard interaction and the decision on S7 belong in that record."
+
+The proposal's table row "Charter, lock, blind review: none" (engineering lane) is subject to B6
+and S4 (Codex's round, non-blocking); the proposal's quoted excerpts are refreshed at the adoption
+SHA.
 
 ## 8. Codex's round on this draft
 
-(One read-only round; filled after it.)
+One read-only round (prompt and answer stored in [`process-diet-3-codex/`](process-diet-3-codex/))
+on `5f7bd3fa629f17857ef92aca202327d6cf58b69a`: **`NOT_APPROVABLE` as written**, three blocking
+items, all text, applied above and not reviewed again (section 5's preservation paragraph; section
+6's attribution and added context; section 7's adoption record). It found the replacement texts
+faithful ("No replacement word differs, is missing, or was added") and all six line anchors right.
+
+## 9. Open items: safeguard concerns Codex recorded (the meaning of the draft is not changed)
+
+Each is copied from Codex's round, as written; the review's replacement texts stay intact. They are
+for the confirmation blind review and the maintainer.
+
+| Location | Open safeguard concern |
+| --- | --- |
+| **B1 and B5** | The `free` pattern includes `docs/engineering/log.jsonl`, so the classifier would accept edits or deletions that violate B5's append-only rule. It also classifies additions under `docs/plans/` by path alone, including a file whose purpose could be pre-registration or another protected record. B5's wording about exposed targets must still inherit item 4's **public-data** restriction, limits on new diagnostics, and every rerun approval. |
+| **B3** | The exception for "the locked round's own commits" can admit a change inside the lock's code hash. "Emptied in the results commit" can also clear protection for another outstanding claim if locks overlap. The text leaves open how each claim stays protected until its own result and how a hash-changing commit follows the existing lock rules. |
+| **B4 and B7** | B4 requires recorded-value tests "in that CI run" even for docs-only work whose run has no tests. Its CI shorthand also says `fast` outside `src/**`, although the current planner assigns `full` to workflows, `pyproject.toml` and `uv.lock` too. B7's job can report failure after a direct push, and its wording leaves open how the required evidence is checked before `main` moves, how the approval is verified against the final SHA after a rebase, and how a `phase` change is checked against the **authorized charter**, beyond checking that some phase is open. The existing exact-SHA full-CI gates for locks, tags, releases, acceptances and dependency changes still apply. |
+| **B1, B6 and S4** | Guarded approval can be read as sufficient for changes to workflow or pre-commit pins, dependency cooldown configuration, command guards or other operational rules. The existing dependency rules cover Actions and hooks too. S4 narrows the current general blind-review rule and leaves safety, privacy, machine, deletion or dependency rules outside `CLAUDE.md` and `ROADMAP.md` exposed to adoption before blind review. B1 explicitly preserves blind review for the lane lists, while §5 bars the engineering lane from merging its own lane-rule change. The draft leaves open who merges such a rule change and how the standing protections apply to guarded changes. |
+| **S1 and S2** | S1's "never … journaled" can be read to exclude Git or `gh` order receipts, or failed or abandoned scientific attempts that produced no case value. S2 protects evidence for a criterion, but "a slip is an erratum" and "failed scientific targets only" can be read to drop evidence of a breached stop or strip a standing limit from later results. v0.5.13's adopted label expressly carries the late records forward. Exemptions from accounting need to preserve order, provenance, coverage, failure records, and existing limits labels. |
+| **S3** | The ban on a charter requiring "an approval of a first run" can be read to waive the independent first-run approval for third-party code. The ban on order proofs or blind reviews can likewise be read to exclude one already required by a standing rule. A one-line cap increase also leaves open whether approval must precede the affected work. |
+| **S5** | The 20-round stop and the narrow list of fixes that go back to Codex are compatible with safeguards if required final and independent reviews still hold. The open case is a fix affecting order, hidden-data access, coverage or evidence without changing a rule, threshold or case list, or a budget reached before a required review. Neither the review budget nor a prior review supplies the missing evidence. |
+| **S6** | Independent assessment can be read as permission to execute a dependent step after its precondition fails. In this checkout, #224 remains unmet and Part B remains blocked. Recording another criterion's status leaves the registered execution order and advancement conditions in force. |
+| **S7-a** | The direct-commit option has no equivalent in the draft for B4's PR-linked review record or B7's "merge once section 2.2 holds." A commit-time classification alone does not supply those checks or the current local checks and end-of-round review. This is a question for the open choice. **B2** and **S7-b** introduce no separate safeguard conflict beyond the shared lane concerns above. |
