@@ -73,22 +73,39 @@ how later work is done.
 
 ## Current phase
 
-**v0.5.14 The F1 real-noise finding: research note and data record.** Open since
-2026-11-30T20:52:48Z, the timestamp of the maintainer's approval
-([#218, comment 7291597965](https://github.com/klucilla/refute/issues/218#issuecomment-7291597965)),
-which cites the charter's commit `189d016ceb68613c89f072b5c95ab4e52fc4d006`.
-- **Charter:** [docs/plans/v0.5.14-f1-note-charter.md](docs/plans/v0.5.14-f1-note-charter.md),
-  SHA-256 `cb2525e4b75f79bef199334cc044389263d93f5a00fb7f95f310f7fbcfa1cb29`, with choice Z and caps
-  of 7,200 CPU-s, 1 GB of downloads and 1 GB of peak disk (the approval, items 3 and 4).
-- **Time box:** seven calendar days, to 2026-12-07T20:52:48Z.
-- **Scope:** a research note and a Zenodo draft from committed records only; no scientific
-  execution. Two stops: the charter's approval (given) and the approval of the note, the Zenodo
-  draft and the phase report.
-- **Not changed:** the v0.5.14 charter draft on #224's follow-up was not approved and stays as a
-  record; #224 stays open and unmet; Part B stays blocked: a close with declared limits does not
-  satisfy a failed precondition (the v0.5.13 charter, section 2). The decision:
-  [DIRECTION-2026-11-30](https://github.com/klucilla/refute/issues/218#issuecomment-7291090958)
-  (#218), items 1 to 3.
+**No phase is open.** v0.5.14 closed on 2026-11-30 (record below). #224 stays open and unmet;
+Part B stays blocked: a close with declared limits does not satisfy a failed precondition (the
+v0.5.13 charter, section 2). The v0.5.14 charter draft on #224's follow-up was not approved and
+stays as a record
+([DIRECTION-2026-11-30](https://github.com/klucilla/refute/issues/218#issuecomment-7291090958),
+items 1 and 2).
+
+### Previous phase record: v0.5.14 The F1 real-noise finding: research note and data record
+
+**Closed on 2026-11-30: 'closed; gate WEAKENED (two important findings tracked in #59: the
+deletion guard of bz2_delete.py; CI's network-dependent setup)'**, by the maintainer's decision in
+[#218, comment 7292872697](https://github.com/klucilla/refute/issues/218#issuecomment-7292872697),
+under the advance rule, case (a). It had opened on 2026-11-30T20:52:48Z
+([#218, comment 7291597965](https://github.com/klucilla/refute/issues/218#issuecomment-7291597965)).
+- **Charter:** [docs/plans/v0.5.14-f1-note-charter.md](docs/plans/v0.5.14-f1-note-charter.md)
+  (commit `189d016ceb68613c89f072b5c95ab4e52fc4d006`, SHA-256
+  `cb2525e4b75f79bef199334cc044389263d93f5a00fb7f95f310f7fbcfa1cb29`), with choice Z.
+- **Report:** [docs/reports/v0.5.14-report.md](docs/reports/v0.5.14-report.md), approved at stop 2
+  ([#218, comment 7292491174](https://github.com/klucilla/refute/issues/218#issuecomment-7292491174)).
+- **The note:** [docs/validation/v0.5.14/note/f1-real-noise-note.md](docs/validation/v0.5.14/note/f1-real-noise-note.md);
+  not submitted anywhere until a reader from the field has read it.
+- **The data record:** Zenodo, DOI 10.5281/zenodo.24697706, created and published by the
+  maintainer ([the dated record](docs/validation/v0.5.14/zenodo/published-record-2026-11-30.md)).
+- **The gate:** one fresh read-only Codex thread on a clean checkout of
+  `37049773e48eaa4d585323760b6deac01b32b1aa`: `WEAKENED`
+  ([docs/gates/v0.5.14-review.md](docs/gates/v0.5.14-review.md)); its two important findings are
+  tracked in #59.
+- **Exit criteria** (the charter, section 9):
+  - [x] The checked note and Zenodo draft exist, with the note's and every deposit file's SHA-256
+    recorded and each cited record's hash verified from git (the report; the gate, criterion 1).
+  - [x] The maintainer approves both products (stop 2, comment 7292491174).
+- **Records:** `docs/validation/v0.5.14/` (the run log, the errata log, the note, the Zenodo
+  package). Labels: `exploratory`, `method_status: not_validated`.
 
 ### Previous phase record: v0.5.13 Battery version 5: calibration on development data, Part A
 
@@ -336,6 +353,7 @@ is the one its record gives.
 | v0.5.11 Battery version 5: specification and software | 2026-11-25 | declared limits (gate `REFUTED`: criterion 6 not demonstrated) | [archive](docs/history/roadmap-archive.md#v0511-battery-version-5-specification-and-software) | [report](docs/reports/v0.5.11-report.md) |
 | v0.5.12 Battery version 5: corrections before calibration | 2026-11-26 | declared limits (gate `REFUTED`: criteria 2 and 6 not met) | [archive](docs/history/roadmap-archive.md#v0512-battery-version-5-corrections-before-calibration) | [report](docs/reports/v0.5.12-report.md) |
 | v0.5.13 Battery version 5: calibration on development data, Part A | 2026-11-30 | closed with declared limits (gate `REFUTED`: criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null gate and the zero not_assessed requirement; criterion 6: X8 and X2-r21 recorded late; steps 4 and 5 not run) | [record](#previous-phase-record-v0513-battery-version-5-calibration-on-development-data-part-a) (in this file until it moves to the archive) | [report](docs/reports/v0.5.13-report.md) |
+| v0.5.14 The F1 real-noise finding: research note and data record | 2026-11-30 | closed; gate `WEAKENED` (two important findings tracked in #59: the deletion guard of bz2_delete.py; CI's network-dependent setup) | [record](#previous-phase-record-v0514-the-f1-real-noise-finding-research-note-and-data-record) (in this file until it moves to the archive) | [report](docs/reports/v0.5.14-report.md) |
 
 ## Horizon
 

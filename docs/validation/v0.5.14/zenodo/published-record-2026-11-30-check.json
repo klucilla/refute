@@ -1,0 +1,102 @@
+{
+ "schema": "refute-v0514-zenodo-published-check-1",
+ "url": "https://zenodo.org/api/records/24697706",
+ "doi": "10.5281/zenodo.24697706",
+ "state": "done",
+ "submitted": true,
+ "publication_date": "2026-11-30",
+ "created": "2026-11-30T21:46:02.961911+00:00",
+ "modified": "2026-11-30T21:46:03.731437+00:00",
+ "title": "Refute v0.5.14: the odd-even test F1 on 40 real TESS light curves (exploratory records)",
+ "files_published": 8,
+ "files": [
+  {
+   "file": "LICENSE",
+   "published_md5": "md5:24cdfc643588ce69f327946bb86ddeee",
+   "published_size": 10764,
+   "local_file": "docs/validation/v0.5.14/zenodo/deposit/LICENSE",
+   "local_md5": "md5:24cdfc643588ce69f327946bb86ddeee",
+   "local_size": 10764,
+   "local_sha256": "ded5d2dc8cc209e1e6cc03f7c259ceac510a2e20a0f2918f6972798a727c7f87",
+   "equal": true
+  },
+  {
+   "file": "MANIFEST-sha256.json",
+   "published_md5": "md5:a7e0db93f2fb3c7f304c0af5fce7dcb0",
+   "published_size": 1862,
+   "local_file": "docs/validation/v0.5.14/zenodo/MANIFEST-sha256-r2.json",
+   "local_md5": "md5:a7e0db93f2fb3c7f304c0af5fce7dcb0",
+   "local_size": 1862,
+   "local_sha256": "df4b6c95a5904778cb05482886b63fe1b7014fe18d95ccefed0a7f1a185de02f",
+   "equal": true
+  },
+  {
+   "file": "README.md",
+   "published_md5": "md5:44c17f813c54e808671a7413a6ec07c3",
+   "published_size": 5159,
+   "local_file": "docs/validation/v0.5.14/zenodo/deposit/README.md",
+   "local_md5": "md5:44c17f813c54e808671a7413a6ec07c3",
+   "local_size": 5159,
+   "local_sha256": "c87ecb5852dc61f3f37f59b37b68842e19e8a027b1a38ec9ed468fb26014036b",
+   "equal": true
+  },
+  {
+   "file": "bm-diagnostic-v2.json",
+   "published_md5": "md5:a5825be0d4bad908a439043e836488d0",
+   "published_size": 1456887,
+   "local_file": "docs/validation/v0.5.14/zenodo/deposit/bm-diagnostic-v2.json",
+   "local_md5": "md5:a5825be0d4bad908a439043e836488d0",
+   "local_size": 1456887,
+   "local_sha256": "4296271f62600a1f452b00cfcf0cd498245f8be1e92e62578761389c6fd06ac6",
+   "equal": true
+  },
+  {
+   "file": "c4a-stage-a.json",
+   "published_md5": "md5:6c63a262890ceb11d152018074433091",
+   "published_size": 1658691,
+   "local_file": "docs/validation/v0.5.14/zenodo/deposit/c4a-stage-a.json",
+   "local_md5": "md5:6c63a262890ceb11d152018074433091",
+   "local_size": 1658691,
+   "local_sha256": "44005540960c5f3b54c82a9bb98d049cdacff12b4fc7b468a9a296b77f5bdf4b",
+   "equal": true
+  },
+  {
+   "file": "make_table.py",
+   "published_md5": "md5:1be37d644d203d9facae361e1b84780d",
+   "published_size": 5241,
+   "local_file": "docs/validation/v0.5.14/zenodo/deposit/make_table.py",
+   "local_md5": "md5:1be37d644d203d9facae361e1b84780d",
+   "local_size": 5241,
+   "local_sha256": "ba3a4d5d662397210587b9b28d96c6f2663f4861088e13e0f3933640970faa1a",
+   "equal": true
+  },
+  {
+   "file": "s3-result-r.json",
+   "published_md5": "md5:d5dc4ea409144480db5beb7373ac425e",
+   "published_size": 46779,
+   "local_file": "docs/validation/v0.5.14/zenodo/deposit/s3-result-r.json",
+   "local_md5": "md5:d5dc4ea409144480db5beb7373ac425e",
+   "local_size": 46779,
+   "local_sha256": "69b98b33875ec88f3c02138a03ac0abb95499ecae7ad5b69e6593259551923da",
+   "equal": true
+  },
+  {
+   "file": "table1.csv",
+   "published_md5": "md5:ddfb2bae7fd32f5518106d488b52668a",
+   "published_size": 869,
+   "local_file": "docs/validation/v0.5.14/zenodo/deposit/table1.csv",
+   "local_md5": "md5:ddfb2bae7fd32f5518106d488b52668a",
+   "local_size": 869,
+   "local_sha256": "f262d2dd3deedbfab9538d66f0cc60d8188576938a85837620700b19b356d257",
+   "equal": true
+  }
+ ],
+ "files_equal": true,
+ "description": {
+  "phrase_in_local": 1,
+  "phrase_in_published": 1,
+  "equal_after_the_accepted_change": false,
+  "diff": "--- \n+++ \n@@ -1,6 +1,6 @@\n <p>Exploratory Refute records of an odd-even transit-depth test (F1, which implements the OE_box statistic described for LEO-Vetter) on 40 real TESS SPOC 2-minute light curves (20 quiet and 20 active stars, one sector each), with injected equal-depth, red-control, white-control and alternating-depth box transits. Method status: <code>not_validated</code>. Limits label of the phase that produced them: <code>closed with declared limits (gate REFUTED: criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null gate and the zero not_assessed requirement; criterion 6: X8 and X2-r21 recorded late; steps 4 and 5 not run)</code>. Nothing here is a verdict on any star, candidate or planet.\n-<p>Refute's fixed threshold of 3 rejected 51 of 1,000 planned equal-depth slots in the quiet class and 79 of 1,000 in the active class. It assessed 998 and 979 slots, respectively. A post hoc diagnostic found higher median reduced chi-square for in-transit epoch means than for baseline bins. Stage A excluded 23 non-evaluable star-slot pairs under its calibration-only rule. No recorded grid value met all Stage A limits in both classes. The results apply to this panel and Refute's implementation and detrending. Refute never ran LEO-Vetter's code.\n-<p>Files: the panel's result, the post hoc diagnostic, the post hoc calibration attempt, the note's Table 1, a copy of the script that makes it, and the Apache-2.0 LICENSE for that script. The bundled script is a copy of <code>docs/validation/v0.5.14/note/make_table.py</code>; to regenerate Table 1, use the script at that path in a Refute checkout of the reviewed commit and run it from the repository root, as README.md describes. See <code>README.md</code> and <code>MANIFEST-sha256.json</code> (file sizes, SHA-256 and the repository commit at which each file equals its source). The panel's input manifest is not included because it holds third-party ephemerides of known TESS Objects of Interest; it is cited by path and SHA-256 in README.md. No TESS light curve or pixel file is included; they are available from MAST at STScI.\n-<p>Dataset license: CC BY 4.0 for the three Refute result records and <code>table1.csv</code>. The bundled <code>make_table.py</code> is covered by the Refute repository's Apache License 2.0. See the included <code>LICENSE</code> and the dated sources record. The records hold TESS Input Catalog identifiers (Stassun et al. 2019, AJ 158, 138); their data terms are unconfirmed. TESS data: MAST states that most data it hosts are public domain under CC0, with listed exceptions; the reading that the products used here are outside those exceptions is unconfirmed.\n-<p>This paper includes data collected with the TESS mission, obtained from the MAST data archive at the Space Telescope Science Institute (STScI). Funding for US Institutions for the TESS mission is provided by the NASA Explorer Program. STScI is operated by the Association of Universities for Research in Astronomy, Inc., under NASA contract NAS5-26555.\n+\n<p>Refute's fixed threshold of 3 rejected 51 of 1,000 planned equal-depth slots in the quiet class and 79 of 1,000 in the active class. It assessed 998 and 979 slots, respectively. A post hoc diagnostic found higher median reduced chi-square for in-transit epoch means than for baseline bins. Stage A excluded 23 non-evaluable star-slot pairs under its calibration-only rule. No recorded grid value met all Stage A limits in both classes. The results apply to this panel and Refute's implementation and detrending. Refute never ran LEO-Vetter's code.\n+\n<p>Files: the panel's result, the post hoc diagnostic, the post hoc calibration attempt, the note's Table 1, a copy of the script that makes it, and the Apache-2.0 LICENSE for that script. The bundled script is a copy of <code>docs/validation/v0.5.14/note/make_table.py</code>; to regenerate Table 1, use the script at that path in a Refute checkout of the reviewed commit and run it from the repository root, as README.md describes. See <code>README.md</code> and <code>MANIFEST-sha256.json</code> (file sizes, SHA-256 and the repository commit at which each file equals its source). The panel's input manifest is not included because it holds third-party ephemerides of known TESS Objects of Interest; it is cited by path and SHA-256 in README.md. No TESS light curve or pixel file is included; they are available from MAST at STScI.\n+\n<p>Dataset license: CC BY 4.0 for the three Refute result records and <code>table1.csv</code>. The bundled <code>make_table.py</code> is covered by the Refute repository's Apache License 2.0. See the included <code>LICENSE</code> and the dated sources record. The records hold TESS Input Catalog identifiers (Stassun et al. 2019, AJ 158, 138); their data terms are unconfirmed. TESS data: MAST states that most data it hosts are public domain under CC0, with listed exceptions; the reading that the products used here are outside those exceptions is unconfirmed.\n+\n<p>This paper includes data collected with the TESS mission, obtained from the MAST data archive at the Space Telescope Science Institute (STScI). Funding for US Institutions for the TESS mission is provided by the NASA Explorer Program. STScI is operated by the Association of Universities for Research in Astronomy, Inc., under NASA contract NAS5-26555.\n "
+ },
+ "raw_sha256": "6d0eeacc2a07fd7616e4b2b1ea0ed67aa02369c0aa9ef0abb65f695a4814c730"
+}

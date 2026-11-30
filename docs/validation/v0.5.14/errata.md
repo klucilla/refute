@@ -15,6 +15,14 @@ commit, correction, impact). Labels: `exploratory`, `method_status: not_validate
   field, and the note's README says so.
 - **Impact:** none on the table's bytes; provenance is in the run log.
 
+## 2026-11-30: the publication check formatted after its run
+- **Source:** `docs/validation/v0.5.14/zenodo/check_published.py`, run once (run 88) before
+  `ruff format` changed its layout (run 91).
+- **Correction:** none; the logic is unchanged, and its outputs are stored with their SHA-256 beside
+  the dated record.
+- **Impact:** none on any output. The report's `description_ok: false` reflects only the four
+  newlines that the maintainer then accepted (block CC, continuation).
+
 ## 2026-11-30: the note and the Zenodo draft revised under Codex's round
 - **Source:** the drafts at `d09c168fbeb3d6ec9e4898dbd24b62605a5cc247`.
 - **Correction:** Codex's six blocking items applied (the procedure; the bounded title, abstract,
