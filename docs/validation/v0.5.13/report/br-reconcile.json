@@ -1,44 +1,54 @@
 {
- "schema": "refute-v0513-br-reconcile-1",
+ "schema": "refute-v0513-br-reconcile-2",
  "labels": [
   "exploratory",
   "verification, not a rerun",
   "method_status: not_validated"
  ],
  "cursor": {
-  "line": 5620,
-  "attempt_id": "736819270c2d44ff85b2d5cf52ce8916",
-  "utc": "2026-11-30T01:41:49Z"
+  "line": 5676,
+  "attempt_id": "35e9225e08ab49279633fb9cd42b13f1",
+  "utc": "2026-11-30T02:05:24Z",
+  "recounted": "journal lines 1 to 5675"
+ },
+ "inputs_sha256": {
+  "journal_prefix": "5d8d49d0ed0f97af09475145b671ef1b1c89b7b187be7b08fc1b064f1bdf9c0a",
+  "ledger": "1287ad32255fec2ae2da55a9a5a0341876594bfce60fa8243581042fcf3c61b3",
+  "exceptions": "2d087b0fbbc4afac534e28a74a41216658a5e2815b56273dcb0ec42bf0ab2e0e"
  },
  "journal": {
-  "lines": 5619,
-  "before": 2809,
-  "after": 2807,
+  "entries": 5675,
+  "before": 2837,
+  "after": 2835,
   "abandoned": 2,
+  "abandoned_attempts": [
+   "5c0f04f7f37443808e05c567b8415c87",
+   "8c54dacd80f34221afc17459e41d5de0"
+  ],
   "open_before_cursor": []
  },
  "recount": {
   "charged": {
-   "cpu_s": 29072.622,
-   "download_bytes": 7851379696,
+   "cpu_s": 30090.76,
+   "download_bytes": 7901379696,
    "disk_peak_bytes": 1199241106
   },
   "parts": {
-   "settled_measured_cpu_s": 27130.022,
+   "settled_measured_cpu_s": 27279.96,
    "unsettled_charged_cpu_s": 1620.0,
-   "exceptions_cpu_s": 322.6,
+   "exceptions_cpu_s": 1190.8,
    "exceptions_download_bytes": 5400000
   }
  },
  "ledger_charged": {
-  "cpu_s": 29072.622,
-  "download_bytes": 7851379696,
+  "cpu_s": 30090.76,
+  "download_bytes": 7901379696,
   "disk_peak_bytes": 1199241106
  },
  "charged_before_of_this_unit": {
-  "cpu_s": 29072.622,
+  "cpu_s": 30090.76,
   "disk_peak_bytes": 1199241106,
-  "download_bytes": 7851379696
+  "download_bytes": 7901379696
  },
  "caps": {
   "cpu_s": 50400.0,
@@ -263,12 +273,23 @@
     "original": "f60a2010891e423889e00f775cfbcb35",
     "reason": "BH3 (#218): Codex's BF3 round 3 tool and plan-conformance fixes (committed) change the screening tool and the chain's bound code; the screening manifest is frozen again through launch_v9, on paper only (no light curve, no download, no case value)"
    }
+  },
+  {
+   "attempt_id": "a8cd3bb53d1d4ec4b466789d17ab1cd1",
+   "unit": "br-recount",
+   "retry": {
+    "class": "checker",
+    "kind": "class",
+    "original": "58968df79576491ab4c884bd59a3a68d",
+    "reason": "checker retry: Codex BR round 1 tool findings fixed in br_recount.py (committed); it now recomputes the whole table, the gate booleans, the qualifying values and the exit from the rows; read-only, no case value"
+   }
   }
  ],
  "exceptions": {
-  "open_lines": 31,
+  "open_lines": 32,
   "marked_recorded_late": [
-   "X8"
+   "X8",
+   "X2-r21"
   ],
   "x2_reconciliations": [
    "X2-r1",
@@ -290,9 +311,10 @@
    "X2-r17",
    "X2-r18",
    "X2-r19",
-   "X2-r20"
+   "X2-r20",
+   "X2-r21"
   ],
-  "last_x2_reconciliation": "X2-r20"
+  "last_x2_reconciliation": "X2-r21"
  },
  "telemetry_complete_in_ledger": false,
  "problems": [],

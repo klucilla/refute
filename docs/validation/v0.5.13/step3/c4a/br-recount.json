@@ -89,114 +89,362 @@
  "pass3_fail4_cases": [],
  "table_recount": {
   "2": {
-   "quiet_null": {
-    "fail": 6,
-    "not_assessed": 0
+   "quiet": {
+    "null": {
+     "rows": 1000,
+     "scored": 998,
+     "fail": 6,
+     "not_assessed": 0
+    },
+    "red": {
+     "rows": 1000,
+     "scored": 998,
+     "fail": 848,
+     "not_assessed": 0
+    },
+    "white": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 755,
+     "not_assessed": 2
+    },
+    "alternating": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 775,
+     "not_assessed": 2
+    },
+    "null_ok": false,
+    "red_ok": false
    },
-   "quiet_red": {
-    "fail": 848,
-    "not_assessed": 0
+   "active": {
+    "null": {
+     "rows": 1000,
+     "scored": 979,
+     "fail": 9,
+     "not_assessed": 0
+    },
+    "red": {
+     "rows": 1000,
+     "scored": 979,
+     "fail": 957,
+     "not_assessed": 0
+    },
+    "white": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 177,
+     "not_assessed": 21
+    },
+    "alternating": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 942,
+     "not_assessed": 21
+    },
+    "null_ok": false,
+    "red_ok": true
    },
-   "active_null": {
-    "fail": 9,
-    "not_assessed": 0
-   },
-   "active_red": {
-    "fail": 957,
-    "not_assessed": 0
-   }
+   "meets_every_gate": false
   },
   "4": {
-   "quiet_null": {
-    "fail": 8,
-    "not_assessed": 0
+   "quiet": {
+    "null": {
+     "rows": 1000,
+     "scored": 998,
+     "fail": 8,
+     "not_assessed": 0
+    },
+    "red": {
+     "rows": 1000,
+     "scored": 998,
+     "fail": 866,
+     "not_assessed": 0
+    },
+    "white": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 779,
+     "not_assessed": 2
+    },
+    "alternating": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 790,
+     "not_assessed": 2
+    },
+    "null_ok": false,
+    "red_ok": false
    },
-   "quiet_red": {
-    "fail": 866,
-    "not_assessed": 0
+   "active": {
+    "null": {
+     "rows": 1000,
+     "scored": 979,
+     "fail": 9,
+     "not_assessed": 0
+    },
+    "red": {
+     "rows": 1000,
+     "scored": 979,
+     "fail": 961,
+     "not_assessed": 0
+    },
+    "white": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 201,
+     "not_assessed": 21
+    },
+    "alternating": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 948,
+     "not_assessed": 21
+    },
+    "null_ok": false,
+    "red_ok": true
    },
-   "active_null": {
-    "fail": 9,
-    "not_assessed": 0
-   },
-   "active_red": {
-    "fail": 961,
-    "not_assessed": 0
-   }
+   "meets_every_gate": false
   },
   "8": {
-   "quiet_null": {
-    "fail": 8,
-    "not_assessed": 0
+   "quiet": {
+    "null": {
+     "rows": 1000,
+     "scored": 998,
+     "fail": 8,
+     "not_assessed": 0
+    },
+    "red": {
+     "rows": 1000,
+     "scored": 998,
+     "fail": 891,
+     "not_assessed": 0
+    },
+    "white": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 820,
+     "not_assessed": 2
+    },
+    "alternating": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 812,
+     "not_assessed": 2
+    },
+    "null_ok": false,
+    "red_ok": false
    },
-   "quiet_red": {
-    "fail": 891,
-    "not_assessed": 0
+   "active": {
+    "null": {
+     "rows": 1000,
+     "scored": 979,
+     "fail": 13,
+     "not_assessed": 0
+    },
+    "red": {
+     "rows": 1000,
+     "scored": 979,
+     "fail": 962,
+     "not_assessed": 0
+    },
+    "white": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 219,
+     "not_assessed": 21
+    },
+    "alternating": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 951,
+     "not_assessed": 21
+    },
+    "null_ok": false,
+    "red_ok": true
    },
-   "active_null": {
-    "fail": 13,
-    "not_assessed": 0
-   },
-   "active_red": {
-    "fail": 962,
-    "not_assessed": 0
-   }
+   "meets_every_gate": false
   },
   "16": {
-   "quiet_null": {
-    "fail": 9,
-    "not_assessed": 0
+   "quiet": {
+    "null": {
+     "rows": 1000,
+     "scored": 998,
+     "fail": 9,
+     "not_assessed": 0
+    },
+    "red": {
+     "rows": 1000,
+     "scored": 998,
+     "fail": 917,
+     "not_assessed": 0
+    },
+    "white": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 848,
+     "not_assessed": 2
+    },
+    "alternating": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 829,
+     "not_assessed": 2
+    },
+    "null_ok": false,
+    "red_ok": false
    },
-   "quiet_red": {
-    "fail": 917,
-    "not_assessed": 0
+   "active": {
+    "null": {
+     "rows": 1000,
+     "scored": 979,
+     "fail": 17,
+     "not_assessed": 0
+    },
+    "red": {
+     "rows": 1000,
+     "scored": 979,
+     "fail": 966,
+     "not_assessed": 0
+    },
+    "white": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 252,
+     "not_assessed": 21
+    },
+    "alternating": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 954,
+     "not_assessed": 21
+    },
+    "null_ok": false,
+    "red_ok": true
    },
-   "active_null": {
-    "fail": 17,
-    "not_assessed": 0
-   },
-   "active_red": {
-    "fail": 966,
-    "not_assessed": 0
-   }
+   "meets_every_gate": false
   },
   "32": {
-   "quiet_null": {
-    "fail": 16,
-    "not_assessed": 0
+   "quiet": {
+    "null": {
+     "rows": 1000,
+     "scored": 998,
+     "fail": 16,
+     "not_assessed": 0
+    },
+    "red": {
+     "rows": 1000,
+     "scored": 998,
+     "fail": 933,
+     "not_assessed": 0
+    },
+    "white": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 874,
+     "not_assessed": 2
+    },
+    "alternating": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 852,
+     "not_assessed": 2
+    },
+    "null_ok": false,
+    "red_ok": false
    },
-   "quiet_red": {
-    "fail": 933,
-    "not_assessed": 0
+   "active": {
+    "null": {
+     "rows": 1000,
+     "scored": 979,
+     "fail": 28,
+     "not_assessed": 0
+    },
+    "red": {
+     "rows": 1000,
+     "scored": 979,
+     "fail": 970,
+     "not_assessed": 0
+    },
+    "white": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 288,
+     "not_assessed": 21
+    },
+    "alternating": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 959,
+     "not_assessed": 21
+    },
+    "null_ok": false,
+    "red_ok": true
    },
-   "active_null": {
-    "fail": 28,
-    "not_assessed": 0
-   },
-   "active_red": {
-    "fail": 970,
-    "not_assessed": 0
-   }
+   "meets_every_gate": false
   },
   "64": {
-   "quiet_null": {
-    "fail": 24,
-    "not_assessed": 0
+   "quiet": {
+    "null": {
+     "rows": 1000,
+     "scored": 998,
+     "fail": 24,
+     "not_assessed": 0
+    },
+    "red": {
+     "rows": 1000,
+     "scored": 998,
+     "fail": 949,
+     "not_assessed": 0
+    },
+    "white": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 896,
+     "not_assessed": 2
+    },
+    "alternating": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 872,
+     "not_assessed": 2
+    },
+    "null_ok": false,
+    "red_ok": true
    },
-   "quiet_red": {
-    "fail": 949,
-    "not_assessed": 0
+   "active": {
+    "null": {
+     "rows": 1000,
+     "scored": 979,
+     "fail": 35,
+     "not_assessed": 0
+    },
+    "red": {
+     "rows": 1000,
+     "scored": 979,
+     "fail": 973,
+     "not_assessed": 0
+    },
+    "white": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 322,
+     "not_assessed": 21
+    },
+    "alternating": {
+     "rows": 1000,
+     "scored": 1000,
+     "fail": 964,
+     "not_assessed": 21
+    },
+    "null_ok": false,
+    "red_ok": true
    },
-   "active_null": {
-    "fail": 35,
-    "not_assessed": 0
-   },
-   "active_red": {
-    "fail": 973,
-    "not_assessed": 0
-   }
+   "meets_every_gate": false
   }
  },
+ "meets_every_gate_recount": [],
+ "exit_recount": "exit 1",
  "problems": [],
  "equal": true
 }
