@@ -1,0 +1,42 @@
+{
+  "old": "4c9f8a650d3bb7cf8dffbd95d8007acfdf80ef23~1",
+  "new": "4c9f8a650d3bb7cf8dffbd95d8007acfdf80ef23",
+  "files": {
+    "CLAUDE.md": {
+      "normalized_equal": true,
+      "other_lines_unchanged": true,
+      "stray_hunks": [],
+      "two_lanes_verbatim_before_two_modes": true,
+      "each_text_present_fidelity_norm": {
+        "two-lanes (K1, P1, P11, P12, P13, P14)": true,
+        "row 1 (line 14)": true,
+        "line 52 (coherence)": true,
+        "S5 (lines 55-56)": true,
+        "S1 (line 57)": true,
+        "P4 (CLAUDE.md, Process diet 2 header)": true,
+        "row 4, S3, S6 (Process diet 2, item 1)": true,
+        "row 5 (Process diet 2, item 2; P2)": true,
+        "P5 (Working mode, item 1)": true,
+        "row 3, B7, K5 (Working mode, item 1; P7, P15)": true,
+        "row 6 (Working mode, item 2)": true,
+        "coherence bullet (Working mode, item 3)": true
+      },
+      "ok": true
+    },
+    "ROADMAP.md": {
+      "normalized_equal": true,
+      "other_lines_unchanged": true,
+      "stray_hunks": [],
+      "p6_first_line_below_table": true,
+      "each_text_present_fidelity_norm": {
+        "row 2 (P3)": true,
+        "S2 (after line 17)": true,
+        "P4 (ROADMAP.md, Process diet 2 bullet)": true,
+        "S4 (line 59)": true,
+        "P6 (closed-phases table)": true
+      },
+      "ok": true
+    }
+  },
+  "ok": true
+}
