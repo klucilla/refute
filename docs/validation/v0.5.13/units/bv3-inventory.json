@@ -1,0 +1,12 @@
+{
+ "name": "bv3-inventory",
+ "question": "A read-only inventory of .cache for the end-of-phase cleanup (the maintainer's block BV, item 3, recorded in #218 comment 7281369290): the top-level entries, the children of every v0513* folder, and every worktree or Python environment under .cache to depth 4, with file counts and bytes.",
+ "choices": "docs/validation/v0.5.13/tools/bv3_inventory.py, no arguments. Offline. Follows no link or junction and changes nothing; paths relative to the repository root.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bv3_inventory.py"],
+ "identity": ["docs/validation/v0.5.13/tools/bv3_inventory.py"],
+ "key": "tree",
+ "reserve": {"cpu_s": 600, "disk_bytes": 5000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker"
+}
