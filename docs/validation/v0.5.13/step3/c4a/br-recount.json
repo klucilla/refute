@@ -1,0 +1,202 @@
+{
+ "schema": "refute-v0513-br-recount-1",
+ "labels": [
+  "exploratory",
+  "post hoc",
+  "verification, not a rerun",
+  "method_status: not_validated"
+ ],
+ "stage_a": {
+  "path": "docs/validation/v0.5.13/step3/c4a/c4a-stage-a.json",
+  "sha256": "44005540960c5f3b54c82a9bb98d049cdacff12b4fc7b468a9a296b77f5bdf4b",
+  "rows": 8000
+ },
+ "panel": {
+  "path": "docs/validation/v0.5.13/step3/s3-result-r.json",
+  "sha256": "69b98b33875ec88f3c02138a03ac0abb95499ecae7ad5b69e6593259551923da"
+ },
+ "correction_3_recount_vs_panel": {
+  "quiet": {
+   "null": {
+    "rows": 1000,
+    "fail": 51,
+    "not_assessed": 2,
+    "panel_fail": 51,
+    "panel_not_assessed": 2,
+    "equal": true
+   },
+   "red": {
+    "rows": 1000,
+    "fail": 972,
+    "not_assessed": 2,
+    "panel_fail": 972,
+    "panel_not_assessed": 2,
+    "equal": true
+   },
+   "white": {
+    "rows": 1000,
+    "fail": 931,
+    "not_assessed": 2,
+    "panel_fail": 931,
+    "panel_not_assessed": 2,
+    "equal": true
+   },
+   "alternating": {
+    "rows": 1000,
+    "fail": 895,
+    "not_assessed": 2,
+    "panel_fail": 895,
+    "panel_not_assessed": 2,
+    "equal": true
+   }
+  },
+  "active": {
+   "null": {
+    "rows": 1000,
+    "fail": 79,
+    "not_assessed": 21,
+    "panel_fail": 79,
+    "panel_not_assessed": 21,
+    "equal": true
+   },
+   "red": {
+    "rows": 1000,
+    "fail": 976,
+    "not_assessed": 21,
+    "panel_fail": 976,
+    "panel_not_assessed": 21,
+    "equal": true
+   },
+   "white": {
+    "rows": 1000,
+    "fail": 368,
+    "not_assessed": 21,
+    "panel_fail": 368,
+    "panel_not_assessed": 21,
+    "equal": true
+   },
+   "alternating": {
+    "rows": 1000,
+    "fail": 967,
+    "not_assessed": 21,
+    "panel_fail": 967,
+    "panel_not_assessed": 21,
+    "equal": true
+   }
+  }
+ },
+ "pass_under_correction_3_fail_under_rule_3": 0,
+ "pass3_fail4_cases": [],
+ "table_recount": {
+  "2": {
+   "quiet_null": {
+    "fail": 6,
+    "not_assessed": 0
+   },
+   "quiet_red": {
+    "fail": 848,
+    "not_assessed": 0
+   },
+   "active_null": {
+    "fail": 9,
+    "not_assessed": 0
+   },
+   "active_red": {
+    "fail": 957,
+    "not_assessed": 0
+   }
+  },
+  "4": {
+   "quiet_null": {
+    "fail": 8,
+    "not_assessed": 0
+   },
+   "quiet_red": {
+    "fail": 866,
+    "not_assessed": 0
+   },
+   "active_null": {
+    "fail": 9,
+    "not_assessed": 0
+   },
+   "active_red": {
+    "fail": 961,
+    "not_assessed": 0
+   }
+  },
+  "8": {
+   "quiet_null": {
+    "fail": 8,
+    "not_assessed": 0
+   },
+   "quiet_red": {
+    "fail": 891,
+    "not_assessed": 0
+   },
+   "active_null": {
+    "fail": 13,
+    "not_assessed": 0
+   },
+   "active_red": {
+    "fail": 962,
+    "not_assessed": 0
+   }
+  },
+  "16": {
+   "quiet_null": {
+    "fail": 9,
+    "not_assessed": 0
+   },
+   "quiet_red": {
+    "fail": 917,
+    "not_assessed": 0
+   },
+   "active_null": {
+    "fail": 17,
+    "not_assessed": 0
+   },
+   "active_red": {
+    "fail": 966,
+    "not_assessed": 0
+   }
+  },
+  "32": {
+   "quiet_null": {
+    "fail": 16,
+    "not_assessed": 0
+   },
+   "quiet_red": {
+    "fail": 933,
+    "not_assessed": 0
+   },
+   "active_null": {
+    "fail": 28,
+    "not_assessed": 0
+   },
+   "active_red": {
+    "fail": 970,
+    "not_assessed": 0
+   }
+  },
+  "64": {
+   "quiet_null": {
+    "fail": 24,
+    "not_assessed": 0
+   },
+   "quiet_red": {
+    "fail": 949,
+    "not_assessed": 0
+   },
+   "active_null": {
+    "fail": 35,
+    "not_assessed": 0
+   },
+   "active_red": {
+    "fail": 973,
+    "not_assessed": 0
+   }
+  }
+ },
+ "problems": [],
+ "equal": true
+}
