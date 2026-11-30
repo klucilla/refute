@@ -31,8 +31,11 @@ each with the label its record gives:
 | v0.5.12 Battery version 5: corrections before calibration | 2026-11-26 | declared limits (gate `REFUTED`: criteria 2 and 6 not met) | [archive](history/roadmap-archive.md#v0512-battery-version-5-corrections-before-calibration) | [report](reports/v0.5.12-report.md) |
 
 The v0.5 line's failed targets stay listed and unmet: D1 (EB1 and EB2), D2, D4 and T2a. Every later
-result that uses its battery carries the label 'WEAKENED; does not meet D1, D2, D4, T2a'. The next
-phase, v0.5.13, is proposed only; its charter is a draft, not approved.
+result that uses its battery carries the label 'WEAKENED; does not meet D1, D2, D4, T2a'. v0.5.13
+(Part A) closed on 2026-11-30 with declared limits (gate `REFUTED`: criteria 3 to 6 not met; #224
+not met: F1 fails the real-curve null gate and the zero not_assessed requirement; criterion 6: X8
+and X2-r21 recorded late; steps 4 and 5 not run) (#218, comment 7281328672); no phase is open
+([ROADMAP.md](../ROADMAP.md)).
 
 ## 2. The README as it was on 2026-11-26 (moved literally)
 

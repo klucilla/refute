@@ -73,8 +73,46 @@ how later work is done.
 
 ## Current phase
 
-**v0.5.13 Battery version 5: calibration on development data is open,** since
+**No phase is open.** The next phase, a follow-up of #224 on the detrend's interpolation error,
+needs its own charter and approval (#218, comment 7281328672, item 3). Part B (v0.5.14 as sketched
+in the v0.5.13 charter) stays blocked: a close with declared limits does not satisfy a failed
+precondition (charter, section 2).
+
+### Previous phase record: v0.5.13 Battery version 5: calibration on development data, Part A
+
+**v0.5.13 Battery version 5: calibration on development data, Part A (preconditions): closed on
+2026-11-30 with declared limits (gate REFUTED: criteria 3 to 6 not met; #224 not met: F1 fails the
+real-curve null gate and the zero not_assessed requirement; criterion 6: X8 and X2-r21 recorded
+late; steps 4 and 5 not run)**, by the maintainer's decision recorded in #218, comment 7281328672,
+under the advance rule's amendment of 2026-11-21, option (c). It had opened on
 2026-11-27T00:13:24Z.
+- **The limits label:** 'closed with declared limits (gate REFUTED: criteria 3 to 6 not met; #224
+  not met: F1 fails the real-curve null gate and the zero not_assessed requirement; criterion 6:
+  X8 and X2-r21 recorded late; steps 4 and 5 not run)'. Every later result that uses this phase's
+  work carries it. This relaxes no target and changes no verdict.
+- **The report:** [docs/reports/v0.5.13-report.md](docs/reports/v0.5.13-report.md), approved by the
+  maintainer (#218, comment 7281328672, item 1). Its failed targets are listed there.
+- **The gate reviews,** both `REFUTED`, and both stay so:
+  - [docs/gates/v0.5.13-review.md](docs/gates/v0.5.13-review.md), Claude Fable's, the binding
+    verdict, with [its record](docs/gates/v0.5.13-review-record.md);
+  - [docs/gates/v0.5.13-review-codex.md](docs/gates/v0.5.13-review-codex.md), Codex's second
+    opinion, with [its record](docs/gates/v0.5.13-review-codex-record.md).
+- **What the close does not open** (the same decision, item 3):
+  - Part B stays blocked (above);
+  - correction 4 and amendment 10, revision 2, stay not adopted;
+  - #224 stays open;
+  - the progress report due on 2026-12-11 is superseded by the close.
+- **Part A's exit criteria** (the charter's section 3), as the report records them:
+  - [x] 1. #226 passed: met, with its label (amendment 2, revision 8; item V1, below).
+  - [x] 2. #227 passed: met, with its label (item AL1, below).
+  - [ ] 3. #224 passed: not met. The real-curve panel failed (`panel_passes: false`), correction 4
+    was not adopted, and stage A found no ν₀ that meets every gate.
+  - [ ] 4. The reason map, emitted by the code and tested: not met (not run).
+  - [ ] 5. Identity and CI at the seal: not met (not run).
+  - [ ] 6. Accounting: not met. X8 and X2-r21 were recorded late, and the seal's reconciliation
+    did not run.
+
+The phase's record while it was open follows, unchanged except where the close marks it.
 - **The opening.** It opened with the record of the maintainer's approval (#218, comment
   7206278853) of the charter at `04402e7a`:
   [docs/plans/v0.5.13-charter.md](docs/plans/v0.5.13-charter.md), SHA-256
@@ -84,8 +122,8 @@ how later work is done.
   amendment 3, approved as it stands (#218, comment 7223634913, item L2), at `5d99b7b0` (SHA-256
   `e6981c1645c2531729b166b6f334d1750ace0f3999c619a3640200a56428aac4`):
   [docs/plans/v0.5.13-charter-amendment-3-extension.md](docs/plans/v0.5.13-charter-amendment-3-extension.md).
-  It is the charter's one extension. A short progress report against J2's estimate is due in #218
-  on 2026-12-11.
+  It is the charter's one extension. A short progress report against J2's estimate was due in #218
+  on 2026-12-11. *(Superseded by the close: #218, comment 7281328672, item 3.)*
 - **The checkpoints** are re-dated by amendment 4, approved as it stands (#218, comment
   7224251159, item M1), at `ac58d685` (SHA-256
   `28fc69d532f4e51455d720b7a8f1ff802adb0df9454e7a2f2b51dc16c5d75078`):
@@ -234,7 +272,8 @@ how later work is done.
   - A projection fits only if `consumed + 1.1 × (remaining projection + reserves) ≤ ceiling`.
   - Nothing else changes. The meter applies it through
     `docs/validation/v0.5.13/tools/launch_v9.py` from the adoption on.
-- **Step 3 (#224), in progress:** Part S ran once (#218, comment 7247334194) and the frozen rule
+- **Step 3 (#224), not met at the close** (criterion 3 above; its full history is in
+  [the report](docs/reports/v0.5.13-report.md)). Part S ran once (#218, comment 7247334194) and the frozen rule
   gave `part_s_passes: false` (`docs/validation/v0.5.13/step3/s3-result-s.json`), so #224 is
   not met in that measurement, whatever the real panel gives. The F1 correction path follows the
   charter (AS5).
@@ -249,8 +288,8 @@ how later work is done.
 
 Documents only: none is adopted, and none opens a phase.
 
-- **v0.5.13** is no longer a proposal: its charter is approved, and the phase is open (above). The
-  earlier proposal stays as a record:
+- **v0.5.13** is no longer a proposal: its charter was approved, and its Part A closed on
+  2026-11-30 with declared limits (above). The earlier proposal stays as a record:
   [docs/plans/v0.5.13-proposal.md](docs/plans/v0.5.13-proposal.md).
 - **Two lanes, engineering and confirmatory:**
   [docs/plans/two-lanes-proposal.md](docs/plans/two-lanes-proposal.md) (item A5a). It would
@@ -284,6 +323,7 @@ is the one its record gives.
 | v0.5.10 Census and feasibility | 2026-11-24 | declared limits (gate `REFUTED`) | [archive](docs/history/roadmap-archive.md#v0510-census-and-feasibility) | [report](docs/reports/v0.5.10-report.md) |
 | v0.5.11 Battery version 5: specification and software | 2026-11-25 | declared limits (gate `REFUTED`: criterion 6 not demonstrated) | [archive](docs/history/roadmap-archive.md#v0511-battery-version-5-specification-and-software) | [report](docs/reports/v0.5.11-report.md) |
 | v0.5.12 Battery version 5: corrections before calibration | 2026-11-26 | declared limits (gate `REFUTED`: criteria 2 and 6 not met) | [archive](docs/history/roadmap-archive.md#v0512-battery-version-5-corrections-before-calibration) | [report](docs/reports/v0.5.12-report.md) |
+| v0.5.13 Battery version 5: calibration on development data, Part A | 2026-11-30 | closed with declared limits (gate `REFUTED`: criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null gate and the zero not_assessed requirement; criterion 6: X8 and X2-r21 recorded late; steps 4 and 5 not run) | [record](#previous-phase-record-v0513-battery-version-5-calibration-on-development-data-part-a) (in this file until it moves to the archive) | [report](docs/reports/v0.5.13-report.md) |
 
 ## Horizon
 

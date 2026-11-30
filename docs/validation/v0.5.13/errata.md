@@ -186,3 +186,27 @@ anchored byte or a recorded result.
   7. the gate's checkouts "using the same gate protocol", in place of "only the protocol and the
      phase name".
 - **Impact:** text only.
+
+## 2026-11-30: the close (block BV)
+
+The maintainer's decision recorded in #218, comment 7281328672 (unedited; its first line names the
+report's SHA-256 `794a472b412632dd37f5b3c8dd7d4041c6ab455cd34866b9b02ff574306e1647`, which the
+meter read as the report's blob at `cb6ba7ee9999242457d9dff1ceeb851d92875e4d`, unit
+`bd3-blob-sha`). Block BV is recorded in comment 7281369290. This is the last entry for the report:
+from its approval on, a correction to it is a separate dated file (Process diet 2, item 5).
+
+- **`docs/reports/v0.5.13-report.md`** (source: `cb6ba7ee`): the title drops "(draft)", the status
+  note at the top records the approval and the close with the label (item 1), and the heading and
+  sentence that introduce the label say "adopted" in place of "proposed". The label's own text and
+  everything else are unchanged.
+- **`ROADMAP.md`:** "Current phase" says that no phase is open, that the next phase (a follow-up of
+  #224 on the detrend's interpolation error) needs its own charter and approval, and that Part B
+  stays blocked. The phase's record stays in `ROADMAP.md` as "Previous phase record", with the
+  label and Part A's exit criteria (only 1 and 2 ticked); a row is added to "Closed phases". The
+  stale lines (the 2026-12-11 progress report, step 3 "in progress", the proposals line saying the
+  phase is open) are marked. The record is not moved to `docs/history/roadmap-archive.md`: the
+  decision's item 4 allows no other file.
+- **`docs/STATUS.md`:** the sentence "The next phase, v0.5.13, is proposed only; its charter is a
+  draft, not approved." is replaced by the close and its label.
+- **Impact:** the records follow the decision. No verdict, lock, anchored byte or recorded result
+  changes; both gate reviews stay `REFUTED`.
