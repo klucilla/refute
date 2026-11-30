@@ -104,9 +104,22 @@ def remove() -> int:
     return 0 if rec["gone"] and rm.returncode == 0 else 1
 
 
+def check() -> int:
+    """Block BT: the checkout is at the reviewed commit and clean (read only)."""
+    path = (ROOT / CHECKOUT_REL).resolve()
+    head = git("rev-parse", "HEAD", cwd=path).stdout.decode().strip() if path.is_dir() else ""
+    status = git("status", "--porcelain", cwd=path).stdout.decode() if path.is_dir() else "x"
+    rec = {"checkout": CHECKOUT_REL, "head": head, "at_reviewed": head == REVIEWED,
+           "clean": status == ""}  # fmt: skip
+    print(json.dumps(rec))
+    return 0 if rec["at_reviewed"] and rec["clean"] else 1
+
+
 def main() -> int:
     if sys.argv[1:] == ["prepare"]:
         return prepare()
+    if sys.argv[1:] == ["check"]:
+        return check()
     if sys.argv[1:] == ["remove"]:
         return remove()
     sys.stderr.write(__doc__)

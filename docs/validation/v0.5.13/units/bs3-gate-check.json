@@ -1,0 +1,11 @@
+{
+ "name": "bs3-gate-check",
+ "question": "Block BT, item 2 (#218): check, read only, that the clean worktree .cache/v0513/gate-checkout is at the reviewed commit and clean, before the approved Codex launch.",
+ "choices": "docs/validation/v0.5.13/tools/bs3_gate.py check. Offline. Reads git only; writes nothing; emits no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bs3_gate.py", "check"],
+ "identity": ["docs/validation/v0.5.13/tools/bs3_gate.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 1000000},
+ "network": false,
+ "retry_class": "checker"
+}
