@@ -1,0 +1,11 @@
+{
+ "name": "delete-bq1",
+ "question": "Delete, by literal path with a prefix guard, block BO's leftover .cache/v0513/bo-dummy-guard.txt, after checking that it is a regular file directly inside .cache/v0513/ and untracked (the maintainer's block BQ, item 1, recorded in #218 comment 7265871903).",
+ "choices": "docs/validation/v0.5.13/tools/delete_bq1.py, no arguments; the path is a literal in the script. Offline. Nothing is deleted if any check fails. It prints the file's size and SHA-256 before deleting it.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/delete_bq1.py"],
+ "identity": ["docs/validation/v0.5.13/tools/delete_bq1.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 1000000},
+ "network": false,
+ "retry_class": "checker"
+}

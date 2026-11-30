@@ -10,8 +10,8 @@
   "disk_bytes": 5000000000
  },
  "charged": {
-  "cpu_s": 27905.041,
-  "download_bytes": 7803379696,
+  "cpu_s": 27964.697,
+  "download_bytes": 7820379696,
   "disk_peak_bytes": 1199241106
  },
  "within_caps_so_far": true,
@@ -52572,6 +52572,310 @@
    "download_bytes": 0,
    "write_bytes": 41,
    "disk_bound_bytes": 548453109,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "stage",
+   "label": null,
+   "attempt": "4e658c9a4d354be58693e1b874df3c4d",
+   "start": "2026-11-30T00:12:15Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 50000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.391,
+   "download_bytes": 0,
+   "write_bytes": 2568551,
+   "disk_bound_bytes": 551022827,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "commit-check",
+   "label": null,
+   "attempt": "59939074bca74fd8a0ebc8fef21d3ff1",
+   "start": "2026-11-30T00:12:19Z",
+   "reserve": {
+    "cpu_s": 300,
+    "disk_bytes": 100000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 6.172,
+   "download_bytes": 0,
+   "write_bytes": 11653264,
+   "disk_bound_bytes": 561777011,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "git-read",
+   "label": null,
+   "attempt": "fd44169440b44873a25106cc97669ec9",
+   "start": "2026-11-30T00:12:26Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.25,
+   "download_bytes": 0,
+   "write_bytes": 123,
+   "disk_bound_bytes": 550154856,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "bd3-blob-sha",
+   "label": null,
+   "attempt": "24cf15f22fc648848df93ba1594cfe26",
+   "start": "2026-11-30T00:12:35Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 5000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.453,
+   "download_bytes": 0,
+   "write_bytes": 75202,
+   "disk_bound_bytes": 550231225,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "push",
+   "label": null,
+   "attempt": "70ecc68050144f23bb7bdf2402a09c09",
+   "start": "2026-11-30T00:12:39Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 2000000
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 4.109,
+   "download_bytes": 2000000,
+   "write_bytes": 158696,
+   "disk_bound_bytes": 550320810,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "git-read",
+   "label": null,
+   "attempt": "30a3e5925a14493c8cba96f315f3eea2",
+   "start": "2026-11-30T00:12:49Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.156,
+   "download_bytes": 0,
+   "write_bytes": 41,
+   "disk_bound_bytes": 550168469,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "gh5",
+   "label": null,
+   "attempt": "7b9e889e1d78445abfdebf9be67f87e0",
+   "start": "2026-11-30T00:12:58Z",
+   "reserve": {
+    "cpu_s": 120,
+    "disk_bytes": 20000000,
+    "download_bytes": 5000000
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.328,
+   "download_bytes": 5000000,
+   "write_bytes": 462,
+   "disk_bound_bytes": 550172958,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "gh2",
+   "label": null,
+   "attempt": "53e1ddab1e164e5a95c9489d037415a9",
+   "start": "2026-11-30T00:13:30Z",
+   "reserve": {
+    "cpu_s": 120,
+    "disk_bytes": 20000000,
+    "download_bytes": 5000000
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.469,
+   "download_bytes": 5000000,
+   "write_bytes": 297,
+   "disk_bound_bytes": 550181584,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "gh2",
+   "label": null,
+   "attempt": "ebee80c3d62e48c499ed04ac034600d5",
+   "start": "2026-11-30T01:08:06Z",
+   "reserve": {
+    "cpu_s": 120,
+    "disk_bytes": 20000000,
+    "download_bytes": 5000000
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.672,
+   "download_bytes": 5000000,
+   "write_bytes": 297,
+   "disk_bound_bytes": 550189739,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "ruff",
+   "label": null,
+   "attempt": "0a49ff7973d248aa8b7c02501899774f",
+   "start": "2026-11-30T01:08:24Z",
+   "reserve": {
+    "cpu_s": 120,
+    "disk_bytes": 20000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.203,
+   "download_bytes": 0,
+   "write_bytes": 12631,
+   "disk_bound_bytes": 550203710,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "ruff",
+   "label": null,
+   "attempt": "5d6d56bfe66343d188cb3da0b70e4082",
+   "start": "2026-11-30T01:08:32Z",
+   "reserve": {
+    "cpu_s": 120,
+    "disk_bytes": 20000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.109,
+   "download_bytes": 0,
+   "write_bytes": 12638,
+   "disk_bound_bytes": 550207402,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "pytest",
+   "label": null,
+   "attempt": "638092a7b9d24abcb8b4843a0481939e",
+   "start": "2026-11-30T01:08:40Z",
+   "reserve": {
+    "cpu_s": 1200,
+    "disk_bytes": 200000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "failed",
+   "cpu_s": 5.922,
+   "download_bytes": 0,
+   "write_bytes": 15787,
+   "disk_bound_bytes": 550214377,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "ruff",
+   "label": null,
+   "attempt": "8dc38b1621f24d2ea3b48aae5c0f512f",
+   "start": "2026-11-30T01:09:37Z",
+   "reserve": {
+    "cpu_s": 120,
+    "disk_bytes": 20000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.578,
+   "download_bytes": 0,
+   "write_bytes": 6663,
+   "disk_bound_bytes": 550217469,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "ruff",
+   "label": null,
+   "attempt": "720efdb198ac4608bce81c65dbb0f6b7",
+   "start": "2026-11-30T01:09:45Z",
+   "reserve": {
+    "cpu_s": 120,
+    "disk_bytes": 20000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.172,
+   "download_bytes": 0,
+   "write_bytes": 6669,
+   "disk_bound_bytes": 550221384,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "git-read",
+   "label": null,
+   "attempt": "a3af5b5641fb473199e16a42b7c549b8",
+   "start": "2026-11-30T01:10:09Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.328,
+   "download_bytes": 0,
+   "write_bytes": 10,
+   "disk_bound_bytes": 550220943,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "git-read",
+   "label": null,
+   "attempt": "cc0e92f240744fb09498cb547b1c312d",
+   "start": "2026-11-30T01:10:19Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.344,
+   "download_bytes": 0,
+   "write_bytes": 41,
+   "disk_bound_bytes": 550225428,
    "case_outputs": 0,
    "telemetry_complete": true
   }

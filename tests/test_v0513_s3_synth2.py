@@ -326,4 +326,6 @@ def test_tool_names_its_own_paths_and_kind():
     approval = (TOOLS / "s3_approval.py").read_text(encoding="utf-8")
     kinds = next(n for n in ast.walk(ast.parse(approval)) if isinstance(n, ast.Tuple)
                  and any(getattr(e, "value", None) == "synth2" for e in n.elts))  # fmt: skip
-    assert [e.value for e in kinds.elts] == ["screen", "synth", "synth2"]
+    # BJ2 appended later kinds; S2's kind keeps its place after Part S's two
+    names = [e.value for e in kinds.elts]
+    assert names[:3] == ["screen", "synth", "synth2"] and names.count(s2.GATE_KIND) == 1
