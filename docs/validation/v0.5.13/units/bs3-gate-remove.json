@@ -1,0 +1,12 @@
+{
+ "name": "bs3-gate-remove",
+ "question": "Block BS, item 3 (#218): remove the clean worktree .cache/v0513/gate-checkout by its literal path, after a prefix guard and a check that git lists it as a worktree at the reviewed commit; then prune git's record of it.",
+ "choices": "docs/validation/v0.5.13/tools/bs3_gate.py remove; the path is a literal in the script. Offline. Nothing is removed if any check fails.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bs3_gate.py", "remove"],
+ "identity": ["docs/validation/v0.5.13/tools/bs3_gate.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 300, "disk_bytes": 5000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker"
+}

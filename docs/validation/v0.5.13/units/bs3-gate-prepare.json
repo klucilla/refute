@@ -1,0 +1,13 @@
+{
+ "name": "bs3-gate-prepare",
+ "question": "Block BS, item 3 (#218; the gate's authorization is comment 7267283203): write the Codex second opinion's prompt (gate-review.md at the reviewed commit, its SHA-256 checked, with $ARGUMENTS replaced by 'v0.5.13 (Part A)' and nothing else) and create the clean, detached worktree .cache/v0513/gate-checkout at the reviewed commit.",
+ "choices": "docs/validation/v0.5.13/tools/bs3_gate.py prepare; the commit, the protocol's SHA-256 and the path are literals in the script. Offline. Writes the prompt and git's worktree; emits no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bs3_gate.py", "prepare"],
+ "identity": ["docs/validation/v0.5.13/tools/bs3_gate.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 300, "disk_bytes": 1500000000},
+ "timeout_s": 1800,
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"prompt.md": "docs/gates/v0.5.13-review-codex-prompt.md"}
+}
