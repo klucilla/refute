@@ -54,3 +54,112 @@ impact. It follows Process diet 2, item 5.
     in the closing comment.
 - **Impact:** the label only. No criterion's marking, figure, record or result changes. The gate's
   verdict is added to the label at the close.
+
+## 2026-11-30: docs/reports/v0.5.13-report.md, block BU's corrections
+
+The draft phase report (a working report, not approved), as written in
+`76ac68c89a90f23e30bb1f0a27ca7f4f8c3ccb14`, the commit both gate reviews read. Each correction
+below is the maintainer's decision in block BU, item 2 (#218, block recorded in comment
+7278600121), from the findings of the binding Fable gate (`docs/gates/v0.5.13-review.md`) and of
+Codex's second opinion (`docs/gates/v0.5.13-review-codex.md`). None changes a verdict, a lock, an
+anchored byte or a recorded result.
+
+### BU2a. #224's history: the `src/` change and #227 on the new code
+
+- **Wrong:** the history, titled "every attempt, in order", left out the `src/` commit
+  `774ce6e8a76d3d48b18a9c88b8b7bc767041359f` (approval 7254908070, full CI run 46256318246) and
+  the approved #227 rerun on it (approval BC voided, version 2 run under approval 7258020703, the
+  16 values derived again, 183/0/0/0). Criterion 1's row said "No pin and no `src/` change"
+  without saying that this held for step 1 only. Nothing said that the F1 that failed the panel
+  is still on `main` (Fable, important finding 1).
+- **Correction:** two attempts are added as items 3 and 4 (later items renumbered 5 to 9), with a
+  sentence on the F1 on `main`. Criterion 1's row now limits the statement to step 1 and names the
+  two later `src/` commits; criterion 2's row says that its evidence predates the `src/` change
+  and points to item 4.
+- **Impact:** completeness of the history. No marking changes.
+
+### BU2b. The statement amendment 6, revision 3 requires
+
+- **Wrong:** the report did not state the charter's cap of 40 DEV-T stars, its raise to 120, the
+  date, and how many panel stars come from each pool, as line 81 of the amendment requires (Fable,
+  important finding 2).
+- **Correction:** item 6 of the history states them: adopted 2026-11-28 (ROADMAP commit
+  `9f02e7fb3c8bab69c331f566693d07d973b424b7`); 3 DEV-H and 37 DEV-T stars, counted from the
+  `selected` entries of `manifests/s3-screening-log-2.json`.
+- **Impact:** a commitment of an adopted amendment is met. No marking changes.
+
+### BU2c. The v0.5.12 package work done while the phase was open
+
+- **Wrong:** "Slips and deviations" did not mention the package work (`124bdd92`, `3dbb713c`,
+  `dbf960a6`, the TestPyPI and PyPI runs, the tag and release v0.5.12), approved item by item
+  (D4, D5, F2, F3, J4, J5) without an amendment to the charter: work outside the charter, its
+  stop 9 (Fable, important finding 3; Codex, important finding 4).
+- **Correction:** a paragraph lists each item with its commit, time and decision, and the README
+  PR #229 with its merge time (before the opening). Its consumption is split as far as the
+  journal allows by the read-only unit `bu2-maint-split` (record
+  `report/bu2-maint-split.json`), which states what cannot be split.
+- **Impact:** a declared deviation. The caps' totals do not change.
+
+### BU2d. The charter's amendments, listed in the report
+
+- **Wrong:** the report's header referred to the amendments "as ROADMAP.md lists them", and
+  ROADMAP.md is out of date (Fable, important finding 4).
+- **Correction:** a section "The charter's amendments" lists amendments 1 to 10 (with 5b), each
+  with its status, document, commit, SHA-256 and decision; the header points to it. ROADMAP.md and
+  `docs/STATUS.md` are left for the closing commit (open item 4).
+- **Impact:** the report's references. No marking changes.
+
+### BU2e. The stale sentence on the label
+
+- **Wrong:** "The proposed label does not name this criterion", left after block BS made the
+  label name criterion 6 (Fable and Codex, minor).
+- **Correction:** deleted. The bullet now says that the section 8 reconciliation at the seal did
+  not run.
+- **Impact:** an internal contradiction removed.
+
+### BU2f. The count of the errata
+
+- **Wrong:** "three entries of 2026-11-27"; the log had four entries (Fable, minor).
+- **Correction:** "four entries before block BU (three of 2026-11-27 and one of 2026-11-30), and
+  block BU's entries of 2026-11-30".
+- **Impact:** a count.
+
+### BU2g. Criteria 4 and 5: the marking's wording
+
+- **Wrong:** "not run", while both gate reviews mark them NOT MET.
+- **Correction:** "NOT MET (not run)", as block BU states it.
+- **Impact:** the wording follows the gate; the criteria's state does not change.
+
+### BU2h. Criterion 6: X11 and the seal's reconciliation
+
+- **Wrong:** the criteria table did not say that X11 has no detection time (Fable, minor).
+- **Correction:** the row says so; the list of failed targets also states that the
+  reconciliation at the seal did not run (BU2e).
+- **Impact:** completeness. The marking does not change.
+
+### BU2i. Declared limits of the records
+
+- **Wrong:** not declared: `approval_or_trigger` `null` in the journal's entries of the approved
+  scientific runs and the panel's `case_outputs: 0` (a limit of the meter); and the maintainer's
+  approvals and the agent's records coming from the same GitHub account (Fable, minor).
+- **Correction:** a paragraph "Declared limits of the records" under "Slips and deviations".
+- **Impact:** declared limits; no record changes.
+
+### BU2j. The proposed label
+
+- **Before:** "closed with declared limits (#224 not met: F1 fails the real-curve null gate;
+  criterion 6 not met: X8 and X2-r21 recorded late; steps 4 and 5 not run)".
+- **Correction,** exactly as block BU gives it: "closed with declared limits (gate REFUTED:
+  criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null gate and the zero
+  not_assessed requirement; criterion 6: X8 and X2-r21 recorded late; steps 4 and 5 not run)".
+- **Impact:** the label only.
+
+### BU2k. The gate
+
+- **Wrong:** the header said "No seal, no gate", and open item 2 said the gate had not run; both
+  reviews have since run.
+- **Correction:** a section "Gate" gives both verdicts (`REFUTED`, criteria 1 and 2 MET, 3 to 6
+  NOT MET), the links of their records in `docs/gates/`, and a sentence that neither verdict
+  changes with the close. The header and open item 2 now say that the gate ran. The header also
+  says the draft was corrected under block BU.
+- **Impact:** the report's state follows the records. No verdict changes.

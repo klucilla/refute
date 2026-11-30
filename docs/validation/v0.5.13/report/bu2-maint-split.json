@@ -1,0 +1,1073 @@
+{
+ "schema": "refute-v0513-bu2-maint-split-1",
+ "labels": [
+  "exploratory",
+  "accounting, not a rerun",
+  "method_status: not_validated"
+ ],
+ "cursor": {
+  "line": 5836,
+  "attempt_id": "a270e3751e8a47c3a2fe4e46bbd89f5b",
+  "utc": "2026-11-30T12:40:34Z",
+  "read": "journal lines 1 to 5835"
+ },
+ "inputs_sha256": {
+  "journal_prefix": "f1a7903f57f0616e75d2d594d2376ce1c3ce0e0db587f9732e387685f395575b",
+  "exceptions": "2d087b0fbbc4afac534e28a74a41216658a5e2815b56273dcb0ec42bf0ab2e0e"
+ },
+ "rules": {
+  "package_units": [
+   "build-wheel",
+   "check-f2",
+   "check-f2-g1",
+   "check-f2-g7",
+   "check-m45",
+   "cleanup-i5",
+   "g1-build",
+   "g1-prepare",
+   "g7-build",
+   "g7-prepare",
+   "make-pypi-readme",
+   "make-tag",
+   "pypi-fetch",
+   "testpypi-fetch",
+   "uv-lock"
+  ],
+  "line_ending_units": [
+   "g2-normalize",
+   "g8-restore"
+  ],
+  "package_tokens": [
+   "release.yml",
+   "pypi",
+   "make_pypi_readme"
+  ],
+  "package_exact_arguments": [
+   "v0.5.12"
+  ],
+  "package_commits": [
+   "124bdd92a2be870ca16d53e280a1d84ac07986f9",
+   "3dbb713c7fa40960d8f7941826e0a9c91a4b1b74",
+   "dbf960a63a0da0185e81debfb1239692a308f9f7"
+  ]
+ },
+ "window": {
+  "first_line": 134,
+  "last_line": 726,
+  "first_utc": "2026-11-27T01:56:44Z",
+  "last_utc": "2026-11-27T16:08:45Z"
+ },
+ "totals": {
+  "package": {
+   "entries": 15,
+   "cpu_s": 58.796,
+   "download_bytes": 5957736,
+   "unsettled": 0
+  },
+  "package_line_endings": {
+   "entries": 2,
+   "cpu_s": 7.875,
+   "download_bytes": 0,
+   "unsettled": 0
+  },
+  "shared_named": {
+   "entries": 42,
+   "cpu_s": 77.877,
+   "download_bytes": 46000000,
+   "unsettled": 0
+  },
+  "shared_in_window": {
+   "entries": 245,
+   "cpu_s": 615.627,
+   "download_bytes": 442000000,
+   "unsettled": 0
+  },
+  "outside_window": {
+   "entries": 2613,
+   "cpu_s": 28493.374,
+   "download_bytes": 7645021960,
+   "unsettled": 2
+  }
+ },
+ "per_unit": {
+  "package": {
+   "check-m45": 2,
+   "uv-lock": 1,
+   "testpypi-fetch": 1,
+   "make-pypi-readme": 2,
+   "build-wheel": 1,
+   "check-f2": 1,
+   "g1-prepare": 1,
+   "g7-prepare": 1,
+   "g7-build": 1,
+   "check-f2-g7": 1,
+   "pypi-fetch": 1,
+   "make-tag": 1,
+   "cleanup-i5": 1
+  },
+  "package_line_endings": {
+   "g2-normalize": 1,
+   "g8-restore": 1
+  },
+  "shared_named": {
+   "ruff": 17,
+   "stage": 8,
+   "gh2": 8,
+   "ci-evidence": 2,
+   "store-file": 2,
+   "pytest": 3,
+   "make-patch": 1,
+   "git-read": 1
+  },
+  "shared_in_window": {
+   "pytest": 4,
+   "stage": 32,
+   "commit-check": 40,
+   "git-read": 23,
+   "push": 12,
+   "gh2": 53,
+   "store-file": 24,
+   "codex": 3,
+   "ruff": 35,
+   "make-patch": 7,
+   "delete-leftovers": 1,
+   "ci-evidence": 1,
+   "blind-pack": 2,
+   "hash-sweep": 1,
+   "rev-diff": 2,
+   "shard-union": 2,
+   "golden-commit": 2,
+   "predicate-inventory": 1
+  },
+  "outside_window": {
+   "demo": 4,
+   "demo-net": 1,
+   "demo-check": 1,
+   "gh": 9,
+   "stage": 321,
+   "bootstrap-commit": 1,
+   "push": 122,
+   "commit-check": 320,
+   "order-proof": 1,
+   "ruff": 477,
+   "order-proof-v2": 18,
+   "id-before-golden": 1,
+   "id-before-claims": 1,
+   "id-before-tags": 1,
+   "git-read": 249,
+   "nr-a1-default-golden": 1,
+   "nr-a1-default-claims": 1,
+   "nr-a1-t1-golden": 1,
+   "nr-a1-t1-claims": 1,
+   "nr-a1-t4-golden": 1,
+   "nr-a1-t4-claims": 1,
+   "compare-identity": 1,
+   "diag-golden-diff": 1,
+   "gh2": 215,
+   "decision-count": 1,
+   "store-file": 190,
+   "rev-diff": 10,
+   "blind-pack2": 1,
+   "rev6-check": 1,
+   "pytest": 113,
+   "index-refresh": 1,
+   "bytes-vs-head": 31,
+   "schema-keys": 6,
+   "decision-layer": 6,
+   "reach": 3,
+   "manifest": 1,
+   "codex": 97,
+   "blind-pack3": 1,
+   "rev8-check": 1,
+   "freeze-226": 4,
+   "count-keys": 4,
+   "compare-226-nr-a1": 3,
+   "nr-a2-t2-golden": 1,
+   "nr-a2-t2-claims": 1,
+   "compare-226-nr-a2": 1,
+   "golden-commit-v2": 2,
+   "gh3": 27,
+   "site-net": 2,
+   "site-local": 20,
+   "vm-archive": 1,
+   "gh4": 67,
+   "make-patch-w": 5,
+   "vm-archive-admin": 1,
+   "gh5": 75,
+   "zenodo-check": 1,
+   "vm-d0-compare": 1,
+   "vm-d0-archive": 1,
+   "vm-cleanup": 2,
+   "csv-eol-check": 1,
+   "c04-readings": 1,
+   "m227-recipes": 1,
+   "m227-schema": 1,
+   "m227-expect": 9,
+   "m227-complete": 3,
+   "m227-collect": 11,
+   "m227-schema-audit": 2,
+   "delete-ag3": 1,
+   "m227-bind": 1,
+   "m227-probe": 1,
+   "s3-cost-probe": 1,
+   "s3-survey": 4,
+   "s3-drive-evidence": 2,
+   "s3-dev-counts": 1,
+   "s3-pools": 1,
+   "s3-synth-freeze": 1,
+   "s3-screen-manifest": 2,
+   "s3-pools-r2": 1,
+   "s3-pools-r3": 1,
+   "s3-screen-manifest-r3": 1,
+   "s3-synth-freeze-r2": 1,
+   "s3-census-rows": 1,
+   "s3-kic-positions": 1,
+   "s3-approval": 6,
+   "s3-synth-run": 1,
+   "s3-synth-decide": 1,
+   "br6-check": 1,
+   "pools-diff": 1,
+   "br6-check-2": 1,
+   "sc3-known": 1,
+   "s3-screen-manifest-r4": 4,
+   "brsc3-check": 1,
+   "delete-au6": 1,
+   "au3-diag": 1,
+   "av1-check": 1,
+   "brsc3r3-check": 1,
+   "aw2-m227": 1,
+   "aw2-bias": 1,
+   "delete-aw1": 1,
+   "brtexts-check": 1,
+   "replace-aw4": 2,
+   "ax0-check": 3,
+   "ax1-check": 1,
+   "delete-ax1": 1,
+   "junit-ids": 21,
+   "sc3-golden": 1,
+   "sc3-clip-seeds": 1,
+   "m227-sc3-write": 4,
+   "sc3-freeze": 1,
+   "ay0-check": 1,
+   "ay1-apply": 1,
+   "ay2-ci-evidence": 3,
+   "ba0-check": 1,
+   "bb1-cutoff": 1,
+   "bc0-check": 1,
+   "bd3-blob-sha": 21,
+   "be0-check": 1,
+   "m227-sc3-probe-v2": 1,
+   "s3-synth2-freeze": 1,
+   "s3-synth2-run": 1,
+   "s3-synth2-decide": 1,
+   "s3-screen-manifest-r5": 5,
+   "bg0-cleanup": 2,
+   "bh0-check": 1,
+   "s3-screen-r5": 1,
+   "mast-redirect-probe": 1,
+   "s3-screen-manifest-r6": 1,
+   "bk3-text-check": 1,
+   "s3-screen-r6": 1,
+   "s3-panel-freeze": 1,
+   "s3-panel-run": 1,
+   "s3-panel-decide": 1,
+   "bn3-text-check": 1,
+   "bm-approval": 1,
+   "bm-diag-v2": 1,
+   "bp1": 3,
+   "delete-bq1": 1,
+   "c4a-approval": 1,
+   "c4a-stage-a": 1,
+   "br-reconcile": 2,
+   "br-recount": 2,
+   "delete-br5": 1,
+   "gh6": 1,
+   "bs3-gate-prepare": 1,
+   "bs3-gate-check": 1,
+   "bs3-gate-remove": 1,
+   "delete-bt3": 1,
+   "bu1-gate-fable-check": 1,
+   "bu1-gate-fable-delete": 1
+  }
+ },
+ "outside_meter_estimates": {
+  "entries": 32,
+  "cpu_s": 1190.8,
+  "download_bytes": 5400000,
+  "note": "not separable: the records do not say which work"
+ },
+ "listed": {
+  "package": [
+   {
+    "line": 134,
+    "unit": "check-m45",
+    "utc": "2026-11-27T01:56:44Z",
+    "argv_tail": [
+     "-I",
+     "-B",
+     "docs/validation/v0.5.13/tools/check_m45.py",
+     "files"
+    ],
+    "cpu_s": 1.172,
+    "download_bytes": 0
+   },
+   {
+    "line": 136,
+    "unit": "uv-lock",
+    "utc": "2026-11-27T01:56:56Z",
+    "argv_tail": [
+     "uv",
+     "lock",
+     "--offline"
+    ],
+    "cpu_s": 1.609,
+    "download_bytes": 0
+   },
+   {
+    "line": 138,
+    "unit": "check-m45",
+    "utc": "2026-11-27T01:56:58Z",
+    "argv_tail": [
+     "-I",
+     "-B",
+     "docs/validation/v0.5.13/tools/check_m45.py",
+     "uvlock"
+    ],
+    "cpu_s": 1.297,
+    "download_bytes": 0
+   },
+   {
+    "line": 320,
+    "unit": "testpypi-fetch",
+    "utc": "2026-11-27T12:22:47Z",
+    "argv_tail": [
+     "-I",
+     "-B",
+     "docs/validation/v0.5.13/tools/testpypi_fetch.py",
+     "0.5.12"
+    ],
+    "cpu_s": 1.469,
+    "download_bytes": 1976255
+   },
+   {
+    "line": 388,
+    "unit": "make-pypi-readme",
+    "utc": "2026-11-27T13:02:34Z",
+    "argv_tail": [
+     "{python}",
+     "-I",
+     "-B",
+     "scripts/make_pypi_readme.py"
+    ],
+    "cpu_s": 1.328,
+    "download_bytes": 0
+   },
+   {
+    "line": 390,
+    "unit": "build-wheel",
+    "utc": "2026-11-27T13:02:36Z",
+    "argv_tail": [
+     "--wheel",
+     "--offline",
+     "--out-dir",
+     ".cache/v0513/f2/dist"
+    ],
+    "cpu_s": 2.531,
+    "download_bytes": 0
+   },
+   {
+    "line": 392,
+    "unit": "check-f2",
+    "utc": "2026-11-27T13:02:41Z",
+    "argv_tail": [
+     "-B",
+     "docs/validation/v0.5.13/tools/check_f2.py",
+     ".cache/v0513/f2/dist/refute-0.5.12-py3-none-any.whl",
+     ".cache/v0513/testpypi/0.5.12/refute-0.5.12-py3-none-any.whl"
+    ],
+    "cpu_s": 1.234,
+    "download_bytes": 0
+   },
+   {
+    "line": 430,
+    "unit": "g1-prepare",
+    "utc": "2026-11-27T13:14:29Z",
+    "argv_tail": [
+     "{python}",
+     "-I",
+     "-B",
+     "docs/validation/v0.5.13/tools/g1_prepare.py"
+    ],
+    "cpu_s": 14.5,
+    "download_bytes": 0
+   },
+   {
+    "line": 480,
+    "unit": "g7-prepare",
+    "utc": "2026-11-27T13:28:33Z",
+    "argv_tail": [
+     "{python}",
+     "-I",
+     "-B",
+     "docs/validation/v0.5.13/tools/g7_prepare.py"
+    ],
+    "cpu_s": 17.219,
+    "download_bytes": 0
+   },
+   {
+    "line": 482,
+    "unit": "g7-build",
+    "utc": "2026-11-27T13:29:23Z",
+    "argv_tail": [
+     "--offline",
+     "--out-dir",
+     ".cache/v0513/g7/dist",
+     ".cache/v0513/g7/tree"
+    ],
+    "cpu_s": 4.625,
+    "download_bytes": 0
+   },
+   {
+    "line": 484,
+    "unit": "check-f2-g7",
+    "utc": "2026-11-27T13:29:28Z",
+    "argv_tail": [
+     "-B",
+     "docs/validation/v0.5.13/tools/check_f2.py",
+     ".cache/v0513/g7/dist/refute-0.5.12-py3-none-any.whl",
+     ".cache/v0513/testpypi/0.5.12/refute-0.5.12-py3-none-any.whl"
+    ],
+    "cpu_s": 1.984,
+    "download_bytes": 0
+   },
+   {
+    "line": 574,
+    "unit": "pypi-fetch",
+    "utc": "2026-11-27T15:20:26Z",
+    "argv_tail": [
+     "-I",
+     "-B",
+     "docs/validation/v0.5.13/tools/pypi_fetch.py",
+     "0.5.12"
+    ],
+    "cpu_s": 1.906,
+    "download_bytes": 1981481
+   },
+   {
+    "line": 576,
+    "unit": "make-tag",
+    "utc": "2026-11-27T15:20:38Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/tools/make_tag.py",
+     "v0.5.12",
+     "3dbb713c7fa40960d8f7941826e0a9c91a4b1b74",
+     ".cache/v0513/tag-v0.5.12.txt"
+    ],
+    "cpu_s": 3.094,
+    "download_bytes": 2000000
+   },
+   {
+    "line": 646,
+    "unit": "cleanup-i5",
+    "utc": "2026-11-27T15:48:38Z",
+    "argv_tail": [
+     "{python}",
+     "-I",
+     "-B",
+     "docs/validation/v0.5.13/tools/cleanup_i5.py"
+    ],
+    "cpu_s": 3.203,
+    "download_bytes": 0
+   },
+   {
+    "line": 726,
+    "unit": "make-pypi-readme",
+    "utc": "2026-11-27T16:08:45Z",
+    "argv_tail": [
+     "{python}",
+     "-I",
+     "-B",
+     "scripts/make_pypi_readme.py"
+    ],
+    "cpu_s": 1.625,
+    "download_bytes": 0
+   }
+  ],
+  "package_line_endings": [
+   {
+    "line": 436,
+    "unit": "g2-normalize",
+    "utc": "2026-11-27T13:17:28Z",
+    "argv_tail": [
+     "{python}",
+     "-I",
+     "-B",
+     "docs/validation/v0.5.13/tools/g2_normalize.py"
+    ],
+    "cpu_s": 4.797,
+    "download_bytes": 0
+   },
+   {
+    "line": 510,
+    "unit": "g8-restore",
+    "utc": "2026-11-27T13:31:14Z",
+    "argv_tail": [
+     "{python}",
+     "-I",
+     "-B",
+     "docs/validation/v0.5.13/tools/g8_restore.py"
+    ],
+    "cpu_s": 3.078,
+    "download_bytes": 0
+   }
+  ],
+  "shared_named": [
+   {
+    "line": 114,
+    "unit": "ruff",
+    "utc": "2026-11-27T01:55:13Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/tools/check_m45.py",
+     "docs/validation/v0.5.13/tools/diag_golden_diff.py",
+     "docs/validation/v0.5.13/tools/testpypi_fetch.py",
+     "docs/validation/v0.5.13/tools/launch_v3.py"
+    ],
+    "cpu_s": 1.156,
+    "download_bytes": 0
+   },
+   {
+    "line": 116,
+    "unit": "ruff",
+    "utc": "2026-11-27T01:55:14Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/tools/check_m45.py",
+     "docs/validation/v0.5.13/tools/diag_golden_diff.py",
+     "docs/validation/v0.5.13/tools/testpypi_fetch.py",
+     "docs/validation/v0.5.13/tools/launch_v3.py"
+    ],
+    "cpu_s": 1.172,
+    "download_bytes": 0
+   },
+   {
+    "line": 118,
+    "unit": "ruff",
+    "utc": "2026-11-27T01:55:26Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/tools/check_m45.py",
+     "docs/validation/v0.5.13/tools/diag_golden_diff.py",
+     "docs/validation/v0.5.13/tools/testpypi_fetch.py",
+     "docs/validation/v0.5.13/tools/launch_v3.py"
+    ],
+    "cpu_s": 1.312,
+    "download_bytes": 0
+   },
+   {
+    "line": 120,
+    "unit": "ruff",
+    "utc": "2026-11-27T01:55:27Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/tools/check_m45.py",
+     "docs/validation/v0.5.13/tools/diag_golden_diff.py",
+     "docs/validation/v0.5.13/tools/testpypi_fetch.py",
+     "docs/validation/v0.5.13/tools/launch_v3.py"
+    ],
+    "cpu_s": 1.188,
+    "download_bytes": 0
+   },
+   {
+    "line": 146,
+    "unit": "stage",
+    "utc": "2026-11-27T01:57:51Z",
+    "argv_tail": [
+     "uv.lock",
+     "src/refute/__init__.py",
+     ".github/workflows/release.yml",
+     "docs/validation/v0.5.13/d4"
+    ],
+    "cpu_s": 1.219,
+    "download_bytes": 0
+   },
+   {
+    "line": 154,
+    "unit": "gh2",
+    "utc": "2026-11-27T01:58:10Z",
+    "argv_tail": [
+     "--commit",
+     "124bdd92a2be870ca16d53e280a1d84ac07986f9",
+     "--json",
+     "databaseId,event,status"
+    ],
+    "cpu_s": 1.266,
+    "download_bytes": 5000000
+   },
+   {
+    "line": 180,
+    "unit": "ci-evidence",
+    "utc": "2026-11-27T03:10:07Z",
+    "argv_tail": [
+     "scripts/ci_evidence.py",
+     "124bdd92a2be870ca16d53e280a1d84ac07986f9",
+     "--level",
+     "full"
+    ],
+    "cpu_s": 1.719,
+    "download_bytes": 3000000
+   },
+   {
+    "line": 182,
+    "unit": "gh2",
+    "utc": "2026-11-27T03:10:20Z",
+    "argv_tail": [
+     "--ref",
+     "main",
+     "-f",
+     "target=testpypi"
+    ],
+    "cpu_s": 1.406,
+    "download_bytes": 5000000
+   },
+   {
+    "line": 184,
+    "unit": "gh2",
+    "utc": "2026-11-27T03:10:26Z",
+    "argv_tail": [
+     "--limit",
+     "1",
+     "--json",
+     "databaseId,headSha,status,url,event"
+    ],
+    "cpu_s": 1.375,
+    "download_bytes": 5000000
+   },
+   {
+    "line": 310,
+    "unit": "gh2",
+    "utc": "2026-11-27T12:16:53Z",
+    "argv_tail": [
+     "--ref",
+     "main",
+     "-f",
+     "target=testpypi"
+    ],
+    "cpu_s": 1.703,
+    "download_bytes": 5000000
+   },
+   {
+    "line": 312,
+    "unit": "gh2",
+    "utc": "2026-11-27T12:16:59Z",
+    "argv_tail": [
+     "--json",
+     "databaseId,status,conclusion,headSha,event,url",
+     "--limit",
+     "2"
+    ],
+    "cpu_s": 1.469,
+    "download_bytes": 5000000
+   },
+   {
+    "line": 322,
+    "unit": "store-file",
+    "utc": "2026-11-27T12:23:15Z",
+    "argv_tail": [
+     "-B",
+     "docs/validation/v0.5.12/tools/store_file.py",
+     ".cache/v0513/runs/testpypi-fetch__acffbf4f6583/out/testpypi-fetch.json",
+     "docs/validation/v0.5.13/e5/testpypi-fetch.json"
+    ],
+    "cpu_s": 1.328,
+    "download_bytes": 0
+   },
+   {
+    "line": 324,
+    "unit": "stage",
+    "utc": "2026-11-27T12:23:33Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/e5/testpypi-fetch.json",
+     "docs/validation/v0.5.13/exceptions.jsonl",
+     "docs/validation/v0.5.13/log.jsonl",
+     "docs/validation/v0.5.13/caps-ledger.json"
+    ],
+    "cpu_s": 1.25,
+    "download_bytes": 0
+   },
+   {
+    "line": 370,
+    "unit": "ruff",
+    "utc": "2026-11-27T13:01:11Z",
+    "argv_tail": [
+     "check",
+     "docs/validation/v0.5.13/tools/check_f2.py",
+     "scripts/make_pypi_readme.py",
+     "tests/test_pypi_readme.py"
+    ],
+    "cpu_s": 1.359,
+    "download_bytes": 0
+   },
+   {
+    "line": 372,
+    "unit": "ruff",
+    "utc": "2026-11-27T13:01:36Z",
+    "argv_tail": [
+     "check",
+     "docs/validation/v0.5.13/tools/check_f2.py",
+     "scripts/make_pypi_readme.py",
+     "tests/test_pypi_readme.py"
+    ],
+    "cpu_s": 1.359,
+    "download_bytes": 0
+   },
+   {
+    "line": 374,
+    "unit": "ruff",
+    "utc": "2026-11-27T13:01:38Z",
+    "argv_tail": [
+     "--check",
+     "docs/validation/v0.5.13/tools/check_f2.py",
+     "scripts/make_pypi_readme.py",
+     "tests/test_pypi_readme.py"
+    ],
+    "cpu_s": 1.297,
+    "download_bytes": 0
+   },
+   {
+    "line": 376,
+    "unit": "stage",
+    "utc": "2026-11-27T13:01:40Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/units/make-pypi-readme.json",
+     "docs/validation/v0.5.13/units/build-wheel.json",
+     "docs/validation/v0.5.13/log.jsonl",
+     "docs/validation/v0.5.13/caps-ledger.json"
+    ],
+    "cpu_s": 1.219,
+    "download_bytes": 0
+   },
+   {
+    "line": 416,
+    "unit": "ruff",
+    "utc": "2026-11-27T13:13:57Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/tools/g2_normalize.py",
+     "docs/validation/v0.5.13/tools/launch_v4.py",
+     "docs/validation/v0.5.13/tools/pypi_fetch.py",
+     "docs/validation/v0.5.13/tools/make_tag.py"
+    ],
+    "cpu_s": 1.422,
+    "download_bytes": 0
+   },
+   {
+    "line": 418,
+    "unit": "ruff",
+    "utc": "2026-11-27T13:13:59Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/tools/g2_normalize.py",
+     "docs/validation/v0.5.13/tools/launch_v4.py",
+     "docs/validation/v0.5.13/tools/pypi_fetch.py",
+     "docs/validation/v0.5.13/tools/make_tag.py"
+    ],
+    "cpu_s": 1.172,
+    "download_bytes": 0
+   },
+   {
+    "line": 420,
+    "unit": "ruff",
+    "utc": "2026-11-27T13:14:08Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/tools/g2_normalize.py",
+     "docs/validation/v0.5.13/tools/launch_v4.py",
+     "docs/validation/v0.5.13/tools/pypi_fetch.py",
+     "docs/validation/v0.5.13/tools/make_tag.py"
+    ],
+    "cpu_s": 1.375,
+    "download_bytes": 0
+   },
+   {
+    "line": 422,
+    "unit": "ruff",
+    "utc": "2026-11-27T13:14:10Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/tools/g2_normalize.py",
+     "docs/validation/v0.5.13/tools/launch_v4.py",
+     "docs/validation/v0.5.13/tools/pypi_fetch.py",
+     "docs/validation/v0.5.13/tools/make_tag.py"
+    ],
+    "cpu_s": 1.219,
+    "download_bytes": 0
+   },
+   {
+    "line": 424,
+    "unit": "stage",
+    "utc": "2026-11-27T13:14:12Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/units/make-tag.json",
+     "docs/validation/v0.5.13/d5/testpypi-fetch.json",
+     "docs/validation/v0.5.13/log.jsonl",
+     "docs/validation/v0.5.13/caps-ledger.json"
+    ],
+    "cpu_s": 1.438,
+    "download_bytes": 0
+   },
+   {
+    "line": 488,
+    "unit": "ruff",
+    "utc": "2026-11-27T13:29:50Z",
+    "argv_tail": [
+     "ruff",
+     "check",
+     "scripts/make_pypi_readme.py",
+     "tests/test_pypi_readme.py"
+    ],
+    "cpu_s": 1.891,
+    "download_bytes": 0
+   },
+   {
+    "line": 490,
+    "unit": "ruff",
+    "utc": "2026-11-27T13:29:52Z",
+    "argv_tail": [
+     "format",
+     "--check",
+     "scripts/make_pypi_readme.py",
+     "tests/test_pypi_readme.py"
+    ],
+    "cpu_s": 1.797,
+    "download_bytes": 0
+   },
+   {
+    "line": 492,
+    "unit": "pytest",
+    "utc": "2026-11-27T13:29:54Z",
+    "argv_tail": [
+     "-Junit",
+     ".cache/v0513/junit-f2.xml",
+     "-Tests",
+     "tests/test_pypi_readme.py,tests/test_ci_plan.py,tests/test_md_links.py"
+    ],
+    "cpu_s": 4.109,
+    "download_bytes": 0
+   },
+   {
+    "line": 494,
+    "unit": "ruff",
+    "utc": "2026-11-27T13:30:19Z",
+    "argv_tail": [
+     "ruff",
+     "check",
+     "scripts/make_pypi_readme.py",
+     "tests/test_pypi_readme.py"
+    ],
+    "cpu_s": 1.891,
+    "download_bytes": 0
+   },
+   {
+    "line": 496,
+    "unit": "ruff",
+    "utc": "2026-11-27T13:30:22Z",
+    "argv_tail": [
+     "format",
+     "--check",
+     "scripts/make_pypi_readme.py",
+     "tests/test_pypi_readme.py"
+    ],
+    "cpu_s": 1.906,
+    "download_bytes": 0
+   },
+   {
+    "line": 498,
+    "unit": "pytest",
+    "utc": "2026-11-27T13:30:24Z",
+    "argv_tail": [
+     "-Junit",
+     ".cache/v0513/junit-f2b.xml",
+     "-Tests",
+     "tests/test_pypi_readme.py,tests/test_ci_plan.py,tests/test_md_links.py"
+    ],
+    "cpu_s": 7.672,
+    "download_bytes": 0
+   },
+   {
+    "line": 500,
+    "unit": "stage",
+    "utc": "2026-11-27T13:30:45Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/g7/g7-prepare.json",
+     "docs/validation/v0.5.13/g7/check-f2-g7.json",
+     "docs/validation/v0.5.13/log.jsonl",
+     "docs/validation/v0.5.13/caps-ledger.json"
+    ],
+    "cpu_s": 1.703,
+    "download_bytes": 0
+   },
+   {
+    "line": 514,
+    "unit": "gh2",
+    "utc": "2026-11-27T13:32:10Z",
+    "argv_tail": [
+     "--commit",
+     "3dbb713c7fa40960d8f7941826e0a9c91a4b1b74",
+     "--json",
+     "databaseId,status,conclusion,url,event"
+    ],
+    "cpu_s": 2.047,
+    "download_bytes": 5000000
+   },
+   {
+    "line": 560,
+    "unit": "ci-evidence",
+    "utc": "2026-11-27T15:17:38Z",
+    "argv_tail": [
+     "scripts/ci_evidence.py",
+     "3dbb713c7fa40960d8f7941826e0a9c91a4b1b74",
+     "--level",
+     "full"
+    ],
+    "cpu_s": 2.516,
+    "download_bytes": 3000000
+   },
+   {
+    "line": 564,
+    "unit": "gh2",
+    "utc": "2026-11-27T15:17:46Z",
+    "argv_tail": [
+     "--ref",
+     "main",
+     "-f",
+     "target=pypi"
+    ],
+    "cpu_s": 1.875,
+    "download_bytes": 5000000
+   },
+   {
+    "line": 566,
+    "unit": "gh2",
+    "utc": "2026-11-27T15:17:53Z",
+    "argv_tail": [
+     "--json",
+     "databaseId,status,conclusion,headSha,url",
+     "--limit",
+     "1"
+    ],
+    "cpu_s": 1.812,
+    "download_bytes": 5000000
+   },
+   {
+    "line": 578,
+    "unit": "stage",
+    "utc": "2026-11-27T15:21:11Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/f3/pypi-fetch.json",
+     "docs/validation/v0.5.13/exceptions.jsonl",
+     "docs/validation/v0.5.13/log.jsonl",
+     "docs/validation/v0.5.13/caps-ledger.json"
+    ],
+    "cpu_s": 2.219,
+    "download_bytes": 0
+   },
+   {
+    "line": 590,
+    "unit": "ruff",
+    "utc": "2026-11-27T15:41:39Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/tools/g2_normalize.py",
+     "docs/validation/v0.5.13/tools/order_proof.py",
+     "docs/validation/v0.5.13/tools/pypi_fetch.py",
+     "docs/validation/v0.5.13/tools/testpypi_fetch.py"
+    ],
+    "cpu_s": 1.891,
+    "download_bytes": 0
+   },
+   {
+    "line": 592,
+    "unit": "ruff",
+    "utc": "2026-11-27T15:41:42Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/tools/g2_normalize.py",
+     "docs/validation/v0.5.13/tools/order_proof.py",
+     "docs/validation/v0.5.13/tools/pypi_fetch.py",
+     "docs/validation/v0.5.13/tools/testpypi_fetch.py"
+    ],
+    "cpu_s": 1.906,
+    "download_bytes": 0
+   },
+   {
+    "line": 594,
+    "unit": "stage",
+    "utc": "2026-11-27T15:41:44Z",
+    "argv_tail": [
+     "docs/validation/v0.5.13/tools/order_proof.py",
+     "docs/validation/v0.5.13/tools/pypi_fetch.py",
+     "docs/validation/v0.5.13/tools/testpypi_fetch.py",
+     "docs/validation/v0.5.13/correction-2026-11-27-crlf-record-hashes.md"
+    ],
+    "cpu_s": 1.891,
+    "download_bytes": 0
+   },
+   {
+    "line": 650,
+    "unit": "store-file",
+    "utc": "2026-11-27T15:49:04Z",
+    "argv_tail": [
+     "-B",
+     "docs/validation/v0.5.12/tools/store_file.py",
+     "README-pypi.md",
+     ".cache/v0513/i6/README-pypi.md"
+    ],
+    "cpu_s": 1.438,
+    "download_bytes": 0
+   },
+   {
+    "line": 654,
+    "unit": "make-patch",
+    "utc": "2026-11-27T15:49:15Z",
+    "argv_tail": [
+     "file",
+     "README-pypi.md",
+     ".cache/v0513/i6/README-pypi.md",
+     ".cache/v0513/i6/README-pypi.md.patch"
+    ],
+    "cpu_s": 1.531,
+    "download_bytes": 0
+   },
+   {
+    "line": 728,
+    "unit": "pytest",
+    "utc": "2026-11-27T16:08:47Z",
+    "argv_tail": [
+     "-Junit",
+     ".cache/v0513/junit-j4.xml",
+     "-Tests",
+     "tests/test_pypi_readme.py,tests/test_md_links.py"
+    ],
+    "cpu_s": 3.328,
+    "download_bytes": 0
+   },
+   {
+    "line": 730,
+    "unit": "stage",
+    "utc": "2026-11-27T16:09:01Z",
+    "argv_tail": [
+     "add",
+     "--",
+     "README.md",
+     "README-pypi.md"
+    ],
+    "cpu_s": 1.453,
+    "download_bytes": 0
+   },
+   {
+    "line": 5818,
+    "unit": "git-read",
+    "utc": "2026-11-30T12:37:24Z",
+    "argv_tail": [
+     "124bdd92",
+     "3dbb713c",
+     "dbf960a6",
+     "04402e7a"
+    ],
+    "cpu_s": 3.578,
+    "download_bytes": 0
+   }
+  ]
+ }
+}
