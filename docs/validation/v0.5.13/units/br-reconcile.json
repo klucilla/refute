@@ -1,0 +1,12 @@
+{
+ "name": "br-reconcile",
+ "question": "Block BR, item 3 (#218): a read-only recount of the journal (log.jsonl) through this unit's own before entry against the caps ledger and the exceptions file, by the ledger's charging rule; verification, not a rerun.",
+ "choices": "docs/validation/v0.5.13/tools/br_reconcile.py, no arguments. Offline. Reads log.jsonl, caps-ledger.json and exceptions.jsonl; writes only its report. Emits no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/br_reconcile.py"],
+ "identity": ["docs/validation/v0.5.13/tools/br_reconcile.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 20000000},
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"br-reconcile.json": "docs/validation/v0.5.13/report/br-reconcile.json"}
+}

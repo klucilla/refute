@@ -298,15 +298,28 @@ def test_the_launcher_command_line_carries_no_flag():
     reason="reads the ancestors of a metered process (Windows, under the meter)",
 )
 def test_the_meter_s_command_line_is_found_among_the_ancestors():
-    cmd = s2.launcher_cmdline()
-    assert cmd and "launch_v8.py" in cmd
-    args = s2.split_cmdline(cmd)
+    # the meter in force is launch_v9.py (amendment 9); its ancestor lookup is s3_panel's, the
+    # one the panel and stage A use. S2's frozen guard stays bound to launch_v8.py.
+    if str(TOOLS) not in sys.path:
+        sys.path.insert(0, str(TOOLS))
+    sp = _load("s3_panel")
+    assert sp.LAUNCHER == "launch_v9.py"
+    cmd = sp.launcher_cmdline()
+    assert cmd and "launch_v9.py" in cmd
+    args = sp.split_cmdline(cmd)
+    assert args == s2.split_cmdline(cmd)
     spec = "docs/validation/v0.5.13/units/pytest.json"
     assert spec in [a.replace("\\", "/") for a in args]
     # this test runs under the meter's pytest unit, launched with extra arguments after its spec
-    assert s2.launcher_cmdline_problems(args, spec) == [
+    assert sp.launcher_cmdline_problems(args, spec) == [
         "the launch carried an option or an argument besides the unit's spec"
     ]
+    # without the extra arguments the same command line is the unit's plain launch
+    script = next(i for i, a in enumerate(args) if a.replace("\\", "/").endswith(sp.LAUNCHER_REL))
+    assert sp.launcher_cmdline_problems([*args[: script + 1], spec], spec) == []
+    # S2's guard refuses a launch_v9.py command line
+    assert s2.launcher_cmdline() is None
+    assert s2.launcher_cmdline_problems(args, spec) == ["the ancestor process is not launch_v8.py"]
 
 
 def test_run_takes_no_part_argument(monkeypatch):
