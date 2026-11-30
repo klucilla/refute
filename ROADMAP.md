@@ -73,10 +73,12 @@ how later work is done.
 
 ## Current phase
 
-**No phase is open.** The next phase, a follow-up of #224 on the detrend's interpolation error,
-needs its own charter and approval (#218, comment 7281328672, item 3). Part B (v0.5.14 as sketched
-in the v0.5.13 charter) stays blocked: a close with declared limits does not satisfy a failed
-precondition (charter, section 2).
+**No phase is open.** The v0.5.14 charter draft on #224's follow-up was not approved and stays as a
+record. The next phase is the F1 real-noise finding: a research note and a Zenodo draft; its charter
+is a draft, not approved. Part B stays blocked: a close with declared limits does not satisfy a
+failed precondition (the v0.5.13 charter, section 2). The decision:
+[DIRECTION-2026-11-30](https://github.com/klucilla/refute/issues/218#issuecomment-7291090958)
+(#218), items 1 to 3.
 
 ### Previous phase record: v0.5.13 Battery version 5: calibration on development data, Part A
 
