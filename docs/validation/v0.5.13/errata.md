@@ -39,3 +39,18 @@ impact. It follows Process diet 2, item 5.
 - **The correction:** the block is marked `text`. Its content is unchanged.
 - **Impact:** no test result. The local checks had run ruff on the Python files only, not on
   `ruff format --check .`. The fix is pushed in the next batch (fix forward).
+
+## 2026-11-30: docs/reports/v0.5.13-report.md, the proposed limits label
+
+- **Source:** the draft phase report (a working report, not approved), as written in
+  `162d450cdd5101b70c7c1119fb24daf8340fea9b`. Its proposed label named #224 and steps 4 and 5, not
+  criterion 6, and its open item 1 asked the maintainer whether it should.
+- **The correction,** under the maintainer's decision in block BS (#218, block recorded in comment
+  7267291617):
+  - the proposed label now reads "closed with declared limits (#224 not met: F1 fails the
+    real-curve null gate; criterion 6 not met: X8 and X2-r21 recorded late; steps 4 and 5 not
+    run)";
+  - open item 1 is marked answered by the maintainer (block BS, 2026-11-29). The formal record is
+    in the closing comment.
+- **Impact:** the label only. No criterion's marking, figure, record or result changes. The gate's
+  verdict is added to the label at the close.
