@@ -1,0 +1,12 @@
+{
+ "name": "bw1-delete",
+ "question": "End-of-phase cleanup of v0.5.13 (the maintainer's block BW, item 1, recorded in #218 comment 7283752079): delete, by literal path with a prefix guard, the six targets already checked in block BV (the meter demo's two 32 MiB random files and four working copies byte-equal to committed files). It replaces unit bv3-delete, whose check run stopped at its 5 MB disk reserve, with a 50 MB reserve as the block says.",
+ "choices": "docs/validation/v0.5.13/tools/bv3_delete.py, one argument: delete. Its delete mode re-runs every target's checks (inside .cache, outside the runs folder, not a link, untracked, size or byte-equality to the HEAD blob) and the guard again just before each deletion; a target that fails is kept with its reason. Offline. A data unit: the argument makes the unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bv3_delete.py"],
+ "identity": ["docs/validation/v0.5.13/tools/bv3_delete.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 50000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}
