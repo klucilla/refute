@@ -1,0 +1,11 @@
+{
+ "name": "bu2-maint-split",
+ "question": "Block BU, item 2c (#218 comment 7278600121), read only: how much of the journal's charge, by the caps ledger's rule, went to the v0.5.12 package maintenance done while the phase was open (units that exist only for it; line-ending units its checks caused; shared units whose arguments name it), how much of the shared units' charge in its window cannot be attributed, and how much lies outside it. Accounting, not a rerun.",
+ "choices": "docs/validation/v0.5.13/tools/bu2_maint_split.py, no arguments; the grouping rules are literals in the script, fixed before the run. Offline. It reads the journal up to its own before entry and exceptions.jsonl, and writes only bu2-maint-split.json to its run folder. It emits no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bu2_maint_split.py"],
+ "identity": ["docs/validation/v0.5.13/tools/bu2_maint_split.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 5000000},
+ "network": false,
+ "retry_class": "checker"
+}
