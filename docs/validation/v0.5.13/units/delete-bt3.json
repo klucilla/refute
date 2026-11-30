@@ -1,0 +1,11 @@
+{
+ "name": "delete-bt3",
+ "question": "Delete, by literal path with a prefix guard, the gate's temporary Codex answer .cache/v0513/gate-codex-answer.md, after checking that it is untracked, directly inside .cache/v0513/ and byte-equal to the stored docs/gates/v0.5.13-review-codex.md (the maintainer's block BT, item 3, recorded in #218 comment 7267928623).",
+ "choices": "docs/validation/v0.5.13/tools/delete_bt3.py, no arguments; the path is a literal in the script. Offline. Nothing is deleted if any check fails.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/delete_bt3.py"],
+ "identity": ["docs/validation/v0.5.13/tools/delete_bt3.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 1000000},
+ "network": false,
+ "retry_class": "checker"
+}
