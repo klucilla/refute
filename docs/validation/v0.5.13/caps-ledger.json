@@ -10,7 +10,7 @@
   "disk_bytes": 5000000000
  },
  "charged": {
-  "cpu_s": 30806.525,
+  "cpu_s": 30833.775,
   "download_bytes": 8242379696,
   "disk_peak_bytes": 1270404952
  },
@@ -56786,6 +56786,101 @@
    "download_bytes": 0,
    "write_bytes": 9524,
    "disk_bound_bytes": 532855373,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "stage",
+   "label": null,
+   "attempt": "ba523320990b4a3190c7c9a8b71a4c6e",
+   "start": "2026-11-30T16:09:38Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 50000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 4.25,
+   "download_bytes": 0,
+   "write_bytes": 2685175,
+   "disk_bound_bytes": 535535179,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "git-read",
+   "label": null,
+   "attempt": "a38f2953a8cd47878b65249fd8c836ba",
+   "start": "2026-11-30T16:09:47Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 10000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 4.188,
+   "download_bytes": 0,
+   "write_bytes": 504,
+   "disk_bound_bytes": 534631067,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "commit-check",
+   "label": null,
+   "attempt": "ac536f60582148239e7726386c2a9227",
+   "start": "2026-11-30T16:09:57Z",
+   "reserve": {
+    "cpu_s": 300,
+    "disk_bytes": 100000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 7.141,
+   "download_bytes": 0,
+   "write_bytes": 12435318,
+   "disk_bound_bytes": 547067554,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "bw2-known-results",
+   "label": null,
+   "attempt": "824ceeea9d7343aa9d315e0e6cd7f69a",
+   "start": "2026-11-30T16:10:08Z",
+   "reserve": {
+    "cpu_s": 120,
+    "disk_bytes": 50000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 7.609,
+   "download_bytes": 0,
+   "write_bytes": 13587768,
+   "disk_bound_bytes": 548239599,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "bw2-projection",
+   "label": null,
+   "attempt": "bd8721db9d8f4668a625afa197e9c7ec",
+   "start": "2026-11-30T16:10:17Z",
+   "reserve": {
+    "cpu_s": 120,
+    "disk_bytes": 50000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 4.062,
+   "download_bytes": 0,
+   "write_bytes": 7958,
+   "disk_bound_bytes": 534676293,
    "case_outputs": 0,
    "telemetry_complete": true
   }
