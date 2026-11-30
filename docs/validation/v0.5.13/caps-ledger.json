@@ -10,7 +10,7 @@
   "disk_bytes": 5000000000
  },
  "charged": {
-  "cpu_s": 30732.071,
+  "cpu_s": 30758.899,
   "download_bytes": 8242379696,
   "disk_peak_bytes": 1270404952
  },
@@ -56520,6 +56520,101 @@
    "download_bytes": 5000000,
    "write_bytes": 297,
    "disk_bound_bytes": 563286901,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "stage",
+   "label": null,
+   "attempt": "ca64bb53ec5f42eab0a1c7a944374d8b",
+   "start": "2026-11-30T15:53:17Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 50000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 4.312,
+   "download_bytes": 0,
+   "write_bytes": 2672912,
+   "disk_bound_bytes": 565962587,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "commit-check",
+   "label": null,
+   "attempt": "e35f4a268ab04daea3279e1401c01504",
+   "start": "2026-11-30T15:53:25Z",
+   "reserve": {
+    "cpu_s": 300,
+    "disk_bytes": 100000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 5.141,
+   "download_bytes": 0,
+   "write_bytes": 12246888,
+   "disk_bound_bytes": 577302989,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "bw1-delete",
+   "label": null,
+   "attempt": "c791980203724f60b7592e8bbd4aba8d",
+   "start": "2026-11-30T15:53:34Z",
+   "reserve": {
+    "cpu_s": 120,
+    "disk_bytes": 50000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 4.812,
+   "download_bytes": 0,
+   "write_bytes": 8327744,
+   "disk_bound_bytes": 573397832,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "stage",
+   "label": null,
+   "attempt": "c51f4e8457e24b9c9afbc64749e79b20",
+   "start": "2026-11-30T15:55:31Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 50000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 5.766,
+   "download_bytes": 0,
+   "write_bytes": 2677103,
+   "disk_bound_bytes": 530079535,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "commit-check",
+   "label": null,
+   "attempt": "024db2b96e59463587a5e76baaed2ccc",
+   "start": "2026-11-30T15:55:39Z",
+   "reserve": {
+    "cpu_s": 300,
+    "disk_bytes": 100000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "failed",
+   "cpu_s": 6.797,
+   "download_bytes": 0,
+   "write_bytes": 12280038,
+   "disk_bound_bytes": 541453150,
    "case_outputs": 0,
    "telemetry_complete": true
   }

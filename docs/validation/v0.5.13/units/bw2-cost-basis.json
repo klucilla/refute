@@ -1,0 +1,12 @@
+{
+ "name": "bw2-cost-basis",
+ "question": "The cost basis of the v0.5.14 charter draft (the maintainer's block BW, item 2, the caps, recorded in #218 comment 7283752079): v0.5.13's charged costs grouped by unit from caps-ledger.json, the named scientific units' rows, and the screening log -2's entries by pool and class.",
+ "choices": "docs/plans/v0.5.14-charter-prep/cost_basis.py <output.json>; read only, offline; the output must not exist. A data unit: the argument makes the unit.",
+ "argv": ["{python}", "-I", "-B", "docs/plans/v0.5.14-charter-prep/cost_basis.py"],
+ "identity": ["docs/plans/v0.5.14-charter-prep/cost_basis.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 50000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}
