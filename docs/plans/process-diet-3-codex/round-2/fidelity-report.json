@@ -1,0 +1,1128 @@
+{
+  "final": "docs/plans/process-diet-3-final.md",
+  "counts": {
+    "A": 9,
+    "B": 18,
+    "C": 33,
+    "D": 16,
+    "E": 8,
+    "F": 14,
+    "G": 97,
+    "H": 3
+  },
+  "replacements": [
+    {
+      "source": "K3",
+      "old_in_draft": true,
+      "added": "The class only orders the checks; the conditions add up per path. Every `guarded` path in ",
+      "added_in_review": true
+    },
+    {
+      "source": "K4",
+      "old_in_draft": true,
+      "added": "a `.py` file added or modified under `tests/`, except those named below; a file **added** ",
+      "added_in_review": true
+    },
+    {
+      "source": "K4",
+      "old_in_draft": true,
+      "added": "every other file under `tests/` that is not a `.py` file,",
+      "added_in_review": true
+    },
+    {
+      "source": "K4",
+      "old_in_draft": true,
+      "added": "`tests/test_lane*.py`, `tests/test_command_guard.py`, `tests/test_commit_checked.py`, `tes",
+      "added_in_review": true
+    },
+    {
+      "source": "S-B3",
+      "old_in_draft": true,
+      "added": "its entry removed in that claim's results commit",
+      "added_in_review": true
+    },
+    {
+      "source": "S-B3",
+      "old_in_draft": true,
+      "added": "except a commit that carries `Open-Lock: <claim id>` for a listed claim; such a commit is ",
+      "added_in_review": true
+    },
+    {
+      "source": "S-B4",
+      "old_in_draft": true,
+      "added": "",
+      "added_in_review": true
+    },
+    {
+      "source": "S-B4 (placement: P9)",
+      "old_in_draft": true,
+      "added": "when that run has test jobs",
+      "added_in_review": true
+    },
+    {
+      "source": "S-B5 (P14)",
+      "old_in_draft": true,
+      "added": "public",
+      "added_in_review": true
+    },
+    {
+      "source": "K4",
+      "old_in_draft": true,
+      "added": "The `lane` job fails a change to `docs/engineering/log.jsonl` whose old content is not a p",
+      "added_in_review": true
+    },
+    {
+      "source": "K2",
+      "old_in_draft": true,
+      "added": "A `guarded` change is engineering-lane work with one more condition: the maintainer approv",
+      "added_in_review": true
+    },
+    {
+      "source": "K5",
+      "old_in_draft": true,
+      "added": "Outside an open phase, a modified file under `docs/plans/` passes with the `Lane-Approval`",
+      "added_in_review": true
+    },
+    {
+      "source": "S-S1",
+      "old_in_draft": true,
+      "added": "those launched to download or read scientific data or to emit a case value, including fail",
+      "added_in_review": true
+    },
+    {
+      "source": "S-S1",
+      "old_in_draft": true,
+      "added": "This removes no order proof, lock, hash, approval or provenance record.",
+      "added_in_review": true
+    },
+    {
+      "source": "S-S2",
+      "old_in_draft": true,
+      "added": "A breach of a stop, of rerun approval, of pre-registration order or of a hidden-data rule ",
+      "added_in_review": true
+    },
+    {
+      "source": "S-S3",
+      "old_in_draft": true,
+      "added": "This limits what a charter adds; it removes nothing a standing rule requires: the stops of",
+      "added_in_review": true
+    },
+    {
+      "source": "S-S4",
+      "old_in_draft": true,
+      "added": "A fresh blind review before adoption is required for a rule change in `CLAUDE.md` or `ROAD",
+      "added_in_review": true
+    },
+    {
+      "source": "S-S4",
+      "old_in_draft": true,
+      "added": "That freeze review precedes the first lock that uses it.",
+      "added_in_review": true
+    },
+    {
+      "source": "S-S5",
+      "old_in_draft": true,
+      "added": "The round's final review (Working mode, item 2), the gate and any review a standing rule r",
+      "added_in_review": true
+    },
+    {
+      "source": "S-S6",
+      "old_in_draft": true,
+      "added": "What may still run is fixed in the charter before results are known. Assessment is not exe",
+      "added_in_review": true
+    },
+    {
+      "source": "K6",
+      "old_in_draft": true,
+      "added": "A `free` change never changes the lane rule or its enforcement; such a change is `guarded`",
+      "added_in_review": true
+    }
+  ],
+  "results": {
+    "A": [
+      {
+        "text": "The adopted text is one file, `docs/plans/process-diet-3-final.md`, holding the literal di",
+        "in_final": true
+      },
+      {
+        "text": "**Applies** to phases opened after its adoption is recorded; v0.5.14 keeps the rules it wa",
+        "in_final": true
+      },
+      {
+        "text": "A `guarded` change is engineering-lane work with one more condition: the maintainer approv",
+        "in_final": true
+      },
+      {
+        "text": "The class only orders the checks; the conditions add up per path. Every `guarded` path in ",
+        "in_final": true
+      },
+      {
+        "text": "a `.py` file added or modified under `tests/`, except those named below; a file **added** ",
+        "in_final": true
+      },
+      {
+        "text": "`tests/test_lane*.py`, `tests/test_command_guard.py`, `tests/test_commit_checked.py`, `tes",
+        "in_final": true
+      },
+      {
+        "text": "The `lane` job fails a change to `docs/engineering/log.jsonl` whose old content is not a p",
+        "in_final": true
+      },
+      {
+        "text": "Outside an open phase, a modified file under `docs/plans/` passes with the `Lane-Approval`",
+        "in_final": true
+      },
+      {
+        "text": "A `free` change never changes the lane rule or its enforcement; such a change is `guarded`",
+        "in_final": true
+      }
+    ],
+    "B": [
+      {
+        "text": "its entry removed in that claim's results commit",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "except a commit that carries `Open-Lock: <claim id>` for a listed claim; such a commit is ",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "when that run has test jobs",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "The exact-SHA `--level full` gates for locks, tags, releases, acceptances and dependency c",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "A fresh blind review before adoption is required for a rule change in `CLAUDE.md` or `ROAD",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "That freeze review precedes the first lock that uses it.",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "those launched to download or read scientific data or to emit a case value, including fail",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "This removes no order proof, lock, hash, approval or provenance record.",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "A breach of a stop, of rerun approval, of pre-registration order or of a hidden-data rule ",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "This limits what a charter adds; it removes nothing a standing rule requires: the stops of",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "The round's final review (Working mode, item 2), the gate and any review a standing rule r",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "What may still run is fixed in the charter before results are known. Assessment is not exe",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "A `free` change is a direct commit under Working mode (v0.3), items 1 and 2, unchanged (ru",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "(as ROADMAP.md, item 6, defines them)",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "a `guarded` change (Two lanes, section 2.3)",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "for confirmatory-lane work and `free` changes",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "amended by Process diet 3 (items 1 and 6; Process diet, lines on Codex and the caps ledger",
+        "in_review": true,
+        "in_final": true
+      },
+      {
+        "text": "or **public** targets already exposed",
+        "in_review": true,
+        "in_final": true,
+        "applied_as": "or public targets already exposed",
+        "open_point": "P14"
+      }
+    ],
+    "C": [
+      {
+        "text": "### 2.1 Which lane a change belongs to",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "`scripts/lane.py` decides from the paths a commit range touches (added, modified, deleted,",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- **free:** `src/refute/cli.py`; `src/refute/packs/tess/plots.py`; `src/refute/experimenta",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- **phase:** every other path under `src/refute/`, except `src/refute/__init__.py`; `calib",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- **guarded:** everything else. Among it: `src/refute/__init__.py`, `pyproject.toml`, `uv.",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "No module outside `src/refute/experimental/` imports from it; a test checks this. A change",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "**Conduct rules, not checkable from a diff:** an engineering-lane run never reads data tha",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "CLI, plots, documentation, tests, refactors of free paths, and experimental features that ",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "**Open locks.** From a lock commit until its results commit is pushed, the claim is listed",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- **CI:** `scripts/ci_evidence.py <sha>` at the level `scripts/ci_plan.py` gives the chang",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- **Lane:** `scripts/lane.py` returns `free`, or `guarded` with the approval of section 2.",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- **Records unchanged:** the change touches no `phase` path, and `tests/test_v0511_identit",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- **Review:** one Codex round on the diff; its answer is stored and linked from the pull r",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "An engineering-lane run reads synthetic data, or public targets already exposed. On expose",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "### 2.3 Guarded changes",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "A `guarded` change is engineering-lane work with one more condition: the maintainer approv",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "`scripts/commit_checked.py` runs `scripts/lane.py` on the staged paths and refuses a `guar",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- A caps ledger only for runs above 5 CPU-h. Caps, ledgers and the phase log count **scien",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- **Exit criteria are about the phase's question.** They name scientific targets and deliv",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "A charter is at most 150 lines. For exploratory work it may not require an order proof, a ",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "A fresh blind review before adoption is required for a rule change in `CLAUDE.md` or `ROAD",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- Codex: one round by default, up to three for a lock, a verdict or a rule change. A fix o",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "7. **Safeguards.** Preserve pre-registration order, locks, hidden data, rerun approval, de",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- NEVER invent scientific facts. Target IDs, periods, published parameters and classificat",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- NEVER submit anything to scientific bodies automatically. A human always submits.",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- NEVER describe a result as a confirmed discovery. Refute produces candidates and verdict",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- Verdicts are about claims, never about authors. Negative results on papers are published",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- Out of scope: medical/diagnostic claims and dual-use biology or chemistry.",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- Unit tests and CI must NOT depend on the network. Use synthetic data (injected signals) ",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "- No check may PASS without evidence that it examined data. Every TestResult reports its c",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "All safeguards and examples in section 4 of `two-lanes-proposal.md` carry forward. The ful",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "Each exit criterion is assessed on its own; the charter states what is recorded and what m",
+        "in_draft": true,
+        "in_final": true
+      },
+      {
+        "text": "`scripts/lane.py` and its tests are a guarded change; a test compares its lists with the a",
+        "in_draft": true,
+        "in_final": true
+      }
+    ],
+    "D": [
+      {
+        "text": "### 2.2 What the engineering lane must show before a merge",
+        "in_final": true
+      },
+      {
+        "text": "- **Experimental features:** labelled `experimental` in `--help` and in every output they ",
+        "in_final": true
+      },
+      {
+        "text": "CLI, plots, documentation, data loaders, tests, refactors with identical outputs, experime",
+        "replaced_by": "B2",
+        "in_final": true
+      },
+      {
+        "text": "calibration, battery promotion (a version frozen for confirmatory use), locks, pre-registr",
+        "in_final": true
+      },
+      {
+        "text": "a branch and a normal pull request; CI; one review (Codex); merge after review",
+        "in_final": true
+      },
+      {
+        "text": "everything that exists today: phase, charter, pre-registration, lock, stops, gate",
+        "in_final": true
+      },
+      {
+        "text": "none",
+        "in_final": true
+      },
+      {
+        "text": "as today",
+        "in_final": true
+      },
+      {
+        "text": "software; any number it prints on real data is `exploratory`, `method_status: not_validate",
+        "in_final": true
+      },
+      {
+        "text": "verdicts, under the existing vocabulary",
+        "in_final": true
+      },
+      {
+        "text": "Engineering-lane work is not phase work. It may run while no phase is open or beside the o",
+        "in_final": true
+      },
+      {
+        "text": "The same exception as row 1.",
+        "in_final": true
+      },
+      {
+        "text": "The engineering lane uses a pull request and requires the evidence of section 2.2. The con",
+        "in_final": true
+      },
+      {
+        "text": "It applies to phases, so to the confirmatory lane; engineering-lane work has no charter.",
+        "in_final": true
+      },
+      {
+        "text": "Unchanged for the confirmatory lane. An engineering-lane pull request that touches `src/` ",
+        "in_final": true
+      },
+      {
+        "text": "For the engineering lane, the review is per pull request.",
+        "in_final": true
+      }
+    ],
+    "E": [
+      {
+        "old": "`tests/**` and `scripts/**` except those named below; `docs/cli.md`, `docs/testing/**`, `d",
+        "source": "K4",
+        "absent": true
+      },
+      {
+        "old": "emptied in the results commit",
+        "source": "S-B3",
+        "absent": true
+      },
+      {
+        "old": "except the locked round's own commits",
+        "source": "S-B3",
+        "absent": true
+      },
+      {
+        "old": "gives the change (`full` when it touches `src/**`; `fast` otherwise; none for a docs-only ",
+        "source": "S-B4",
+        "absent": true
+      },
+      {
+        "old": "A `guarded` change is engineering-lane work with one more condition: the maintainer approv",
+        "source": "K2",
+        "absent": true
+      },
+      {
+        "old": "those that read scientific data or emit a case value",
+        "source": "S-S1",
+        "absent": true
+      },
+      {
+        "old": "A fresh blind review before adoption is required for a rule change in `CLAUDE.md` or `ROAD",
+        "source": "S-S4",
+        "absent": true
+      },
+      {
+        "old": "The engineering lane never merges a change to its own lane rule. A dependency change stays",
+        "source": "K6",
+        "absent": true
+      }
+    ],
+    "F": [
+      {
+        "block": "## Two lanes **Applies** to phases opened after its adoption is recorded; v0.5.14 keeps th",
+        "residue": "|---|---|---| | | | | | | | | | | | | | | | |",
+        "nothing_added": true
+      },
+      {
+        "block": "Engineering-lane work is not phase work. It may run while no phase is open or beside the o",
+        "residue": "",
+        "nothing_added": true
+      },
+      {
+        "block": "A blind review only for rule changes (as ROADMAP.md, item 6, defines them).",
+        "residue": ".",
+        "nothing_added": true
+      },
+      {
+        "block": "- Codex: one round by default, up to three for a lock, a verdict or a rule change. A fix o",
+        "residue": "",
+        "nothing_added": true
+      },
+      {
+        "block": "- A caps ledger only for runs above 5 CPU-h. Caps, ledgers and the phase log count **scien",
+        "residue": "",
+        "nothing_added": true
+      },
+      {
+        "block": "It applies to phases, so to the confirmatory lane; engineering-lane work has no charter. A",
+        "residue": "",
+        "nothing_added": true
+      },
+      {
+        "block": "Unchanged for the confirmatory lane. An engineering-lane pull request that touches `src/` ",
+        "residue": "",
+        "nothing_added": true
+      },
+      {
+        "block": "The engineering lane uses a pull request and requires the evidence of section 2.2. The con",
+        "residue": "",
+        "nothing_added": true
+      },
+      {
+        "block": "For the engineering lane, the review is per pull request.",
+        "residue": "",
+        "nothing_added": true
+      },
+      {
+        "block": "- a `guarded` change (Two lanes, section 2.3);",
+        "residue": "- ;",
+        "nothing_added": true
+      },
+      {
+        "block": "- **Exit criteria are about the phase's question.** They name scientific targets and deliv",
+        "residue": "",
+        "nothing_added": true
+      },
+      {
+        "block": "A fresh blind review before adoption is required for a rule change in `CLAUDE.md` or `ROAD",
+        "residue": "",
+        "nothing_added": true
+      },
+      {
+        "block": "A `free` change is a direct commit under Working mode (v0.3), items 1 and 2, unchanged (ru",
+        "residue": "",
+        "nothing_added": true
+      },
+      {
+        "block": "(today's CLAUDE.md text used as a fragment)",
+        "residue": "",
+        "nothing_added": true
+      }
+    ],
+    "G": [
+      {
+        "draft_line": 1,
+        "text": "# Process diet 3: draft (a proposal only)",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 3,
+        "text": "**A proposal, not adopted. No rule changes.** Drafted on 2026-11-30 as process work outsid",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 4,
+        "text": "open phase, authorized by the maintainer's approval of 2026-11-30",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 5,
+        "text": "([#218, comment 7291597965](https://github.com/klucilla/refute/issues/218#issuecomment-729",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 6,
+        "text": "item 6 (b)), under block BZ, item 2 (b) (#218, block recorded in comment 7291635349). It c",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 7,
+        "text": "[the two-lanes proposal](two-lanes-proposal.md) with the blocking items B1 to B7 and the",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 8,
+        "text": "simplifications S1 to S6 of [its blind review](two-lanes-blind-review/answer.md) (SHA-256",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 9,
+        "text": "`093d4fe056bed95a33b8a95592a890053bea60098d3326e0b2a4e17d940ee24c`), **as their exact text",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 10,
+        "text": "them**. `CLAUDE.md` and `ROADMAP.md` are not edited because of it. A confirmation blind re",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 11,
+        "text": "(item 6 (c) of the same approval) follows; nothing holds until the maintainer adopts a rev",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 12,
+        "text": "text in #218, citing its commit SHA. Codex's round: section 8.",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 14,
+        "text": "Quoted text is copied from the review and keeps its references (\"P:n\" is line n of the two",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 15,
+        "text": "proposal; line numbers of `CLAUDE.md` and `ROADMAP.md` are as the review read them at",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 16,
+        "text": "`451e93a92416f56eff4cd39d2e40923b7c89062c`, and this draft rechecks them in section 3).",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 18,
+        "text": "## 1. The two lanes",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 20,
+        "text": "The proposal's table and its sections 2 and 3 stand as written in",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 21,
+        "text": "[`two-lanes-proposal.md`](two-lanes-proposal.md), with the replacements below.",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 23,
+        "text": "## 2. The blocking items B1 to B7 (the review's replacement texts, exactly)",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 25,
+        "text": "**B1. The classifier is default-allow, and its list is incomplete (P:38-55).** Replacement",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 26,
+        "text": "P:33-55:",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 30,
+        "text": "- **free:** `src/refute/cli.py`; `src/refute/packs/tess/plots.py`; `src/refute/experimenta",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 31,
+        "text": "- **phase:** every other path under `src/refute/`, except `src/refute/__init__.py`; `calib",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 32,
+        "text": "- **guarded:** everything else. Among it: `src/refute/__init__.py`, `pyproject.toml`, `uv.",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 36,
+        "text": "**B2. Unfrozen battery work: the table and the list disagree (P:28 against P:43).** Replac",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 37,
+        "text": "engineering \"What\" cell of P:28 with:",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 41,
+        "text": "**B3. An engineering merge during an open lock makes the claim `TAMPERED` (P:122-124).** A",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 42,
+        "text": "the proposal's section 5:",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 44,
+        "text": "**Open locks.** From a lock commit until its results commit is pushed, the claim is listed",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 46,
+        "text": "**B4. Section 2.2's evidence cannot hold as written (P:57-64).** Replacement for P:59-62:",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 48,
+        "text": "- **CI:** `scripts/ci_evidence.py <sha>` at the level `scripts/ci_plan.py` gives the chang",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 50,
+        "text": "- **Records unchanged:** the change touches no `phase` path, and `tests/test_v0511_identit",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 53,
+        "text": "**B5. Real-data runs in the engineering lane are under-specified (P:79, P:81).** Replace t",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 54,
+        "text": "proposal's rows 7 and 9 (its section 3) with one row:",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 56,
+        "text": "An engineering-lane run reads synthetic data, or targets already exposed. On exposed targe",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 58,
+        "text": "**B6. Guarded work that is not a confirmatory act has no lane (P:46-47, P:80, P:114-115,",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 59,
+        "text": "P:136-138).** Add:",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 62,
+        "text": "A `guarded` change is engineering-lane work with one more condition: the maintainer approv",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 64,
+        "text": "The review also writes: \"Change row 8 to \"The engineering lane's changelog is `CHANGELOG.m",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 65,
+        "text": "Change step 4 to \"`scripts/lane.py` and its tests are a guarded change; a test compares it",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 66,
+        "text": "with the adopted text.\"\" (row 8 of the proposal's section 3; step 4 of its section 6).",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 68,
+        "text": "**B7. Nothing enforces the lane (P:29, P:75).** Add to the proposal's row 3:",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 72,
+        "text": "## 3. The simplifications S1 to S6 (the review's texts, exactly), with the line each chang",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 74,
+        "text": "Each line was read again in this repository on 2026-11-30, at the commit that adds this dr",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 75,
+        "text": "`CLAUDE.md` lines 55 to 78 and `ROADMAP.md` lines 1 to 59 have not changed since the revie",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 78,
+        "text": "| # | File and line that changes | Today's text there |",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 79,
+        "text": "| --- | --- | --- |",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 80,
+        "text": "| S1 | `CLAUDE.md`, line 57 (Process diet) | \"- A caps ledger only for runs above 5 CPU-h.",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 81,
+        "text": "| S2 | `ROADMAP.md`, a new bullet after line 17 (\"How phases work\", after \"Results are nev",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 82,
+        "text": "| S3 | `CLAUDE.md`, Process diet 2, item 1 (lines 71 to 78), appended | \"1. **Charter.** B",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 83,
+        "text": "| S4 | `ROADMAP.md`, line 59, its last sentence (item 6) | \"Rule changes receive a fresh b",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 84,
+        "text": "| S5 | `CLAUDE.md`, lines 55 and 56 (Process diet) | \"- Codex: one round by default, up to",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 85,
+        "text": "| S6 | `CLAUDE.md`, Process diet 2, item 1 (lines 71 to 78), appended | (as S3) |",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 87,
+        "text": "**S1. Meter scientific executions only.** Replace `CLAUDE.md:57`:",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 89,
+        "text": "- A caps ledger only for runs above 5 CPU-h. Caps, ledgers and the phase log count **scien",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 91,
+        "text": "**S2. Record-keeping is not an exit criterion.** Add to `ROADMAP.md` after line 17:",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 95,
+        "text": "**S3. Exploratory charters may not import confirmatory machinery.** Append to `CLAUDE.md` ",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 96,
+        "text": "diet 2, item 1:",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 100,
+        "text": "**S4. Blind review once, at the freeze.** Replace the last sentence of `ROADMAP.md:59`:",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 102,
+        "text": "A fresh blind review before adoption is required for a rule change in `CLAUDE.md` or `ROAD",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 104,
+        "text": "**S5. One Codex round means one.** Replace `CLAUDE.md:55-56`:",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 108,
+        "text": "**S6. Independent criteria.** Append to item 1 (Process diet 2, item 1, `CLAUDE.md` lines ",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 109,
+        "text": "78): \"Each exit criterion is assessed on its own; the charter states what is recorded and ",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 110,
+        "text": "still run when it fails. A zero-tolerance target states its reason.\"",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 112,
+        "text": "## 4. S7, the maintainer's open choice",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 114,
+        "text": "The review's S7, as written:",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 116,
+        "text": "**S7. Keep direct commits for `free` paths.** Today a doc fix is a direct commit with one ",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 118,
+        "text": "- **Option S7-a:** `free` paths keep direct commits to `main` (with B7's commit-time check",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 119,
+        "text": "requests only for `guarded` changes.",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 120,
+        "text": "- **Option S7-b:** the proposal as written: a pull request for every engineering-lane chan",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 138,
+        "text": "*(Codex's round, blocking item on section 5, as written:)*",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 140,
+        "text": "All safeguards and examples in section 4 of `two-lanes-proposal.md` carry forward. The ful",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 142,
+        "text": "## 6. Known results (the v0.5.13 numbers the review used)",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 174,
+        "text": "## 7. What adoption would take (none taken)",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 176,
+        "text": "1. The confirmation blind review of this draft (the approval, item 6 (c)).",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 177,
+        "text": "2. The maintainer's decision on S7 and on the text, citing a commit SHA in #218.",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 178,
+        "text": "3. Then, in one commit, the adopted rows applied to `CLAUDE.md` and `ROADMAP.md`; `scripts",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 179,
+        "text": "and its tests as a guarded change (B6). *(Codex's round, as written:)* \"The adoption recor",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 187,
+        "text": "## 8. Codex's round on this draft",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 189,
+        "text": "One read-only round (prompt and answer stored in [`process-diet-3-codex/`](process-diet-3-",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 190,
+        "text": "on `5f7bd3fa629f17857ef92aca202327d6cf58b69a`: **`NOT_APPROVABLE` as written**, three bloc",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 191,
+        "text": "items, all text, applied above and not reviewed again (section 5's preservation paragraph;",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 192,
+        "text": "6's attribution and added context; section 7's adoption record). It found the replacement ",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 193,
+        "text": "faithful (\"No replacement word differs, is missing, or was added\") and all six line anchor",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 195,
+        "text": "## 9. Open items: safeguard concerns Codex recorded (the meaning of the draft is not chang",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 197,
+        "text": "Each is copied from Codex's round, as written; the review's replacement texts stay intact.",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 198,
+        "text": "for the confirmation blind review and the maintainer.",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 200,
+        "text": "| Location | Open safeguard concern |",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 201,
+        "text": "| --- | --- |",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 202,
+        "text": "| **B1 and B5** | The `free` pattern includes `docs/engineering/log.jsonl`, so the classif",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 203,
+        "text": "| **B3** | The exception for \"the locked round's own commits\" can admit a change inside th",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 204,
+        "text": "| **B4 and B7** | B4 requires recorded-value tests \"in that CI run\" even for docs-only wor",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 205,
+        "text": "| **B1, B6 and S4** | Guarded approval can be read as sufficient for changes to workflow o",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 206,
+        "text": "| **S1 and S2** | S1's \"never … journaled\" can be read to exclude Git or `gh` order receip",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 207,
+        "text": "| **S3** | The ban on a charter requiring \"an approval of a first run\" can be read to waiv",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 208,
+        "text": "| **S5** | The 20-round stop and the narrow list of fixes that go back to Codex are compat",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 209,
+        "text": "| **S6** | Independent assessment can be read as permission to execute a dependent step af",
+        "named_in_section_10": true
+      },
+      {
+        "draft_line": 210,
+        "text": "| **S7-a** | The direct-commit option has no equivalent in the draft for B4's PR-linked re",
+        "named_in_section_10": true
+      }
+    ],
+    "H": [
+      {
+        "file": "docs/plans/process-diet-3-draft.md",
+        "sha256": "d412c80a824f176a2e2ab9217e40960c531c96d2c2f15392cd26640fd03c6509",
+        "in_final": true
+      },
+      {
+        "file": "docs/plans/process-diet-3-confirmation-review/answer.md",
+        "sha256": "0d0f415ceca55701f32dce649fe6c310b6834742f71db535338d1e863abaf850",
+        "in_final": true
+      },
+      {
+        "file": "docs/plans/two-lanes-blind-review/answer.md",
+        "sha256": "093d4fe056bed95a33b8a95592a890053bea60098d3326e0b2a4e17d940ee24c",
+        "in_final": true
+      }
+    ]
+  },
+  "all_pass": true
+}
