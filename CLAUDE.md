@@ -12,6 +12,8 @@ ROADMAP.md is the single source of truth for phases. Before planning any work:
 
 1. Read ROADMAP.md and identify the **current phase**.
 2. Plan and build ONLY the current phase. Never pull in work from future phases.
+   Engineering-lane work is not phase work. It may run while no phase is open or beside the open
+   phase, but it never builds the scope of a future phase's confirmatory work.
 3. A phase is done only when its exit criteria are met with evidence and an
    independent review returns `SURVIVED` (or `WEAKENED` with issues tracked).
    For advancement from 2026-11-21 on, apply the amendment below.
@@ -49,12 +51,21 @@ rigour. No earlier verdict changes.
   looked at, with the choice and its reason logged. Codex: one round.
 - **Confirmatory:** what exploration picks is confirmed only on targets or data not used to pick
   it, or prospectively, under a lock and pre-registration as below. Codex: up to three rounds.
-  A blind review only for rule changes.
+  A blind review only for rule changes (as ROADMAP.md, item 6, defines them).
 
 **Process diet** (from 2026-11-21):
-- Codex: one round by default, up to three for a lock, a verdict or a rule change. Each later
-  round resumes the same conversation (`codex_affinity.ps1 -Thread <id>`).
-- A caps ledger only for runs above 5 CPU-h.
+- Codex: one round by default, up to three for a lock, a verdict or a rule change. A fix of a
+  finding goes back to Codex only if it changes a rule, a threshold or a case list. A charter states
+  a budget of rounds (default 20); reaching it is a stop. Each later round resumes the same
+  conversation (`codex_affinity.ps1 -Thread <id>`). The round's final review (Working mode, item 2),
+  the gate and any review a standing rule requires are outside the budget and are never skipped
+  because it is reached. A fix that touches order, hidden-data access, coverage or evidence also
+  goes back.
+- A caps ledger only for runs above 5 CPU-h. Caps, ledgers and the phase log count **scientific
+  executions only**: those launched to download or read scientific data or to emit a case value,
+  including failed and abandoned attempts. Git, `gh`, ruff, pytest, CI, Codex, reviews and file
+  tools are never metered, charged or journaled, and no charter may require it. The machine rules
+  still bind every process. This removes no order proof, lock, hash, approval or provenance record.
 - Decision blocks and records stay short.
 - The rules on safety, privacy, the machine, deletion and dependencies below do not change.
 
@@ -67,6 +78,7 @@ files. v0.5.9 keeps the rules it was opened with.
 Process diet 2 (#218). Applies to phases opened after its adoption is recorded. Existing phase
 authorizations and historical records remain in force. Apart from what items 1, 5 and 6 state, it
 relaxes no rule of CLAUDE.md or ROADMAP.md; in doubt, the existing rule applies.
+It is amended by Process diet 3 (items 1 and 6; Process diet, lines on Codex and the caps ledger).
 
 1. **Charter.** Before work starts, one charter file is committed and linked from the phase's
    ROADMAP section, and the maintainer approves it in the phase issue, citing its commit SHA. It
@@ -76,6 +88,17 @@ relaxes no rule of CLAUDE.md or ROADMAP.md; in doubt, the existing rule applies.
    stops and never removes one of item 2 or a safeguard of item 7. A change to it is a dated
    amendment, approved the same way before the work it covers, that states which results were
    known. Authorized work proceeds within that scope.
+   It applies to phases, so to the confirmatory lane; engineering-lane work has no charter. A
+   charter is at most 150 lines. For exploratory work it may not require an order proof, a frozen
+   manifest, an approval of a first run, a blind review, or more than one Codex round per question.
+   A result that must gate later work is measured in confirmatory work, once. A resource cap is
+   raised by one line of the maintainer in the phase issue; that is not an amendment. This limits
+   what a charter adds; it removes nothing a standing rule requires: the stops of item 2, rerun
+   approval, the first run of third-party code, a blind review of a rule change. A cap is raised
+   before the work it covers. Each exit criterion is assessed on its own; the charter states what is
+   recorded and what may still run when it fails. A zero-tolerance target states its reason. What
+   may still run is fixed in the charter before results are known. Assessment is not execution: a
+   precondition that a charter or an earlier decision registered (#224 before Part B) stays.
 2. **Stops.** Keep all mandatory individual approvals, pre-registration checkpoints and
    phase-specific stops. The list that follows is not exhaustive. Stop before a lock or drand
    checkpoint, the approval of public text or of the phase report, a publication, a dependency
@@ -85,6 +108,8 @@ relaxes no rule of CLAUDE.md or ROADMAP.md; in doubt, the existing rule applies.
    never merged with the step after it: that step's approval may share the comment only if it
    names the deterministic check that must pass in between, and a failed check returns the stop
    to the maintainer. Obtain any Claude review authorization with purpose, number and cost.
+   Unchanged for the confirmatory lane. An engineering-lane pull request that touches `src/` outside
+   the guarded paths needs no stop; its review is Two lanes, section 2.2.
 3. *Time box: in ROADMAP.md, "How phases work".*
 4. **Exploration and reruns.** Within the charter and all applicable stops, explore on synthetic
    development data or on public data already exposed. A public target not yet exposed may be
@@ -121,6 +146,46 @@ relaxes no rule of CLAUDE.md or ROADMAP.md; in doubt, the existing rule applies.
    `INCONCLUSIVE`, "results are never tuned to pass a gate", "no earlier verdict changes", the
    advance rule with its 2026-11-21 amendment, the non-negotiable rules, and all safety, privacy,
    machine, deletion and dependency rules.
+
+## Two lanes
+
+**Applies** to phases opened after its adoption is recorded; v0.5.14 keeps the rules it was opened with. Labels, verdicts and records already adopted stay as written. The engineering lane and guarded changes may be used only from the commit that `ROADMAP.md` records as completing the implementation (`scripts/lane.py` and its tests, `calibration/OPEN-LOCKS.json`, the commit-time check and the `lane` job), with `scripts/ci_evidence.py <sha> --level full` on it. Apart from what this text states, it relaxes no rule; in doubt, the existing rule applies.
+
+| | Engineering lane | Confirmatory lane |
+|---|---|---|
+| **What** | CLI, plots, documentation, tests, refactors of free paths, and experimental features that live only in `src/refute/experimental/`. Code of an unfrozen battery version that shares files with frozen versions stays in the confirmatory lane until it is moved there. | calibration, battery promotion (a version frozen for confirmatory use), locks, pre-registrations, acceptances, verdicts, infeasibility records |
+| **How** | a branch and a normal pull request; CI; one review (Codex); merge after review | everything that exists today: phase, charter, pre-registration, lock, stops, gate |
+| **Charter, lock, blind review** | none | as today |
+| **Outputs** | software; any number it prints on real data is `exploratory`, `method_status: not_validated` | verdicts, under the existing vocabulary |
+
+### 2.1 Which lane a change belongs to
+`scripts/lane.py` decides from the paths a commit range touches (added, modified, deleted, renamed: both names), and from nothing else. Each path gets one class; the change gets the strictest: `phase` > `guarded` > `free`. A path matching no pattern is `guarded`. Any error gives `phase`. The class only orders the checks; the conditions add up per path. Every `guarded` path in a commit needs the `Lane-Approval` trailer, whatever else the commit touches, and every `phase` path needs an open phase. In a commit of an open phase the trailer may cite the maintainer's approval of the charter, of a stop or of the phase report, when that approval covers the edit (for example a status record in `ROADMAP.md`).
+- **free:** `src/refute/cli.py`; `src/refute/packs/tess/plots.py`; `src/refute/experimental/**`; a `.py` file added or modified under `tests/`, except those named below; a file **added** under `scripts/` outside `scripts/vm/`; `docs/cli.md`, `docs/testing/**`; a file **added** under `docs/maintenance/`; `docs/backlog/**`, `docs/engineering/**`; `CHANGELOG.md`; a file **added** under `docs/plans/`.
+- **phase:** every other path under `src/refute/`, except `src/refute/__init__.py`; `calibration/**`; `docs/validation/**`, `docs/gates/**`, `docs/reports/**`; a modified or deleted file under `docs/plans/`; `tests/fixtures/**`, every other file under `tests/` that is not a `.py` file, `tests/baseline_code*.py`, `tests/test_v0511_identity.py`, the files of `RECORDED_VALUE_TESTS` in `scripts/ci_plan.py`, `tests/test_lock_compat.py`, `tests/test_canonical_lock.py`, `tests/test_codehash.py`, `tests/test_holdout*.py`; `scripts/verify_locked_tags.py`, `scripts/lock_compat_snapshot.py`.
+- **guarded:** everything else. Among it: `src/refute/__init__.py`, `pyproject.toml`, `uv.lock`, `.github/**`, `.claude/**`, `.gitattributes`, `.python-version`, `.pre-commit-config.yaml`, `scripts/lane.py`, `scripts/ci_*.py`, `scripts/commit_checked.py`, `tests/conftest.py`, `tests/test_lane*.py`, `tests/test_command_guard.py`, `tests/test_commit_checked.py`, `tests/test_ci_*.py`, `tests/vm/**`, a deleted or renamed test file, every existing file under `scripts/` not named as `phase`, a modified or deleted file under `docs/maintenance/`, `README*.md`, `CITATION.cff`, `.zenodo.json`, `LICENSE`, `docs/sources/**`, `CLAUDE.md`, `ROADMAP.md`.
+No module outside `src/refute/experimental/` imports from it; a test checks this. A change to `uv.lock` or `pyproject.toml` that alters any third-party package, version, hash or marker is a dependency change and follows the dependency rules. The three lists are a rule: changing them needs a blind review.
+**Conduct rules, not checkable from a diff:** an engineering-lane run never reads data that a lock, a holdout or a hidden window protects, nor a target not yet exposed; and no public text cites an engineering-lane number as a result.
+
+### 2.2 What the engineering lane must show before a merge
+- **CI:** `scripts/ci_evidence.py <sha>` at the level `scripts/ci_plan.py` gives the change, on the exact commit that becomes `main`'s tip: the merge is a fast-forward of a branch rebased on `main`.
+- **Lane:** `scripts/lane.py` returns `free`, or `guarded` with the approval of section 2.3.
+- **Records unchanged:** the change touches no `phase` path, and `tests/test_v0511_identity.py` and the recorded-value tests pass in that CI run when that run has test jobs.
+- **Review:** one Codex round on the diff; its answer is stored and linked from the pull request.
+- **Experimental features:** labelled `experimental` in `--help` and in every output they write, with `method_status: not_validated` and the limits label of the battery they use.
+
+The exact-SHA `--level full` gates for locks, tags, releases, acceptances and dependency changes are unchanged.
+
+A `free` change is a direct commit under Working mode (v0.3), items 1 and 2, unchanged (ruff, the affected tests, one push per batch, the round's one Codex review), with the lane check in `scripts/commit_checked.py`. Section 2.2 and pull requests apply to `guarded` changes only; the labels of section 2.2's last bullet apply to every experimental feature.
+
+
+### 2.3 Guarded changes
+A `guarded` change is engineering-lane work with one more condition: the maintainer approves the exact content in the issue, citing the tree SHA of the pull request's head (`git rev-parse <head>^{tree}`); the trailer `Lane-Approval: <comment id>` is then added to the head commit by amending its message only, and the CI evidence of section 2.2 is taken on that amended commit. The `lane` job reads the comment and fails unless the landed commit's tree is the approved one; a rebase that changes the tree needs a new approval. It needs no phase, charter or gate, and it is not work outside an open phase's charter. A rule-text change in `CLAUDE.md` or `ROADMAP.md` still needs its blind review first.
+
+**Open locks.** From a lock commit until its results commit is pushed, the claim is listed in `calibration/OPEN-LOCKS.json` (added in the lock commit, its entry removed in that claim's results commit). While that list is not empty, `scripts/lane.py` fails any change, of any class, that touches `src/**`, `pyproject.toml` or `uv.lock`, except a commit that carries `Open-Lock: <claim id>` for a listed claim; such a commit is confirmatory work under the lock rules, and a change inside the code hash still makes that claim `TAMPERED` and needs a recorded re-lock.
+
+An engineering-lane run reads synthetic data, or public targets already exposed. On exposed targets it is exploration under item 4: logged before and after in `docs/engineering/log.jsonl` (append-only), within 2 CPU-h and 5 GB per ISO week (UTC), labelled `exploratory`, and subject to the rerun rule unchanged. It never reads a new real target. The `lane` job fails a change to `docs/engineering/log.jsonl` whose old content is not a prefix of the new. Each `before` entry names its targets and the committed record that exposed each.
+
+**What never changes.** All safeguards and examples in section 4 of `two-lanes-proposal.md` carry forward. The full ask-first list in `CLAUDE.md`, Working mode (v0.3), item 3, and the individual approvals under GitHub operations remain in force. Each applicable approval is individual. A `free` change never changes the lane rule or its enforcement; such a change is `guarded`, and its rule text needs a blind review first. Guarded approval replaces no standing rule. A dependency change (a third-party package, a pre-commit hook revision, a GitHub Actions pin, the cooldown setting) stays planned in a phase before its lock, with the 7-day cooldown and `scripts/ci_evidence.py <sha> --level full`; that phase's approval is its `Lane-Approval`. The agent merges a `guarded` change only with the approval of section 2.3.
 
 ## Two modes, one engine
 
@@ -278,13 +343,21 @@ First pack: exoplanet transits (TESS).
 Decided by the maintainer on 2026-10-17. It replaces the earlier rules of pull requests
 and review (the standing approval of 2026-10-14 and 2026-10-15).
 
-1. **Do, decide, go on.** Changes to code, tests, scripts, configuration and documentation
+1. **Do, decide, go on.** Changes to code, tests, scripts, configuration and documentation,
+   for confirmatory-lane work and `free` changes,
    go as **direct commits to main** (the branch `main` and the full SHA checked before and
    after), with no pull request and no wait for CI. Before each commit: ruff exits 0, and
    the affected tests pass through `scripts/run_tests_affinity.ps1` (not the whole suite,
    unless the change is broad). Corrections are batched into **one push per batch**, never
    one push per correction: each push triggers CI. CI on main runs by itself; if it turns
    red, fix forward and go on with the rest.
+   A `guarded` change uses a pull request and requires the evidence of Two lanes, section 2.2. The
+   confirmatory lane keeps item 1 as it is. `scripts/commit_checked.py` runs `scripts/lane.py` on
+   the staged paths and refuses a `guarded` path without the `Lane-Approval` trailer and a `phase`
+   path outside an open phase; a `lane` job in `ci.yml` repeats the check on every push and pull
+   request and fails otherwise. Outside an open phase, a modified file under `docs/plans/` passes
+   with the `Lane-Approval` trailer. A failed `lane` job on `main` is a stop: the commit is reverted
+   by a new commit before any other work.
 
    **CI in two levels** (the maintainer's decision of 2026-11-24, #218 comment 7133936093,
    item 2; `.github/workflows/ci.yml`, `scripts/ci_plan.py`):
@@ -329,6 +402,7 @@ and review (the standing approval of 2026-10-14 and 2026-10-15).
    **one** Codex review of all the round's commits; its findings become a direct fix or an
    item of #59. Decisions the maintainer already took are not reopened with Codex; it only
    checks their implementation.
+   For the engineering lane, the review is per pull request.
 3. **Ask the maintainer only before:**
    - running third-party code for the first time;
    - creating or changing locks, drand rounds or published dossiers;
@@ -341,6 +415,7 @@ and review (the standing approval of 2026-10-14 and 2026-10-15).
      configuration, or any interactive sudo; and the console answers of an installation
      ("yes" to the autoinstall). The maintainer runs these; the agent prepares the exact
      commands, in plain text, one line per command, with what to check.
+   - a `guarded` change (Two lanes, section 2.3)
 
    Since 2026-10-17 (the maintainer's decision), the agent runs itself, from the
    maintainer's machine and without Administrator: the endpoint's operations in an

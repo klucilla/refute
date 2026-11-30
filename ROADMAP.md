@@ -7,6 +7,8 @@ Agents working in this repo must read it before planning any work.
 
 - **One phase at a time.** Each phase is planned and built in its own session.
   Never plan or build work from a future phase.
+  Engineering-lane work is not phase work. It may run while no phase is open or beside the open
+  phase, but it never builds the scope of a future phase's confirmatory work.
 - **Every phase ends with a gate.** The next phase starts only when *(for advancement from
   2026-11-21 on, the amendment to the advance rule below applies)*:
   1. All exit criteria of the current phase are met, with evidence.
@@ -15,6 +17,13 @@ Agents working in this repo must read it before planning any work.
 - **Results are never tuned to pass a gate.** If a pre-registered claim fails,
   the failure is reported and analyzed, never hidden by changing thresholds,
   targets or data.
+- **Exit criteria are about the phase's question.** They name scientific targets and deliverables
+  only. Resource accounting and record-keeping are never an exit criterion: a slip is an erratum,
+  listed in the report. A gate marks a criterion unmet for a record gap only when the missing record
+  is that criterion's evidence (a lock, an order proof, a hash, a coverage count). A limits label
+  names failed scientific targets only. A breach of a stop, of rerun approval, of pre-registration
+  order or of a hidden-data rule is never a slip: it is reported as a breach, and the result it
+  touches is not evidence. Labels already adopted stay as written and are still carried.
 - **Advance rule (the maintainer's decision of 2026-11-05).** A new capability phase starts only
   after the current line of work succeeds: every declared target either PASSes or is shown to be
   infeasible with the available data (one infeasibility record per such target, with evidence,
@@ -38,6 +47,7 @@ Agents working in this repo must read it before planning any work.
   after its adoption is recorded; v0.5.9 keeps the rules it was opened with. Items 3 and 6 are
   here; items 1, 2, 4, 5 and 7 are in CLAUDE.md, "Exploratory and confirmatory work". The numbers
   1 to 7 are the same in both files.
+  It is amended by Process diet 3 (items 1 and 6; Process diet, lines on Codex and the caps ledger).
   - **3. Time box.** Execution stops seven calendar days after the charter's approval, unless the
     maintainer has recorded, before expiry, an extension with its reason and a new deadline (one
     at a time). A locked run that has started finishes as registered, and the time box shortens no
@@ -56,7 +66,12 @@ Agents working in this repo must read it before planning any work.
     tracked; a `REFUTED` gate closes nothing, and a review after fixes is another fresh session,
     with every review stored. It also counts as the round's final Codex review only when it is
     that fresh session. Retain the required independent reviews for confirmatory work and
-    infeasibility decisions. Rule changes receive a fresh blind review before adoption.
+    infeasibility decisions. A fresh blind review before adoption is required for a rule change in
+    `CLAUDE.md` or `ROADMAP.md`, for a change to a safety, privacy, machine, deletion or dependency
+    rule or to the gate-review protocol wherever it is written, and for a change of a rule or
+    threshold that a lock, a calibration or a published result uses. Code or a specification that
+    none of them uses gets one Codex round, and its blind review happens once, when it is frozen for
+    confirmatory use. That freeze review precedes the first lock that uses it.
 
 ## Cross-cutting principles
 
@@ -354,6 +369,8 @@ is the one its record gives.
 | v0.5.12 Battery version 5: corrections before calibration | 2026-11-26 | declared limits (gate `REFUTED`: criteria 2 and 6 not met) | [archive](docs/history/roadmap-archive.md#v0512-battery-version-5-corrections-before-calibration) | [report](docs/reports/v0.5.12-report.md) |
 | v0.5.13 Battery version 5: calibration on development data, Part A | 2026-11-30 | closed with declared limits (gate `REFUTED`: criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null gate and the zero not_assessed requirement; criterion 6: X8 and X2-r21 recorded late; steps 4 and 5 not run) | [record](#previous-phase-record-v0513-battery-version-5-calibration-on-development-data-part-a) (in this file until it moves to the archive) | [report](docs/reports/v0.5.13-report.md) |
 | v0.5.14 The F1 real-noise finding: research note and data record | 2026-11-30 | closed; gate `WEAKENED` (two important findings tracked in #59: the deletion guard of bz2_delete.py; CI's network-dependent setup) | [record](#previous-phase-record-v0514-the-f1-real-noise-finding-research-note-and-data-record) (in this file until it moves to the archive) | [report](docs/reports/v0.5.14-report.md) |
+
+The engineering lane's changelog is `CHANGELOG.md`.
 
 ## Horizon
 
