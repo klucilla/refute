@@ -1,0 +1,12 @@
+{
+ "name": "gh7",
+ "question": "One GitHub operation through gh, for the maintainer's block BU (#218, block recorded in comment 7278600121): item 3, one issue comment on #59 listing the four items it names (none fixed now); item 5, issue comment 218 (the stop report); run list/view (read); api GET.",
+ "choices": "The arguments make the unit. Inbound bytes at the declared conservative estimate. Never: closing or editing any issue; creating an issue; changing repository settings, environments, secrets, publishers or the Actions policy; approving a deployment; any token.",
+ "argv": ["gh"],
+ "identity": [],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 20000000},
+ "timeout_s": 600,
+ "network": {"kind": "github", "endpoints": ["api.github.com:443", "github.com:443"], "operations": ["gh issue comment 59", "gh issue comment 218", "gh run list/view", "gh api GET"], "inbound_estimate_bytes": 5000000},
+ "retry_class": "infra"
+}
