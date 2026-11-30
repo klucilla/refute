@@ -72,8 +72,8 @@ anchored byte or a recorded result.
   16 values derived again, 183/0/0/0). Criterion 1's row said "No pin and no `src/` change"
   without saying that this held for step 1 only. Nothing said that the F1 that failed the panel
   is still on `main` (Fable, important finding 1).
-- **Correction:** two attempts are added as items 3 and 4 (later items renumbered 5 to 9), with a
-  sentence on the F1 on `main`. Criterion 1's row now limits the statement to step 1 and names the
+- **Correction:** two entries are added as items 3 and 4 (later items renumbered 5 to 9), with a
+  sentence on the F1 on `main`, and the heading reads "history and related checks, in order". Criterion 1's row now limits the statement to step 1 and names the
   two later `src/` commits; criterion 2's row says that its evidence predates the `src/` change
   and points to item 4.
 - **Impact:** completeness of the history. No marking changes.
@@ -92,7 +92,7 @@ anchored byte or a recorded result.
 
 - **Wrong:** "Slips and deviations" did not mention the package work (`124bdd92`, `3dbb713c`,
   `dbf960a6`, the TestPyPI and PyPI runs, the tag and release v0.5.12), approved item by item
-  (D4, D5, F2, F3, J4, J5) without an amendment to the charter: work outside the charter, its
+  (D4, D5, E5, F2, F3, J4, J5) without an amendment to the charter: work outside the charter, its
   stop 9 (Fable, important finding 3; Codex, important finding 4).
 - **Correction:** a paragraph lists each item with its commit, time and decision, and the README
   PR #229 with its merge time (before the opening). Its consumption is split as far as the
@@ -104,8 +104,9 @@ anchored byte or a recorded result.
 
 - **Wrong:** the report's header referred to the amendments "as ROADMAP.md lists them", and
   ROADMAP.md is out of date (Fable, important finding 4).
-- **Correction:** a section "The charter's amendments" lists amendments 1 to 10 (with 5b), each
-  with its status, document, commit, SHA-256 and decision; the header points to it. ROADMAP.md and
+- **Correction:** a section "The charter's amendments" lists amendments 1 to 10 (with 5b), with
+  their statuses, source documents and decisions, and commit and SHA-256 references where listed;
+  the header points to it. ROADMAP.md and
   `docs/STATUS.md` are left for the closing commit (open item 4).
 - **Impact:** the report's references. No marking changes.
 
@@ -163,3 +164,25 @@ anchored byte or a recorded result.
   changes with the close. The header and open item 2 now say that the gate ran. The header also
   says the draft was corrected under block BU.
 - **Impact:** the report's state follows the records. No verdict changes.
+
+### BU4. Codex's round on these corrections: text fixes
+
+- **Source:** the draft as committed in `dd9fdb3164da936d399e5f772feb7fe436fabab0`. Codex's one
+  round of block BU, item 4 (`report/codex-bu-r1-answer.md`) returned `WEAKENED`, with seven
+  findings, all text; none changes a criterion's marking or the label.
+- **Corrections,** applied without another round, as block BU allows for text:
+  1. the heading of #224's history and its cross-references say "item", not "attempt";
+     criterion 1's row says "The two `src/` changes during the phase were";
+  2. the CI of `774ce6e8`: the 32 expected test jobs, plus a successful `plan` job and one
+     skipped job;
+  3. the package work adds D5's run 45932597261 (`startup_failure`), E5's TestPyPI run
+     45997324235 (comment 7216128796), F3's PyPI run 46023627248, and the release's publication
+     time from the J5 receipt;
+  4. the split's totals are given by inclusion, not as bounds of the real consumption, with what
+     the rules miss (journal lines 732 and 760) and what is not apportioned;
+  5. how to reproduce the split (the journal lines it read, and which are in git);
+  6. amendment 1's wording (the charter-eligible route (d1) cohort, provisionally 307 TICs), and
+     BU2d's description of the list;
+  7. the gate's checkouts "using the same gate protocol", in place of "only the protocol and the
+     phase name".
+- **Impact:** text only.
