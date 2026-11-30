@@ -31,13 +31,19 @@ SCIENCE = (
      "the first panel, with correction 5's term: 4 passes"),
 )  # fmt: skip
 
-# E1-S and E2-B: S2's per-case cost x the cases re-scored x a factor for the phantom windows.
+# E1-S and E2-B: S2's per-case cost x the cases re-scored x a factor (Codex BW3 round 1, item 6:
+# E1-S also computes three phantom phases with their `_noise_f1` grids per case, so x 3; E2-B
+# re-scores by correction 5's unchanged no-detrend path, the same arithmetic as S2's run: x 1.25).
 S2_CASES, RESCORED = 36000, 33000  # S2's 10 cells x (3,000 null + 300 white + 300 red); null + red
-PHANTOM_FACTOR = 1.5
 S2_ITEMS = (
-    "E1-S: the S2 part of E1 (30,000 null and 3,000 red-control cases)",
-    "E2-B: the S2 stage of E2 (if the panel stage passes)",
+    ("E1-S: the S2 part of E1 (30,000 null and 3,000 red-control cases)", 3.0),
+    ("E2-B: the S2 stage of E2 (if the panel stage passes)", 1.25),
 )
+
+# The peak disk: v0.5.13's charged peak (its screening cache, runs and records), plus the new
+# screening's products at their transfer bound, plus a bound for this phase's batch records, raw
+# outputs kept in .cache, retry remnants and the seal's environments.
+DISK_PHASE_BOUND = 1_000_000_000
 
 # Bounds and planning estimates: (item, CPU-s, reason).
 BOUNDS = (
@@ -45,7 +51,7 @@ BOUNDS = (
     ("The screening from position 121: the manifest freeze and its parts", 300.0,
      "a bound (v0.5.13: 17.2 and 14.5 CPU-s for 113 stars read)"),
     ("Manifest R2's freeze", 100.0, "a bound (v0.5.13: 15.7 CPU-s)"),
-    ("The decisions of E1, E2, S3 and R2", 80.0, "4 at 20, a bound"),
+    ("The decisions of E1, E2 and R2 (S3's is the row above)", 60.0, "3 at 20, a bound"),
     ("Step 0: the meter v0.5.14 (launch_v10.py), its tests and its demonstration", 600.0,
      "a planning estimate"),
     ("Step 4: the reason map (code, tests)", 3600.0, "the v0.5.13 charter's reservation, 1 CPU-h"),
@@ -86,15 +92,16 @@ ROUTINE = (
     (("ay2-ci-evidence",), 4, "full CI evidence reads (the src/ commit, S3, R2, the seal)"),
 )  # fmt: skip
 
-# Downloads with no CPU line: (item, bytes, reason).
+# Downloads with no CPU line: (item, bytes, reason). The scientific units (E1, E2, S3, R2) are
+# bound to zero inbound bytes: they read only the verified screening cache and frozen manifests.
 DOWNLOADS = (
     ("The screening from position 121: at most 167 products at the 4,000,001-byte transfer bound",
      167 * 4_000_001, "BJ2's transfer bound; v0.5.13 read 216,408,960 bytes for 113 stars"),
 )  # fmt: skip
 
-# The proposed ceilings: 20 CPU-h and 5 GB (the declared slack is what remains after the 1.1
+# The proposed ceilings: 22 CPU-h and 5 GB (the declared slack is what remains after the 1.1
 # reading); the peak disk as in v0.5.13.
-CAPS = {"cpu_s": 72000.0, "download_bytes": 5_000_000_000, "disk_bytes": 5_000_000_000}
+CAPS = {"cpu_s": 79200.0, "download_bytes": 5_000_000_000, "disk_bytes": 5_000_000_000}
 
 
 def main() -> int:
@@ -107,18 +114,19 @@ def main() -> int:
         print(json.dumps({"ok": False, "error": "the output exists"}))
         return 2
     raw = (ROOT / basis_rel).read_bytes()
-    by_unit = json.loads(raw)["by_unit"]
+    basis = json.loads(raw)
+    by_unit = basis["by_unit"]
     cpu_rows, dl_rows = [], []
     for item, unit, mult, why in SCIENCE:
         base = by_unit[unit]["cpu_s_max"]
         cpu_rows.append({"item": item, "basis": f"{unit} {base} x {mult}", "why": why,
                          "cpu_s": round(base * mult, 1)})  # fmt: skip
     per_case = by_unit["s3-synth2-run"]["cpu_s_max"] / S2_CASES
-    for item in S2_ITEMS:
-        v = per_case * RESCORED * PHANTOM_FACTOR
-        cpu_rows.append({"item": item, "why": "S2's per-case cost x 33,000 cases x 1.5",
+    for item, factor in S2_ITEMS:
+        v = per_case * RESCORED * factor
+        cpu_rows.append({"item": item, "why": f"S2's per-case cost x 33,000 cases x {factor}",
                          "basis": f"s3-synth2-run {by_unit['s3-synth2-run']['cpu_s_max']} / "
-                                  f"{S2_CASES} x {RESCORED} x {PHANTOM_FACTOR}",
+                                  f"{S2_CASES} x {RESCORED} x {factor}",
                          "cpu_s": round(v, 1)})  # fmt: skip
     for item, cpu, why in BOUNDS:
         cpu_rows.append({"item": item, "basis": "a bound or planning estimate", "why": why,
@@ -154,10 +162,29 @@ def main() -> int:
         dl_rows.append({"item": item, "basis": "a bound", "why": why, "bytes": b})
     cpu_total = round(sum(r["cpu_s"] for r in cpu_rows), 1)
     dl_total = sum(r["bytes"] for r in dl_rows)
+    v0513_peak = int(basis["ledger_charged"]["disk_peak_bytes"])
+    disk_total = v0513_peak + 167 * 4_000_001 + DISK_PHASE_BOUND
     out = {
-        "schema": "refute-v0514-charter-projection-1",
+        "schema": "refute-v0514-charter-projection-2",
         "labels": ["exploratory", "method_status: not_validated"],
-        "cost_basis": {"path": basis_rel, "sha256": hashlib.sha256(raw).hexdigest()},
+        "cost_basis": {
+            "path": basis_rel,
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "commit": basis.get("commit"),
+        },  # fmt: skip
+        "disk_rows": [
+            {"item": "v0.5.13's charged peak disk", "bytes": v0513_peak},
+            {
+                "item": "the new screening's products at the transfer bound",
+                "bytes": 167 * 4_000_001,
+            },
+            {
+                "item": "this phase's records, raw outputs in .cache, retry remnants, the seal",
+                "bytes": DISK_PHASE_BOUND,
+            },
+        ],  # fmt: skip
+        "disk_total": disk_total,
+        "disk_high_end_x1_1": round(1.1 * disk_total),
         "reading": "fits only if consumed + 1.1 x (projection + reserves) <= ceiling; consumed 0",
         "cpu_rows": cpu_rows,
         "download_rows": dl_rows,
@@ -169,6 +196,7 @@ def main() -> int:
         "fits": {
             "cpu": 1.1 * cpu_total <= CAPS["cpu_s"],
             "downloads": 1.1 * dl_total <= CAPS["download_bytes"],
+            "disk": 1.1 * disk_total <= CAPS["disk_bytes"],
         },
         "slack": {
             "cpu_s": round(CAPS["cpu_s"] - 1.1 * cpu_total, 1),
