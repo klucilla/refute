@@ -38,6 +38,10 @@ Usage: python scripts/commit_checked.py [-q] (-m MESSAGE | -F FILE) [--no-edit]
    the output names the file and line, never the matched text or the name. The only lines let
    through are the exact (file, line) pairs of ``PRIVACY_EXCEPTIONS``: the passage of CLAUDE.md
    that names the forbidden deletion roots.
+6b. **Lane** (Process diet 3, #218 comment 7293536206; CLAUDE.md, "Two lanes"): once ``HEAD``'s
+   ROADMAP.md records the lanes in force, ``scripts/lane.py`` checks the staged paths and the
+   message (``check_lane``); a failure refuses the commit (exit 2). Before that, nothing is
+   refused.
 7. ``git commit`` runs with the given options. **Limit:** between step 6 and the moment
    git writes the commit, another process or a git hook could still change the index; this
    is not prevented. Afterwards the tree of the new commit is compared with the checked
@@ -155,6 +159,41 @@ def check_privacy(root: str, options: list[str]) -> int:
             + ", ".join(found)
         )
     return searched
+
+
+def check_lane(root: str, options: list[str]) -> str:
+    """Step 6b, the lane check (CLAUDE.md, Working mode (v0.3), item 1; Two lanes): once HEAD's
+    ROADMAP.md records the lanes in force, refuse a ``guarded`` path without the
+    ``Lane-Approval`` trailer, a ``phase`` path outside an open phase (a modified file under
+    ``docs/plans/`` passes with the trailer), a change to ``src/``, ``pyproject.toml`` or
+    ``uv.lock`` while a lock is open without its ``Open-Lock`` trailer, and an engineering log
+    that is not appended to. The tree check needs the issue comment, so it runs in the ``lane``
+    job only. Returns a one-line summary."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import lane  # noqa: PLC0415 - scripts/lane.py, beside this file
+
+    texts = message_texts(options)
+    if not texts:  # --no-edit: a prepared merge's message
+        merge_msg = git(root, "rev-parse", "--git-path", "MERGE_MSG").strip()
+        path = Path(merge_msg) if Path(merge_msg).is_absolute() else Path(root) / merge_msg
+        texts = [path.read_text(encoding="utf-8", errors="replace")] if path.is_file() else []
+    try:
+        change, forced = lane.staged_change("\n".join(texts), Path(root))
+        problems = lane.check(change, None)
+    except Exception as error:  # noqa: BLE001 - any error gives the class phase
+        try:
+            roadmap = lane.show("HEAD", "ROADMAP.md", Path(root))
+            forced = lane.in_force(roadmap.decode("utf-8") if roadmap else None)
+        except Exception:  # noqa: BLE001
+            forced = True
+        if forced:
+            raise RefusedError(f"lane check: {error}") from error
+        return "lane check: the lanes are not in force"
+    if not forced:
+        return "lane check: the lanes are not in force"
+    if problems:
+        raise RefusedError("lane check: " + "; ".join(problems))
+    return f"lane check passed on {len(change.paths)} staged path(s)"
 
 
 def parse(args: list[str]) -> tuple[list[str] | None, str]:
@@ -376,6 +415,7 @@ def main(argv: list[str]) -> int:
         tree, blobs, _config = state
         searched = check_privacy(root, options)
         print(f"commit_checked: privacy check passed on {searched} staged text file(s)")
+        print(f"commit_checked: {check_lane(root, options)}")
         if blobs:
             ruff_version_check(root)
             checked = check_staged(root, blobs)

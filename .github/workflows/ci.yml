@@ -49,6 +49,11 @@ jobs:
   plan:
     name: plan
     runs-on: ubuntu-24.04
+    # issues: read for the lane check, which reads the Lane-Approval comment (CLAUDE.md, Two
+    # lanes, section 2.3).
+    permissions:
+      contents: read
+      issues: read
     outputs:
       level: ${{ steps.plan.outputs.level }}
       pairs: ${{ steps.plan.outputs.pairs }}
@@ -70,6 +75,19 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: python3 scripts/ci_plan.py
+      # The lane check (Process diet 3, #218 comment 7293536206; CLAUDE.md, "Two lanes" and
+      # Working mode (v0.3), item 1): every commit of the push or pull request, once the lanes are
+      # in force; a failure fails this job, so no test job runs. The standard library only.
+      - name: Lane check
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/lane.py ci
   test:
     needs: plan
     if: needs.plan.outputs.pairs != '[]'
