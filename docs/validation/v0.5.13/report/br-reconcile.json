@@ -1,0 +1,300 @@
+{
+ "schema": "refute-v0513-br-reconcile-1",
+ "labels": [
+  "exploratory",
+  "verification, not a rerun",
+  "method_status: not_validated"
+ ],
+ "cursor": {
+  "line": 5620,
+  "attempt_id": "736819270c2d44ff85b2d5cf52ce8916",
+  "utc": "2026-11-30T01:41:49Z"
+ },
+ "journal": {
+  "lines": 5619,
+  "before": 2809,
+  "after": 2807,
+  "abandoned": 2,
+  "open_before_cursor": []
+ },
+ "recount": {
+  "charged": {
+   "cpu_s": 29072.622,
+   "download_bytes": 7851379696,
+   "disk_peak_bytes": 1199241106
+  },
+  "parts": {
+   "settled_measured_cpu_s": 27130.022,
+   "unsettled_charged_cpu_s": 1620.0,
+   "exceptions_cpu_s": 322.6,
+   "exceptions_download_bytes": 5400000
+  }
+ },
+ "ledger_charged": {
+  "cpu_s": 29072.622,
+  "download_bytes": 7851379696,
+  "disk_peak_bytes": 1199241106
+ },
+ "charged_before_of_this_unit": {
+  "cpu_s": 29072.622,
+  "disk_peak_bytes": 1199241106,
+  "download_bytes": 7851379696
+ },
+ "caps": {
+  "cpu_s": 50400.0,
+  "download_bytes": 9000000000,
+  "disk_bytes": 5000000000
+ },
+ "within_caps": true,
+ "retries": [
+  {
+   "attempt_id": "546f0e0be3e54eee83b3223b7a467089",
+   "unit": "ruff",
+   "retry": {
+    "class": "formatter",
+    "kind": "class",
+    "original": "ae8760ee8cff48f68e4fe8a38326209c",
+    "reason": "N818 fixed in the proposed .cache file (Refused renamed RefusedError); .cache is outside the tree state, so the key is unchanged"
+   }
+  },
+  {
+   "attempt_id": "6d5dfd25e80146f790468a28fac00bf2",
+   "unit": "ruff",
+   "retry": {
+    "class": "formatter",
+    "kind": "class",
+    "original": "cc3e2d68a7644168b8440ed59793c39f",
+    "reason": "E501 fixed in the proposed test file (line 96 split); same files"
+   }
+  },
+  {
+   "attempt_id": "c29b2da60d9249e2a99f4381aa8bd8f5",
+   "unit": "gh2",
+   "retry": {
+    "approval": "https://github.com/klucilla/refute/issues/218#issuecomment-7216128796",
+    "kind": "approved",
+    "previous": "ec14064bc261442faaeca35a4b37a0de"
+   }
+  },
+  {
+   "attempt_id": "dabf277914fd4f24ae9774671c811457",
+   "unit": "gh2",
+   "retry": {
+    "class": "infra",
+    "kind": "class",
+    "original": "210f34c7ddaf4e46a2c0c3fdb47572d0",
+    "reason": "the watch hit the unit's 3900 s timeout while the full CI run was still in progress; same watch"
+   }
+  },
+  {
+   "attempt_id": "00e92e853c404045a8c20f16cd1108ca",
+   "unit": "blind-pack",
+   "retry": {
+    "class": "checker",
+    "kind": "class",
+    "original": "97a38dd3d36e4502b9fa8d0de28a84b1",
+    "reason": "the checker refused on a mistyped SHA-256 abbreviation of the charter; the tool now checks the full SHA-256 of the maintainer's approvals (committed fix)"
+   }
+  },
+  {
+   "attempt_id": "76901cf1992540fea5126988c7087a0d",
+   "unit": "commit-check",
+   "retry": {
+    "class": "checker",
+    "kind": "class",
+    "original": "122919c6c177491f995ada5d928f8741",
+    "reason": "the commit message file was missing (its write sat in an earlier, failed command chain); now written"
+   }
+  },
+  {
+   "attempt_id": "5c29e034af144e95bacaf927abe13fc5",
+   "unit": "gh2",
+   "retry": {
+    "class": "infra",
+    "kind": "class",
+    "original": "de45eb489b444819a9f219f5ad4e62a2",
+    "reason": "the watch hit the unit's 3900 s timeout while the full CI run was still in progress; same watch"
+   }
+  },
+  {
+   "attempt_id": "93d6056a85fa4c5aab6e103da02acc48",
+   "unit": "gh2",
+   "retry": {
+    "approval": "https://github.com/klucilla/refute/issues/218#issuecomment-7219469262",
+    "kind": "approved",
+    "previous": "cd4c9ad4139f43b291f68362d078a15a"
+   }
+  },
+  {
+   "attempt_id": "6894f40236fa4cf697078be8ebc54ce0",
+   "unit": "codex",
+   "retry": {
+    "class": "infra",
+    "kind": "class",
+    "original": "1de7b407bf4e45ceaa8d5b4765733567",
+    "reason": "infra: the first attempt failed before Codex reviewed anything, because the folder .cache/v0513/codex-r3/ for -Events did not exist (Out-File DirectoryNotFoundException); the folder now exists; same prompt and arguments"
+   }
+  },
+  {
+   "attempt_id": "50a5ad75214d406097cc9d73992a01f4",
+   "unit": "order-proof-v2",
+   "retry": {
+    "approval": "https://github.com/klucilla/refute/issues/218#issuecomment-7227882370",
+    "kind": "approved",
+    "previous": "d1719865a452470d9d65ff36c72e03e8"
+   }
+  },
+  {
+   "attempt_id": "583ead10302a4f6da806a9da4fa8445f",
+   "unit": "commit-check",
+   "retry": {
+    "class": "checker",
+    "kind": "class",
+    "original": "0fc530e2ae2d4f7a9177e1455901b375",
+    "reason": "the commit message file was not yet written; the script refused before committing (checker)"
+   }
+  },
+  {
+   "attempt_id": "7b524a7b7c22474294fa2b73171c4cf2",
+   "unit": "ax0-check",
+   "retry": {
+    "class": "checker",
+    "kind": "class",
+    "original": "e134c457a5974b1f8ba3deba6335971d",
+    "reason": "the tool read only the one-line form; fixed to read the maintainer's form (token on line 1, SHA-256 on line 2), committed before this run"
+   }
+  },
+  {
+   "attempt_id": "10bc49b25d3241549b796a367b75e000",
+   "unit": "m227-sc3-write",
+   "retry": {
+    "class": "checker",
+    "kind": "class",
+    "original": "b34de8995e6c49288e6ad2717701a397",
+    "reason": "json.dumps failed on a numpy int64 after the bounds were computed; the writer now converts numpy scalars (committed before this run)"
+   }
+  },
+  {
+   "attempt_id": "d9c9637708044c748aab84adb7fe8c9d",
+   "unit": "m227-sc3-write",
+   "retry": {
+    "class": "checker",
+    "kind": "class",
+    "original": "10bc49b25d3241549b796a367b75e000",
+    "reason": "the summary print summed numpy booleans to an int64; fixed with int() (committed before this run)"
+   }
+  },
+  {
+   "attempt_id": "d1645e204ba84c618bf9b964e3fb0065",
+   "unit": "m227-sc3-write",
+   "retry": {
+    "class": "checker",
+    "kind": "class",
+    "original": "d9c9637708044c748aab84adb7fe8c9d",
+    "reason": "Codex AX4 round 1, finding 1: the generator's tail split follows the rule (sigma_r and sigma_par alpha/5, oe_box alpha/6); committed before this run"
+   }
+  },
+  {
+   "attempt_id": "080747cbb2fb4b9a85dd4a2042d9ec3c",
+   "unit": "ay2-ci-evidence",
+   "retry": {
+    "class": "infra",
+    "kind": "class",
+    "original": "63ebe575adb74c49b45bce8f1ec240c4",
+    "reason": "gh api refused the job log's escape sequences; the tool now passes --allow-escape-sequences and strips colour codes"
+   }
+  },
+  {
+   "attempt_id": "d505b7ee47cc4e02acc73b82d8c2aafb",
+   "unit": "ay2-ci-evidence",
+   "retry": {
+    "class": "checker",
+    "kind": "class",
+    "original": "080747cbb2fb4b9a85dd4a2042d9ec3c",
+    "reason": "checker fix: the run before was the fast matrix; before/after checks now take only the fully tested pairs"
+   }
+  },
+  {
+   "attempt_id": "9b2d65aa291146e6ad7080ece13c482c",
+   "unit": "order-proof-v2",
+   "retry": {
+    "class": "checker",
+    "kind": "class",
+    "original": "70c19acfb53a4fe9bcacd155ac607274",
+    "reason": "checker retry: the first check ran while the CI push run of the evidence commit e8774786 was still queued (ci_run_completed false; every order check passed); the run is now completed with success"
+   }
+  },
+  {
+   "attempt_id": "32bc455a9cb24b9b9a4f21ea1154294a",
+   "unit": "s3-screen-manifest-r5",
+   "retry": {
+    "class": "checker",
+    "kind": "class",
+    "original": "aa4af0054ccb44fc9240b3a4951726aa",
+    "reason": "BF3 round 1 (Codex, #218): four blocking tool-only findings fixed in s3_screen.py (committed); the screening manifest is frozen again with the fixed tool, on paper (no light curve, no download, no case value); the first freeze's metered copy stays in its run folder"
+   }
+  },
+  {
+   "attempt_id": "ea26cf229c824d73a74ba352ad4ba2d6",
+   "unit": "s3-screen-manifest-r5",
+   "retry": {
+    "class": "checker",
+    "kind": "class",
+    "original": "32bc455a9cb24b9b9a4f21ea1154294a",
+    "reason": "BH3 (#218): the screening manifest frozen again through launch_v9 after amendment 9's adoption (BH0), with the projection by amendment 9's reading and the chain's code bound (the corrected panel tools, BH1 and BH2); the BF2 freeze refused on the old ceilings; on paper only (no light curve, no download, no case value)"
+   }
+  },
+  {
+   "attempt_id": "f60a2010891e423889e00f775cfbcb35",
+   "unit": "s3-screen-manifest-r5",
+   "retry": {
+    "class": "checker",
+    "kind": "class",
+    "original": "ea26cf229c824d73a74ba352ad4ba2d6",
+    "reason": "BH3 (#218): Codex's BF3 round 2 tool and plan-conformance fixes (committed) change the screening tool and the chain's bound code; the screening manifest is frozen again through launch_v9, on paper only (no light curve, no download, no case value)"
+   }
+  },
+  {
+   "attempt_id": "dd30cd3776504ff2892a2017f3ae1786",
+   "unit": "s3-screen-manifest-r5",
+   "retry": {
+    "class": "checker",
+    "kind": "class",
+    "original": "f60a2010891e423889e00f775cfbcb35",
+    "reason": "BH3 (#218): Codex's BF3 round 3 tool and plan-conformance fixes (committed) change the screening tool and the chain's bound code; the screening manifest is frozen again through launch_v9, on paper only (no light curve, no download, no case value)"
+   }
+  }
+ ],
+ "exceptions": {
+  "open_lines": 31,
+  "marked_recorded_late": [
+   "X8"
+  ],
+  "x2_reconciliations": [
+   "X2-r1",
+   "X2-r2",
+   "X2-r3",
+   "X2-r5",
+   "X2-r6",
+   "X2-r7",
+   "X2-r8",
+   "X2-r4",
+   "X2-r9",
+   "X2-r10",
+   "X2-r11",
+   "X2-r12",
+   "X2-r13",
+   "X2-r14",
+   "X2-r15",
+   "X2-r16",
+   "X2-r17",
+   "X2-r18",
+   "X2-r19",
+   "X2-r20"
+  ],
+  "last_x2_reconciliation": "X2-r20"
+ },
+ "telemetry_complete_in_ledger": false,
+ "problems": [],
+ "closes": true
+}

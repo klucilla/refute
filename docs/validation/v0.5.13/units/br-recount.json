@@ -1,0 +1,12 @@
+{
+ "name": "br-recount",
+ "question": "Block BR, item 2 (#218): a read-only recount of stage A's record (correction 3 states per class and arm against the panel's recorded result; cases passing correction 3 and failing rule 3; the gate table from the rows' state strings); verification, not a rerun.",
+ "choices": "docs/validation/v0.5.13/tools/br_recount.py, no arguments. Offline. Reads step3/c4a/c4a-stage-a.json and step3/s3-result-r.json; writes only its report. Emits no case value.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/br_recount.py"],
+ "identity": ["docs/validation/v0.5.13/tools/br_recount.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 20000000},
+ "network": false,
+ "retry_class": "checker",
+ "outputs": {"br-recount.json": "docs/validation/v0.5.13/step3/c4a/br-recount.json"}
+}
