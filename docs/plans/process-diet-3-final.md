@@ -27,6 +27,10 @@ The adopted text is one file, `docs/plans/process-diet-3-final.md`, holding the 
 
 ### 2.1 A new section, inserted after line 123 (the end of "Exploratory and confirmatory work") and before "## Two modes, one engine"
 
+The wording of this block comes from the sources; its order is one reading only, not decided:
+where the **Applies** paragraph goes (open point P11), where the exact-SHA sentence goes (P9), and
+whether "Open locks" and the run rule sit under the heading of section 2.3 (P13).
+
 ```text
 ## Two lanes
 
@@ -61,7 +65,7 @@ A `guarded` change is engineering-lane work with one more condition: the maintai
 
 **Open locks.** From a lock commit until its results commit is pushed, the claim is listed in `calibration/OPEN-LOCKS.json` (added in the lock commit, its entry removed in that claim's results commit). While that list is not empty, `scripts/lane.py` fails any change, of any class, that touches `src/**`, `pyproject.toml` or `uv.lock`, except a commit that carries `Open-Lock: <claim id>` for a listed claim; such a commit is confirmatory work under the lock rules, and a change inside the code hash still makes that claim `TAMPERED` and needs a recorded re-lock.
 
-An engineering-lane run reads synthetic data, or public targets already exposed. On exposed targets it is exploration under item 4: logged before and after in `docs/engineering/log.jsonl` (append-only), within 2 CPU-h and 5 GB per ISO week (UTC), labelled `exploratory`, and subject to the rerun rule unchanged. It never reads a new real target. The `lane` job fails a change to `docs/engineering/log.jsonl` whose old content is not a prefix of the new. Each `before` entry names its targets and the committed record that exposed each.
+An engineering-lane run reads synthetic data, or **public** targets already exposed. On exposed targets it is exploration under item 4: logged before and after in `docs/engineering/log.jsonl` (append-only), within 2 CPU-h and 5 GB per ISO week (UTC), labelled `exploratory`, and subject to the rerun rule unchanged. It never reads a new real target. The `lane` job fails a change to `docs/engineering/log.jsonl` whose old content is not a prefix of the new. Each `before` entry names its targets and the committed record that exposed each.
 ```
 
 ### 2.2 Edits to existing lines of `CLAUDE.md`
@@ -119,7 +123,7 @@ For the engineering lane, the review is per pull request.
 **Lines 332 to 343** (Working mode (v0.3), item 3), add a bullet [coherence, section 4]:
 
 ```text
-- a `guarded` change (Two lanes, section 2.3);
+- a `guarded` change (Two lanes, section 2.3)
 ```
 
 ## 3. The diff to `ROADMAP.md`
@@ -251,8 +255,9 @@ quoted excerpts are refreshed at the adoption SHA."
   line after the list.
 - **P10. The applicability clause and v0.5.14.** K1's clause says "v0.5.14 keeps the rules it was
   opened with"; v0.5.14 has since closed (ROADMAP.md). Section 6, as written, also cites "outside
-  v0.5.14's charter" and `ROADMAP.md:84-85`, which read so before the close commit; how they read
-  at adoption is not given.
+  v0.5.14's charter" and `ROADMAP.md:84-85`, which held "no scientific execution" at the
+  commit the confirmation review read (`50049987af116d4511c2a2525a8b65d5f1408f08`; v0.5.14's run
+  log, run 128) and no longer do since the close commit; how they read at adoption is not given.
 - **P11. Where the applicability clause goes.** K1 gives the **Applies** paragraph as part of the
   replacement for D:20-21 and does not name its place in `CLAUDE.md`; this text puts it first in
   `## Two lanes`.
@@ -262,15 +267,21 @@ quoted excerpts are refreshed at the adoption SHA."
   and the run rule of B5"; this text keeps that order and puts "Open locks" and the run rule after
   section 2.3, without headings of their own beyond B3's bold "Open locks.".
 - **P14. The word "public" in B5.** The review writes "or **public** targets already exposed",
-  the added word in bold; this text adds the word without bold.
+  the added word in bold; this text keeps it as given. Whether the bold stays in `CLAUDE.md` is not
+  given.
+- **P15. B7's merge sentence against S7-a.** B7 (in Working mode (v0.3), item 1, above) says "The
+  agent merges a `free` pull request itself once section 2.2 holds."; the S7-a text says "Section
+  2.2 and pull requests apply to `guarded` changes only". If S7-a is adopted, how B7's sentence
+  reads is not given (Codex's fidelity round, finding 4).
 
 ## 8. Codex's fidelity round
 
 One read-only Codex round on fidelity only (block CC, item 8), with the scripted check
 [`fidelity_check.py`](process-diet-3-codex/round-2/fidelity_check.py) and its report beside it.
 The prompt, the answer and the round's record are stored in
-[`process-diet-3-codex/round-2/`](process-diet-3-codex/round-2/); this file is not edited to
-carry the result.
+[`process-diet-3-codex/round-2/`](process-diet-3-codex/round-2/). Its verdict was
+`FAITHFUL_WITH_FIXES`; the fixes were applied to this file as that record lists, and were not
+reviewed again.
 
 ## 9. Known results (the draft's section 6, copied unchanged)
 
@@ -311,9 +322,11 @@ fidelity check, check G).
 
 - D:1-16 (the title and the header): replaced by this file's title and header.
 - D:18-21 (section 1): replaced by K1 (section 1 above).
-- D:23-26, 36-37, 41-42, 46, 53-54, 58-59, 64-66 and 68 (section 2's heading, the items' titles,
-  their reasons and the sentences that place each text): replaced by the placements of sections 2
-  and 3 above.
+- D:23-26, 36-37, 41-42, 46, 53-54, 58-59 and 68 (section 2's heading, the items' titles, their
+  reasons and the sentences that place each text): replaced by the placements of sections 2 and 3
+  above.
+- D:64-66 (B6's sentence on row 8 and step 4): the row 8 text is in section 3 above (open point
+  P6), and the step 4 text in section 6.
 - D:30-32, 44, 48, 50, 56 and 62 (rule texts the confirmation review changes in part: K2, K4 and
   its texts for B3, B4 and B5): in this file with those changes applied.
 - D:72-85, 87, 91, 95-96, 100, 104 and 108-110 (section 3's heading, its note on the line anchors,

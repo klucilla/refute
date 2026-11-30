@@ -60,7 +60,7 @@
       "added_in_review": true
     },
     {
-      "source": "S-B5 (P14)",
+      "source": "S-B5",
       "old_in_draft": true,
       "added": "public",
       "added_in_review": true
@@ -266,9 +266,7 @@
       {
         "text": "or **public** targets already exposed",
         "in_review": true,
-        "in_final": true,
-        "applied_as": "or public targets already exposed",
-        "open_point": "P14"
+        "in_final": true
       }
     ],
     "C": [
@@ -338,7 +336,7 @@
         "in_final": true
       },
       {
-        "text": "An engineering-lane run reads synthetic data, or public targets already exposed. On expose",
+        "text": "An engineering-lane run reads synthetic data, or **public** targets already exposed. On ex",
         "in_draft": true,
         "in_final": true
       },
@@ -594,8 +592,8 @@
         "nothing_added": true
       },
       {
-        "block": "- a `guarded` change (Two lanes, section 2.3);",
-        "residue": "- ;",
+        "block": "- a `guarded` change (Two lanes, section 2.3)",
+        "residue": "-",
         "nothing_added": true
       },
       {

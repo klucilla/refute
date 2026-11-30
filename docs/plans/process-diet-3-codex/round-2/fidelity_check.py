@@ -130,12 +130,11 @@ REVIEW_INLINE = [
     "a `guarded` change (Two lanes, section 2.3)",
     "for confirmatory-lane work and `free` changes",
     "amended by Process diet 3 (items 1 and 6; Process diet, lines on Codex and the caps ledger)",
+    "or **public** targets already exposed",
 ]
 
-# Texts of the review applied with a stated transform (open point P14).
-REVIEW_TRANSFORMED = [
-    ("or **public** targets already exposed", "or public targets already exposed", "P14"),
-]
+# Texts of the review applied with a stated transform: none since Codex's round 2 (finding 1).
+REVIEW_TRANSFORMED: list[tuple[str, str, str]] = []
 
 
 def review_quote(review_lines: list[str], startswith: str) -> str:
@@ -217,7 +216,7 @@ def main() -> int:
             "pass in that CI run when that run has test jobs.",
             "S-B4 (placement: P9)",
         ),
-        ("or targets already exposed", "or public targets already exposed", "S-B5 (P14)"),
+        ("or targets already exposed", "or **public** targets already exposed", "S-B5"),
         ("It never reads a new real target.", "It never reads a new real target. " + k4d, "K4"),
         (
             "A `guarded` change is engineering-lane work with one more condition: the maintainer "
@@ -389,7 +388,8 @@ def main() -> int:
             {
                 "block": norm(block)[:90],
                 "residue": residue,
-                "nothing_added": re.fullmatch(r"[\s.,;:|\-]*", residue) is not None,
+                # Table pipes and rules, bullet markers, and the period CLAUDE.md:52 keeps.
+                "nothing_added": re.fullmatch(r"[\s.|\-]*", residue) is not None,
             }
         )
     results["F"].append(
@@ -425,7 +425,9 @@ def main() -> int:
             {
                 "file": str(path.relative_to(ROOT)).replace("\\", "/"),
                 "sha256": digest,
-                "in_final": digest in FINAL.read_text(encoding="utf-8"),
+                # In the header: the text before section 1.
+                "in_final": digest
+                in FINAL.read_text(encoding="utf-8").split("\n## 1.", maxsplit=1)[0],
             }
         )
 
