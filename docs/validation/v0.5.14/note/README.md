@@ -11,6 +11,7 @@ from `docs/plans/v0.5.14-charter-prep/known-results-r2.md` (generated from git) 
 | Record | SHA-256 |
 | --- | --- |
 | [Panel R result](../../v0.5.13/step3/s3-result-r.json) | `69b98b33875ec88f3c02138a03ac0abb95499ecae7ad5b69e6593259551923da` |
+| [Panel R frozen input manifest](../../v0.5.13/manifests/s3-manifest-r.json) | `fc0affe14f512f22e4a440c0b92cfc01f0562ec26ef02b96b8f27b1baf15d391` |
 | [BM diagnostic](../../v0.5.13/step3/bm/bm-diagnostic-v2.json) | `4296271f62600a1f452b00cfcf0cd498245f8be1e92e62578761389c6fd06ac6` |
 | [BM report BO2](../../v0.5.13/step3/bm/bo2-report.md) | `a496c555db6c7fe9aa8f3fe8ebada0cdc73316a8a9d9864eb786e32e408f49cf` |
 | [Stage A record](../../v0.5.13/step3/c4a/c4a-stage-a.json) | `44005540960c5f3b54c82a9bb98d049cdacff12b4fc7b468a9a296b77f5bdf4b` |

@@ -2,7 +2,14 @@
  "title": "Refute v0.5.14: the odd-even test F1 on 40 real TESS light curves (exploratory records)",
  "upload_type": "dataset",
  "access_right": "open",
- "license": "cc-by-4.0",
+ "rights": [
+  {
+   "id": "cc-by-4.0"
+  },
+  {
+   "id": "apache-2.0"
+  }
+ ],
  "creators": [
   {
    "name": "Lucilla, Klauber",
@@ -17,7 +24,7 @@
   "odd-even test",
   "detrending"
  ],
- "description": "<p>Exploratory Refute records of an odd-even transit-depth test (F1, which implements the OE_box statistic described for LEO-Vetter) on 40 real TESS SPOC 2-minute light curves (20 quiet and 20 active stars, one sector each), with injected equal-depth, red-control, white-control and alternating-depth box transits. Method status: <code>not_validated</code>. Limits label of the phase that produced them: <code>closed with declared limits (gate REFUTED: criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null gate and the zero not_assessed requirement; criterion 6: X8 and X2-r21 recorded late; steps 4 and 5 not run)</code>. Nothing here is a verdict on any star, candidate or planet.</p><p>Read as a fixed 3-sigma rule, F1 rejected 51 of 1,000 planned equal-depth injections on the quiet stars and 79 of 1,000 on the active stars. A post hoc diagnostic places the excess scatter in the in-transit epoch means of the detrended curves; a post hoc variance-inflation grid found no setting that met the panel's limits on false rejection and sensitivity together. The records describe Refute's implementation, its detrending procedure and this panel; they establish neither a population-wide error rate nor a cause. LEO-Vetter's code was never run.</p><p>Files: the panel's result, the post hoc diagnostic, the post hoc calibration attempt, the note's Table 1 and the script that makes it, and the Apache-2.0 LICENSE for that script. See <code>README.md</code> and <code>MANIFEST-sha256.json</code> (file sizes, SHA-256 and the repository commit at which each file equals its source). The panel's input manifest is not included because it holds third-party ephemerides of known TESS Objects of Interest; it is cited by path and SHA-256 in README.md. No TESS light curve or pixel file is included; they are available from MAST at STScI.</p><p>CC BY 4.0 applies to Refute's original dataset content; the bundled script is licensed under Apache-2.0. The records hold TESS Input Catalog identifiers (Stassun et al. 2019, AJ 158, 138); their data terms are unconfirmed. TESS data: MAST states that most data it hosts are public domain under CC0, with listed exceptions; the reading that the products used here are outside those exceptions is unconfirmed (see the sources record in the repository).</p><p>This paper includes data collected with the TESS mission, obtained from the MAST data archive at the Space Telescope Science Institute (STScI). Funding for US Institutions for the TESS mission is provided by the NASA Explorer Program. STScI is operated by the Association of Universities for Research in Astronomy, Inc., under NASA contract NAS5-26555.</p>",
+ "description": "<p>Exploratory Refute records of an odd-even transit-depth test (F1, which implements the OE_box statistic described for LEO-Vetter) on 40 real TESS SPOC 2-minute light curves (20 quiet and 20 active stars, one sector each), with injected equal-depth, red-control, white-control and alternating-depth box transits. Method status: <code>not_validated</code>. Limits label of the phase that produced them: <code>closed with declared limits (gate REFUTED: criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null gate and the zero not_assessed requirement; criterion 6: X8 and X2-r21 recorded late; steps 4 and 5 not run)</code>. Nothing here is a verdict on any star, candidate or planet.</p><p>Refute's fixed threshold of 3 rejected 51 of 1,000 planned equal-depth slots in the quiet class and 79 of 1,000 in the active class. It assessed 998 and 979 slots, respectively. A post hoc diagnostic found higher median reduced chi-square for in-transit epoch means than for baseline bins. Stage A excluded 23 non-evaluable star-slot pairs under its calibration-only rule. No recorded grid value met all Stage A limits in both classes. The results apply to this panel and Refute's implementation and detrending. Refute never ran LEO-Vetter's code.</p><p>Files: the panel's result, the post hoc diagnostic, the post hoc calibration attempt, the note's Table 1, a copy of the script that makes it, and the Apache-2.0 LICENSE for that script. The bundled script is a copy of <code>docs/validation/v0.5.14/note/make_table.py</code>; to regenerate Table 1, use the script at that path in a Refute checkout of the reviewed commit and run it from the repository root, as README.md describes. See <code>README.md</code> and <code>MANIFEST-sha256.json</code> (file sizes, SHA-256 and the repository commit at which each file equals its source). The panel's input manifest is not included because it holds third-party ephemerides of known TESS Objects of Interest; it is cited by path and SHA-256 in README.md. No TESS light curve or pixel file is included; they are available from MAST at STScI.</p><p>Proposed dataset license, pending the maintainer's approval: CC BY 4.0 for the three Refute result records and <code>table1.csv</code>. The bundled <code>make_table.py</code> is covered by the Refute repository's Apache License 2.0. See the included <code>LICENSE</code> and the dated sources record. The records hold TESS Input Catalog identifiers (Stassun et al. 2019, AJ 158, 138); their data terms are unconfirmed. TESS data: MAST states that most data it hosts are public domain under CC0, with listed exceptions; the reading that the products used here are outside those exceptions is unconfirmed.</p><p>This paper includes data collected with the TESS mission, obtained from the MAST data archive at the Space Telescope Science Institute (STScI). Funding for US Institutions for the TESS mission is provided by the NASA Explorer Program. STScI is operated by the Association of Universities for Research in Astronomy, Inc., under NASA contract NAS5-26555.</p>",
  "related_identifiers": [
   {
    "identifier": "https://github.com/klucilla/refute/tree/COMMIT/docs/validation/v0.5.14",
@@ -32,9 +39,9 @@
    "relation": "isDocumentedBy"
   },
   {
-   "identifier": "arXiv:2509.10619",
+   "identifier": "10.3847/1538-3881/ae070a",
    "relation": "references"
   }
  ],
- "notes": "COMMIT is the commit the maintainer approves at stop 2 (the reviewed SHA); it is filled in when the draft is created. Files to upload: the seven files of docs/validation/v0.5.14/zenodo/deposit/ and docs/validation/v0.5.14/zenodo/MANIFEST-sha256.json."
+ "notes": "COMMIT is the commit the maintainer approves at stop 2 (the reviewed SHA); it is filled in when the draft is created. Files to upload: the seven files of docs/validation/v0.5.14/zenodo/deposit/ and docs/validation/v0.5.14/zenodo/MANIFEST-sha256-r2.json, uploaded as MANIFEST-sha256.json. The earlier MANIFEST-sha256.json in the repository described the first README and is superseded. Zenodo's form accepts more than one license (sources record, L3)."
 }

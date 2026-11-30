@@ -1,7 +1,10 @@
 """The v0.5.14 Zenodo draft's files and manifest (the charter, section 3; choice Z: no token, no
 API; the maintainer creates the draft in a browser from these files).
 
-    build_deposit.py <commit>
+    build_deposit.py <commit> [<manifest path>]
+
+(The optional manifest path was added after the first run, whose manifest described the first
+deposit README; the default stays ``MANIFEST-sha256.json``.)
 
 Offline. It copies each source file from its committed blob at ``<commit>`` (``git show``) into
 ``docs/validation/v0.5.14/zenodo/deposit/`` (a copy that exists already must be byte-equal, or the
@@ -38,11 +41,12 @@ def _git(*args: str) -> subprocess.CompletedProcess:
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
-        print(json.dumps({"ok": False, "error": "usage: build_deposit.py <commit>"}))
+    if len(sys.argv) not in (2, 3):
+        print(json.dumps({"ok": False, "error": "usage: build_deposit.py <commit> [<manifest>]"}))
         return 2
+    manifest_rel = sys.argv[2] if len(sys.argv) == 3 else MANIFEST
     commit = _git("rev-parse", "--verify", sys.argv[1] + "^{commit}").stdout.decode().strip()
-    if not commit or (ROOT / MANIFEST).exists():
+    if not commit or (ROOT / manifest_rel).exists():
         print(json.dumps({"ok": False, "error": "not a commit, or the manifest exists"}))
         return 2
     files = []
@@ -74,7 +78,7 @@ def main() -> int:
         "files": files,
     }
     data = (json.dumps(manifest, indent=1) + "\n").encode("utf-8")
-    (ROOT / MANIFEST).write_bytes(data)
+    (ROOT / manifest_rel).write_bytes(data)
     print(json.dumps({"ok": True, "commit": commit, "files": len(files),
                       "manifest_sha256": hashlib.sha256(data).hexdigest()}))  # fmt: skip
     return 0
