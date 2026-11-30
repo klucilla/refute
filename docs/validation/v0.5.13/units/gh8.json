@@ -1,0 +1,12 @@
+{
+ "name": "gh8",
+ "question": "One GitHub write for the maintainer's block BY, item 3 (#218, block recorded in comment 7291116017): the one short comment on the existing issue #224 (it stays open and unmet; the redesign proposal recorded, with its link; no limit changes), with the committed body docs/plans/direction-2026-11-30/comment-224.md. Launched once, with no extra argument.",
+ "choices": "The command is fixed in argv, as gh6 was: the launch carries no extra argument. No retry class: a failed or ambiguous write is not retried; the comment's presence is read first through gh2 (api GET), and any second write needs the maintainer. Never: closing or reopening an issue, editing labels, or any token.",
+ "argv": ["gh", "issue", "comment", "224", "--repo", "klucilla/refute", "--body-file", "docs/plans/direction-2026-11-30/comment-224.md"],
+ "identity": ["docs/plans/direction-2026-11-30/comment-224.md"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 20000000},
+ "timeout_s": 600,
+ "network": {"kind": "github", "endpoints": ["api.github.com:443", "github.com:443"], "operations": ["gh issue comment 224 (klucilla/refute), once, the committed body"], "inbound_estimate_bytes": 5000000},
+ "retry_class": null
+}
