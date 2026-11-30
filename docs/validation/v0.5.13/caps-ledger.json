@@ -10,8 +10,8 @@
   "disk_bytes": 5000000000
  },
  "charged": {
-  "cpu_s": 30167.602,
-  "download_bytes": 7945379696,
+  "cpu_s": 30193.164,
+  "download_bytes": 8045379696,
   "disk_peak_bytes": 1199241106
  },
  "within_caps_so_far": true,
@@ -54444,6 +54444,106 @@
    "download_bytes": 0,
    "write_bytes": 6847,
    "disk_bound_bytes": 544058627,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "stage",
+   "label": null,
+   "attempt": "0df0980c189b491880343573dacde059",
+   "start": "2026-11-30T02:48:25Z",
+   "reserve": {
+    "cpu_s": 60,
+    "disk_bytes": 50000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 3.547,
+   "download_bytes": 0,
+   "write_bytes": 2608605,
+   "disk_bound_bytes": 546664929,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "commit-check",
+   "label": null,
+   "attempt": "05d1c8db40364314b5bdabf1042f8b49",
+   "start": "2026-11-30T02:48:29Z",
+   "reserve": {
+    "cpu_s": 300,
+    "disk_bytes": 100000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 5.578,
+   "download_bytes": 0,
+   "write_bytes": 11853814,
+   "disk_bound_bytes": 557615620,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "bs3-gate-prepare",
+   "label": null,
+   "attempt": "114429b3ea084df2aecad09bc5f40c8f",
+   "start": "2026-11-30T02:48:35Z",
+   "reserve": {
+    "cpu_s": 300,
+    "disk_bytes": 1500000000,
+    "download_bytes": 0
+   },
+   "retry": null,
+   "status": "ok",
+   "cpu_s": 7.734,
+   "download_bytes": 0,
+   "write_bytes": 439950756,
+   "disk_bound_bytes": 985730644,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "codex",
+   "label": null,
+   "attempt": "f871a85ebd874f75bb84c0a036fea76e",
+   "start": "2026-11-30T02:48:51Z",
+   "reserve": {
+    "cpu_s": 900,
+    "disk_bytes": 500000000,
+    "download_bytes": 50000000
+   },
+   "retry": null,
+   "status": "failed",
+   "cpu_s": 4.375,
+   "download_bytes": 50000000,
+   "write_bytes": 688,
+   "disk_bound_bytes": 984805856,
+   "case_outputs": 0,
+   "telemetry_complete": true
+  },
+  {
+   "unit": "codex",
+   "label": null,
+   "attempt": "69978641399c47498bb1714cada7ef36",
+   "start": "2026-11-30T02:49:14Z",
+   "reserve": {
+    "cpu_s": 900,
+    "disk_bytes": 500000000,
+    "download_bytes": 50000000
+   },
+   "retry": {
+    "class": "infra",
+    "kind": "class",
+    "original": "f871a85ebd874f75bb84c0a036fea76e",
+    "reason": "infra: the wrapper's new -Root guard refused the path before Codex started (a path-comparison fault, stdout shows only the affinity line, no answer written); the guard now compares full paths case-insensitively; same prompt and arguments"
+   },
+   "status": "failed",
+   "cpu_s": 4.328,
+   "download_bytes": 50000000,
+   "write_bytes": 726,
+   "disk_bound_bytes": 984810950,
    "case_outputs": 0,
    "telemetry_complete": true
   }
