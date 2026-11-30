@@ -1,0 +1,11 @@
+{
+ "name": "bu1-gate-fable-check",
+ "question": "Read only: compare the size and SHA-256 of each Fable gate file in .cache/v0513/gate-fable/ (answer.md, PROMPT-as-sent.md, RECORD.md) with the values the maintainer's block BU states (item 1, recorded in #218 comment 7278600121), and, where the stored copy in docs/gates/ exists, its bytes with the source's.",
+ "choices": "docs/validation/v0.5.13/tools/bu1_gate_fable.py check; the expected values are literals in the script. Offline. Exit 1 if any source differs from the block.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bu1_gate_fable.py", "check"],
+ "identity": ["docs/validation/v0.5.13/tools/bu1_gate_fable.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 1000000},
+ "network": false,
+ "retry_class": "checker"
+}

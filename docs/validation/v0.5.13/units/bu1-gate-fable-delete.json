@@ -1,0 +1,11 @@
+{
+ "name": "bu1-gate-fable-delete",
+ "question": "Delete, by literal path with a prefix guard, the three Fable gate files in .cache/v0513/gate-fable/ and then that folder, after checking that each is untracked, directly inside the folder, equal to block BU's size and SHA-256, and byte-equal to its stored copy in docs/gates/, and that the folder holds nothing else (the maintainer's block BU, item 1, recorded in #218 comment 7278600121).",
+ "choices": "docs/validation/v0.5.13/tools/bu1_gate_fable.py delete; the paths are literals in the script. Offline. Nothing is deleted if any check fails.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/bu1_gate_fable.py", "delete"],
+ "identity": ["docs/validation/v0.5.13/tools/bu1_gate_fable.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 60, "disk_bytes": 1000000},
+ "network": false,
+ "retry_class": "checker"
+}
