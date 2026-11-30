@@ -24,7 +24,8 @@ SCIENCE = (
      "s3-panel-run", 4.0, "about 10,000 detrend-and-F1 equivalents against the panel's 8,040 "
      "cases (1.24 passes), a new tool: 4 passes"),
     ("E2-A: the panel stage of E2 (correction 5 on the 40 stars)", "s3-panel-run", 4.0,
-     "a pass plus the smoother weights per window, a new tool: 4 passes"),
+     "the real-arm contrasts with the operator, and the model predictions for every eligible E1 "
+     "phantom phase, a new tool: 4 passes"),
     ("S3: the manifest freeze", "s3-synth2-freeze", 1.25, "S2's freeze, same size"),
     ("S3: the run", "s3-synth2-run", 1.25, "S2's run, same size (the changed F1 is estimated)"),
     ("R2: the panel run", "s3-panel-run", 4.0,
@@ -35,8 +36,10 @@ SCIENCE = (
 # E1-S also computes three phantom phases with their `_noise_f1` grids per case, so x 3; E2-B
 # re-scores by correction 5's unchanged no-detrend path, the same arithmetic as S2's run: x 1.25).
 S2_CASES, RESCORED = 36000, 33000  # S2's 10 cells x (3,000 null + 300 white + 300 red); null + red
+# Codex BW3 round 2, item 3: E1-S is four S2-equivalent passes (three phantom phases and one
+# baseline-oracle computation on the original case).
 S2_ITEMS = (
-    ("E1-S: the S2 part of E1 (30,000 null and 3,000 red-control cases)", 3.0),
+    ("E1-S: the S2 part of E1 (30,000 null and 3,000 red-control cases)", 4.0),
     ("E2-B: the S2 stage of E2 (if the panel stage passes)", 1.25),
 )
 
@@ -99,9 +102,9 @@ DOWNLOADS = (
      167 * 4_000_001, "BJ2's transfer bound; v0.5.13 read 216,408,960 bytes for 113 stars"),
 )  # fmt: skip
 
-# The proposed ceilings: 22 CPU-h and 5 GB (the declared slack is what remains after the 1.1
+# The proposed ceilings: 23 CPU-h and 5 GB (the declared slack is what remains after the 1.1
 # reading); the peak disk as in v0.5.13.
-CAPS = {"cpu_s": 79200.0, "download_bytes": 5_000_000_000, "disk_bytes": 5_000_000_000}
+CAPS = {"cpu_s": 82800.0, "download_bytes": 5_000_000_000, "disk_bytes": 5_000_000_000}
 
 
 def main() -> int:
@@ -165,7 +168,7 @@ def main() -> int:
     v0513_peak = int(basis["ledger_charged"]["disk_peak_bytes"])
     disk_total = v0513_peak + 167 * 4_000_001 + DISK_PHASE_BOUND
     out = {
-        "schema": "refute-v0514-charter-projection-2",
+        "schema": "refute-v0514-charter-projection-3",
         "labels": ["exploratory", "method_status: not_validated"],
         "cost_basis": {
             "path": basis_rel,
@@ -201,6 +204,7 @@ def main() -> int:
         "slack": {
             "cpu_s": round(CAPS["cpu_s"] - 1.1 * cpu_total, 1),
             "download_bytes": CAPS["download_bytes"] - round(1.1 * dl_total),
+            "disk_bytes": CAPS["disk_bytes"] - round(1.1 * disk_total),
         },
     }
     data = (json.dumps(out, indent=1) + "\n").encode("utf-8")
