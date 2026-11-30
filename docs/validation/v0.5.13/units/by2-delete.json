@@ -1,0 +1,12 @@
+{
+ "name": "by2-delete",
+ "question": "Block BY, item 2 (recorded in #218 comment 7291116017): after the three adviser reviews and their record were stored in docs/plans/direction-2026-11-30/, delete their source folder .cache/v0514/adviser-reviews-2026-11-30 by literal path with a prefix guard.",
+ "choices": "docs/validation/v0.5.13/tools/by2_delete.py, one argument: check (deletes nothing) or delete. Each of the four literal files is deleted only if it is byte-equal to its stored copy at HEAD; the folder is then removed if empty. Offline. A data unit: the argument makes the unit.",
+ "argv": ["{python}", "-I", "-B", "docs/validation/v0.5.13/tools/by2_delete.py"],
+ "identity": ["docs/validation/v0.5.13/tools/by2_delete.py"],
+ "key": "data",
+ "reserve": {"cpu_s": 120, "disk_bytes": 50000000},
+ "timeout_s": 600,
+ "network": false,
+ "retry_class": "checker"
+}
