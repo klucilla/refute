@@ -1,11 +1,9 @@
 # Draft: the README section (v0.5.15)
 
-> **DRAFT, not approved: not public text yet.** The text between the two rules below is proposed
-> for the root `README.md`; it is not applied there until the maintainer approves it at the
-> phase's end-of-phase stop (the charter, section 2; amendment 1). Proposed placement: the
-> **first** block as the first lines of "Quick start", since the demo met the charter's section 6
-> (exit criterion 1, [the report](../reports/v0.5.15-report.md)); the **second** as a new section
-> after "The problem it works on today".
+> **Approved public text** (phase v0.5.15): the maintainer approved this README text in [#218, comment 7320700446](https://github.com/klucilla/refute/issues/218#issuecomment-7320700446) (END-V0515, item 1), as the blob of commit `5406a6461d378713d75112e8ad79ab52328e2037` with SHA-256 `6e3105a664f7f9c6c0da5c7a2653fb5f496b6b62fe2fc94bb7f1788c11ceae84`.
+> Placement, as proposed and approved: the first block as the first lines of "Quick
+> start", the second as a new section after "The problem it works on today". It is
+> applied verbatim to the root `README.md`; since then only this note has changed.
 
 ---
 
