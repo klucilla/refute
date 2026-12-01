@@ -24,9 +24,11 @@ name: CI
 # lock, a tag or a release is scripts/ci_evidence.py on the exact commit, never a run's status
 # alone: a docs or record-only run is green with no test job.
 on:
-  # Every branch: the lane job checks every push (CLAUDE.md, Working mode (v0.3), item 1; PD3-FIX-2);
-  # on a branch other than main the plan job, and so every test job, is skipped.
+  # main only (PD3-FIX-3, item 1, option (a)): each commit gets one push run, which the order
+  # proofs read; a push to another branch runs no lane job (docs/plans/process-diet-3-impl/
+  # limits.md, L5); pull requests keep it.
   push:
+    branches: [main]
   pull_request:
   # The creation of a tag runs the full matrix (a branch creation runs the plan job only).
   create:

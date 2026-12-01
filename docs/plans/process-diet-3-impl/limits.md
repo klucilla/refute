@@ -36,8 +36,8 @@ stays as conduct.
   example:
   - committing without `scripts/commit_checked.py` (a plain `git commit`), so that the
     commit-time check does not run; the `lane` job still checks the events the workflow is
-    triggered by (at `5826f476`: every push, of any branch or tag, and every pull request; the
-    trigger is an open question, see L4), within L1;
+    triggered by (since PD3-FIX-3: every push to `main` and every pull request; see L5), within
+    L1;
   - shaping a change so that Git's rename detection (`-M`, a similarity heuristic) pairs or
     splits paths differently;
   - writing a ROADMAP.md, a trailer block or a recorded-value list that is well formed but false
@@ -81,7 +81,7 @@ Findings of the new Codex conversation (thread `01a22f2d-2be4-7d11-9d81-9fa80df0
 - **Why it stays as conduct:** PD3-FIX-2, item 1: computing the name to avoid the scanner is a
   deliberate act, not a mistake.
 
-### L4. The first push of a new branch fails the lane job
+### L4. The first push of a new branch fails the lane job (closed)
 
 - **What:** a push that creates a branch has an all-zero `before`; PD3-FIX-1, D2, makes such a push
   fail the `lane` job. The branch's later pushes and its pull request are checked normally.
@@ -90,10 +90,23 @@ Findings of the new Codex conversation (thread `01a22f2d-2be4-7d11-9d81-9fa80df0
 - **Why it is recorded:** it is the written rule (D2), not a bypass; the failure is visible and
   blocks nothing that lands on `main`, which is reached only by a checked push or a checked pull
   request.
-- **Round 2's finding on the same trigger** (the review of PD3-FIX-2, round 2, finding 5,
-  blocking inside the model and **not fixed**): the bare `push` trigger at `5826f476` also starts
-  a run for a **tag** push, and a feature branch's push of a SHA that later reaches `main` gives
-  that SHA a second push run. The order-proof and publication readers
-  (`src/refute/selection/publication.py`, `src/refute/packs/tess/discover/pilot.py`) expect one
-  push run of `ci.yml` per commit on `main`. Until this is decided, a tag must not be pushed and
-  a branch must not be pushed whose commits will reach `main`, if an order proof will read them.
+- **Round 2's finding on the same trigger** (the review of PD3-FIX-2, round 2, finding 5): the
+  bare `push` trigger at `5826f476` also started a run for a **tag** push, and a feature branch's
+  push of a SHA that later reaches `main` gave that SHA a second push run, which the order-proof
+  and publication readers (`src/refute/selection/publication.py`,
+  `src/refute/packs/tess/discover/pilot.py`) do not expect.
+- **Closed** by PD3-FIX-3 (#218, comment 7298829906), item 1, option (a): the push trigger is
+  `branches: [main]` again, in the round's first commit, so each commit again gets one push run.
+  This limit, and its interim caution, no longer apply; L5 records what the revert leaves.
+
+### L5. A push to another branch runs no lane job
+
+- **What:** with the push trigger on `main` only, a push to any other branch starts no run of
+  `ci.yml`, so no `lane` job checks it. Pull requests keep the `lane` job, and every push to
+  `main` is checked.
+- **From:** PD3-FIX-3, item 1, option (a), which reverts the fix of the review of PD3-FIX-2,
+  round 1, finding 5 (branch pushes must run the lane check) because of round 2, finding 5 (the
+  extra push runs).
+- **Why it stays as conduct:** nothing reaches `main` without a checked push to `main` or a
+  checked pull request; a branch is checked when it is proposed. The agent pushes no other branch
+  unless a block asks for it.
