@@ -20,8 +20,16 @@ A target is allowed only if all of these hold:
    the target, is checked with ``os.lstat`` before anything is resolved: a symbolic link, a
    junction or any reparse point refuses. A component that does not exist yet ends the walk (the
    rest does not exist either); any other ``lstat`` error refuses.
-4. The resolved ``.cache`` is a direct child of the resolved root, and the resolved target is the
-   resolved root joined with the target's components (compared with ``os.path.normcase``).
+4. The root resolves to itself (it is not reached through a link); the resolved ``.cache`` is a
+   direct child of the resolved root; and the resolved target is exactly the resolved root joined
+   with the target's components, **case included** (the resolved path keeps each existing
+   component's case on disk, so on a case-sensitive folder ``.cache/V1`` never passes for
+   ``.cache/v1``; the bases are compared exactly too). A case or short-name variant refuses.
+
+Limits (Codex's review of the first version, 2026-12-01): ``os.lstat`` reports name-surrogate
+reparse points (links and junctions); other kinds are resolved by the system and are caught, if at
+all, by check 4. A tool that removes a whole tree (``shutil.rmtree``, ``git worktree remove``)
+checks its root here and inspects the descendants itself.
 
 Why both 3 and 4: ``os.path.realpath`` (``Path.resolve``) resolves symbolic links and junctions on
 Windows since Python 3.8, but "the resulting path may be missing or inaccessible, may still
@@ -108,7 +116,7 @@ def _bases(inside: str | Iterable[str]) -> list[tuple[str, ...]]:
         if b.is_absolute() or b.drive:
             raise RefusedError(f"the base {base} must be relative to the project root")
         parts = _parts(PurePath(b), f"the base {base}")
-        if not parts or _norm(parts[0]) != _norm(CACHE):
+        if not parts or parts[0] != CACHE:
             raise RefusedError(f"the base {base} is not under .cache")
         out.append(parts)
     return out
@@ -117,7 +125,8 @@ def _bases(inside: str | Iterable[str]) -> list[tuple[str, ...]]:
 def _under(parts: tuple[str, ...], base: tuple[str, ...], allow_equal: bool) -> bool:
     if len(parts) < len(base) or (len(parts) == len(base) and not allow_equal):
         return False
-    return all(_norm(a) == _norm(b) for a, b in zip(parts, base, strict=False))
+    # exact, case included: on a case-sensitive folder ".cache/V1" is not ".cache/v1"
+    return all(a == b for a, b in zip(parts, base, strict=False))
 
 
 def check(
@@ -130,7 +139,7 @@ def check(
     """The target's absolute path, if the guard allows deleting it; else raises ``RefusedError``."""
     root_lex = Path(os.path.abspath(root if root is not None else DEFAULT_ROOT))
     parts = _relative(target, root_lex)
-    if len(parts) < 2 or _norm(parts[0]) != _norm(CACHE):
+    if len(parts) < 2 or parts[0] != CACHE:
         raise RefusedError(f"{target} is not strictly inside .cache")
     if not any(_under(parts, b, allow_base) for b in _bases(inside)):
         raise RefusedError(f"{target} is not inside the allowed folders")
@@ -149,13 +158,18 @@ def check(
         cache_real = (root_lex / CACHE).resolve(strict=True)
     except OSError as error:
         raise RefusedError(f"cannot resolve the root or its .cache: {error}") from error
-    if _norm(cache_real.parent) != _norm(root_real) or _norm(cache_real.name) != _norm(CACHE):
+    if _norm(root_real) != _norm(root_lex):
+        raise RefusedError(f"the root {root_lex} resolves to {root_real}: reached through a link")
+    if cache_real.parent != root_real or cache_real.name != CACHE:
         raise RefusedError(
             f"the resolved .cache ({cache_real}) is not inside the root ({root_real})"
         )
+    # exact, case included: the resolved path keeps the case on disk of every existing component,
+    # so a component whose case differs from the literal one (another folder on a case-sensitive
+    # folder) refuses
     target_real = (root_lex.joinpath(*parts)).resolve()
-    if _norm(target_real) != _norm(root_real.joinpath(*parts)):
-        raise RefusedError(f"{target} resolves to {target_real}, outside its literal place")
+    if str(target_real) != str(root_real.joinpath(*parts)):
+        raise RefusedError(f"{target} resolves to {target_real}, not its literal place")
     return root_lex.joinpath(*parts)
 
 

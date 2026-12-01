@@ -112,6 +112,41 @@ def test_other_folder_than_the_bases_is_refused(world):
     assert guard.check(".cache/v2/x", root=world["project"], inside=(".cache/v1", ".cache/v2"))
 
 
+def test_case_variant_of_a_base_is_refused(world):
+    # Codex's review of 881c6ea9: on a case-sensitive folder these are two folders
+    assert "allowed folders" in _refused(world, ".cache/V1/a.txt", inside=".cache/v1")
+    assert "strictly inside .cache" in _refused(world, ".Cache/v1/a.txt")
+
+
+def test_case_variant_folder_on_disk_is_refused(world):
+    # where the file system keeps two folders that differ only in case (Linux), the target in the
+    # other one is refused even when the literal path names the allowed one's case elsewhere
+    other = world["project"] / ".cache" / "V1"
+    try:
+        other.mkdir()
+    except FileExistsError:
+        pytest.skip("this file system does not distinguish case")
+    (other / "b.txt").write_text("b", "utf-8")
+    _refused(world, ".cache/V1/b.txt", inside=".cache/v1")
+    assert guard.check(".cache/v1/a.txt", root=world["project"], inside=".cache/v1")
+
+
+def test_existing_component_in_another_case_is_refused(world):
+    # on a case-insensitive file system the literal ".cache/V1" reaches ".cache/v1": the resolved
+    # path keeps the case on disk, so the literal case must match it
+    if (world["project"] / ".cache" / "V1").exists() is False:
+        pytest.skip("this file system distinguishes case")
+    assert "literal place" in _refused(world, ".cache/V1/a.txt", inside=(".cache/V1",))
+
+
+def test_root_reached_through_a_junction_is_refused(world, tmp_path):
+    link = tmp_path / "project-link"
+    _junction(link, world["project"])
+    with pytest.raises(guard.RefusedError, match="through a link"):
+        guard.check(".cache/v1/a.txt", root=link)
+    assert (world["project"] / ".cache" / "v1" / "a.txt").exists()
+
+
 def test_base_not_under_cache_is_refused(world):
     assert "not under .cache" in _refused(world, ".cache/v1/a.txt", inside="src")
 

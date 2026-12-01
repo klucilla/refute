@@ -20,7 +20,7 @@ symbolic link, a target outside the root, `..`, a stream or drive component, and
 tool, that it loads the helper and that its refusal comes from it). Junctions are tested on
 Windows, symbolic links where the system allows them (the Linux CI jobs).
 
-## The inventory
+## The inventory (revision 1; revision 2 below)
 
 [`inventory.json`](inventory.json), written by [`build_record.py`](build_record.py) at
 `cdb20a89e755ff713fbd0771f40f523bfdb45a91`, the commit before the fix: 38 tools of the repository
@@ -48,9 +48,38 @@ delete inside `.cache` under a guard.
   `.cache/tools/remove_cache_paths.ps1` and `remove_cache_worktrees.ps1`, which are not in the
   repository.
 
-**For the maintainer:** whether to edit the 23 hashed tools in place anyway (that would break the
-match between each file and the hash its record cites) or to leave them as they are, with this
-record.
+## Codex's review of 881c6ea9 (one round) and revision 2
+
+One read-only round on the diff `cdb20a89..881c6ea9` (a new thread; prompt and answer stored
+unchanged in [`codex/`](codex/)): `FIX_REQUIRED`.
+
+- **Fixed in the helper (with tests):** a case variant of a folder (on a case-sensitive folder,
+  `.cache/V1` passed for `.cache/v1`): the bases, `.cache` and the resolved target are now compared
+  exactly, case included; and a root reached through a junction: the root must resolve to itself.
+- **Inventory, revision 2** ([`inventory-r2.json`](inventory-r2.json); revision 1 stays as
+  written): the review found eight more files that delete inside `.cache` under a guard of their
+  own or through another's: `scripts/verify_locked_tags.py`, `src/refute/packs/tess/adapter.py`,
+  the run scripts of v0.5.6 (`part_a_run.py`, `calibration/v0.5.6/part_b_run.py`), v0.5.7
+  (`seeded_run.py`), v0.5.8 (`stability_run.py`) and v0.5.9 (`prototype_run.py`, and `pilot_run.py`,
+  which deletes through `prototype_run.py`). The first seven are cited by hash, so they are hashed
+  records and are not edited; the four run scripts had been listed as deleting only their own
+  files. Totals: 46 tools, 15 edited, 30 hashed records not edited, 1 deleting through another's
+  guard.
+- **Recorded, not fixed:** `git worktree remove --force` (in `ca_gate.py` and `cc_codex.py`) and
+  `shutil.rmtree` (in the v0.5.1 and v0.5.2 archive tools) check only the tree's root through the
+  helper; the descendants are inspected by the tool for links and junctions only, and other reparse
+  points are not (the helper's docstring, "Limits"). The two `remove` modes now refuse, instead of
+  succeeding with nothing deleted, where `.cache` is absent (fail-closed). The tests do not run a
+  recursive deletion.
+
+**For the maintainer:**
+1. whether to edit the 30 hashed tools in place anyway (that would break the match between each
+   file and the hash its record cites) or to leave them as they are, with this record. Two of them
+   are in use: `scripts/verify_locked_tags.py` (it can remove a registered worktree) and
+   `src/refute/packs/tess/adapter.py` (it deletes FITS files in `.cache`); both resolve before they
+   check;
+2. whether a second Codex round on the fixes is wanted (the Process diet sends a fix back only when
+   it changes a rule, a threshold or a case list).
 
 ## Sources
 

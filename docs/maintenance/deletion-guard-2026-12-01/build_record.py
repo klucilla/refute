@@ -1,15 +1,21 @@
 """The inventory of the deletion tools for #59, finding 1 (block CJ, step 3, #218).
 
-    .venv/Scripts/python.exe -I -B docs/maintenance/deletion-guard-2026-12-01/build_record.py <base>
+    .venv/Scripts/python.exe -I -B \
+        docs/maintenance/deletion-guard-2026-12-01/build_record.py <base> [<out>]
+
+Revision 2 (after Codex's review of 881c6ea9): it adds the tools that review found missing or
+misclassified (``MISSED``) and writes ``inventory-r2.json``; ``inventory.json`` (revision 1) stays
+as it was written.
 
 For each deletion tool of the repository that deletes inside ``.cache`` under a guard, at the
 commit ``<base>`` (the commit before the fix): its SHA-256 and git blob id, and every tracked file
 at ``<base>`` that cites either, in full or by a 12-hex prefix, from any committed version of the
 tool. A tool with a citation is a hashed record: it is never edited (CLAUDE.md, Process diet 2,
-item 5) and is listed with the reason. The others were changed to call ``scripts/cache_guard.py``.
+item 5) and is listed with the reason. The others were changed to call ``scripts/cache_guard.py``
+(``EDITED``), or are listed with a note.
 Files that delete only their own temporary files, markers or ledgers are listed by name, out of
-scope. Writes ``inventory.json`` beside this script (it must not exist). Read-only otherwise;
-offline.
+scope. Writes ``<out>`` (default ``inventory-r2.json``) beside this script; it must not exist.
+Read-only otherwise; offline.
 """
 
 from __future__ import annotations
@@ -21,7 +27,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-OUT = Path(__file__).resolve().parent / "inventory.json"
+HERE = Path(__file__).resolve().parent
 
 CANDIDATES = [
     "docs/validation/v0.5.14/tools/bz2_delete.py",
@@ -64,6 +70,41 @@ CANDIDATES = [
     "docs/validation/v0.5.1/archive/archive_v051_cache.py",
 ]
 
+# found missing or misclassified by Codex's review of 881c6ea9 (revision 2)
+MISSED = [
+    "scripts/verify_locked_tags.py",
+    "src/refute/packs/tess/adapter.py",
+    "docs/validation/v0.5.6/part_a_run.py",
+    "calibration/v0.5.6/part_b_run.py",
+    "docs/validation/v0.5.7/seeded_run.py",
+    "docs/validation/v0.5.8/stability_run.py",
+    "docs/validation/v0.5.9/prototype_run.py",
+    "docs/validation/v0.5.9/pilot_run.py",
+]
+
+EDITED = {
+    "docs/validation/v0.5.14/tools/bz2_delete.py",
+    "docs/validation/v0.5.14/tools/ca_gate.py",
+    "docs/validation/v0.5.14/tools/cc_cleanup.py",
+    "docs/validation/v0.5.14/tools/cc_codex.py",
+    "docs/maintenance/cleanup-2026-11-24-v0511-charter/cleanup.py",
+    "docs/maintenance/cleanup-2026-11-26-v0512-rest/cleanup.py",
+    "docs/maintenance/cache-archive-2026-11-24/c/cleanup_v059.py",
+    "docs/maintenance/cache-archive-2026-11-24/d/cleanup_d.py",
+    "docs/validation/v0.5.10/cleanup/cleanup_r1124d.py",
+    "docs/validation/v0.5.10/cleanup/cleanup_scratch.py",
+    "docs/validation/v0.5.10/cleanup/cleanup_v0510.py",
+    "docs/validation/v0.5.5/archive/archive_cache_2026_11_21.py",
+    "docs/validation/v0.5.2/archive/archive_v04_cache.py",
+    "docs/validation/v0.5.2/stage2/dispose_t10k.py",
+    "docs/validation/v0.5.1/archive/archive_v051_cache.py",
+}
+
+NOTES = {
+    "docs/validation/v0.5.9/pilot_run.py": "deletes through prototype_run.py's guard; no guard "
+    "of its own",
+}
+
 OWN_TEMP = {
     "docs/validation/v0.5.13/tools/ay1_apply.py": "its own index.tmp",
     "docs/validation/v0.5.13/tools/s3_synth2.py": "its own index.tmp",
@@ -72,11 +113,6 @@ OWN_TEMP = {
     "docs/validation/v0.5.13/tools/make_patch.py": "its own earlier scratch copy",
     "docs/validation/v0.5.12/step0/demo.py": "its own probe file",
     "docs/validation/v0.5.12/step0/tmpdir_fixture.py": "its own temporary folders",
-    "docs/validation/v0.5.9/pilot_run.py": "its own run marker",
-    "docs/validation/v0.5.9/prototype_run.py": "its own run marker",
-    "docs/validation/v0.5.7/seeded_run.py": "its own lock, marker and temporary file",
-    "docs/validation/v0.5.6/part_a_run.py": "its own marker and temporary file",
-    "calibration/v0.5.6/part_b_run.py": "its own marker and temporary file",
     "docs/validation/v0.5.5/ledger_v055.py": "its own ledger lock and temporary file",
     "docs/validation/v0.5.4/ledger_i.py": "its own ledger lock",
     "docs/validation/v0.5.3/stageB/ledger_b.py": "its own ledger lock",
@@ -104,15 +140,16 @@ def citing(pattern: str, base: str) -> set[str]:
 
 
 def main() -> int:
-    if len(sys.argv) != 2 or OUT.exists():
-        print(json.dumps({"ok": False, "error": "usage: build_record.py <base>; output exists?"}))
+    out = HERE / (sys.argv[2] if len(sys.argv) == 3 else "inventory-r2.json")
+    if len(sys.argv) not in (2, 3) or out.exists() or out.parent != HERE:
+        print(json.dumps({"ok": False, "error": "usage: build_record.py <base> [<out>]; exists?"}))
         return 2
     base = git("rev-parse", "--verify", sys.argv[1] + "^{commit}").stdout.decode().strip()
     if not base:
         print(json.dumps({"ok": False, "error": "unknown base"}))
         return 2
     rows = []
-    for rel in CANDIDATES:
+    for rel in [*CANDIDATES, *MISSED]:
         blob = git("show", f"{base}:{rel}")
         if blob.returncode != 0:
             print(json.dumps({"ok": False, "error": f"{rel} not at {base}"}))
@@ -128,13 +165,23 @@ def main() -> int:
             if o:
                 patterns.add(o[:12])
         cited = sorted(set().union(*(citing(p, base) for p in patterns)) - {rel})
+        if cited and rel in EDITED:
+            print(json.dumps({"ok": False, "error": f"{rel} is cited and was edited"}))
+            return 1
+        if cited:
+            status = "hashed record: not edited"
+        elif rel in EDITED:
+            status = "edited: uses cache_guard"
+        else:
+            status = "not edited: " + NOTES.get(rel, "no reason recorded")
         rows.append(
             {
                 "path": rel,
+                "found_by": "Codex's review of 881c6ea9" if rel in MISSED else "revision 1",
                 "sha256_at_base": sha,
                 "blob_at_base": oid,
                 "cited_by": cited,
-                "status": "hashed record: not edited" if cited else "edited: uses cache_guard",
+                "status": status,
             }
         )
     doc = {
@@ -142,13 +189,15 @@ def main() -> int:
         "rule": "a tool whose bytes a tracked record cites (SHA-256 or blob id, full or a 12-hex "
         "prefix, of any committed version) is a hashed record and is never edited",
         "tools": len(rows),
-        "hashed_not_edited": sum(1 for r in rows if r["cited_by"]),
-        "edited": sum(1 for r in rows if not r["cited_by"]),
+        "hashed_not_edited": sum(1 for r in rows if r["status"].startswith("hashed")),
+        "edited": sum(1 for r in rows if r["status"].startswith("edited")),
+        "not_edited_other": sum(1 for r in rows if r["status"].startswith("not edited")),
         "rows": rows,
         "out_of_scope_own_temporary_files": OWN_TEMP,
     }
-    OUT.write_text(json.dumps(doc, indent=1) + "\n", "utf-8", newline="\n")
-    print(json.dumps({k: doc[k] for k in ("base", "tools", "hashed_not_edited", "edited")}))
+    out.write_text(json.dumps(doc, indent=1) + "\n", "utf-8", newline="\n")
+    keys = ("base", "tools", "hashed_not_edited", "edited", "not_edited_other")
+    print(json.dumps({k: doc[k] for k in keys}))
     return 0
 
 
