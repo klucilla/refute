@@ -126,6 +126,18 @@ CASES = [
     # regression: a backslash is a character of the name
     ("src\\refute\\cli.py", "A", "guarded"),
     ("docs\\validation\\x.md", "A", "guarded"),
+    # PD3-FIX-5, item 2, B3 (the audit's table): a wrong letter case is never looser
+    ("tests/Conftest.py", "A", "guarded"),
+    ("tests/Test_holdout_new.py", "A", "phase"),
+    ("tests/Test_lane_x.py", "A", "guarded"),
+    ("tests/Fixtures/data.py", "A", "phase"),
+    ("tests/VM/helper.py", "A", "guarded"),
+    ("scripts/VM/setup.sh", "A", "guarded"),
+    ("scripts/CI_extra.py", "A", "guarded"),
+    ("scripts/Lane.py", "A", "guarded"),
+    ("Calibration/x.json", "A", "phase"),
+    ("Src/refute/core/x.py", "A", "phase"),
+    ("docs/Validation/x.md", "A", "phase"),
 ]
 
 
@@ -193,6 +205,43 @@ def test_recorded_value_list_single_quotes_and_errors() -> None:
             lane.recorded_value_tests(bad)
 
 
+@pytest.mark.parametrize(
+    "entries",
+    [
+        '"tests/a.py"\n    "tests/b.py",',  # a missing comma: one concatenated string
+        '"tests\\\\test_ml_schema.py",',
+        '"./tests/test_ml_schema.py",',
+        '"tests/test_ml_schema.py ",',
+        '"test_ml_schema.py",',
+        '"tests/test_ml_schema.py::test_x",',
+        '"tests/test_ml_*.py",',
+        '"tests/sub/test_x.py",',
+    ],
+)
+def test_recorded_value_entries_must_name_one_test_file(entries: str) -> None:
+    # PD3-FIX-5, item 2, B4 (the audit's reproductions)
+    with pytest.raises(lane.LaneError):
+        lane.recorded_value_tests(f"RECORDED_VALUE_TESTS = (\n    {entries}\n)\n")
+
+
+def test_recorded_value_entries_must_exist_and_ci_plan_must_be_present(repo: Path) -> None:
+    # PD3-FIX-5, item 2, B4 (an entry not in the tree) and B5 (a missing scripts/ci_plan.py)
+    activate(repo)
+    (repo / "scripts" / "ci_plan.py").write_text(
+        'RECORDED_VALUE_TESTS = (\n    "tests/test_gone.py",\n)\n', encoding="utf-8"
+    )
+    c = commit_all(repo, "list a file that is not there\n\nLane-Approval: 1\n")
+    result = lane.check_commit(repo, c, None)
+    assert any("not in the tree" in p for p in result["problems"])
+    assert git(repo, "rm", "-q", "scripts/ci_plan.py").returncode == 0
+    d = commit_all(repo, "remove the planner\n\nLane-Approval: 1\n")
+    (repo / "docs" / "cli.md").write_text("after\n", encoding="utf-8")
+    e = commit_all(repo, "a later free change")
+    later = lane.check_commit(repo, e, None)
+    assert later["in_force"] is True and any("is missing" in p for p in later["problems"])
+    assert d
+
+
 def test_recorded_values_of_this_repository() -> None:
     values = lane.recorded_value_tests((ROOT / "scripts/ci_plan.py").read_text(encoding="utf-8"))
     assert values and all(lane.classify(v, "M", values) == "phase" for v in values)
@@ -238,6 +287,18 @@ LINK = "https://github.com/klucilla/refute/issues/218#issuecomment-1"
 def test_phase_state_rejects(text: str) -> None:
     with pytest.raises(lane.LaneError):
         lane.phase_state(text)
+
+
+def test_an_open_form_that_says_closed_is_an_error() -> None:
+    # PD3-FIX-5, item 2, A3 (the audit's reproduction)
+    text = (
+        "## Current phase\n\n**v0.5.15 Name.** Open since 2026-12-01T10:00:00Z "
+        "([opening](https://github.com/klucilla/refute/issues/230#issuecomment-111)), the "
+        f"charter's commit `{'a' * 40}`. Closed on 2026-12-09 (gate SURVIVED).\n"
+    )
+    with pytest.raises(lane.LaneError):
+        lane.phase_state(text)
+    assert lane.phase_state(text.replace(" Closed on 2026-12-09 (gate SURVIVED).", "")).open
 
 
 def test_this_repository_roadmap_parses() -> None:
@@ -475,6 +536,19 @@ def test_a_title_correction_of_the_open_phase_needs_no_close() -> None:
     assert lane.check(c, read)["problems"] == []
 
 
+def test_versions_sharing_a_phase_id_still_need_close() -> None:
+    # PD3-FIX-5, item 2 (the known fail-open): v0.5.14 and v0.51.4 both give V0514
+    c = change([("ROADMAP.md", "M")], message=approved(9), parent_open=True)
+    other = NEXT_FORM.replace("v0.5.15 The next phase.", "v0.51.4 Another phase.")
+    c.own.roadmap = other
+    new = lane.phase_state(other)
+    assert new.phase_id == lane.phase_state(c.parent.roadmap).phase_id == "V0514"
+    opening = comment(f"OPEN-V0514 {'b' * 40}", created="2026-12-03T00:00:00Z")
+    token = comment(f"APPROVE-V0514 {'d' * 40}", created="2026-12-03T01:00:00Z")
+    problems = lane.check(c, comments({NEXT_OPENING: opening, "9": token}))["problems"]
+    assert any("CLOSE-V0514" in p for p in problems), problems
+
+
 def test_a_version_change_without_close_fails() -> None:
     # regression (PD3-FIX-4, item 1): a different version is a switch, which needs CLOSE
     c = change([("ROADMAP.md", "M")], message=approved(9), parent_open=True)
@@ -669,6 +743,8 @@ def repo(tmp_path: Path) -> Path:
     (path / "calibration" / "OPEN-LOCKS.json").write_text("[]\n", encoding="utf-8")
     (path / "docs").mkdir()
     (path / "docs" / "cli.md").write_text("cli\n", encoding="utf-8")
+    (path / "scripts").mkdir()
+    (path / "scripts" / "ci_plan.py").write_text("RECORDED_VALUE_TESTS = ()\n", encoding="utf-8")
     commit_all(path, "base")
     return path
 
@@ -710,8 +786,9 @@ def test_enforcement_survives_a_deleted_marker(repo: Path) -> None:
     assert result["in_force"] is True and result["problems"]
 
 
-def test_prose_is_not_an_activation_record(repo: Path) -> None:
-    # regression: "Example only: lanes in force from <an ancestor>" does not activate
+def test_prose_with_the_words_is_an_error(repo: Path) -> None:
+    # PD3-FIX-5, item 2, A1: prose that holds the words neither activates nor is ignored: it is
+    # an error (it used to leave the lanes silently off)
     target = sha(repo)
     (repo / "ROADMAP.md").write_text(
         CLOSED_FORM + f"\nExample only: Lanes in force from `{target}`.\n", encoding="utf-8"
@@ -719,7 +796,51 @@ def test_prose_is_not_an_activation_record(repo: Path) -> None:
     commit_all(repo, "prose")
     (repo / "README.md").write_text("readme\n", encoding="utf-8")
     c = commit_all(repo, "readme")
-    assert lane.check_commit(repo, c, None)["in_force"] is False
+    result = lane.check_commit(repo, c, None)
+    assert result["in_force"] is True and result["problems"]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "lanes in force from `{s}`.",
+        "- Lanes in force from `{s}`.",
+        "**Lanes in force from `{s}`.**",
+        "  Lanes in force from `{s}`.",
+        "> Lanes in force from `{s}`.",
+        "The lanes apply: Lanes in force from `{s}`.",
+        "LANES IN FORCE FROM `{s}`.",
+        "Lanes in force from `{s}`",
+        "Lanes in force from `{s}`. ",
+    ],
+)
+def test_any_other_spelling_of_the_record_is_an_error(line: str) -> None:
+    # PD3-FIX-5, item 2, A1 (the audit's reproduction): every spelling is an error, not None
+    text = CLOSED_FORM + "\n" + line.format(s="a" * 40) + "\n"
+    with pytest.raises(lane.LaneError):
+        lane.activation_record(text)
+    assert lane.activation_record(CLOSED_FORM + f"\nLanes in force from `{'a' * 40}`.\n") == (
+        "a" * 40
+    )
+
+
+def test_a_lower_case_record_does_not_leave_the_lanes_off(repo: Path) -> None:
+    # PD3-FIX-5, item 2, A1: the audit's t2 scenario (a lower-case record, then a guarded edit,
+    # a phase path and a rewritten log with no trailer) fails instead of passing as inactive
+    (repo / "calibration" / "OPEN-LOCKS.json").write_text('["claim-x"]\n', encoding="utf-8")
+    commit_all(repo, "a listed claim")
+    record = f"lanes in force from `{sha(repo)}`."
+    (repo / "ROADMAP.md").write_text(CLOSED_FORM + f"\n{record}\n", encoding="utf-8")
+    assert git(repo, "add", "ROADMAP.md").returncode == 0
+    out = commit(repo, "-m", "activate")
+    assert out.returncode == 2  # refused at commit time
+    assert git(repo, "commit", "-q", "-m", "activate (bypassing the hook)").returncode == 0
+    (repo / "CLAUDE.md").write_text("rules\n", encoding="utf-8")
+    (repo / "src" / "refute" / "core").mkdir(parents=True)
+    (repo / "src" / "refute" / "core" / "a.py").write_text("A = 1\n", encoding="utf-8")
+    c = commit_all(repo, "edits")
+    result = lane.check_commit(repo, c, None)
+    assert result["in_force"] is True and result["problems"]
 
 
 def test_prose_swapped_for_the_marker_is_found(repo: Path) -> None:
@@ -863,6 +984,22 @@ def test_an_invalid_activation_record_fails(repo: Path, line: str) -> None:
 
 def open_roadmap(charter: str) -> str:
     return OPEN_FORM.replace(CHARTER, charter)
+
+
+def test_a_closed_phase_does_not_reopen_on_its_old_comment(repo: Path) -> None:
+    # PD3-FIX-5, item 2, A2 (the audit's replay): open, close, then the old open paragraph again
+    charter = sha(repo)
+    (repo / "ROADMAP.md").write_text(open_roadmap(charter), encoding="utf-8")
+    opened = commit_all(repo, "open")
+    first, _ = lane.commit_change(repo, opened)
+    assert not [e for e in first.errors if "already" in e]
+    (repo / "ROADMAP.md").write_text(CLOSED_FORM, encoding="utf-8")
+    commit_all(repo, "close")
+    (repo / "ROADMAP.md").write_text(open_roadmap(charter), encoding="utf-8")
+    reopened = commit_all(repo, "reopen (a revert)")
+    again, _ = lane.commit_change(repo, reopened)
+    assert any("already opened" in e for e in again.errors)
+    assert any("already open" in e for e in again.errors)
 
 
 def test_an_opening_cites_a_charter_commit_in_the_history(repo: Path) -> None:

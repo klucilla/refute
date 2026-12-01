@@ -6,12 +6,15 @@ the module's package. The folder does not exist yet."""
 from __future__ import annotations
 
 import ast
+import re
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPERIMENTAL = "src/refute/experimental/"
 NAME = "refute.experimental"
+NAMES_IT = re.compile(r"refute\.experimental(\.|:|$)")
+SELF = "tests/test_lane_experimental_imports.py"
 
 
 def package_of(path: str) -> str | None:
@@ -78,7 +81,13 @@ def dynamic_target(call: ast.Call, dunder: bool, package: str | None) -> str | N
         return resolve(name or None, level, package)
     if not name.startswith("."):
         return name
-    anchor = _literal(_argument(call, 1, "package"))
+    anchor_node = _argument(call, 1, "package")
+    anchor = _literal(anchor_node)
+    if anchor is None and isinstance(anchor_node, ast.Name):
+        if anchor_node.id in ("__package__", "__name__"):
+            # PD3-FIX-5, item 2: package=__package__ or package=__name__ resolves to the
+            # module's package
+            anchor = package
     if anchor is None:
         return None
     level = len(name) - len(name.lstrip("."))
@@ -92,6 +101,12 @@ def imports_experimental(tree: ast.AST, package: str | None = None) -> list[int]
     importers = importer_names(tree)
     lines = []
     for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            # PD3-FIX-5, item 2, B1: any string constant naming the package (importorskip,
+            # mock.patch, runpy, find_spec, resolve_name, '-m', an import_module alias, ...)
+            if NAMES_IT.match(node.value):
+                lines.append(node.lineno)
+            continue
         if isinstance(node, ast.Call):
             func = node.func
             is_named = isinstance(func, ast.Name) and func.id in importers
@@ -110,7 +125,7 @@ def imports_experimental(tree: ast.AST, package: str | None = None) -> list[int]
                 target and any(is_experimental(f"{target}.{a.name}") for a in node.names)
             ):
                 lines.append(node.lineno)
-    return lines
+    return sorted(set(lines))
 
 
 def tracked_python() -> list[str]:
@@ -126,12 +141,14 @@ def scan(files: list[str], read) -> list[str]:
     for path in files:
         if path.startswith(EXPERIMENTAL):
             continue
+        if path == SELF:
+            continue  # this scanner names the package in its own fixtures (a guarded file)
         source = read(path)
         try:
             tree = ast.parse(source, filename=path)
         except SyntaxError:
-            # a record that is not valid Python today: look for the name in its text
-            if NAME in source or "experimental import" in source:
+            # a record that is not valid Python today: the word itself is enough (B2)
+            if re.search(r"\bexperimental\b", source):
                 found.append(f"{path}: unparsable and names {NAME}")
             continue
         found += [f"{path}:{n}" for n in imports_experimental(tree, package_of(path))]
@@ -141,7 +158,8 @@ def scan(files: list[str], read) -> list[str]:
 def test_nothing_outside_experimental_imports_it() -> None:
     files = tracked_python()
     assert any(f.startswith("docs/") for f in files)  # docs/ modules are read too
-    assert scan(files, lambda p: (ROOT / p).read_text(encoding="utf-8", errors="replace")) == []
+    # utf-8-sig: a byte-order mark is not a syntax error (PD3-FIX-5, item 2, B2)
+    assert scan(files, lambda p: (ROOT / p).read_text(encoding="utf-8-sig", errors="replace")) == []
 
 
 def test_the_scanner_reports_docs_and_relative_imports() -> None:
@@ -216,6 +234,37 @@ def test_the_detector_finds_each_form() -> None:
         ("from .experimental import x", "refute.packs"),  # refute.packs.experimental
     ):
         assert imports_experimental(ast.parse(source), package) == [], source
+
+
+def test_fable_audit_reproductions() -> None:
+    # PD3-FIX-5, item 2: the reproductions of docs/plans/process-diet-3-impl/fable-audit/
+    # B1: string-named import helpers
+    for source in (
+        "import pytest\npytest.importorskip('refute.experimental.probe')",
+        "from unittest import mock\n@mock.patch('refute.experimental.probe.run')\ndef f(): pass",
+        "def t(monkeypatch):\n    monkeypatch.setattr('refute.experimental.probe.run', 1)",
+        "import runpy\nrunpy.run_module('refute.experimental.probe')",
+        "import importlib.util\nimportlib.util.find_spec('refute.experimental.probe')",
+        "import pkgutil\npkgutil.resolve_name('refute.experimental.probe:run')",
+        "import subprocess, sys\nsubprocess.run([sys.executable, '-m', 'refute.experimental.p'])",
+        "import importlib\nload = importlib.import_module\nload('refute.experimental.x')",  # N2
+    ):
+        assert imports_experimental(ast.parse(source)), source
+    # the known fail-open: package=__package__ (and __name__) resolves to the module's package
+    for source in (
+        "import importlib\nimportlib.import_module('.experimental', package=__package__)",
+        "import importlib\nimportlib.import_module('.experimental', __package__)",
+        "import importlib\nimportlib.import_module('.experimental', package=__name__)",
+    ):
+        assert imports_experimental(ast.parse(source), "refute") == [2], source
+    # B2: a byte-order mark, and an unparsable record that names the bare word
+    bom = {"scripts/a.py": "﻿from refute import experimental\n"}
+    assert scan(list(bom), bom.__getitem__) == ["scripts/a.py: unparsable and names " + NAME]
+    old = {"docs/old.py": "print 'x'\nfrom . import experimental\n"}
+    assert scan(list(old), old.__getitem__)
+    # reading with utf-8-sig removes the mark, and the import is then parsed and found
+    clean = bom["scripts/a.py"].encode("utf-8").decode("utf-8-sig")
+    assert imports_experimental(ast.parse(clean)) == [1]
 
 
 def test_package_of_modules() -> None:

@@ -110,6 +110,20 @@ Findings of the new Codex conversation (thread `01a22f2d-2be4-7d11-9d81-9fa80df0
 - **Status:** a new finding outside the round's questions, recorded under PD3-FIX-3, item 3;
   **marked for the next phase gate**; not blocking.
 
+### L7. The lists name root-level test files only (for the next blind review of the lists)
+
+- **What:** the adopted lists name `tests/conftest.py`, `tests/test_holdout*.py`,
+  `tests/test_lane*.py` and the other test files at the root of `tests/`; a pattern matches one
+  path segment, so `tests/v059/conftest.py`, `tests/packs/test_holdout_tess.py` or
+  `tests/sub/test_lane_x.py` (added or modified) are `free`. The folders `tests/v053/` to
+  `tests/v059/` exist; none holds such a file today. `scripts/lane.py` matches the text as
+  written.
+- **From:** the Fable audit, agent B, note N1
+  ([fable-audit/agentB.md](fable-audit/agentB.md)).
+- **Status:** a gap of the adopted rule text, not of the checker; changing the lists needs a
+  blind review (CLAUDE.md, Two lanes, section 2.1). PD3-FIX-5 (#218, comment 7302353362),
+  item 2, records it here **for the next blind review of the lists**.
+
 ### L5. A push to another branch runs no lane job
 
 - **What:** with the push trigger on `main` only, a push to any other branch starts no run of

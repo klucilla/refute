@@ -105,8 +105,8 @@ OPEN_LOCKS = "calibration/OPEN-LOCKS.json"
 ENGINEERING_LOG = "docs/engineering/log.jsonl"
 CI_PLAN = "scripts/ci_plan.py"
 ZERO = "0" * 40
-ACTIVATION_START = "Lanes in force from"
-ACTIVATION_LINE = re.compile(r"^Lanes in force from `([0-9a-f]{40})`\.$")
+ACTIVATION_WORDS = re.compile(r"lanes\s+in\s+force\s+from", re.IGNORECASE)
+ACTIVATION_LINE = re.compile(r"Lanes in force from `([0-9a-f]{40})`\.")  # used with fullmatch
 TOKEN_LINE = re.compile(r"^[A-Z][A-Z0-9-]* [0-9a-f]{40}$")
 CLOSED = "**No phase is open.**"
 OPEN = re.compile(r"^\*\*(v\d+(?:\.\d+)+ [^*]*\S\.)\*\* Open since (\S+?Z)\b")
@@ -222,6 +222,10 @@ class LaneError(Exception):
 
 def match(path: str, pattern: str) -> bool:
     """Segment-aware: ``*`` stays inside one segment; ``dir/**`` matches everything under it."""
+    return _match(path, pattern)
+
+
+def _match(path: str, pattern: str) -> bool:
     if pattern.endswith("/**"):
         return path.startswith(pattern[:-2]) and len(path) > len(pattern) - 2
     ps, qs = path.split("/"), pattern.split("/")
@@ -231,9 +235,26 @@ def match(path: str, pattern: str) -> bool:
 
 
 def classify(path: str, status: str, recorded: frozenset[str] = frozenset()) -> str:
-    """The class of one path. Raises ``LaneError`` on an unknown status."""
+    """The class of one path. Raises ``LaneError`` on an unknown status. The path is also
+    classified in lower case and the strictest class is kept: a wrong letter case (which a
+    case-insensitive disk accepts) never makes a path looser (PD3-FIX-5, item 2, B3)."""
     if status not in STATUSES:
         raise LaneError(f"{path}: unknown status {status!r}")
+    first = _classify(path, status, recorded)
+    if path == path.lower():
+        return first
+    return strictest([first, _classify(path.lower(), status, recorded, fold=True)])
+
+
+def _classify(path: str, status: str, recorded: frozenset[str], fold: bool = False) -> str:
+    """One pass; with ``fold`` the path is already lower-cased and every pattern, name and
+    recorded entry is compared lower-cased too (the prefixes below are lower case)."""
+    if fold:
+        recorded = frozenset(r.lower() for r in recorded)
+
+    def match(p: str, x: str) -> bool:  # the case-folding view of the module's match
+        return _match(p, x.lower() if fold else x)
+
     p = path
     renamed = status in ("RO", "RN")
     base = {"RO": "D", "RN": "A"}.get(status, status)
@@ -280,6 +301,7 @@ def strictest(classes: list[str]) -> str:
 
 
 RVT = "RECORDED_VALUE_TESTS"
+RVT_ENTRY = re.compile(r"tests/[A-Za-z0-9_]+\.py")
 
 
 def _bindings(tree: ast.AST) -> list[ast.AST]:
@@ -336,7 +358,12 @@ def recorded_value_tests(ci_plan: str | None) -> frozenset[str]:
         isinstance(e, ast.Constant) and isinstance(e.value, str) for e in value.elts
     ):
         raise LaneError(f"{CI_PLAN}: {RVT} is not a literal tuple of strings")
-    return frozenset(e.value for e in value.elts)
+    entries = [e.value for e in value.elts]
+    bad = [e for e in entries if not RVT_ENTRY.fullmatch(e)]
+    if bad:
+        # PD3-FIX-5, item 2, B4: every entry names one file tests/<name>.py
+        raise LaneError(f"{CI_PLAN}: {RVT} entries that are not tests/<name>.py: {bad!r}")
+    return frozenset(entries)
 
 
 def parse_time(text: str) -> datetime:
@@ -356,10 +383,16 @@ class PhaseState:
     charter: str | None = None  # the charter's commit ROADMAP.md cites
 
     @property
+    def version(self) -> str:
+        """The full dotted version: ``v0.5.15 ...`` gives ``v0.5.15``. It alone decides whether
+        a change switches phases (PD3-FIX-5, item 2)."""
+        return (self.name or "").split(" ", 1)[0]
+
+    @property
     def phase_id(self) -> str:
-        """``V`` and the version's digits: ``v0.5.15 ...`` gives ``V0515`` (PD3-FIX-2, item 2)."""
-        version = (self.name or "").split(" ", 1)[0]
-        return "V" + version[1:].replace(".", "")
+        """``V`` and the version's digits: ``v0.5.15 ...`` gives ``V0515`` (PD3-FIX-2, item 2).
+        Used in comment tokens only; two versions can share it (``v0.5.14``, ``v0.51.4``)."""
+        return "V" + self.version[1:].replace(".", "")
 
 
 def phase_state(roadmap: str | None) -> PhaseState:
@@ -388,6 +421,9 @@ def phase_state(roadmap: str | None) -> PhaseState:
     links = ANY_ISSUE_LINK.findall(text)
     link = OPENING_LINK.search(text)
     charters = CHARTER.findall(text)
+    if m and re.search(r"\bclosed\b", text, re.IGNORECASE):
+        # PD3-FIX-5, item 2, A3: an open form that says "closed" is neither form
+        raise LaneError("ROADMAP.md: the open-phase paragraph says 'closed'")
     if m and link and links and links[0] == link.group(0):
         parse_time(m.group(2))  # a real date
         if len(charters) != 1:
@@ -458,6 +494,9 @@ class Snapshot:
     log: tuple[str, bytes] | None = None  # (mode, bytes)
     ci_plan: str | None = None
     errors: list[str] = field(default_factory=list)  # a text that could not be decoded
+    # problems found in the snapshot (a missing ci_plan.py, a recorded-value entry that names no
+    # file): reported by check, and failing once in force (PD3-FIX-5, item 2, B4 and B5)
+    notes: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -536,6 +575,7 @@ def check(change: Change, read: CommentReader | None, remote: bool = True) -> di
     """The problems of one change (empty: it passes) and its classes. ``remote`` is False at
     commit time (no network): no comment is read there."""
     problems = list(change.errors) + change.parent.errors + change.own.errors
+    problems += change.parent.notes + change.own.notes
     try:
         recorded = recorded_value_tests(change.parent.ci_plan) | recorded_value_tests(
             change.own.ci_plan
@@ -605,7 +645,7 @@ def check(change: Change, read: CommentReader | None, remote: bool = True) -> di
                         po is not None
                         and po.open
                         and pn is not None
-                        and (not pn.open or pn.phase_id != po.phase_id)
+                        and (not pn.open or pn.version != po.version)
                     )
                     target = po if closing else phase
                     problems += check_approval(approvals[0], change.tree, target, read, closing)
@@ -725,6 +765,18 @@ def snapshot(root: Path, rev: str | None) -> Snapshot:
             setattr(snap, name, _text(read_path(root, rev, path), f"{path} at {rev}"))
         except LaneError as error:
             snap.errors.append(str(error))
+    if snap.ci_plan is None and not any(CI_PLAN in e for e in snap.errors):
+        # B5: after the root commit a missing scripts/ci_plan.py is an error, not "no list"
+        snap.notes.append(f"{CI_PLAN} is missing at {rev}")
+    elif snap.ci_plan is not None:
+        # B4: every entry names a file present in this snapshot's tree
+        try:
+            entries = recorded_value_tests(snap.ci_plan)
+        except LaneError:
+            entries = frozenset()  # check reports the parse error itself
+        for entry in sorted(entries):
+            if read_path(root, rev, entry) is None:
+                snap.notes.append(f"{RVT} names {entry}, which is not in the tree at {rev}")
     return snap
 
 
@@ -755,20 +807,23 @@ def parents(root: Path, sha: str) -> list[str]:
 
 
 def activation_record(text: str | None) -> str | None:
-    """The SHA of the activation line of a ROADMAP.md, or None; a malformed or repeated line
-    that begins 'Lanes in force from' raises."""
+    """The SHA of the activation line of a ROADMAP.md, or None. Every line that contains the
+    words "lanes in force from", in any letter case and anywhere in the line, is a candidate;
+    there must be exactly one, and it must be exactly ``Lanes in force from `<40-hex>`.``, alone
+    on its line; anything else raises (PD3-FIX-5, items 2 (A1) and 3)."""
     if text is None:
         return None
-    lines = [x for x in text.splitlines() if x.startswith(ACTIVATION_START)]
+    lines = [x for x in text.splitlines() if ACTIVATION_WORDS.search(x)]
     if not lines:
         return None
-    m = ACTIVATION_LINE.match(lines[0])
+    m = ACTIVATION_LINE.fullmatch(lines[0])
     if len(lines) != 1 or not m:
         raise LaneError("ROADMAP.md: a malformed or repeated 'Lanes in force from' line")
     return m.group(1)
 
 
 _RECORDS: dict[str, str | None] = {}  # blob id -> the activation SHA its text records
+_TEXTS: dict[str, str] = {}  # blob id -> its decoded text
 
 
 def _batch(root: Path, mode: str, lines: list[str]) -> bytes:
@@ -784,8 +839,9 @@ def _batch(root: Path, mode: str, lines: list[str]) -> bytes:
     return out.stdout
 
 
-def _roadmap_records(root: Path, commits: list[str]) -> dict[str, str | None]:
-    """For each commit, the activation SHA its ROADMAP.md records (None: none, or no file)."""
+def _roadmap_blobs(root: Path, commits: list[str]) -> dict[str, str | None]:
+    """For each commit, its ROADMAP.md blob id (None: no file); every blob's text is decoded
+    into ``_TEXTS`` (an undecodable one raises)."""
     listing = _batch(root, "--batch-check=%(objectname) %(objecttype)",
                      [f"{c}:ROADMAP.md" for c in commits]).decode().split("\n")  # fmt: skip
     blobs: dict[str, str | None] = {}
@@ -799,7 +855,7 @@ def _roadmap_records(root: Path, commits: list[str]) -> dict[str, str | None]:
             raise LaneError(f"ROADMAP.md at {c}: unexpected object listing {line!r}")
     if len(blobs) != len(commits):
         raise LaneError("ROADMAP.md: the object listing is incomplete")
-    todo = sorted({b for b in blobs.values() if b and b not in _RECORDS})
+    todo = sorted({b for b in blobs.values() if b and b not in _TEXTS})
     if todo:
         raw = _batch(root, "--batch", todo)
         k = 0
@@ -810,8 +866,54 @@ def _roadmap_records(root: Path, commits: list[str]) -> dict[str, str | None]:
                 raise LaneError(f"git cat-file --batch: unexpected header for {blob}")
             body = raw[nl + 1 : nl + 1 + int(size)]
             k = nl + 1 + int(size) + 1
-            _RECORDS[blob] = activation_record(_text(("", body), f"ROADMAP.md blob {blob}"))
+            _TEXTS[blob] = _text(("", body), f"ROADMAP.md blob {blob}") or ""
+    return blobs
+
+
+def _roadmap_records(root: Path, commits: list[str]) -> dict[str, str | None]:
+    """For each commit, the activation SHA its ROADMAP.md records (None: none, or no file)."""
+    blobs = _roadmap_blobs(root, commits)
+    for b in {b for b in blobs.values() if b and b not in _RECORDS}:
+        _RECORDS[b] = activation_record(_TEXTS[b])
     return {c: (_RECORDS[b] if b else None) for c, b in blobs.items()}
+
+
+def earlier_openings(root: Path, rev: str) -> tuple[set[str], set[str]]:
+    """The opening comment ids and the phase ids (and versions) that an ancestor's ROADMAP.md
+    (``rev`` included) showed open. A historical text in another form is skipped."""
+    commits = git(root, "rev-list", "--topo-order", rev).decode().split()
+    blobs = _roadmap_blobs(root, commits)
+    comments: set[str] = set()
+    ids: set[str] = set()
+    for b in {b for b in blobs.values() if b}:
+        try:
+            state = phase_state(_TEXTS[b])
+        except LaneError:
+            continue
+        if state.open:
+            comments.add(state.comment or "")
+            ids |= {state.phase_id, state.version}
+    return comments, ids
+
+
+def reopening_errors(root: Path, change: Change, rev: str) -> list[str]:
+    """PD3-FIX-5, item 2, A2: a phase opening (the commit's ROADMAP.md opens a phase whose
+    version differs from the parent's, or the parent has none open) is refused when its opening
+    comment, its phase id or its version was already open in an ancestor's ROADMAP.md (a closed
+    phase does not reopen on its old comment)."""
+    try:
+        po, pn = phase_state(change.parent.roadmap), phase_state(change.own.roadmap)
+    except LaneError:
+        return []
+    if not pn.open or (po.open and po.version == pn.version):
+        return []
+    comments, ids = earlier_openings(root, rev)
+    problems = []
+    if pn.comment in comments:
+        problems.append(f"ROADMAP.md: the opening comment {pn.comment} already opened a phase")
+    if pn.phase_id in ids or pn.version in ids:
+        problems.append(f"ROADMAP.md: the phase {pn.version} ({pn.phase_id}) was already open")
+    return problems
 
 
 def _check_transition(root: Path, a: str, sha: str) -> None:
@@ -838,7 +940,7 @@ def _check_lines(old_text: str | None, new_text: str | None, where: str) -> None
         if tag == "equal":
             continue
         if tag != "insert" or any(
-            line.strip() and not ACTIVATION_LINE.match(line) for line in new[j1:j2]
+            line.strip() and not ACTIVATION_LINE.fullmatch(line) for line in new[j1:j2]
         ):
             raise LaneError(
                 f"activation record at {where}: ROADMAP.md changes more than the record"
@@ -876,6 +978,7 @@ def commit_change(root: Path, sha: str) -> tuple[Change, bool]:
         tree=git(root, "rev-parse", f"{sha}^{{tree}}").decode().strip(),
     )
     change.errors += charter_errors(root, change, sha)
+    change.errors += reopening_errors(root, change, parent)
     if change.parent.errors or change.own.errors:
         return change, True  # an undecodable ROADMAP.md or ci_plan.py fails closed
     if not forced:
@@ -961,6 +1064,7 @@ def staged_change(root: Path, message: str) -> tuple[Change, bool]:
     )
     if has_head:
         change.errors += charter_errors(root, change, "HEAD")
+        change.errors += reopening_errors(root, change, "HEAD")
     if change.parent.errors or change.own.errors:
         return change, True  # an undecodable ROADMAP.md or ci_plan.py fails closed
     if not forced:
