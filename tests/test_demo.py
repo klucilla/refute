@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import platform
 import re
 import socket
@@ -63,10 +64,14 @@ def test_the_command_through_the_cli_and_its_wall_time(tmp_path):
     as a warning (it shows in the CI log's warnings summary); the time limit is assessed in the
     phase report, not by this test, so a slow runner records the criterion as not met instead of
     failing CI."""
+    # bytecode the process would write goes here instead of into the checkout, so the test sees it
+    pyc = tmp_path / "pyc"
+    env = {**os.environ, "PYTHONPYCACHEPREFIX": str(pyc)}
+    env.pop("PYTHONDONTWRITEBYTECODE", None)
     start = time.perf_counter()
     done = subprocess.run(
         [sys.executable, "-m", "refute.cli", "demo", "--out", str(tmp_path / "o")],
-        cwd=tmp_path, capture_output=True, text=True, encoding="utf-8", timeout=900,
+        cwd=tmp_path, capture_output=True, text=True, encoding="utf-8", timeout=900, env=env,
     )  # fmt: skip
     wall = time.perf_counter() - start
     warnings.warn(
@@ -77,7 +82,10 @@ def test_the_command_through_the_cli_and_its_wall_time(tmp_path):
     )
     assert done.returncode == 0, done.stdout + done.stderr
     assert "DEMO OK: 5 of 5 classes as expected" in done.stdout
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["o"]
+    assert sorted(p.name for p in tmp_path.iterdir() if p != pyc) == ["o"]
+    # nothing the demo imports writes bytecode (modules the CLI loads before the command may)
+    written = [p.as_posix() for p in pyc.rglob("*.pyc")] if pyc.exists() else []
+    assert not [p for p in written if "/refute/demo/" in p or "/refute/packs/" in p], written
     _no_word(done.stdout, "stdout")
     _no_word(done.stderr, "stderr")
 

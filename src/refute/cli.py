@@ -452,6 +452,12 @@ def demo_command(
 ) -> None:
     """Five synthetic scenarios, offline, in seconds: exploratory, a synthetic demonstration
     (method_status: not_validated), not a verdict on any real star."""
+    import os
+
+    # the demo writes only under --out: no bytecode for the modules it imports from here on, in
+    # this process or in its workers (which inherit the variable)
+    sys.dont_write_bytecode = True
+    os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     from refute.core.runner import default_workers
     from refute.demo import MAX_WORKERS, DemoError, run_demo, summary_lines
 

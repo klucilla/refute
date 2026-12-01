@@ -1,7 +1,11 @@
 """The v0.5.15 run log (the charter, section 10; Process diet 2, item 4). Not a meter: it measures
 no CPU or bytes and enforces no cap.
 
-    run.py "<question and choices>" <out folder> -- <command> [args...]
+    run.py "<question and choices>" <out folder> -- <command> [args...]   # {out} once in args
+
+The command names its output folder as the argument ``{out}``, exactly once; it is replaced by
+``<out folder>``, so the folder the evidence is read from is the one the command wrote (seq 1 was
+logged before this rule, with the same folder given twice by hand).
 
 For a standalone phase run that emits case outcomes (a run of ``refute demo``). Before the command
 it appends one ``before`` line to ``docs/validation/v0.5.15/run-log.jsonl``: a machine UTC
@@ -88,6 +92,9 @@ def _coverage(report: Path) -> dict:
             out[current] = {"tests": 0, "zero_or_no_coverage": 0}
         elif current and line.startswith("| ") and not line.startswith("| test"):
             cells = [c.strip() for c in line.strip("|").split("|")]
+            if len(cells) < 4:  # a row cut short (a report written in part)
+                out[current]["incomplete_rows"] = out[current].get("incomplete_rows", 0) + 1
+                continue
             out[current]["tests"] += 1
             if cells[3] == "none declared" or cells[3].split(" ")[0] == "0":
                 out[current]["zero_or_no_coverage"] += 1
@@ -99,8 +106,16 @@ def _sha(path: Path) -> str | None:
 
 
 def _results(run_dir: Path, out_folder: Path) -> dict:
-    """What the run wrote so far: its output, the outcomes it printed, the reports' coverage and
-    hashes (empty or partial for an interrupted run)."""
+    """What the run wrote so far (empty or partial for an interrupted run). Never raises: an
+    error reading the evidence is recorded in its place, so the ``after`` line is always
+    written."""
+    try:
+        return _read_results(run_dir, out_folder)
+    except Exception as error:  # noqa: BLE001 - recorded, never lost
+        return {"results_error": f"{type(error).__name__}: {error}"}
+
+
+def _read_results(run_dir: Path, out_folder: Path) -> dict:
     path = run_dir / "stdout.txt"
     out = path.read_bytes() if path.is_file() else b""
     text = out.decode("utf-8", "replace")
@@ -127,6 +142,11 @@ def main() -> int:
         # an earlier run's reports must never be read as this run's evidence; nothing is launched
         print(f"the out folder exists: {out_folder}; use a new one", file=sys.stderr)
         return 2
+    if cmd.count("{out}") != 1:
+        # one path for the command and the evidence: the command gets the folder read afterwards
+        print("the command must name the out folder exactly once, as {out}", file=sys.stderr)
+        return 2
+    cmd = [str(out_folder) if a == "{out}" else a for a in cmd]
     if cmd[0] == "{python}":
         cmd = [sys.executable, *cmd[1:]]
     pinned = _pin()
