@@ -9,3 +9,7 @@ approved, published, locked or hashed records get a separate dated correction fi
    zero coverage in the exact null, the verification grid's integer arithmetic, the design-effect
    and d2f evidence, the attempt and cap rules with a job-object launcher. **Impact:** none on any
    result; no binding run had happened (only self-tests and the seed check, run log seq 1 and 2).
+2. **2026-12-01, source `9f6ebb2e`.** The D1 record, section 7, projected D2 at "at most 0.5
+   CPU-h"; the job measured 5,320 CPU-s (1.48 CPU-h) for D2 (run log seq 6), within D2's 3 CPU-h
+   cap and the phase's 4. The projection scaled the self-test's pool without the 25 verification
+   cells at 20,000 replicates. **Impact:** none on any result; no cap was reached.
