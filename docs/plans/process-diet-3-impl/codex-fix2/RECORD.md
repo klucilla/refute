@@ -84,3 +84,31 @@ each result classified as fail-open or fail-closed.
 **What follows:** under PD3-FIX-4, item 2, a fail-open result inside the threat model returns the
 stop to the maintainer. `scripts/ci_evidence.py --level full` was not run; commit 3 was **not**
 made; the lanes are not in force.
+
+## Round 5: the scoped review of PD3-FIX-5 (block CI)
+
+| Round | Reviewed | Prompt (bytes, SHA-256) | Answer (bytes, SHA-256) | Verdict | Usage (cumulative) |
+| --- | --- | --- | --- | --- | --- |
+| 5 | `ef8b5838c00281630aa77570aac5119d0a6ba979` (diff `003bcfaa..ef8b5838`) | [prompt-r5.md](prompt-r5.md), 3,781, `ebf17be797338fc2fc35f04201833b90e91be04189f08a4e173177c83fcbd8c3` | [answer-r5.md](answer-r5.md), 3,764, `ba77d0aabcbe828c2a41c80f81852404cee97da6b0e0603cf0eb9773eb684251` | `FAIL_OPEN` | 5,945,712 input (5,578,112 cached), 37,396 output |
+
+Asked only PD3-FIX-5, item 4's questions (items 2 to 4 quoted literally in the prompt), with each
+result classified.
+
+- **Correct:** the full version comparison; A3; B2; B5 (in force); the explicit package anchors
+  (for the reported cases).
+- **Partial, with fail-open results inside the model:**
+  - **A1:** with the lanes already active, a ROADMAP.md edit that malforms the marker (indented,
+    lower case) passes; the candidate's marker is validated only by a later history check;
+  - **A2:** historical openings in an older ROADMAP.md format (the actual `v0.5.13` opening at
+    `61055e1b`) are skipped, so a new-format reopening of `v0.5.13` gets no replay error;
+  - **B1 (regression):** the scanner skips its whole own test file, so an import added there is
+    no longer reported (exempt the fixture literals only);
+  - **B3 (regression):** during an open phase with a listed claim, `Src/refute/core/a.py` (a wrong
+    case) passes with neither trailer: the open-lock path predicate is not case-folded;
+  - **B4 (staged check):** `ls-files` can return a child (`tests/example.py/helper.py`) for a
+    listed entry; the staged check needs an exact path match.
+- **Fail-closed (limits.md, L8, next gate):** a harmless string naming the package is reported.
+
+**What follows:** under PD3-FIX-5, item 4, a fail-open result inside the threat model returns the
+stop to the maintainer. `scripts/ci_evidence.py --level full` was not run; commit 3 was **not**
+made; the lanes are not in force.

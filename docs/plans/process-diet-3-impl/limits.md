@@ -124,6 +124,16 @@ Findings of the new Codex conversation (thread `01a22f2d-2be4-7d11-9d81-9fa80df0
   blind review (CLAUDE.md, Two lanes, section 2.1). PD3-FIX-5 (#218, comment 7302353362),
   item 2, records it here **for the next blind review of the lists**.
 
+### L8. A harmless string naming the package is reported (fail-closed; for the next phase gate)
+
+- **What:** since PD3-FIX-5, item 2 (B1), the import scanner reports any string constant naming
+  `refute.experimental`, so a module that only names it (for example
+  `BLOCKED_MODULE = "refute.experimental"`) and imports nothing is refused.
+- **From:** the scoped review of PD3-FIX-5 (thread `01a22f2d-2be4-7d11-9d81-9fa80df0c9bc`,
+  [codex-fix2/answer-r5.md](codex-fix2/answer-r5.md)), classified fail-closed.
+- **Status:** fail-closed, as the adopted literal-string rule intends; recorded under PD3-FIX-5,
+  item 4, **marked for the next phase gate**; not blocking.
+
 ### L5. A push to another branch runs no lane job
 
 - **What:** with the push trigger on `main` only, a push to any other branch starts no run of
