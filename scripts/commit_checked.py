@@ -180,7 +180,9 @@ def check_lane(root: str, options: list[str]) -> str:
         path = Path(merge_msg) if Path(merge_msg).is_absolute() else Path(root) / merge_msg
         texts = [path.read_text(encoding="utf-8", errors="replace")] if path.is_file() else []
     try:
-        change, forced = lane.staged_change(Path(root), "\n".join(texts))
+        # git joins several -m values as separate paragraphs; lane cleans and parses the
+        # message as git commit does (git stripspace, git interpret-trailers)
+        change, forced = lane.staged_change(Path(root), "\n\n".join(texts))
         problems = lane.check(change, None, remote=False)["problems"]
     except Exception as error:  # noqa: BLE001 - an error never passes once in force
         try:

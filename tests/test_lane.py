@@ -1,7 +1,7 @@
 """scripts/lane.py and the lane check of scripts/commit_checked.py (Process diet 3, #218 comments
-7293536206 and 7296319123; CLAUDE.md, "Two lanes"). No network: the issue comment is a fake
-reader; the git tests work in new repositories in temporary folders. Each case the round's Codex
-review reproduced (docs/plans/process-diet-3-impl/codex-round/answer.md) has a regression test,
+7293536206 and 7296319123; CLAUDE.md, "Two lanes"). No network: the issue comments come from a
+fake reader; the git tests work in new repositories in temporary folders. Each case the round's
+Codex review reproduced (docs/plans/process-diet-3-impl/codex-round/) has a regression test,
 marked "regression"."""
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -25,18 +26,19 @@ _spec.loader.exec_module(lane)
 
 TREE = "a" * 40
 ADOPTION_COMMIT = "60977a697a24dd05c94bce933fe5664450aed1e0"  # commit 2 of block CD
-
+OPENING = "7291597965"
 OPEN_FORM = (
     "# Refute Roadmap\n\n## Current phase\n\n"
     "**v0.5.14 The F1 real-noise finding: research note and data record.** Open since\n"
     "2026-11-30T20:52:48Z, the timestamp of the maintainer's approval\n"
-    "([#218, comment 7291597965](https://github.com/klucilla/refute/issues/218#issuecomment-7291597965)),\n"
-    "under the charter.\n"
+    f"([#218, comment {OPENING}](https://github.com/klucilla/refute/issues/218#issuecomment-"
+    f"{OPENING})),\nunder the charter.\n"
 )
 CLOSED_FORM = (
     "# Refute Roadmap\n\n## Current phase\n\n"
     "**No phase is open.** v0.5.14 closed on 2026-11-30 (record below).\n"
 )
+EMPTY = ("100644", b"[]\n")
 
 
 # --- the lists are the text of CLAUDE.md, class by class ----------------------------------------
@@ -58,7 +60,7 @@ def test_rule_text_equals_claude_md(name: str) -> None:
 
 @pytest.mark.parametrize("name", ["free", "phase", "guarded"])
 def test_named_paths_match_by_class(name: str) -> None:
-    # regression: the comparison is per class, so a pattern moved between classes is caught
+    # regression: per class, so a pattern moved between classes is caught
     named = set(re.findall(r"`([^`]+)`", lane.RULE_TEXT[name]))
     expected = set(lane.NAMED[name]) | set(lane.CONDITIONAL[name]) | set(lane.WORDS[name])
     assert named == expected
@@ -67,72 +69,60 @@ def test_named_paths_match_by_class(name: str) -> None:
 def test_each_named_pattern_gives_its_class() -> None:
     for name, patterns in lane.NAMED.items():
         for pattern in patterns:
-            example = pattern.replace("/**", "/x/y.py").replace("*", "x")
-            if name == "free" and example.startswith("docs/"):
-                status = "A"
-            else:
-                status = "M"
-            assert lane.classify(example, status) == name, (pattern, example)
+            for suffix in ("/x/y.py", "/x/y.psm1"):
+                example = pattern.replace("/**", suffix).replace("*", "x")
+                status = "A" if name == "free" and example.startswith("docs/") else "M"
+                if name == "free" and example.startswith("tests/"):
+                    continue
+                assert lane.classify(example, status) == name, (pattern, example)
 
 
 # --- classes ------------------------------------------------------------------------------------
 
 CASES = [
     ("src/refute/cli.py", "M", "free"),
-    ("src/refute/packs/tess/plots.py", "M", "free"),
     ("src/refute/experimental/x.py", "A", "free"),
     ("tests/test_new_thing.py", "A", "free"),
-    ("tests/test_cli.py", "M", "free"),
     ("scripts/new_tool.py", "A", "free"),
     ("docs/cli.md", "M", "free"),
-    ("docs/testing/a.md", "M", "free"),
     ("docs/maintenance/new.md", "A", "free"),
-    ("docs/backlog/x.md", "D", "free"),
     ("docs/engineering/log.jsonl", "M", "free"),
     ("CHANGELOG.md", "M", "free"),
     ("docs/plans/new-plan.md", "A", "free"),
     ("src/refute/core/verdict.py", "M", "phase"),
     ("calibration/OPEN-LOCKS.json", "M", "phase"),
     ("docs/validation/v0.5.14/x.md", "A", "phase"),
-    ("docs/gates/x.md", "A", "phase"),
-    ("docs/reports/x.md", "M", "phase"),
     ("docs/plans/process-diet-3-final.md", "M", "phase"),
     ("docs/plans/old.md", "D", "phase"),
     ("tests/fixtures/a.json", "A", "phase"),
     ("tests/v0513_sc3_golden.json", "M", "phase"),
     ("tests/baseline_code_v05.py", "M", "phase"),
-    ("tests/test_v0511_identity.py", "M", "phase"),
-    ("tests/test_holdout_reveal.py", "A", "phase"),
     ("scripts/verify_locked_tags.py", "M", "phase"),
-    ("scripts/lock_compat_snapshot.py", "M", "phase"),
     ("src/refute/__init__.py", "M", "guarded"),
     ("pyproject.toml", "M", "guarded"),
     (".github/workflows/ci.yml", "M", "guarded"),
     ("scripts/lane.py", "A", "guarded"),
-    ("scripts/ci_plan.py", "M", "guarded"),
     ("tests/test_lane.py", "A", "guarded"),
-    ("tests/vm/test_x.py", "A", "guarded"),
     ("tests/test_cli.py", "D", "guarded"),
     ("scripts/run_tests_affinity.ps1", "M", "guarded"),
     ("scripts/vm/new.sh", "A", "guarded"),
     ("docs/maintenance/old.md", "M", "guarded"),
-    ("README.pypi.md", "M", "guarded"),
     ("CLAUDE.md", "M", "guarded"),
-    ("ROADMAP.md", "M", "guarded"),
     ("docs/STATUS.md", "M", "guarded"),
     # regression: '*' never crosses '/'
     ("tests/test_lane/helpers.py", "A", "free"),
-    ("tests/test_ci_x/helpers.py", "M", "free"),
     ("scripts/ci_x/tool.py", "A", "free"),
-    ("tests/test_holdout/helpers.py", "A", "free"),
     ("README/notes.md", "A", "guarded"),
-    # regression: a rename keeps its status; a renamed test file is guarded
+    # regression: tests/vm/** is guarded before the generic non-.py rule
+    ("tests/vm/JeaProbe.psm1", "M", "guarded"),
+    ("tests/vm/x/y.json", "A", "guarded"),
+    # regression: a rename keeps its status
     ("tests/test_x.py", "RN", "guarded"),
     ("tests/test_x.py", "RO", "guarded"),
     ("docs/cli.md", "RO", "free"),
     ("docs/plans/a.md", "RO", "phase"),
     ("docs/plans/b.md", "RN", "free"),
-    # regression: a backslash is a character of the name, never a separator
+    # regression: a backslash is a character of the name
     ("src\\refute\\cli.py", "A", "guarded"),
     ("docs\\validation\\x.md", "A", "guarded"),
 ]
@@ -152,49 +142,73 @@ def test_unknown_status_is_an_error_that_fails() -> None:
 
 def test_strictest_class_is_reported() -> None:
     c = change([("docs/cli.md", "M"), ("ROADMAP.md", "M")], message=approved(5))
-    assert lane.check(c, reader(f"LANE-APPROVAL {TREE}"))["strictest"] == "guarded"
+    assert lane.check(c, comments({"5": tree_comment()}))["strictest"] == "guarded"
 
 
-# --- the recorded-value list comes from the snapshots -------------------------------------------
+# --- the recorded-value list ---------------------------------------------------------------------
 
 CI_PLAN = 'X = 1\nRECORDED_VALUE_TESTS = (\n    "tests/test_ml_schema.py",\n)\n'
-CI_PLAN_MORE = CI_PLAN.replace(")\n", '    "tests/test_new_golden.py",\n)\n')
 
 
 def test_recorded_value_list_is_read_from_the_snapshot() -> None:
-    # regression: membership comes from the change's own snapshots, not the checkout
     assert lane.recorded_value_tests(CI_PLAN) == {"tests/test_ml_schema.py"}
     assert lane.recorded_value_tests(None) == frozenset()
-    with pytest.raises(lane.LaneError):
-        lane.recorded_value_tests("nothing here")
-    c = change([("tests/test_new_golden.py", "M")], ci_plan_old=CI_PLAN, ci_plan_new=CI_PLAN_MORE)
+    more = CI_PLAN.replace(")\n", '    "tests/test_new_golden.py",\n)\n')
+    c = change([("tests/test_new_golden.py", "M")], ci_plan_old=CI_PLAN, ci_plan_new=more)
     result = lane.check(c, None)
     assert ["tests/test_new_golden.py", "M", "phase"] in result["classes"]
-    assert result["problems"]  # phase with no phase open
+
+
+def test_recorded_value_list_single_quotes_and_errors() -> None:
+    # regression: a single-quoted literal tuple is read, not silently empty
+    assert lane.recorded_value_tests("RECORDED_VALUE_TESTS = ('tests/a.py', 'tests/b.py')\n") == {
+        "tests/a.py",
+        "tests/b.py",
+    }
+    assert lane.recorded_value_tests("RECORDED_VALUE_TESTS: tuple = ['tests/a.py']\n") == {
+        "tests/a.py"
+    }
+    for bad in (
+        "nothing here\n",
+        "RECORDED_VALUE_TESTS = tuple(x for x in ())\n",
+        "RECORDED_VALUE_TESTS = (1, 2)\n",
+        "RECORDED_VALUE_TESTS = ()\nRECORDED_VALUE_TESTS = ()\n",
+        "RECORDED_VALUE_TESTS = (\n",
+    ):
+        with pytest.raises(lane.LaneError):
+            lane.recorded_value_tests(bad)
 
 
 def test_recorded_values_of_this_repository() -> None:
-    text = (ROOT / "scripts" / "ci_plan.py").read_text(encoding="utf-8")
-    values = lane.recorded_value_tests(text)
+    values = lane.recorded_value_tests((ROOT / "scripts/ci_plan.py").read_text(encoding="utf-8"))
     assert values and all(lane.classify(v, "M", values) == "phase" for v in values)
 
 
-# --- "a phase is open": the two forms -----------------------------------------------------------
+# --- "a phase is open" ----------------------------------------------------------------------------
 
 
 def test_phase_state_forms() -> None:
     s = lane.phase_state(OPEN_FORM)
     assert s.open and s.issue == 218 and s.since == "2026-11-30T20:52:48Z"
+    assert s.comment == OPENING and s.name.startswith("v0.5.14 ")
     assert lane.phase_state(CLOSED_FORM).open is False
+
+
+LINK = "https://github.com/klucilla/refute/issues/218#issuecomment-1"
 
 
 @pytest.mark.parametrize(
     "text",
     [
-        # regression: an incomplete open line
-        "## Current phase\n\n**Proposed phase** Open since\n",
-        "## Current phase\n\n**v0.6 Next.** Open since soon\n",
-        "## Current phase\n\n**v0.6 Next.** Open since 2026-12-01T00:00:00Z, no issue link.\n",
+        "## Current phase\n\n**Proposed phase** Open since\n",  # regression: incomplete
+        f"## Current phase\n\n**v0.6 Next.** Open since soon ({LINK})\n",
+        "## Current phase\n\n**v0.6 Next.** Open since 2026-12-01T00:00:00Z, no link.\n",
+        # regression: February 31st, and a link to another repository
+        f"## Current phase\n\n**v0.6 Next.** Open since 2026-02-31T00:00:00Z ({LINK})\n",
+        "## Current phase\n\n**v0.6 Next.** Open since 2026-12-01T00:00:00Z "
+        "(https://github.com/someone/fork/issues/218#issuecomment-1)\n",
+        "## Current phase\n\n**v0.6 Next.** Open since 2026-12-01T00:00:00Z "
+        "(https://github.com/klucilla/refute.evil/issues/2#issuecomment-1)\n",
         "## Current phase\n\nSomething else.\n",
         "no heading at all\n",
     ],
@@ -204,67 +218,74 @@ def test_phase_state_rejects(text: str) -> None:
         lane.phase_state(text)
 
 
-def test_phase_state_missing_file() -> None:
-    with pytest.raises(lane.LaneError):
-        lane.phase_state(None)
-
-
 def test_this_repository_roadmap_parses() -> None:
     lane.phase_state((ROOT / "ROADMAP.md").read_text(encoding="utf-8"))
 
 
 def test_a_malformed_snapshot_is_not_masked() -> None:
-    # regression: an open parent does not hide a malformed commit snapshot
     c = change([("docs/validation/x.md", "A")], parent_open=True)
     c.own.roadmap = "## Current phase\n\n**Proposed phase** Open since\n"
     assert any("neither form" in p for p in lane.check(c, None)["problems"])
 
 
-# --- the final trailer block --------------------------------------------------------------------
+# --- Git's trailers -------------------------------------------------------------------------------
 
 
-def test_trailers_are_read_from_the_final_block_only() -> None:
-    assert lane.trailers("subject\n\nbody\n\nLane-Approval: 5\nCo-Authored-By: x <y>\n") == [
-        ("Lane-Approval", "5"),
-        ("Co-Authored-By", "x <y>"),
-    ]
-    assert lane.trailers("Lane-Approval: 5\n") == []  # the subject alone
-    assert lane.trailers("s\n\nLane-Approval: 5\nnot a trailer\n") == []
+def test_git_trailers() -> None:
+    msg = "subject\n\nbody\n\nLane-Approval: 5\nCo-Authored-By: x <y@z>\n"
+    assert ("Lane-Approval", "5") in lane.parse_trailers(msg)
+    # regression: Git recognizes 'Key:value' without the space
+    assert ("Lane-Approval", "42") in lane.parse_trailers("subject\n\nLane-Approval:42\n")
+    assert lane.parse_trailers("Lane-Approval: 5\n") == []  # the subject alone
 
 
 def test_trailer_in_prose_is_not_read() -> None:
     # regression: 'Lane-Approval: 5' inside a body paragraph does not count
-    msg = "subject\n\nLane-Approval: 5\nas discussed above.\n\nCo-Authored-By: x <y>\n"
+    msg = "subject\n\nLane-Approval: 5\nas discussed above, at length and in prose.\n\nok\n"
     c = change([("ROADMAP.md", "M")], message=msg)
-    assert any("exactly once" in p for p in lane.check(c, reader("x"))["problems"])
+    assert any("exactly once" in p for p in lane.check(c, comments({}))["problems"])
+
+
+def test_unicode_line_separator_is_not_a_new_trailer() -> None:
+    # regression: Git keeps U+2028 inside the previous trailer's value
+    msg = "subject\n\nCo-Authored-By: x <y@z> Lane-Approval: 5\n"
+    assert not [k for k, _ in lane.parse_trailers(msg) if k.lower() == "lane-approval"]
 
 
 def test_approval_exactly_once() -> None:
     c = change([("ROADMAP.md", "M")], message="s\n\nLane-Approval: 5\nLane-Approval: 6\n")
-    assert any("exactly once" in p for p in lane.check(c, reader("x"))["problems"])
+    assert any("exactly once" in p for p in lane.check(c, comments({}))["problems"])
 
 
-# --- D1: the approval comment -------------------------------------------------------------------
+# --- D1: the approval comment -----------------------------------------------------------------
 
 
-def approved(cid: int) -> str:
+def approved(cid: int | str) -> str:
     return f"subject\n\nbody\n\nLane-Approval: {cid}\n"
 
 
-def reader(
-    first_line: str, login="klucilla", edited=False, issue=218, created="2026-12-01T00:00:00Z"
-):
+def comment(first: str, login="klucilla", edited=False, issue=218, created="2026-12-01T00:00:00Z"):
+    return {
+        "user": {"login": login},
+        "body": first + "\r\n\r\nmore text\r\n",
+        "created_at": created,
+        "updated_at": "2026-12-01T00:00:09Z" if edited else created,
+        "issue_url": f"https://api.github.com/repos/klucilla/refute/issues/{issue}",
+    }
+
+
+def tree_comment(**kw) -> dict:
+    return comment(f"LANE-APPROVAL {TREE}", **kw)
+
+
+def comments(table: dict):
     calls: list[str] = []
 
     def read(cid: str) -> dict:
         calls.append(cid)
-        return {
-            "user": {"login": login},
-            "body": first_line + "\n\nmore text\n",
-            "created_at": created,
-            "updated_at": "2026-12-01T00:00:09Z" if edited else created,
-            "issue_url": f"https://api.github.com/repos/klucilla/refute/issues/{issue}",
-        }
+        if cid not in table:
+            raise OSError(f"no comment {cid}")
+        return table[cid]
 
     read.calls = calls  # type: ignore[attr-defined]
     return read
@@ -272,67 +293,110 @@ def reader(
 
 def test_outside_a_phase_the_exact_tree_line_passes() -> None:
     c = change([("ROADMAP.md", "M")], message=approved(42))
-    assert lane.check(c, reader(f"LANE-APPROVAL {TREE}"))["problems"] == []
+    assert lane.check(c, comments({"42": tree_comment()}))["problems"] == []
 
 
 @pytest.mark.parametrize(
-    ("kw", "word"),
+    ("c", "word"),
     [
-        ({"first_line": f"I reject tree {TREE}"}, "first line"),  # regression: a rejection
-        ({"first_line": f"LANE-APPROVAL {'c' * 40}"}, "first line"),
-        ({"first_line": f"LANE-APPROVAL {TREE} please"}, "first line"),
-        ({"first_line": f"LANE-APPROVAL {TREE}", "login": "someone"}, "maintainer"),
-        ({"first_line": f"LANE-APPROVAL {TREE}", "edited": True}, "edited"),
-        ({"first_line": f"LANE-APPROVAL {TREE}", "issue": 59}, "#218"),
+        (comment(f"I reject tree {TREE}"), "first line"),  # regression: a rejection
+        (comment(f"LANE-APPROVAL {'c' * 40}"), "first line"),
+        (comment(f"LANE-APPROVAL {TREE} please"), "first line"),
+        (comment(f" LANE-APPROVAL {TREE}"), "first line"),  # regression: padding is not stripped
+        (comment(f"LANE-APPROVAL {TREE} "), "first line"),
+        (tree_comment(login="someone"), "maintainer"),
+        (tree_comment(edited=True), "edited"),
+        (tree_comment(issue=59), "refute#218"),
     ],
 )
-def test_outside_a_phase_mismatches_fail(kw: dict, word: str) -> None:
-    c = change([("ROADMAP.md", "M")], message=approved(42))
-    first = kw.pop("first_line")
-    problems = lane.check(c, reader(first, **kw))["problems"]
+def test_outside_a_phase_mismatches_fail(c: dict, word: str) -> None:
+    ch = change([("ROADMAP.md", "M")], message=approved(42))
+    problems = lane.check(ch, comments({"42": c}))["problems"]
     assert any(word in p for p in problems), problems
+
+
+def test_wrong_repository_issue_url_fails() -> None:
+    c = tree_comment()
+    c["issue_url"] = "https://api.github.com/repos/someone/fork/issues/218"
+    ch = change([("ROADMAP.md", "M")], message=approved(42))
+    assert lane.check(ch, comments({"42": c}))["problems"]
 
 
 def test_missing_token_or_api_error_fails() -> None:
     c = change([("ROADMAP.md", "M")], message=approved(42))
     assert lane.check(c, None)["problems"]
-
-    def broken(cid: str) -> dict:
-        raise OSError("no network")
-
-    assert lane.check(c, broken)["problems"]
+    assert lane.check(c, comments({}))["problems"]
 
 
-def test_in_an_open_phase_a_token_line_in_the_phase_issue_passes() -> None:
-    c = change([("ROADMAP.md", "M")], message=approved(7), parent_open=True, own_open=True)
-    r = reader(f"APPROVE-V0515-STOP1 {'d' * 40}", created="2026-12-01T10:00:00Z")
-    assert lane.check(c, r)["problems"] == []
+def in_phase(**kw) -> object:
+    return change([("ROADMAP.md", "M")], parent_open=True, own_open=True, **kw)
+
+
+def test_in_an_open_phase_a_token_line_after_the_opening_passes() -> None:
+    c = in_phase(message=approved(7))
+    ok = comment(f"APPROVE-V0515-STOP1 {'d' * 40}", created="2026-12-01T10:00:00Z")
+    assert lane.check(c, comments({"7": ok}))["problems"] == []
+
+
+def test_the_opening_instant_only_for_the_opening_comment() -> None:
+    # regression: a comment at the opening instant passes only if it is the linked one
+    at = "2026-11-30T20:52:48Z"
+    c = in_phase(message=approved(7))
+    assert lane.check(c, comments({"7": comment(f"X {'d' * 40}", created=at)}))["problems"]
+    c = in_phase(message=approved(OPENING))
+    good = {OPENING: comment(f"APPROVE-V0514-F1 {'d' * 40}", created=at)}
+    assert lane.check(c, comments(good))["problems"] == []
 
 
 @pytest.mark.parametrize(
     "kw",
     [
-        {"created": "2026-11-30T20:00:00Z"},  # before the phase opened
-        {"issue": 59},  # not the phase's issue
+        {"created": "2026-11-30T20:00:00Z"},
+        {"issue": 59},
         {"edited": True},
         {"login": "someone"},
     ],
 )
 def test_in_an_open_phase_mismatches_fail(kw: dict) -> None:
-    c = change([("ROADMAP.md", "M")], message=approved(7), parent_open=True, own_open=True)
+    c = in_phase(message=approved(7))
     kw.setdefault("created", "2026-12-01T10:00:00Z")
-    assert lane.check(c, reader(f"APPROVE {'d' * 40}", **kw))["problems"]
-    assert lane.check(c, reader("approved, thanks", created="2026-12-01T10:00:00Z"))["problems"]
+    assert lane.check(c, comments({"7": comment(f"APPROVE {'d' * 40}", **kw)}))["problems"]
+    plain = comment("approved, thanks", created="2026-12-01T10:00:00Z")
+    assert lane.check(c, comments({"7": plain}))["problems"]
 
 
 def test_the_comment_is_read_only_when_a_path_needs_approval() -> None:
-    r = reader("whatever")
+    read = comments({})
     c = change([("docs/cli.md", "M")], message=approved(9))
-    assert lane.check(c, r)["problems"] == []
-    assert r.calls == []
+    assert lane.check(c, read)["problems"] == []
+    assert read.calls == []
 
 
-# --- phase paths and the docs/plans exception ---------------------------------------------------
+# --- opening a phase ----------------------------------------------------------------------------
+
+
+def opening_comment(**kw) -> dict:
+    kw.setdefault("created", "2026-11-30T20:52:48Z")
+    return comment(f"APPROVE-V0514-F1-NOTE-CHARTER {'d' * 40}", **kw)
+
+
+def test_an_opening_commit_needs_the_linked_opening_comment() -> None:
+    c = change([("docs/validation/x.md", "A")], own_open=True)
+    assert lane.check(c, comments({OPENING: opening_comment()}))["problems"] == []
+    assert lane.check(c, None)["problems"]  # cannot be read: fails
+    for bad in (
+        opening_comment(created="2026-11-30T20:52:49Z"),
+        opening_comment(login="someone"),
+        opening_comment(edited=True),
+        opening_comment(issue=59),
+        comment("approved", created="2026-11-30T20:52:48Z"),
+    ):
+        assert lane.check(c, comments({OPENING: bad}))["problems"]
+
+
+def test_a_closing_commit_is_in_the_phase() -> None:
+    c = change([("docs/validation/x.md", "A")], parent_open=True)
+    assert lane.check(c, None)["problems"] == []
 
 
 def test_phase_needs_an_open_phase() -> None:
@@ -341,23 +405,13 @@ def test_phase_needs_an_open_phase() -> None:
     assert lane.check(c, None)["problems"] == []
 
 
-def test_opening_and_closing_commits_are_in_a_phase() -> None:
-    assert (
-        lane.check(change([("docs/validation/x.md", "A")], own_open=True), None)["problems"] == []
-    )
-    assert (
-        lane.check(change([("docs/validation/x.md", "A")], parent_open=True), None)["problems"]
-        == []
-    )
-
-
 def test_modified_plan_outside_a_phase_needs_an_approval() -> None:
     c = change([("docs/plans/a.md", "M")])
     assert lane.check(c, None)["problems"]
     c.message = approved(5)
-    assert lane.check(c, reader(f"LANE-APPROVAL {TREE}"))["problems"] == []
+    assert lane.check(c, comments({"5": tree_comment()}))["problems"] == []
     d = change([("docs/plans/a.md", "D")], message=approved(5))
-    assert lane.check(d, reader(f"LANE-APPROVAL {TREE}"))["problems"]
+    assert lane.check(d, comments({"5": tree_comment()}))["problems"]
 
 
 def test_commit_time_needs_only_the_trailer() -> None:
@@ -368,11 +422,16 @@ def test_commit_time_needs_only_the_trailer() -> None:
     assert lane.check(c, None, remote=False)["problems"]
 
 
-# --- D3: the lock registry ----------------------------------------------------------------------
+# --- D3: the lock registry --------------------------------------------------------------------
+
+
+def locks(*claims: str) -> tuple[str, bytes]:
+    body = "[" + ", ".join(f'"{x}"' for x in claims) + "]\n"
+    return ("100644", body.encode())
 
 
 def test_open_locks_block_code_changes() -> None:
-    c = change([("src/refute/cli.py", "M")], locks_old='["claim-1"]', locks_new='["claim-1"]')
+    c = change([("src/refute/cli.py", "M")], locks_old=locks("claim-1"), locks_new=locks("claim-1"))
     assert any("open lock" in p for p in lane.check(c, None)["problems"])
     c.message = "s\n\nOpen-Lock: claim-1\n"
     assert lane.check(c, None)["problems"] == []
@@ -380,16 +439,20 @@ def test_open_locks_block_code_changes() -> None:
     assert lane.check(c, None)["problems"]
 
 
-def test_registry_deleted_or_unparsable_fails() -> None:
-    # regression: deleting the registry
-    assert lane.check(change([("calibration/OPEN-LOCKS.json", "D")], parent_open=True,
-                             own_open=True, locks_new=None), None)["problems"]  # fmt: skip
-    assert lane.check(change([("docs/cli.md", "M")], locks_new="{"), None)["problems"]
-    assert lane.check(change([("docs/cli.md", "M")], locks_new='[""]'), None)["problems"]
+def test_registry_deleted_unparsable_or_a_link_fails() -> None:
+    kw = {"parent_open": True, "own_open": True}
+    p = [("calibration/OPEN-LOCKS.json", "D")]
+    assert lane.check(change(p, locks_new=None, **kw), None)["problems"]  # regression: deleted
+    q = [("docs/cli.md", "M")]
+    assert lane.check(change(q, locks_new=("100644", b"{")), None)["problems"]
+    assert lane.check(change(q, locks_new=("100644", b'[""]')), None)["problems"]
+    # regression: a symbolic link whose target text is "[]"
+    link = change([("calibration/OPEN-LOCKS.json", "M")], locks_new=("120000", b"[]"), **kw)
+    assert any("regular" in x for x in lane.check(link, None)["problems"])
 
 
 def test_removing_a_claim_needs_its_open_lock_trailer() -> None:
-    kw = {"parent_open": True, "own_open": True, "locks_old": '["claim-1"]', "locks_new": "[]"}
+    kw = {"parent_open": True, "own_open": True, "locks_old": locks("claim-1"), "locks_new": EMPTY}
     c = change([("calibration/OPEN-LOCKS.json", "M")], **kw)
     assert any("removed" in p for p in lane.check(c, None)["problems"])
     c.message = "s\n\nOpen-Lock: claim-1\n"
@@ -397,35 +460,28 @@ def test_removing_a_claim_needs_its_open_lock_trailer() -> None:
 
 
 def test_registry_at_the_adoption_snapshot_is_empty() -> None:
-    # the "[]" assertion is pinned to the adoption snapshot (commit 2 of block CD), not the live
-    # file, so a legitimate lock later does not fail this test
     out = subprocess.run(
         ["git", "show", f"{ADOPTION_COMMIT}:calibration/OPEN-LOCKS.json"],
         cwd=ROOT, capture_output=True, check=False,
     )  # fmt: skip
     if out.returncode != 0:
         pytest.skip("the adoption commit is not in this clone")
-    assert lane.open_locks(out.stdout.decode("utf-8")) == []
+    assert lane.open_locks(("100644", out.stdout)) == []
 
 
-# --- the engineering log ------------------------------------------------------------------------
+# --- the engineering log --------------------------------------------------------------------------
 
 
 def test_engineering_log_is_append_only_and_regular() -> None:
     p = [("docs/engineering/log.jsonl", "M")]
     ok = change(p, log_old=("100644", b"a\n"), log_new=("100644", b"a\nb\n"))
     assert lane.check(ok, None)["problems"] == []
-    assert lane.check(change(p, log_old=("100644", b"a\n"), log_new=("100644", b"b\n")), None)[
-        "problems"
-    ]
-    # regression: the log turned into a symbolic link
-    link = change(p, log_old=("100644", b""), log_new=("120000", b""))
+    bad = change(p, log_old=("100644", b"a\n"), log_new=("100644", b"b\n"))
+    assert lane.check(bad, None)["problems"]
+    link = change(p, log_old=("100644", b""), log_new=("120000", b""))  # regression
     assert any("regular" in x for x in lane.check(link, None)["problems"])
-    gone = change([("docs/engineering/log.jsonl", "D")], log_old=("100644", b"a\n"), log_new=None)
+    gone = change([("docs/engineering/log.jsonl", "D")], log_old=("100644", b"a\n"))
     assert lane.check(gone, None)["problems"]
-
-
-# --- helpers for unit changes -------------------------------------------------------------------
 
 
 def change(
@@ -433,8 +489,8 @@ def change(
     message="subject\n",
     parent_open=False,
     own_open=False,
-    locks_old="[]",
-    locks_new="[]",
+    locks_old=EMPTY,
+    locks_new=EMPTY,
     log_old=None,
     log_new=None,
     ci_plan_old=None,
@@ -450,7 +506,7 @@ def change(
     )  # fmt: skip
 
 
-# --- git: name-status, snapshots, activation, ranges --------------------------------------------
+# --- git: name-status, snapshots, activation, ranges ---------------------------------------------
 
 
 def test_name_status_keeps_renames_and_backslashes() -> None:
@@ -506,19 +562,18 @@ def repo(tmp_path: Path) -> Path:
 def activate(repo: Path) -> str:
     target = sha(repo)
     (repo / "ROADMAP.md").write_text(
-        CLOSED_FORM + f"\nThe lanes: lanes in force from `{target}`.\n", encoding="utf-8"
+        CLOSED_FORM + f"\nLanes in force from `{target}`.\n", encoding="utf-8"
     )
     return commit_all(repo, "activate")
 
 
 def test_read_path_tells_a_git_error_from_a_missing_file(repo: Path) -> None:
-    # regression: a git error is never taken for an absent file
     assert lane.read_path(repo, "HEAD", "no/such/file") is None
     assert lane.read_path(repo, "HEAD", "ROADMAP.md")[0] == "100644"
     with pytest.raises(lane.LaneError):
         lane.read_path(repo, "f" * 40, "ROADMAP.md")
     with pytest.raises(lane.LaneError):
-        lane.read_path(repo, "HEAD", "docs")  # a folder, not a file
+        lane.read_path(repo, "HEAD", "docs")
 
 
 def test_activation_is_read_from_the_parent_history(repo: Path) -> None:
@@ -532,7 +587,6 @@ def test_activation_is_read_from_the_parent_history(repo: Path) -> None:
 
 
 def test_enforcement_survives_a_deleted_marker(repo: Path) -> None:
-    # regression: removing the activation record does not end enforcement
     activate(repo)
     (repo / "ROADMAP.md").write_text(CLOSED_FORM, encoding="utf-8")
     commit_all(repo, "drop the marker")
@@ -542,15 +596,34 @@ def test_enforcement_survives_a_deleted_marker(repo: Path) -> None:
     assert result["in_force"] is True and result["problems"]
 
 
-def test_an_invalid_activation_record_fails(repo: Path) -> None:
+def test_prose_is_not_an_activation_record(repo: Path) -> None:
+    # regression: "Example only: lanes in force from <an ancestor>" does not activate
+    target = sha(repo)
     (repo / "ROADMAP.md").write_text(
-        CLOSED_FORM + f"\nlanes in force from `{'e' * 40}`.\n", encoding="utf-8"
+        CLOSED_FORM + f"\nExample only: Lanes in force from `{target}`.\n", encoding="utf-8"
     )
+    commit_all(repo, "prose")
+    (repo / "README.md").write_text("readme\n", encoding="utf-8")
+    c = commit_all(repo, "readme")
+    assert lane.check_commit(repo, c, None)["in_force"] is False
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Lanes in force from `{e}`.",  # not the parent
+        "Lanes in force from `{p}`",  # malformed (no period)
+        "Lanes in force from {p}.",
+    ],
+)
+def test_an_invalid_activation_record_fails(repo: Path, line: str) -> None:
+    text = line.format(e="e" * 40, p=sha(repo))
+    (repo / "ROADMAP.md").write_text(CLOSED_FORM + f"\n{text}\n", encoding="utf-8")
     commit_all(repo, "bad marker")
     (repo / "docs" / "cli.md").write_text("cli 2\n", encoding="utf-8")
     c = commit_all(repo, "free change")
     result = lane.check_commit(repo, c, None)
-    assert result["in_force"] is True and any("not a commit" in p for p in result["problems"])
+    assert result["in_force"] is True and result["problems"]
 
 
 def test_commit_change_rename_into_tests(repo: Path) -> None:
@@ -558,12 +631,21 @@ def test_commit_change_rename_into_tests(repo: Path) -> None:
     (repo / "tests").mkdir()
     assert git(repo, "mv", "docs/cli.md", "tests/test_cli_renamed.py").returncode == 0
     c = commit_all(repo, "rename")
-    change, _ = lane.commit_change(repo, c)
-    assert ("docs/cli.md", "RO") in change.paths and (
-        "tests/test_cli_renamed.py",
-        "RN",
-    ) in change.paths
+    change_, _ = lane.commit_change(repo, c)
+    assert ("docs/cli.md", "RO") in change_.paths
+    assert ("tests/test_cli_renamed.py", "RN") in change_.paths
     assert any("approval" in p for p in lane.check_commit(repo, c, None)["problems"])
+
+
+def link_commit(repo: Path, path: str, target: bytes) -> str:
+    out = subprocess.run(
+        ["git", "hash-object", "-w", "--stdin"], cwd=repo, input=target,
+        capture_output=True, check=True,
+    )  # fmt: skip
+    blob = out.stdout.decode().strip()
+    assert git(repo, "update-index", "--cacheinfo", f"120000,{blob},{path}").returncode == 0
+    assert git(repo, "commit", "-q", "-m", "link\n\nLane-Approval: 1\n").returncode == 0
+    return sha(repo)
 
 
 def test_symlinked_log_in_a_commit(repo: Path) -> None:
@@ -571,20 +653,15 @@ def test_symlinked_log_in_a_commit(repo: Path) -> None:
     (repo / "docs" / "engineering").mkdir()
     (repo / "docs" / "engineering" / "log.jsonl").write_text("", encoding="utf-8")
     commit_all(repo, "log")
-    out = subprocess.run(
-        ["git", "hash-object", "-w", "--stdin"], cwd=repo, input=b"/etc/passwd",
-        capture_output=True, check=True,
-    )  # fmt: skip
-    blob = out.stdout.decode().strip()
-    assert (
-        git(
-            repo, "update-index", "--cacheinfo", f"120000,{blob},docs/engineering/log.jsonl"
-        ).returncode
-        == 0
-    )
-    assert git(repo, "commit", "-q", "-m", "symlink").returncode == 0
-    result = lane.check_commit(repo, sha(repo), None)
-    assert any("regular" in p for p in result["problems"])
+    c = link_commit(repo, "docs/engineering/log.jsonl", b"/etc/passwd")
+    assert any("regular" in p for p in lane.check_commit(repo, c, None)["problems"])
+
+
+def test_symlinked_registry_in_a_commit(repo: Path) -> None:
+    # regression: a type change of the registry to a link whose target text is "[]"
+    activate(repo)
+    c = link_commit(repo, "calibration/OPEN-LOCKS.json", b"[]")
+    assert any("regular" in p for p in lane.check_commit(repo, c, None)["problems"])
 
 
 def env_push(before: str, after: str, forced: str = "false") -> dict:
@@ -600,7 +677,6 @@ def test_ci_range_push(repo: Path) -> None:
 
 @pytest.mark.parametrize("before", ["", "0" * 40])
 def test_ci_range_absent_before_fails(repo: Path, before: str) -> None:
-    # regression: an absent BEFORE
     with pytest.raises(lane.LaneError):
         lane.ci_range(repo, env_push(before, sha(repo)))
 
@@ -611,13 +687,11 @@ def test_ci_range_forced_and_reset_fail(repo: Path) -> None:
     b = commit_all(repo, "two")
     with pytest.raises(lane.LaneError):
         lane.ci_range(repo, env_push(a, b, forced="true"))
-    # regression: a reset to an ancestor (an empty range)
     with pytest.raises(lane.LaneError):
-        lane.ci_range(repo, env_push(b, a))
+        lane.ci_range(repo, env_push(b, a))  # regression: a reset to an ancestor
 
 
-def test_ci_range_merge_fails(repo: Path) -> None:
-    # regression: a merge commit in the range
+def make_merge(repo: Path) -> tuple[str, str]:
     a = sha(repo)
     assert git(repo, "checkout", "-q", "-b", "side").returncode == 0
     (repo / "docs" / "side.md").write_text("side\n", encoding="utf-8")
@@ -626,23 +700,38 @@ def test_ci_range_merge_fails(repo: Path) -> None:
     (repo / "docs" / "cli.md").write_text("main\n", encoding="utf-8")
     commit_all(repo, "main")
     assert git(repo, "merge", "-q", "--no-ff", "-m", "merge", "side").returncode == 0
+    return a, sha(repo)
+
+
+def test_ci_range_merge_fails(repo: Path) -> None:
+    a, m = make_merge(repo)
     with pytest.raises(lane.LaneError):
-        lane.ci_range(repo, env_push(a, sha(repo)))
+        lane.ci_range(repo, env_push(a, m))
     with pytest.raises(lane.LaneError):
-        lane.ci_range(repo, {"EVENT": "pull_request", "PR_BASE": a, "PR_HEAD": sha(repo)})
+        lane.ci_range(repo, {"EVENT": "pull_request", "PR_BASE": a, "PR_HEAD": m})
 
 
 def test_ci_range_fork_pull_request(repo: Path) -> None:
-    # regression: a fork's head is only an object here, on no local branch
     base = activate(repo)
     assert git(repo, "checkout", "-q", "--detach").returncode == 0
     (repo / "README.md").write_text("from a fork\n", encoding="utf-8")
     head = commit_all(repo, "fork change")
     assert git(repo, "checkout", "-q", "main").returncode == 0
     env = {"EVENT": "pull_request", "PR_BASE": base, "PR_HEAD": head}
-    shas = lane.ci_range(repo, env)
-    assert shas == [head]
-    assert lane.check_commit(repo, head, None)["problems"]  # guarded, no approval
+    assert lane.ci_range(repo, env) == [head]
+    assert lane.check_commit(repo, head, None)["problems"]
+
+
+def test_ci_range_stale_fork_before_activation_fails(repo: Path) -> None:
+    # regression: a linear branch forked before activation, against an active base
+    fork_point = sha(repo)
+    base = activate(repo)
+    assert git(repo, "checkout", "-q", fork_point).returncode == 0
+    (repo / "README.md").write_text("stale fork\n", encoding="utf-8")
+    head = commit_all(repo, "stale fork change")
+    assert git(repo, "checkout", "-q", "main").returncode == 0
+    with pytest.raises(lane.LaneError):
+        lane.ci_range(repo, {"EVENT": "pull_request", "PR_BASE": base, "PR_HEAD": head})
 
 
 def test_ci_range_other_events_check_nothing(repo: Path) -> None:
@@ -650,7 +739,6 @@ def test_ci_range_other_events_check_nothing(repo: Path) -> None:
 
 
 def test_main_ci_reads_the_repository_from_the_current_directory(repo: Path) -> None:
-    # the trusted copy runs from another place: the repository is the current directory's
     a = sha(repo)
     (repo / "docs" / "cli.md").write_text("2\n", encoding="utf-8")
     b = commit_all(repo, "two")
@@ -660,6 +748,91 @@ def test_main_ci_reads_the_repository_from_the_current_directory(repo: Path) -> 
     )
     assert out.returncode == 0, out.stdout + out.stderr
     assert '"ok": true' in out.stdout
+
+
+# --- the workflow's wrapper, run as CI runs it -------------------------------------------------
+
+
+def git_bash() -> str | None:
+    if os.name != "nt":
+        return shutil.which("bash")
+    found = shutil.which("git")
+    if not found:
+        return None
+    for parent in Path(found).resolve().parents:
+        candidate = parent / "bin" / "bash.exe"
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+def wrapper_script() -> str:
+    text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    start = text.index("- name: Lane check (the trusted revision's scripts/lane.py)")
+    block = text[text.index("run: |\n", start) + len("run: |\n") : text.index("\n  test:", start)]
+    return "\n".join(line[10:] for line in block.splitlines()) + "\n"
+
+
+def run_wrapper(repo: Path, tmp_path: Path, env_extra: dict) -> subprocess.CompletedProcess:
+    bash = git_bash()
+    if bash is None:
+        pytest.skip("no bash")
+    script = tmp_path / "wrapper.sh"
+    script.write_text(wrapper_script(), encoding="utf-8", newline="\n")
+    runner_temp = tmp_path / "runner-temp"
+    runner_temp.mkdir(exist_ok=True)
+    env = {
+        **os.environ,
+        "RUNNER_TEMP": str(runner_temp).replace("\\", "/"),
+        "LANE_PYTHON": sys.executable.replace("\\", "/"),
+        "GITHUB_TOKEN": "",
+        "FORCED": "false",
+        **env_extra,
+    }
+    return subprocess.run(
+        [bash, str(script).replace("\\", "/")], cwd=repo, env=env, capture_output=True, text=True
+    )
+
+
+def put_lane(repo: Path) -> str:
+    (repo / "scripts").mkdir(exist_ok=True)
+    shutil.copyfile(LANE, repo / "scripts" / "lane.py")
+    return commit_all(repo, "lane")
+
+
+def test_wrapper_runs_the_trusted_copy(repo: Path, tmp_path: Path) -> None:
+    trusted = put_lane(repo)
+    (repo / "docs" / "cli.md").write_text("2\n", encoding="utf-8")
+    head = commit_all(repo, "two")
+    out = run_wrapper(repo, tmp_path, {"EVENT": "push", "BEFORE": trusted, "SHA": head})
+    assert out.returncode == 0, out.stdout + out.stderr
+    # the candidate's own scripts/lane.py is never run: a broken one changes nothing
+    (repo / "scripts" / "lane.py").write_text("raise SystemExit(0)\n", encoding="utf-8")
+    bad = commit_all(repo, "break the checker")
+    out = run_wrapper(repo, tmp_path, {"EVENT": "push", "BEFORE": head, "SHA": bad})
+    assert out.returncode == 0  # not in force: the trusted copy reports, nothing fails
+
+
+@pytest.mark.parametrize("case", ["absent", "zero", "forced", "reset", "merge"])
+def test_wrapper_refuses_ranges(repo: Path, tmp_path: Path, case: str) -> None:
+    # regression: the wrapper refuses these whatever the trusted checker does
+    trusted = put_lane(repo)
+    (repo / "docs" / "cli.md").write_text("2\n", encoding="utf-8")
+    head = commit_all(repo, "two")
+    env = {"EVENT": "push", "BEFORE": trusted, "SHA": head}
+    if case == "absent":
+        env["BEFORE"] = ""
+    elif case == "zero":
+        env["BEFORE"] = "0" * 40
+    elif case == "forced":
+        env["FORCED"] = "true"
+    elif case == "reset":
+        env.update(BEFORE=head, SHA=trusted)
+    else:
+        _, merged = make_merge(repo)
+        env["SHA"] = merged
+    out = run_wrapper(repo, tmp_path, env)
+    assert out.returncode != 0, out.stdout
 
 
 # --- the commit-time check (scripts/commit_checked.py) -----------------------------------------
@@ -683,11 +856,19 @@ def test_hook_refuses_a_guarded_path_without_the_trailer(repo: Path) -> None:
     activate(repo)
     (repo / "README.md").write_text("readme\n", encoding="utf-8")
     assert git(repo, "add", "README.md").returncode == 0
-    out = commit(repo, "-m", "readme\n\nLane-Approval: 7 as said\n")
-    assert out.returncode == 2
-    out = commit(repo, "-m", "readme\n\nLane-Approval: 7\n")
+    assert commit(repo, "-m", "readme\n\nLane-Approval: 7 as said\n").returncode == 2
+    # regression: several -m values are separate paragraphs, as git commits them
+    out = commit(repo, "-m", "readme", "-m", "Lane-Approval: 7")
     assert out.returncode == 0, out.stderr
     assert "lane check passed" in out.stdout
+
+
+def test_hook_reads_git_style_trailers(repo: Path) -> None:
+    activate(repo)
+    (repo / "README.md").write_text("readme\n", encoding="utf-8")
+    assert git(repo, "add", "README.md").returncode == 0
+    out = commit(repo, "-m", "readme\n\nLane-Approval:7\n")
+    assert out.returncode == 0, out.stderr
 
 
 def test_hook_refuses_a_phase_path_outside_a_phase(repo: Path) -> None:

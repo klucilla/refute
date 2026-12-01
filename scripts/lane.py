@@ -3,7 +3,7 @@
 the runner's own python3, from the trusted revision, against the candidate's git objects.
 
     python scripts/lane.py classify <path> [<status>]   # the class of one path at HEAD
-    python scripts/lane.py commit <sha>                  # check one commit (reads the comment)
+    python scripts/lane.py commit <sha>                  # check one commit (reads the comments)
     python scripts/lane.py ci                            # the lane job: a push's or a PR's commits
 
 The repository is the one holding the current directory (``git rev-parse --show-toplevel``); the
@@ -12,50 +12,60 @@ are read as git objects (data), never imported or run.
 
 **Classes** (Two lanes, section 2.1). ``classify`` gives ``phase``, ``guarded`` or ``free``; a path
 matching no pattern is ``guarded``. Patterns match by path segment (``*`` never crosses ``/``;
-``dir/**`` is everything under ``dir/``). ``RULE_TEXT`` is the text of the three lists word for
-word; ``NAMED``, ``CONDITIONAL`` and ``WORDS`` hold, per class, every name the text puts in
-backticks (tests compare them class by class). The files of ``RECORDED_VALUE_TESTS`` are read from
-``scripts/ci_plan.py`` in the parent's and the commit's own snapshot (a path in either is
-``phase``). A rename keeps its status for both names: a renamed test file (either name under
-``tests/``) is ``guarded``; otherwise the old name is classified as deleted and the new as added.
-A copy's destination is added. An error never passes: the path is ``phase`` and the error is a
-problem.
+``dir/**`` is everything under ``dir/``). The named ``phase`` paths, then the named ``guarded``
+paths (``tests/vm/**`` included) come before the generic rules. ``RULE_TEXT`` is the text of the
+three lists word for word; ``NAMED``, ``CONDITIONAL`` and ``WORDS`` hold, per class, every name the
+text puts in backticks (tests compare them class by class). ``RECORDED_VALUE_TESTS`` is read from
+``scripts/ci_plan.py`` in the parent's and the commit's snapshot as a literal tuple or list of
+strings (anything else is an error); a path in either is ``phase``. A rename keeps its status for
+both names: a renamed test file (either name under ``tests/``) is ``guarded``; otherwise the old
+name is classified as deleted and the new as added. A copy's destination is added. An error never
+passes: the path is ``phase`` and the error is a problem.
+
+**Trailers** are Git's own: the message is cleaned as ``git commit`` cleans it (``git
+stripspace``) and parsed by ``git interpret-trailers --parse``.
 
 **Conditions** (sections 2.1, 2.3, "Open locks", the run rule; Working mode (v0.3), item 1). They
 add up per path:
 
 - **Approval** (PD3-FIX-1, D1): a ``guarded`` path, or outside an open phase a modified file under
-  ``docs/plans/``, needs ``Lane-Approval: <comment id>`` exactly once in the message's final trailer
-  block (anywhere else it is not read). Only then is the comment looked up. Outside an open phase
-  it must be in #218, by the maintainer, never edited, with its first line exactly
-  ``LANE-APPROVAL <tree sha>`` equal to the landed commit's tree. In an open phase it must be by
-  the maintainer, never edited, in the phase's issue, posted at or after the phase opened, with a
-  first line ``<TOKEN> <40-hex commit sha>``; whether it covers the edit is conduct, named in the
-  commit message. A missing token, an API error or any mismatch fails.
+  ``docs/plans/``, needs exactly one ``Lane-Approval: <comment id>`` trailer. Only then is the
+  comment read. Its first line is compared literally (a CRLF line end aside). Outside an open
+  phase it must be in #218, by the maintainer, never edited, with the first line
+  ``LANE-APPROVAL <tree sha>`` of the landed tree. In an open phase it must be by the maintainer,
+  never edited, in the phase's issue, posted after the phase opened (at the opening instant only
+  the opening comment itself), with a first line ``<TOKEN> <40-hex commit sha>``; whether it
+  covers the edit is conduct, named in the commit message. A missing token, an API error or any
+  mismatch fails.
 - **Phase:** a ``phase`` path needs an open phase.
-- **Open locks** (D3): once in force, ``calibration/OPEN-LOCKS.json`` (a JSON list of claim ids)
-  must exist and parse in the parent and in the commit. While either lists a claim, a change to
-  ``src/**``, ``pyproject.toml`` or ``uv.lock`` needs ``Open-Lock: <claim id>`` for a listed claim
-  in the final trailer block. Removing a claim needs ``Open-Lock: <that claim>``; deleting the file
-  fails.
+- **Opening:** when the commit's ROADMAP.md opens a phase or changes the open phase's identity, the
+  linked opening comment must be the maintainer's, never edited, in that issue, posted at the
+  stated instant, with a ``<TOKEN> <40-hex sha>`` first line.
+- **Open locks** (D3): once in force, ``calibration/OPEN-LOCKS.json`` must be a regular file that
+  parses (a JSON list of claim ids) in the parent and in the commit. While either lists a claim, a
+  change to ``src/**``, ``pyproject.toml`` or ``uv.lock`` needs ``Open-Lock: <claim id>`` for a
+  listed claim. Removing a claim needs ``Open-Lock: <that claim>``; deleting the file fails.
 - **Engineering log:** ``docs/engineering/log.jsonl`` stays a regular file whose old content is a
   prefix of the new; deleting it fails.
 
 **A phase is open** (the paragraph under ``## Current phase`` in ROADMAP.md): it begins
-``**No phase is open.**`` (closed), or ``**v<version> <name>.** Open since <UTC timestamp>`` and
-names the phase's issue by a comment link (open). Anything else is an error. Both the parent's and
-the commit's ROADMAP.md must parse; the commit is in an open phase when either is open (the
-opening and the closing commit included).
+``**No phase is open.**`` (closed), or ``**v<version> <name>.** Open since <UTC timestamp>`` (a
+real date) and links the opening comment as
+``https://github.com/klucilla/refute/issues/<n>#issuecomment-<id>`` (open). Anything else is an
+error. Both the parent's and the commit's ROADMAP.md must parse; the commit is in an open phase
+when either is open.
 
-**In force** (the "Applies" paragraph): a commit is checked when its parent's history holds the
-activation record, the first ROADMAP.md that says ``lanes in force from `<sha>``` (exactly once,
-``<sha>`` a commit that is an ancestor of the recording commit). Removing the record later does not
-end enforcement. Before activation, results are reported and nothing fails.
+**In force** (the "Applies" paragraph): the activation record is a ROADMAP.md line exactly
+``Lanes in force from `<sha>`.``, added by a commit whose only parent is ``<sha>``; any other line
+that begins ``Lanes in force from`` is an error. A commit is checked when the activation commit is
+in its parent's history; removing the record later does not end enforcement.
 
 **The lane job** (D2): on a push, ``before`` must be present and non-zero, an ancestor of the new
 tip (a fast-forward, not forced), and the range must hold new commits and no merge commit; on a pull
-request, the range ``base..head`` must hold no merge commit. Each commit is checked against its
-parent.
+request, the range ``base..head`` must hold no merge commit. When the trusted base is active, the
+range's first parent must descend from the activation commit (a branch forked before activation is
+refused). Each commit is checked against its parent. The workflow repeats the range rules in its
+own wrapper.
 
 Exit code: 0 when every checked commit passes, 1 when one fails or the range is refused, 2 on a
 usage error.
@@ -63,6 +73,7 @@ usage error.
 
 from __future__ import annotations
 
+import ast
 import fnmatch
 import json
 import os
@@ -72,23 +83,26 @@ import sys
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 
 MAINTAINER = "klucilla"
+REPO = "klucilla/refute"
 GOVERNANCE_ISSUE = 218
+API_ISSUE = f"https://api.github.com/repos/{REPO}/issues/"
 OPEN_LOCKS = "calibration/OPEN-LOCKS.json"
 ENGINEERING_LOG = "docs/engineering/log.jsonl"
 CI_PLAN = "scripts/ci_plan.py"
 ZERO = "0" * 40
-IN_FORCE = re.compile(r"lanes in force from `([0-9a-f]{40})`")
-IN_FORCE_WORDS = "lanes in force from"
-TRAILER_LINE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9-]*):[ \t]+(\S.*?)\s*$")
+ACTIVATION_START = "Lanes in force from"
+ACTIVATION_LINE = re.compile(r"^Lanes in force from `([0-9a-f]{40})`\.$")
 TOKEN_LINE = re.compile(r"^[A-Z][A-Z0-9-]* [0-9a-f]{40}$")
 CLOSED = "**No phase is open.**"
-OPEN = re.compile(
-    r"^\*\*(v\d+(?:\.\d+)+ [^*]*\S\.)\*\* Open since (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)\b"
+OPEN = re.compile(r"^\*\*(v\d+(?:\.\d+)+ [^*]*\S\.)\*\* Open since (\S+?Z)\b")
+OPENING_LINK = re.compile(
+    r"https://github\.com/klucilla/refute/issues/(\d+)#issuecomment-(\d+)(?![0-9A-Za-z])"
 )
-PHASE_ISSUE = re.compile(r"/issues/(\d+)#issuecomment-\d+")
+ANY_ISSUE_LINK = re.compile(r"https?://[^)\s]*/issues/\d+#issuecomment-\d+")
 REGULAR_MODES = ("100644", "100755")
 
 # CLAUDE.md, Two lanes, section 2.1: the three lists, word for word (a test compares them).
@@ -218,12 +232,12 @@ def classify(path: str, status: str, recorded: frozenset[str] = frozenset()) -> 
         return "phase"
     if any(match(p, x) for x in NAMED["phase"]) or p in recorded:
         return "phase"
+    if any(match(p, x) for x in NAMED["guarded"]):
+        return "guarded"
     if p.startswith("docs/plans/") and base in ("M", "D"):
         return "phase"
     if p.startswith("tests/") and not p.endswith(".py"):
         return "phase"
-    if any(match(p, x) for x in NAMED["guarded"]):
-        return "guarded"
     if p.startswith("tests/") and (base == "D" or renamed):
         return "guarded"  # a deleted or renamed test file
     if p.startswith("scripts/") and base in ("M", "D"):
@@ -254,20 +268,48 @@ def strictest(classes: list[str]) -> str:
 
 
 def recorded_value_tests(ci_plan: str | None) -> frozenset[str]:
-    """``RECORDED_VALUE_TESTS`` from a snapshot's scripts/ci_plan.py (absent file: none)."""
+    """``RECORDED_VALUE_TESTS`` from a snapshot's scripts/ci_plan.py: one top-level assignment
+    of a literal tuple or list of strings (absent file: none). Anything else raises."""
     if ci_plan is None:
         return frozenset()
-    m = re.search(r"^RECORDED_VALUE_TESTS = \((.*?)^\)", ci_plan, flags=re.S | re.M)
-    if not m:
-        raise LaneError(f"{CI_PLAN}: RECORDED_VALUE_TESTS not found")
-    return frozenset(re.findall(r'"([^"]+)"', m.group(1)))
+    try:
+        tree = ast.parse(ci_plan)
+    except SyntaxError as error:
+        raise LaneError(f"{CI_PLAN} does not parse: {error}") from error
+    found = []
+    for node in tree.body:
+        targets = []
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets, value = [node.target], node.value
+        if any(isinstance(t, ast.Name) and t.id == "RECORDED_VALUE_TESTS" for t in targets):
+            found.append(value)
+    if len(found) != 1:
+        raise LaneError(f"{CI_PLAN}: RECORDED_VALUE_TESTS is not assigned exactly once")
+    try:
+        values = ast.literal_eval(found[0])
+    except ValueError as error:
+        raise LaneError(f"{CI_PLAN}: RECORDED_VALUE_TESTS is not a literal") from error
+    if not isinstance(values, (tuple, list)) or not all(isinstance(v, str) for v in values):
+        raise LaneError(f"{CI_PLAN}: RECORDED_VALUE_TESTS is not a tuple or list of strings")
+    return frozenset(values)
+
+
+def parse_time(text: str) -> datetime:
+    try:
+        return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+    except (TypeError, ValueError) as error:
+        raise LaneError(f"not a UTC timestamp: {text!r}") from error
 
 
 @dataclass(frozen=True)
 class PhaseState:
     open: bool
+    name: str | None = None
     issue: int | None = None
     since: str | None = None  # the UTC timestamp the phase opened
+    comment: str | None = None  # the opening comment's id
 
 
 def phase_state(roadmap: str | None) -> PhaseState:
@@ -293,37 +335,59 @@ def phase_state(roadmap: str | None) -> PhaseState:
     if text.startswith(CLOSED):
         return PhaseState(open=False)
     m = OPEN.match(text)
-    issue = PHASE_ISSUE.search(text)
-    if m and issue:
-        return PhaseState(open=True, issue=int(issue.group(1)), since=m.group(2))
+    links = ANY_ISSUE_LINK.findall(text)
+    link = OPENING_LINK.search(text)
+    if m and link and links and links[0] == link.group(0):
+        parse_time(m.group(2))  # a real date
+        return PhaseState(
+            open=True,
+            name=m.group(1),
+            issue=int(link.group(1)),
+            since=m.group(2),
+            comment=link.group(2),
+        )
     raise LaneError("ROADMAP.md: the line under '## Current phase' has neither form")
 
 
-def open_locks(text: str | None) -> list[str]:
-    """The claim ids in calibration/OPEN-LOCKS.json (a JSON list of non-empty strings)."""
-    if text is None:
+def open_locks(entry: tuple[str, bytes] | None) -> list[str]:
+    """The claim ids in calibration/OPEN-LOCKS.json, a regular file holding a JSON list of
+    non-empty strings."""
+    if entry is None:
         raise LaneError(f"{OPEN_LOCKS} is missing")
+    mode, data = entry
+    if mode not in REGULAR_MODES:
+        raise LaneError(f"{OPEN_LOCKS} is not a regular file (mode {mode})")
     try:
-        data = json.loads(text)
-    except json.JSONDecodeError as error:
+        value = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise LaneError(f"{OPEN_LOCKS} does not parse: {error}") from error
-    if not isinstance(data, list) or not all(isinstance(x, str) and x for x in data):
+    if not isinstance(value, list) or not all(isinstance(x, str) and x for x in value):
         raise LaneError(f"{OPEN_LOCKS} must be a JSON list of claim ids")
-    return data
+    return value
 
 
-def trailers(message: str) -> list[tuple[str, str]]:
-    """The final trailer block: the last paragraph, when the message has more than one and every
-    line of it is ``Key: value``. Anything else gives no trailer."""
-    paras = [p for p in re.split(r"\n[ \t]*\n", message.strip("\n")) if p.strip()]
-    if len(paras) < 2:
-        return []
+def parse_trailers(message: str) -> list[tuple[str, str]]:
+    """Git's own trailers of a commit message: cleaned as ``git commit`` cleans it, then parsed
+    by ``git interpret-trailers --parse``."""
+
+    def run(*args: str, data: bytes) -> bytes:
+        out = subprocess.run(  # noqa: S603,S607
+            ["git", "-c", "trailer.separators=:", *args], input=data, capture_output=True
+        )
+        if out.returncode != 0:
+            raise LaneError(f"git {args[0]} failed: {out.stderr.decode(errors='replace')}")
+        return out.stdout
+
+    cleaned = run("stripspace", data=message.encode("utf-8"))
+    parsed = run("interpret-trailers", "--parse", data=cleaned).decode("utf-8")
     out = []
-    for line in paras[-1].splitlines():
-        m = TRAILER_LINE.match(line)
-        if not m:
-            return []
-        out.append((m.group(1), m.group(2)))
+    for line in parsed.split("\n"):  # git's lines only: never str.splitlines (U+2028 etc.)
+        if not line:
+            continue
+        key, sep, value = line.partition(":")
+        if not sep:
+            raise LaneError(f"an unreadable trailer line: {line!r}")
+        out.append((key.strip(), value.strip()))
     return out
 
 
@@ -335,7 +399,7 @@ class Snapshot:
     """What the check reads from one side of a change (``None``: the path is absent)."""
 
     roadmap: str | None = None
-    locks: str | None = None
+    locks: tuple[str, bytes] | None = None  # (mode, bytes)
     log: tuple[str, bytes] | None = None  # (mode, bytes)
     ci_plan: str | None = None
 
@@ -354,38 +418,56 @@ CommentReader = Callable[[str], dict]
 
 
 def _first_line(body: str) -> str:
-    lines = (body or "").lstrip("\ufeff").splitlines()
-    return lines[0].strip() if lines else ""
+    """The first line, literal: only a CRLF line end is removed."""
+    line = (body or "").split("\n", 1)[0]
+    return line[:-1] if line.endswith("\r") else line
+
+
+def _common(cid: str, c: dict, issue: int) -> list[str]:
+    problems = []
+    if (c.get("user") or {}).get("login") != MAINTAINER:
+        problems.append(f"comment {cid}: not the maintainer's comment")
+    if not c.get("created_at") or c.get("created_at") != c.get("updated_at"):
+        problems.append(f"comment {cid}: the comment was edited")
+    if (c.get("issue_url") or "") != f"{API_ISSUE}{issue}":
+        problems.append(f"comment {cid}: not a comment in {REPO}#{issue}")
+    return problems
 
 
 def check_approval(cid: str, tree: str, phase: PhaseState, read: CommentReader) -> list[str]:
     """D1: the comment a Lane-Approval trailer names."""
     c = read(cid)
-    problems = []
-    if (c.get("user") or {}).get("login") != MAINTAINER:
-        problems.append(f"Lane-Approval {cid}: not the maintainer's comment")
-    if not c.get("created_at") or c.get("created_at") != c.get("updated_at"):
-        problems.append(f"Lane-Approval {cid}: the comment was edited")
-    issue_url = c.get("issue_url") or ""
     first = _first_line(c.get("body") or "")
     if not phase.open:
-        if not issue_url.endswith(f"/issues/{GOVERNANCE_ISSUE}"):
-            problems.append(f"Lane-Approval {cid}: not a comment in #{GOVERNANCE_ISSUE}")
+        problems = _common(cid, c, GOVERNANCE_ISSUE)
         if first != f"LANE-APPROVAL {tree}":
-            problems.append(f"Lane-Approval {cid}: the first line is not 'LANE-APPROVAL {tree}'")
-    else:
-        if not issue_url.endswith(f"/issues/{phase.issue}"):
-            problems.append(f"Lane-Approval {cid}: not a comment in the phase's issue")
-        if not phase.since or (c.get("created_at") or "") < phase.since:
-            problems.append(f"Lane-Approval {cid}: posted before the phase opened")
-        if not TOKEN_LINE.match(first):
-            problems.append(f"Lane-Approval {cid}: the first line is not '<TOKEN> <commit sha>'")
+            problems.append(f"comment {cid}: the first line is not 'LANE-APPROVAL {tree}'")
+        return problems
+    problems = _common(cid, c, phase.issue or -1)
+    created = parse_time(c.get("created_at") or "")
+    since = parse_time(phase.since or "")
+    if created < since or (created == since and cid != phase.comment):
+        problems.append(f"comment {cid}: not posted after the phase opened")
+    if not TOKEN_LINE.match(first):
+        problems.append(f"comment {cid}: the first line is not '<TOKEN> <commit sha>'")
+    return problems
+
+
+def check_opening(phase: PhaseState, read: CommentReader) -> list[str]:
+    """A phase opened or changed: its linked opening comment."""
+    cid = phase.comment or ""
+    c = read(cid)
+    problems = _common(cid, c, phase.issue or -1)
+    if parse_time(c.get("created_at") or "") != parse_time(phase.since or ""):
+        problems.append(f"comment {cid}: not posted at the opening instant {phase.since}")
+    if not TOKEN_LINE.match(_first_line(c.get("body") or "")):
+        problems.append(f"comment {cid}: the first line is not '<TOKEN> <commit sha>'")
     return problems
 
 
 def check(change: Change, read: CommentReader | None, remote: bool = True) -> dict:
     """The problems of one change (empty: it passes) and its classes. ``remote`` is False at
-    commit time (no network): the comment is not read there."""
+    commit time (no network): no comment is read there."""
     problems = list(change.errors)
     try:
         recorded = recorded_value_tests(change.parent.ci_plan) | recorded_value_tests(
@@ -406,29 +488,40 @@ def check(change: Change, read: CommentReader | None, remote: bool = True) -> di
         phase = pn if pn.open else po
     except LaneError as error:
         problems.append(str(error))
-        phase = None
-    block = trailers(change.message)
-    approvals = [v for k, v in block if k == "Lane-Approval"]
-    claims = [v for k, v in block if k == "Open-Lock"]
+        po = pn = phase = None
+    try:
+        block = parse_trailers(change.message)
+    except LaneError as error:
+        problems.append(str(error))
+        block = []
+    approvals = [v for k, v in block if k.lower() == "lane-approval"]
+    claims = [v for k, v in block if k.lower() == "open-lock"]
+
+    # an opened or changed phase: its opening comment
+    if remote and pn is not None and pn.open and pn != po:
+        if read is None:
+            problems.append("the phase's opening comment cannot be read (no GitHub token)")
+        else:
+            try:
+                problems += check_opening(pn, read)
+            except Exception as error:  # noqa: BLE001 - any error fails
+                problems.append(f"the phase's opening comment: cannot read ({error})")
 
     # phase paths and approvals
     need_approval = False
     for p, s, c in classes:
         if c == "guarded":
             need_approval = True
-        elif c == "phase":
-            if phase is None:
-                continue  # already a problem
-            if not phase.open:
-                if p.startswith("docs/plans/") and s == "M":
-                    need_approval = True
-                else:
-                    problems.append(f"{p}: phase, and no phase is open")
+        elif c == "phase" and phase is not None and not phase.open:
+            if p.startswith("docs/plans/") and s == "M":
+                need_approval = True
+            else:
+                problems.append(f"{p}: phase, and no phase is open")
     if need_approval:
         if len(approvals) != 1 or not approvals[0].isdigit():
             problems.append(
-                "a path needs approval: the final trailer block must hold "
-                "'Lane-Approval: <comment id>' exactly once"
+                "a path needs approval: the trailers must hold 'Lane-Approval: <comment id>' "
+                "exactly once"
             )
         elif remote and phase is not None:
             if read is None:
@@ -462,11 +555,8 @@ def check(change: Change, read: CommentReader | None, remote: bool = True) -> di
             problems.append(f"{OPEN_LOCKS}: claim {claim!r} removed without 'Open-Lock: {claim}'")
 
     # the engineering log
-    for p, _s in change.paths:
-        if p != ENGINEERING_LOG:
-            continue
-        new = change.own.log
-        old = change.parent.log
+    if any(p == ENGINEERING_LOG for p, _ in change.paths):
+        new, old = change.own.log, change.parent.log
         if new is None:
             problems.append(f"{ENGINEERING_LOG}: deleted")
         elif new[0] not in REGULAR_MODES:
@@ -488,6 +578,15 @@ def git(root: Path, *args: str) -> bytes:
     if out.returncode != 0:
         raise LaneError(f"git {args[0]} failed: {out.stderr.decode(errors='replace').strip()}")
     return out.stdout
+
+
+def is_ancestor(root: Path, a: str, b: str) -> bool:
+    out = subprocess.run(  # noqa: S603,S607
+        ["git", "merge-base", "--is-ancestor", a, b], cwd=root, capture_output=True, check=False
+    )
+    if out.returncode not in (0, 1):
+        raise LaneError(f"git merge-base failed: {out.stderr.decode(errors='replace').strip()}")
+    return out.returncode == 0
 
 
 def repo_root() -> Path:
@@ -532,7 +631,7 @@ def snapshot(root: Path, rev: str | None) -> Snapshot:
         return Snapshot()
     return Snapshot(
         roadmap=_text(read_path(root, rev, "ROADMAP.md")),
-        locks=_text(read_path(root, rev, OPEN_LOCKS)),
+        locks=read_path(root, rev, OPEN_LOCKS),
         log=read_path(root, rev, ENGINEERING_LOG),
         ci_plan=_text(read_path(root, rev, CI_PLAN)),
     )
@@ -560,35 +659,36 @@ def name_status(raw: bytes) -> list[tuple[str, str]]:
     return out
 
 
-def activation(root: Path, rev: str) -> str | None:
-    """The activation commit in ``rev``'s history (inclusive): the first commit whose ROADMAP.md
-    holds the record; None before it. An invalid record raises."""
-    listed = git(root, "log", "--reverse", "--format=%H", f"-S{IN_FORCE_WORDS}", rev, "--",
-                 "ROADMAP.md").decode().split()  # fmt: skip
-    for a in listed:
-        text = _text(read_path(root, a, "ROADMAP.md"))
-        if text is None or IN_FORCE_WORDS not in text:
-            continue
-        found = IN_FORCE.findall(text)
-        if len(found) != 1:
-            raise LaneError(f"activation record at {a}: not exactly one valid 'lanes in force'")
-        sha = found[0]
-        kind = subprocess.run(  # noqa: S603,S607
-            ["git", "cat-file", "-t", sha], cwd=root, capture_output=True, check=False
-        )
-        if kind.returncode != 0 or kind.stdout.strip() != b"commit":
-            raise LaneError(f"activation record at {a}: {sha} is not a commit")
-        anc = subprocess.run(  # noqa: S603,S607
-            ["git", "merge-base", "--is-ancestor", sha, a], cwd=root, check=False
-        )
-        if anc.returncode != 0:
-            raise LaneError(f"activation record at {a}: {sha} is not an ancestor")
-        return a
-    return None
-
-
 def parents(root: Path, sha: str) -> list[str]:
     return git(root, "rev-list", "--parents", "-n", "1", sha).decode().split()[1:]
+
+
+def activation_record(text: str | None) -> str | None:
+    """The SHA of the activation line of a ROADMAP.md, or None; a malformed or repeated line
+    that begins 'Lanes in force from' raises."""
+    if text is None:
+        return None
+    lines = [x for x in text.splitlines() if x.startswith(ACTIVATION_START)]
+    if not lines:
+        return None
+    m = ACTIVATION_LINE.match(lines[0])
+    if len(lines) != 1 or not m:
+        raise LaneError("ROADMAP.md: a malformed or repeated 'Lanes in force from' line")
+    return m.group(1)
+
+
+def activation(root: Path, rev: str) -> str | None:
+    """The activation commit in ``rev``'s history (inclusive), validated; None before it."""
+    listed = git(root, "log", "--reverse", "--format=%H", f"-S{ACTIVATION_START}", rev, "--",
+                 "ROADMAP.md").decode().split()  # fmt: skip
+    for a in listed:
+        sha = activation_record(_text(read_path(root, a, "ROADMAP.md")))
+        if sha is None:
+            continue
+        if parents(root, a) != [sha]:
+            raise LaneError(f"activation record at {a}: {sha} is not its only parent")
+        return a
+    return None
 
 
 def commit_change(root: Path, sha: str) -> tuple[Change, bool]:
@@ -630,6 +730,8 @@ def staged_change(root: Path, message: str) -> tuple[Change, bool]:
 
 def github_reader(repo: str, token: str) -> CommentReader:
     def read(comment_id: str) -> dict:
+        if not comment_id.isdigit():
+            raise LaneError(f"not a comment id: {comment_id!r}")
         req = urllib.request.Request(  # noqa: S310 - a fixed https URL
             f"https://api.github.com/repos/{repo}/issues/comments/{comment_id}",
             headers={
@@ -662,10 +764,7 @@ def ci_range(root: Path, env: dict[str, str]) -> list[str]:
             raise LaneError("push: 'before' is absent or all zeros")
         if env.get("FORCED", "") == "true":
             raise LaneError("push: a forced push")
-        anc = subprocess.run(  # noqa: S603,S607
-            ["git", "merge-base", "--is-ancestor", before, sha], cwd=root, check=False
-        )
-        if anc.returncode != 0:
+        if not is_ancestor(root, before, sha):
             raise LaneError("push: not a fast-forward of 'before'")
         lo, hi = before, sha
     elif event == "pull_request":
@@ -680,6 +779,14 @@ def ci_range(root: Path, env: dict[str, str]) -> list[str]:
     merges = git(root, "rev-list", "--min-parents=2", f"{lo}..{hi}").decode().split()
     if merges:
         raise LaneError(f"the range holds a merge commit: {merges[0]}")
+    active = activation(root, lo)
+    if active and shas:
+        first_parent = parents(root, shas[0])
+        if len(first_parent) != 1 or not is_ancestor(root, active, first_parent[0]):
+            raise LaneError(
+                f"the base is active ({active}) and the range does not descend from it: "
+                "rebase it onto the activation"
+            )
     return shas
 
 
@@ -696,7 +803,7 @@ def main(argv: list[str]) -> int:
         return 0
     if argv and argv[0] in ("commit", "ci"):
         token = os.environ.get("GITHUB_TOKEN", "")
-        repo = os.environ.get("GITHUB_REPOSITORY", "klucilla/refute")
+        repo = os.environ.get("GITHUB_REPOSITORY", REPO)
         read = github_reader(repo, token) if token else None
         try:
             if argv[0] == "commit":

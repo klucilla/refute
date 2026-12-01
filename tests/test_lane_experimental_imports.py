@@ -65,14 +65,13 @@ def tracked_python() -> list[str]:
     return [p for p in out.stdout.decode("utf-8").split("\0") if p]
 
 
-def test_nothing_outside_experimental_imports_it() -> None:
-    files = tracked_python()
-    assert any(f.startswith("docs/") for f in files)  # docs/ modules are read too
+def scan(files: list[str], read) -> list[str]:
+    """Every import of refute.experimental in ``files`` (paths), outside the package itself."""
     found = []
     for path in files:
         if path.startswith(EXPERIMENTAL):
             continue
-        source = (ROOT / path).read_text(encoding="utf-8", errors="replace")
+        source = read(path)
         try:
             tree = ast.parse(source, filename=path)
         except SyntaxError:
@@ -81,7 +80,31 @@ def test_nothing_outside_experimental_imports_it() -> None:
                 found.append(f"{path}: unparsable and names {NAME}")
             continue
         found += [f"{path}:{n}" for n in imports_experimental(tree, package_of(path))]
-    assert found == []
+    return found
+
+
+def test_nothing_outside_experimental_imports_it() -> None:
+    files = tracked_python()
+    assert any(f.startswith("docs/") for f in files)  # docs/ modules are read too
+    assert scan(files, lambda p: (ROOT / p).read_text(encoding="utf-8", errors="replace")) == []
+
+
+def test_the_scanner_reports_docs_and_relative_imports() -> None:
+    # regression: the scanner itself (not only the AST helper) reports a docs/ module and a
+    # relative import in src/refute/cli.py
+    sources = {
+        "docs/validation/v0.5.14/tools/x.py": "from refute.experimental import x\n",
+        "src/refute/cli.py": "from .experimental import example\n",
+        "src/refute/experimental/inner.py": "from . import other\n",
+        "docs/broken.py": "def (:\n  refute.experimental\n",
+        "src/refute/core/ok.py": "from ..core import verdict\n",
+    }
+    found = scan(list(sources), sources.__getitem__)
+    assert found == [
+        "docs/validation/v0.5.14/tools/x.py:1",
+        "src/refute/cli.py:1",
+        "docs/broken.py: unparsable and names refute.experimental",
+    ]
 
 
 def test_the_detector_finds_each_form() -> None:
