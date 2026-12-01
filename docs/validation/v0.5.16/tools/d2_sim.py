@@ -22,9 +22,12 @@ The design, every parameter and every decision rule are fixed in the D1 record
   exact correlation of ``sigma0^2 Q Q' + rms^2 Q K Q'``. A replicate draws 2 classes x 20 stars
   from the pool (with replacement), the first m slots of each, and the losses L (shared by the
   paired arms; exhausted slots added).
-- **Counts:** the ideal's null rejects ``|Z| > 3``; N1 ``|Z| > 3 / sqrt(1.5)``; the ideal's red is
-  bounded below by ``Z + D / 1.5 > 3`` and R1's above by ``Z + D > 4.5 or Z < -4.5`` (for every
-  a in [1, 1.5]); a lost row is never a rejection. Gates per class: null at most ``c_N`` among
+- **Counts:** the ideal's null rejects ``|Z| > 3``; N1 ``|Z| > 3 / sqrt(1.5)``; with ``Zo`` the
+  contrast oriented to the red shift (manifest R's deeper parity alternates by slot), the
+  ideal's red is bounded below by ``Zo + D / 1.5 > 3 or Zo < -3 - D`` and R1's above by
+  ``Zo + D > 4.5 or Zo < -4.5 - D / 1.5`` (both tails, for every a in [1, 1.5]); a lost row is
+  never a rejection. A singular correlation (duplicate contrasts) is factored by its
+  eigendecomposition instead of Cholesky, and counted. Gates per class: null at most ``c_N`` among
   assessed rows (and at least one assessed), red at least ``c_R``, lost at most ``c_L``.
 - **Decisions** at each m of the verification grid V (from D1's selected m*) and each of the five
   noise scenarios: (i) the ideal passes all six gates; (ii) N1 passes the null gate of one class;
@@ -37,7 +40,9 @@ The design, every parameter and every decision rule are fixed in the D1 record
   contrast (``delta_even - delta_odd`` of ``f1_box``) equals ``q . flux`` within 1e-12, and F1
   returns no ``not_assessed``; (b) on 10 stars x their first 10 slots x 5 scenarios, 2,000
   realizations each, every entry of the empirical contrast covariance is within 5 standard errors
-  of the model's. A failure of (a) or (b) makes the model unchecked: criterion 1 is then
+  of the model's (SE^2 = (C_jj C_kk + C_jk^2) / (n - 1)). Expected, checked and exhausted slots
+  and entries are recorded; non-finite differences or standard errors, or an incomplete fixed
+  sample, fail the check. A failure of (a) or (b) makes the model unchecked: criterion 1 is then
   recorded unresolved, and the decisions are reported only.
 """
 
@@ -155,7 +160,17 @@ def cholesky_of_corr(c: np.ndarray, exhausted: np.ndarray) -> tuple[np.ndarray, 
     off = r[~np.eye(r.shape[0], dtype=bool)]
     summary = {"mean_abs_r": float(np.mean(np.abs(off))), "max_abs_r": float(np.max(np.abs(off))),
                "mean_r": float(np.mean(off))}  # fmt: skip
-    return np.linalg.cholesky(r), summary
+    return r, summary
+
+
+def factor(r: np.ndarray) -> tuple[np.ndarray, bool]:
+    """F with F F' = r: Cholesky, or, if r is singular (duplicate contrasts), the PSD factor of
+    its eigendecomposition (negative rounding eigenvalues set to 0). Returns (F, fallback)."""
+    try:
+        return np.linalg.cholesky(r), False
+    except np.linalg.LinAlgError:
+        w, v = np.linalg.eigh(r)
+        return v * np.sqrt(np.clip(w, 0.0, None)), True
 
 
 def build_star(args: tuple) -> dict:
@@ -166,11 +181,11 @@ def build_star(args: tuple) -> dict:
     slots = draw_slots(t, rng, n_slots)
     exhausted = np.array([s is None for s in slots])
     q = q_matrix(t, slots)
-    chol, summ = {}, {}
+    corr, summ = {}, {}
     for name, c in covariances(t, q).items():
-        chol[name], summ[name] = cholesky_of_corr(c, exhausted)
-    return {"idx": idx, "slots": slots, "exhausted": exhausted, "chol": chol, "corr": summ,
-            "cpu": time.process_time() - t_cpu}  # fmt: skip
+        corr[name], summ[name] = cholesky_of_corr(c, exhausted)
+    return {"idx": idx, "slots": slots, "exhausted": exhausted, "corr_matrix": corr,
+            "corr": summ, "cpu": time.process_time() - t_cpu}  # fmt: skip
 
 
 # --- Monte Carlo -------------------------------------------------------------------------------
@@ -187,18 +202,23 @@ def losses(rng, b: int, m: int, exhausted: np.ndarray) -> np.ndarray:
 
 def mc_cell(args: tuple) -> dict:
     t_cpu = time.process_time()
-    pool_chol, pool_exh, scenario, m, design, seed, reps, het_sd = args
+    pool_corr, pool_exh, scenario, m, design, seed, reps, het_sd = args
     rng = np.random.default_rng(seed)
-    lm = np.stack([c[scenario][:m, :m] for c in pool_chol])
+    factors = [factor(c[scenario][:m, :m]) for c in pool_corr]
+    lm = np.stack([f for f, _ in factors])
+    fallbacks = sum(1 for _, fb in factors if fb)
     exh = np.stack([e[:m] for e in pool_exh])
+    # manifest R's deeper parity alternates by slot (odd for an even slot): the red shift's sign
+    # on the contrast m_odd - m_even is -1 for an even slot and +1 for an odd one
+    orient = np.where(np.arange(m) % 2 == 0, -1.0, 1.0)
     c_n, c_r, c_l, d = design["c_N"], design["c_R"], design["c_L"], design["D"]
     tally = {"ideal_all": 0, "n1_null": 0, "r1_red": 0, "ideal_null": 0, "ideal_red": 0,
              "ideal_cov": 0}  # fmt: skip
-    pair_same, pair_n = 0.0, 0
+    pair_same, pair_n, null_total = 0.0, 0, 0
     done = 0
     while done < reps:
         b = min(BATCH, reps - done)
-        star = rng.integers(0, len(pool_chol), size=(b, 2 * STARS))
+        star = rng.integers(0, len(pool_corr), size=(b, 2 * STARS))
         lost = losses(rng, b, m, exh[star])
         e = rng.standard_normal((b, 2 * STARS, m))
         z = np.empty_like(e)
@@ -208,7 +228,8 @@ def mc_cell(args: tuple) -> dict:
             z = z * np.exp(0.5 * rng.normal(0.0, het_sd, size=(b, 2 * STARS)))[:, :, None]
         ok = ~lost
         null_i = (np.abs(z) > 3.0) & ok
-        red_i = (z + d / 1.5 > 3.0) & ok
+        zo = z * orient  # oriented so that the red shift is positive
+        red_i = ((zo + d / 1.5 > 3.0) | (zo < -3.0 - d)) & ok
 
         def per_class(x: np.ndarray) -> np.ndarray:
             return x.reshape(x.shape[0], 2, STARS, x.shape[2]).sum(axis=(2, 3))
@@ -225,19 +246,22 @@ def mc_cell(args: tuple) -> dict:
         c0 = slice(0, STARS)
         n1 = ((np.abs(z[:, c0]) > 3.0 / math.sqrt(1.5)) & ok[:, c0]).sum(axis=(1, 2))
         tally["n1_null"] += int(((n1 <= c_n) & (ok[:, c0].sum(axis=(1, 2)) > 0)).sum())
-        r1 = (((z[:, c0] + d > 4.5) | (z[:, c0] < -4.5)) & ok[:, c0]).sum(axis=(1, 2))
+        zc = zo[:, c0]
+        r1 = (((zc + d > 4.5) | (zc < -4.5 - d / 1.5)) & ok[:, c0]).sum(axis=(1, 2))
         tally["r1_red"] += int((r1 >= c_r).sum())
-        # within-star correlation of the ideal's null indicators (a design-effect check)
-        x = null_i.astype(float)
-        s_star = x.sum(axis=2)
+        # within-star correlation of the ideal's null indicators, on the planned-row basis
+        s_star = null_i.sum(axis=2).astype(float)
+        null_total += int(s_star.sum())
         pair_same += float((s_star * (s_star - 1)).sum())
         pair_n += b * 2 * STARS * m * (m - 1)
         done += b
-    p_null_row = null_i.mean()
+    p = null_total / (reps * 2 * STARS * m)
+    p11 = pair_same / pair_n if pair_n else None
+    rho = (p11 - p * p) / (p * (1 - p)) if p11 is not None and 0 < p < 1 else None
     return {"scenario": scenario, "m": m, "reps": reps, "het_sd": het_sd, "tally": tally,
-            "null_pair_rate": pair_same / pair_n if pair_n else None,
-            "null_row_rate_last_batch": float(p_null_row),
-            "cpu": time.process_time() - t_cpu}  # fmt: skip
+            "null_row_rate": p, "null_pair_rate": p11, "null_indicator_rho": rho,
+            "design_effect": 1 + (m - 1) * rho if rho is not None else None,
+            "psd_fallbacks": fallbacks, "cpu": time.process_time() - t_cpu}  # fmt: skip
 
 
 def cp_lower(x: int, n: int, a: float) -> float:
@@ -270,10 +294,10 @@ def d2f_contrast(args: tuple) -> dict:
 
     t = times()
     rng = np.random.default_rng(seed)
-    rows, worst, not_assessed = [], 0.0, 0
+    rows, worst, not_assessed, checked, exhausted, finite = [], 0.0, 0, 0, 0, True
     spec = SCENARIOS[scenario]
     for star in stars:
-        slots = [s for s in star["slots"][:5]]
+        slots = list(star["slots"][:5])
         noise = SIGMA0 * rng.standard_normal(t.size)
         if spec is not None:
             noise = noise + ar1_batch(t, spec[0], spec[1], rng, 1)[0]
@@ -282,6 +306,7 @@ def d2f_contrast(args: tuple) -> dict:
         q = q_matrix(t, slots)
         for j, s in enumerate(slots):
             if s is None:
+                exhausted += 1
                 continue
             r = f1_box(t, flux, err, s["period"], s["t0"], BOX)
             if r["state"] == "not_assessed":
@@ -291,9 +316,17 @@ def d2f_contrast(args: tuple) -> dict:
                 continue
             c_f1 = r["metrics"]["delta_even"] - r["metrics"]["delta_odd"]
             c_model = float(q[j] @ flux)
-            worst = max(worst, abs(c_f1 - c_model))
-    return {"scenario": scenario, "max_abs_diff": worst, "not_assessed": not_assessed,
-            "not_assessed_rows": rows, "cpu": time.process_time() - t_cpu}  # fmt: skip
+            diff = abs(c_f1 - c_model)
+            finite &= math.isfinite(diff)
+            worst = max(worst, diff) if math.isfinite(diff) else worst
+            checked += 1
+    expected = 5 * len(stars)
+    ok = (finite and worst <= 1e-12 and not_assessed == 0 and checked + exhausted == expected
+          and checked > 0)  # fmt: skip
+    return {"scenario": scenario, "expected": expected, "checked": checked,
+            "exhausted": exhausted, "max_abs_diff": worst, "finite": finite,
+            "not_assessed": not_assessed, "not_assessed_rows": rows, "ok": ok,
+            "cpu": time.process_time() - t_cpu}  # fmt: skip
 
 
 def d2f_covariance(args: tuple) -> dict:
@@ -302,10 +335,11 @@ def d2f_covariance(args: tuple) -> dict:
     t = times()
     rng = np.random.default_rng(seed)
     spec = SCENARIOS[scenario]
-    worst, entries = 0.0, 0
+    worst, entries, exhausted, finite = 0.0, 0, 0, True
     for star in stars:
         slots = star["slots"][:10]
         keep = [j for j, s in enumerate(slots) if s is not None]
+        exhausted += len(slots) - len(keep)
         q = q_matrix(t, [slots[j] for j in keep])
         c_model = covariances(t, q)[scenario]
         samples = []
@@ -318,21 +352,28 @@ def d2f_covariance(args: tuple) -> dict:
             samples.append(noise @ q.T)
             done += b
         x = np.concatenate(samples)
-        c_emp = np.cov(x, rowvar=False)
+        c_emp = np.cov(x, rowvar=False)  # the sample covariance, divisor reps - 1
         dg = np.diag(c_model)
-        se = np.sqrt((np.outer(dg, dg) + c_model**2) / reps)
+        se = np.sqrt((np.outer(dg, dg) + c_model**2) / (reps - 1))
+        if not (np.all(np.isfinite(se)) and np.all(se > 0) and np.all(np.isfinite(c_emp))):
+            finite = False
+            continue
         worst = max(worst, float(np.max(np.abs(c_emp - c_model) / se)))
         entries += c_model.size
-    return {"scenario": scenario, "max_abs_z": worst, "entries": entries,
-            "cpu": time.process_time() - t_cpu}  # fmt: skip
+    expected = sum((10 - 0) ** 2 for _ in stars)
+    ok = finite and worst <= 5.0 and entries > 0
+    return {"scenario": scenario, "expected_entries_if_none_exhausted": expected,
+            "entries": entries, "exhausted_slots": exhausted, "finite": finite,
+            "max_abs_z": worst, "ok": ok, "cpu": time.process_time() - t_cpu}  # fmt: skip
 
 
 # --- driver ------------------------------------------------------------------------------------
 
 
 def verification_grid(m_star: int) -> list[int]:
-    raw = [m_star, math.ceil(1.1 * m_star), math.ceil(1.25 * m_star), math.ceil(1.5 * m_star), 100]
-    return sorted({min(100, x) for x in raw if x >= m_star})
+    """Integer ceilings of 1.1, 1.25 and 1.5 times m*, and 100 (Codex D1 round, item 4)."""
+    raw = [m_star, (11 * m_star + 9) // 10, (5 * m_star + 3) // 4, (3 * m_star + 1) // 2, 100]
+    return sorted({m for m in raw if m_star <= m <= 100})
 
 
 def design_at(d1: dict, m: int) -> dict | None:
@@ -359,9 +400,11 @@ def run(d1_path: Path, out: Path, selftest: bool) -> dict:
         pool = list(ex.map(build_star, [(i, g_seeds[i], n_slots) for i in range(pool_n)]))
         child_cpu += sum(p["cpu"] for p in pool)
         exh = [p["exhausted"] for p in pool]
-        chol = [p["chol"] for p in pool]
+        cm = [p["corr_matrix"] for p in pool]
         corr = {s: {k: float(np.mean([p["corr"][s][k] for p in pool]))
                     for k in ("mean_abs_r", "max_abs_r", "mean_r")} for s in SCENARIOS}  # fmt: skip
+        for s in SCENARIOS:
+            corr[s]["pool_max_abs_r"] = float(max(p["corr"][s]["max_abs_r"] for p in pool))
         # d2f
         f_stars = [{"idx": p["idx"], "slots": p["slots"]} for p in pool[:10]]
         if selftest:
@@ -373,9 +416,9 @@ def run(d1_path: Path, out: Path, selftest: bool) -> dict:
         fa = list(ex.map(d2f_contrast, fa_args))
         fb = list(ex.map(d2f_covariance, fb_args))
         child_cpu += sum(x["cpu"] for x in fa + fb)
-        d2f_ok = all(x["max_abs_diff"] <= 1e-12 and x["not_assessed"] == 0 for x in fa) and all(
-            x["max_abs_z"] <= 5.0 for x in fb
-        )
+        # an incomplete fixed sample is unresolved: every scenario must be present and pass
+        d2f_ok = (len(fa) == len(scen) and len(fb) == len(scen)
+                  and all(x["ok"] for x in fa) and all(x["ok"] for x in fb))  # fmt: skip
         # the verification
         if selftest:
             grid = [5]
@@ -394,7 +437,7 @@ def run(d1_path: Path, out: Path, selftest: bool) -> dict:
             for s in scen:
                 seed = (sd.seed("v0516-d2", "selftest/mc") if selftest
                         else sd.seed("v0516-d2", f"mc/{s}/{m}"))  # fmt: skip
-                cells.append((chol, exh, s, m, designs[m], seed, reps, 0.0))
+                cells.append((cm, exh, s, m, designs[m], seed, reps, 0.0))
         results = list(ex.map(mc_cell, cells))
         child_cpu += sum(r["cpu"] for r in results)
     decisions, selected = [], None
@@ -418,7 +461,11 @@ def run(d1_path: Path, out: Path, selftest: bool) -> dict:
                 "ideal_null": tl["ideal_null"] / n,
                 "ideal_red": tl["ideal_red"] / n,
                 "ideal_cov": tl["ideal_cov"] / n,
+                "null_row_rate": r["null_row_rate"],
                 "null_pair_rate": r["null_pair_rate"],
+                "null_indicator_rho": r["null_indicator_rho"],
+                "design_effect": r["design_effect"],
+                "psd_fallbacks": r["psd_fallbacks"],
             }
             dec["holds"] = (dec["ideal_all_lower"] >= 0.95 and dec["n1_null_upper"] <= 0.05
                             and dec["r1_red_upper"] <= 0.05)  # fmt: skip
@@ -429,7 +476,7 @@ def run(d1_path: Path, out: Path, selftest: bool) -> dict:
     het = []
     if selected is not None and not selftest:
         with ProcessPoolExecutor(max_workers=workers) as ex:
-            het_cells = [(chol, exh, "white", selected["m"], selected,
+            het_cells = [(cm, exh, "white", selected["m"], selected,
                           sd.seed("v0516-d2", f"heterogeneity/{h}"), REPS, float(h))
                          for h in ("0.1", "0.2")]  # fmt: skip
             for r in ex.map(mc_cell, het_cells):

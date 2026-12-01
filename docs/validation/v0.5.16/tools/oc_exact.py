@@ -14,8 +14,11 @@ The model (the charter, section 3; the D1 record, docs/validation/v0.5.16/d1/d1-
 - the null gate passes if the rejections among the N - l assessed rows are at most c_N; the ideal
   rejects a null row with p0 = 2 Phi(-3), N1 with p1 = 2 Phi(-3 / sqrt(1.5));
 - the red gate passes if the rejections among the N rows are at least c_R (a lost row is not
-  rejected); the ideal's rate is bounded below by r_I(D) = Phi(D / 1.5 - 3) for every a in
-  [1, 1.5], R1's above by r_1(D) = Phi(D - 4.5) + Phi(-4.5) (pathwise bounds, the D1 record);
+  rejected); for every a in [1, 1.5] the ideal's rate is bounded below by the two-tail envelope
+  r_I(D) = Phi(D / 1.5 - 3) + Phi(-3 - D), R1's above by r_1(D) = Phi(D - 4.5) +
+  Phi(-4.5 - D / 1.5) (pathwise bounds, the D1 record);
+- rows are independent here (design effect 1 + (m - 1) rho with rho = 0); D2 verifies with the
+  correlated rows;
 - the coverage gate passes if the lost count is at most c_L = ceil(0.10 N) - 1, so A1 (at least
   ceil(0.10 N) lost) fails it by logic.
 The ideal's failure budget is split equally: eps = 0.05 / 6 per gate (two classes x three gates;
@@ -65,8 +68,10 @@ def loss_pmf(m: int) -> np.ndarray:
 
 
 def p_null_pass(n_rows: int, pmf: np.ndarray, c: int, p: float) -> float:
-    lost = np.arange(pmf.size)
-    return float(np.sum(pmf * stats.binom.cdf(c, n_rows - lost, p)))
+    """Zero assessed rows is INCONCLUSIVE and never a pass."""
+    assessed = n_rows - np.arange(pmf.size)
+    ok = assessed > 0
+    return float(np.sum(pmf[ok] * stats.binom.cdf(c, assessed[ok], p)))
 
 
 def p_red_pass(n_rows: int, pmf: np.ndarray, c: int, r: float) -> float:
@@ -91,8 +96,8 @@ def design(m: int) -> dict:
         "red": [],
     }
     for d in D_GRID:
-        r_i = float(stats.norm.cdf(d / 1.5 - 3.0))
-        r_1 = float(stats.norm.cdf(d - 4.5) + stats.norm.cdf(-4.5))
+        r_i = float(stats.norm.cdf(d / 1.5 - 3.0) + stats.norm.cdf(-3.0 - d))
+        r_1 = float(stats.norm.cdf(d - 4.5) + stats.norm.cdf(-4.5 - d / 1.5))
         ok = [c for c in range(1, n_rows + 1) if p_red_pass(n_rows, pmf, c, r_i) >= 1 - EPS]
         c_r = max(ok) if ok else None
         row = {"D": d, "r_I_lower": r_i, "r_R1_upper": r_1, "c_R": c_r}

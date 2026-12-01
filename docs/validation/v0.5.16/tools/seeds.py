@@ -44,6 +44,16 @@ def labels() -> list[tuple[str, str]]:
     return out
 
 
+def selftest_offsets() -> dict[str, int]:
+    """The self-test's offset seeds (Codex D1 round, non-blocking): its 10 toy stars use the
+    ``selftest/geometry`` seed plus 0 to 9, and its covariance check the ``selftest/d2f`` seed
+    plus 1; its two scenarios share the ``selftest/mc`` stream on purpose (a toy run)."""
+    out = {f"v0516-d2/selftest/geometry+{i}": seed("v0516-d2", "selftest/geometry") + i
+           for i in range(1, 10)}  # fmt: skip
+    out["v0516-d2/selftest/d2f+1"] = seed("v0516-d2", "selftest/d2f") + 1
+    return out
+
+
 def _ints(x, key: str = "") -> list[int]:
     found = []
     if isinstance(x, dict):
@@ -92,6 +102,7 @@ def main() -> int:
         raise SystemExit(f"refused: {out} exists")
     ranges, singles, sources = prior()
     ours = {f"{i}/{lab}": seed(i, lab) for i, lab in labels()}
+    ours.update(selftest_offsets())
     values = list(ours.values())
     collisions = [k for k, v in ours.items() if v in singles or any(a <= v <= b for a, b in ranges)]
     result = {
