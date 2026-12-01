@@ -1,55 +1,118 @@
 """No module outside src/refute/experimental/ imports from it (CLAUDE.md, Two lanes, section 2.1;
-Process diet 3, #218 comment 7293536206). The folder does not exist yet; the test still reads
-every Python file of src/, scripts/ and tests/."""
+Process diet 3, #218 comments 7293536206 and 7296319123). Every tracked Python module of the
+repository is read (``git ls-files``), docs/ included, and relative imports are resolved against
+the module's package. The folder does not exist yet."""
 
 from __future__ import annotations
 
 import ast
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPERIMENTAL = ROOT / "src" / "refute" / "experimental"
+EXPERIMENTAL = "src/refute/experimental/"
 NAME = "refute.experimental"
 
 
-def imports_experimental(tree: ast.AST) -> list[int]:
+def package_of(path: str) -> str | None:
+    """The dotted package a module under src/ belongs to (None outside src/)."""
+    parts = path.split("/")
+    if parts[0] != "src" or len(parts) < 2:
+        return None
+    pkg = parts[1:-1]
+    return ".".join(pkg)
+
+
+def resolve(module: str | None, level: int, package: str | None) -> str | None:
+    if level == 0:
+        return module
+    if package is None:
+        return None
+    base = package.split(".") if package else []
+    if level - 1 > len(base):
+        return None
+    base = base[: len(base) - (level - 1)]
+    return ".".join([*base, module] if module else base)
+
+
+def is_experimental(name: str | None) -> bool:
+    return bool(name) and (name == NAME or name.startswith(NAME + "."))
+
+
+def imports_experimental(tree: ast.AST, package: str | None = None) -> list[int]:
     lines = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            if any(a.name == NAME or a.name.startswith(NAME + ".") for a in node.names):
+            if any(is_experimental(a.name) for a in node.names):
                 lines.append(node.lineno)
-        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
-            if node.module == NAME or node.module.startswith(NAME + "."):
-                lines.append(node.lineno)
-            elif node.module == "refute" and any(a.name == "experimental" for a in node.names):
+        elif isinstance(node, ast.ImportFrom):
+            target = resolve(node.module, node.level, package)
+            if is_experimental(target) or (
+                target and any(is_experimental(f"{target}.{a.name}") for a in node.names)
+            ):
                 lines.append(node.lineno)
         elif isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "import_module":
             if node.args and isinstance(node.args[0], ast.Constant):
-                value = str(node.args[0].value)
-                if value == NAME or value.startswith(NAME + "."):
+                if is_experimental(str(node.args[0].value)):
                     lines.append(node.lineno)
     return lines
 
 
+def tracked_python() -> list[str]:
+    out = subprocess.run(
+        ["git", "ls-files", "-z", "--", "*.py"], cwd=ROOT, capture_output=True, check=True
+    )
+    return [p for p in out.stdout.decode("utf-8").split("\0") if p]
+
+
 def test_nothing_outside_experimental_imports_it() -> None:
+    files = tracked_python()
+    assert any(f.startswith("docs/") for f in files)  # docs/ modules are read too
     found = []
-    for folder in ("src", "scripts", "tests"):
-        for path in (ROOT / folder).rglob("*.py"):
-            if EXPERIMENTAL in path.parents:
-                continue
-            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-            found += [f"{path.relative_to(ROOT)}:{n}" for n in imports_experimental(tree)]
+    for path in files:
+        if path.startswith(EXPERIMENTAL):
+            continue
+        source = (ROOT / path).read_text(encoding="utf-8", errors="replace")
+        try:
+            tree = ast.parse(source, filename=path)
+        except SyntaxError:
+            # a record that is not valid Python today: look for the name in its text
+            if NAME in source or "experimental import" in source:
+                found.append(f"{path}: unparsable and names {NAME}")
+            continue
+        found += [f"{path}:{n}" for n in imports_experimental(tree, package_of(path))]
     assert found == []
 
 
 def test_the_detector_finds_each_form() -> None:
-    for source in (
-        "import refute.experimental",
-        "import refute.experimental.thing as t",
-        "from refute.experimental import thing",
-        "from refute.experimental.thing import x",
-        "from refute import experimental",
-        "importlib.import_module('refute.experimental.thing')",
+    for source, package in (
+        ("import refute.experimental", None),
+        ("import refute.experimental.thing as t", None),
+        ("from refute.experimental import thing", None),
+        ("from refute.experimental.thing import x", None),
+        ("from refute import experimental", None),
+        ("importlib.import_module('refute.experimental.thing')", None),
+        # regression: relative imports, as in src/refute/cli.py
+        ("from .experimental import example", "refute"),
+        ("from . import experimental", "refute"),
+        ("from ..experimental.thing import x", "refute.packs"),
     ):
-        assert imports_experimental(ast.parse(source)) == [1], source
-    assert imports_experimental(ast.parse("import refute.core\nfrom refute import cli")) == []
+        assert imports_experimental(ast.parse(source), package) == [1], source
+    for source, package in (
+        ("import refute.core\nfrom refute import cli", None),
+        ("from .core import verdict", "refute"),
+        ("from .experimental import x", "refute.packs"),  # refute.packs.experimental
+    ):
+        assert imports_experimental(ast.parse(source), package) == [], source
+
+
+def test_package_of_modules() -> None:
+    assert package_of("src/refute/cli.py") == "refute"
+    assert package_of("src/refute/packs/tess/plots.py") == "refute.packs.tess"
+    assert package_of("docs/validation/x/tool.py") is None
+
+
+def test_docs_modules_are_scanned() -> None:
+    # regression: a module under docs/ that imports it is found
+    tree = ast.parse("from refute.experimental import x\n")
+    assert imports_experimental(tree, package_of("docs/validation/v0.5.14/tools/x.py")) == [1]

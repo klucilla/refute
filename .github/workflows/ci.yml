@@ -49,11 +49,6 @@ jobs:
   plan:
     name: plan
     runs-on: ubuntu-24.04
-    # issues: read for the lane check, which reads the Lane-Approval comment (CLAUDE.md, Two
-    # lanes, section 2.3).
-    permissions:
-      contents: read
-      issues: read
     outputs:
       level: ${{ steps.plan.outputs.level }}
       pairs: ${{ steps.plan.outputs.pairs }}
@@ -75,19 +70,46 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: python3 scripts/ci_plan.py
-      # The lane check (Process diet 3, #218 comment 7293536206; CLAUDE.md, "Two lanes" and
-      # Working mode (v0.3), item 1): every commit of the push or pull request, once the lanes are
-      # in force; a failure fails this job, so no test job runs. The standard library only.
-      - name: Lane check
+  # The lane check (Process diet 3, #218 comments 7293536206 and 7296319123, D2; CLAUDE.md, "Two
+  # lanes" and Working mode (v0.3), item 1). A job of its own, the only one with issues: read. It
+  # runs scripts/lane.py from the trusted revision (a push's "before" commit, a pull request's base
+  # commit), copied out of git, against the candidate range: the candidate's files are read as git
+  # objects and never run. A push with an absent or all-zero "before", a forced or
+  # non-fast-forward push, or a range that holds a merge commit fails. The standard library only.
+  lane:
+    name: lane
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Lane check (the trusted revision's scripts/lane.py)
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
           SHA: ${{ github.sha }}
           BEFORE: ${{ github.event.before }}
+          FORCED: ${{ github.event.forced }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 scripts/lane.py ci
+        run: |
+          set -euo pipefail
+          case "$EVENT" in
+            push) TRUSTED="$BEFORE" ;;
+            pull_request) TRUSTED="$PR_BASE" ;;
+            *) echo "lane: no new commit to check ($EVENT)"; exit 0 ;;
+          esac
+          if [ -z "$TRUSTED" ] || [ "$TRUSTED" = "0000000000000000000000000000000000000000" ]; then
+            echo "lane: the trusted revision is absent"; exit 1
+          fi
+          mkdir -p .lane-trusted/scripts
+          git show "$TRUSTED:scripts/lane.py" > .lane-trusted/scripts/lane.py
+          python3 -I .lane-trusted/scripts/lane.py ci
   test:
     needs: plan
     if: needs.plan.outputs.pairs != '[]'

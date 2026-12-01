@@ -38,10 +38,12 @@ Usage: python scripts/commit_checked.py [-q] (-m MESSAGE | -F FILE) [--no-edit]
    the output names the file and line, never the matched text or the name. The only lines let
    through are the exact (file, line) pairs of ``PRIVACY_EXCEPTIONS``: the passage of CLAUDE.md
    that names the forbidden deletion roots.
-6b. **Lane** (Process diet 3, #218 comment 7293536206; CLAUDE.md, "Two lanes"): once ``HEAD``'s
-   ROADMAP.md records the lanes in force, ``scripts/lane.py`` checks the staged paths and the
-   message (``check_lane``); a failure refuses the commit (exit 2). Before that, nothing is
-   refused.
+6b. **Lane** (Process diet 3, #218 comments 7293536206 and 7296319123; CLAUDE.md, "Two lanes"):
+   once ``HEAD``'s history holds the activation record ("lanes in force from"),
+   ``scripts/lane.py`` checks the staged paths against ``HEAD`` and the message's final trailer
+   block (``check_lane``); a failure or an error refuses the commit (exit 2). The comment a
+   ``Lane-Approval`` trailer names is read by the ``lane`` job, not here. Before activation,
+   nothing is refused.
 7. ``git commit`` runs with the given options. **Limit:** between step 6 and the moment
    git writes the commit, another process or a git hook could still change the index; this
    is not prevented. Afterwards the tree of the new commit is compared with the checked
@@ -163,7 +165,7 @@ def check_privacy(root: str, options: list[str]) -> int:
 
 def check_lane(root: str, options: list[str]) -> str:
     """Step 6b, the lane check (CLAUDE.md, Working mode (v0.3), item 1; Two lanes): once HEAD's
-    ROADMAP.md records the lanes in force, refuse a ``guarded`` path without the
+    history holds the activation record, refuse a ``guarded`` path without the
     ``Lane-Approval`` trailer, a ``phase`` path outside an open phase (a modified file under
     ``docs/plans/`` passes with the trailer), a change to ``src/``, ``pyproject.toml`` or
     ``uv.lock`` while a lock is open without its ``Open-Lock`` trailer, and an engineering log
@@ -178,12 +180,14 @@ def check_lane(root: str, options: list[str]) -> str:
         path = Path(merge_msg) if Path(merge_msg).is_absolute() else Path(root) / merge_msg
         texts = [path.read_text(encoding="utf-8", errors="replace")] if path.is_file() else []
     try:
-        change, forced = lane.staged_change("\n".join(texts), Path(root))
-        problems = lane.check(change, None)
-    except Exception as error:  # noqa: BLE001 - any error gives the class phase
+        change, forced = lane.staged_change(Path(root), "\n".join(texts))
+        problems = lane.check(change, None, remote=False)["problems"]
+    except Exception as error:  # noqa: BLE001 - an error never passes once in force
         try:
-            roadmap = lane.show("HEAD", "ROADMAP.md", Path(root))
-            forced = lane.in_force(roadmap.decode("utf-8") if roadmap else None)
+            has_head = subprocess.run(
+                ["git", "-C", root, "rev-parse", "--verify", "-q", "HEAD"], capture_output=True
+            ).returncode == 0  # fmt: skip
+            forced = has_head and lane.activation(Path(root), "HEAD") is not None
         except Exception:  # noqa: BLE001
             forced = True
         if forced:
