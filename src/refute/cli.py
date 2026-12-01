@@ -437,6 +437,38 @@ def archive_command(
     typer.echo(f"{digest}  {path}")
 
 
+@app.command("demo")
+def demo_command(
+    out: Annotated[
+        Path, typer.Option("--out", help="A new or empty folder for the report.")
+    ] = Path("refute-demo"),
+    seed: Annotated[
+        int,
+        typer.Option("--seed", min=0, help="Seed of the synthetic data; expectations hold for 3."),
+    ] = 3,
+    open_report: Annotated[
+        bool, typer.Option("--open", help="Open report.html in the browser.")
+    ] = False,
+) -> None:
+    """Five synthetic scenarios, offline, in seconds: exploratory, a synthetic demonstration
+    (method_status: not_validated), not a verdict on any real star."""
+    from refute.core.runner import default_workers
+    from refute.demo import MAX_WORKERS, DemoError, run_demo, summary_lines
+
+    try:
+        result = run_demo(out, seed=seed, workers=min(MAX_WORKERS, default_workers()))
+    except DemoError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    for line in summary_lines(result):
+        _echo_safely(line)
+    if open_report:
+        import webbrowser
+
+        webbrowser.open((result.out / "report.html").resolve().as_uri())
+    raise typer.Exit(1 if result.mismatches else 0)
+
+
 review_app = typer.Typer(no_args_is_help=True, help="Independent reviewer reports.")
 app.add_typer(review_app, name="review")
 

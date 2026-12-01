@@ -1,0 +1,20 @@
+{
+  "schema": "refute-demo-expected-1",
+  "seed": 3,
+  "plan": "refute.packs.tess.synthetic.fast_plan_dict()",
+  "classes": {
+    "planet": "SURVIVED",
+    "eb_secondary": "REFUTED",
+    "eb_odd_even": "REFUTED",
+    "blend": "REFUTED",
+    "noise": "INCONCLUSIVE"
+  },
+  "sources": {
+    "planet": "the scenario's purpose, a transit that should survive (docs/plans/refute-demo-proposal.md, section 2.1); tests/test_dossier.py::test_replicate_run_writes_a_complete_dossier asserts SURVIVED for the synthetic planet in a replicate run",
+    "eb_secondary": "tests/test_gauntlet_secondary.py::test_deep_secondary_eclipse_is_fatal",
+    "eb_odd_even": "tests/test_gauntlet_odd_even.py::test_eclipsing_binary_with_unequal_eclipses_is_refuted",
+    "blend": "tests/test_battery.py::test_blend_is_refuted_end_to_end",
+    "noise": "tests/test_gauntlet_snr.py::test_pure_noise_fails_the_gate_and_is_inconclusive"
+  },
+  "note": "Written before the demo's first run (block CK, step 4, #218). Changing this file is a reviewed change, never an update to make the demo pass."
+}

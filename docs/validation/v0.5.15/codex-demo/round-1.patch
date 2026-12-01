@@ -1,0 +1,764 @@
+diff --git a/docs/validation/v0.5.15/tools/run.py b/docs/validation/v0.5.15/tools/run.py
+new file mode 100644
+index 00000000..6ba79283
+--- /dev/null
++++ b/docs/validation/v0.5.15/tools/run.py
+@@ -0,0 +1,137 @@
++"""The v0.5.15 run log (the charter, section 10; Process diet 2, item 4). Not a meter: it measures
++no CPU or bytes and enforces no cap.
++
++    run.py "<question and choices>" <out folder> -- <command> [args...]
++
++For a standalone phase run that emits case outcomes (a run of ``refute demo``). Before the command
++it appends one ``before`` line to ``docs/validation/v0.5.15/run-log.jsonl``: a machine UTC
++timestamp, a sequence number, the question and choices, the command, the provenance (``HEAD``, the
++SHA-256 of ``git diff HEAD --binary``, which covers files added with ``git add -N``, and this
++tool's SHA-256). After it, one ``after`` line: timestamp, exit code, wall time, the SHA-256 and
++size of the captured output, every outcome the command printed (``  <scenario>: <class>`` lines)
++and the coverage of the report it wrote (``<out folder>/report.md``: per scenario, the number of
++tests and of tests with zero or no coverage), and the SHA-256 of both reports. Output goes to
++``.cache/v0515/runs/<seq>/stdout.txt`` and ``stderr.txt``. ``{python}`` as the first word is
++replaced by this interpreter. On Windows this process pins itself to CPUs 8 to 31 before the
++command starts (the child inherits it) and runs the child at BelowNormal priority. An interrupted
++run leaves its ``before`` line without an ``after`` line: an abandoned attempt.
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++import os
++import re
++import subprocess
++import sys
++import time
++from datetime import UTC, datetime
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[4]
++LOG = ROOT / "docs/validation/v0.5.15/run-log.jsonl"
++RUNS = ROOT / ".cache/v0515/runs"
++BELOW_NORMAL = 0x00004000
++CPUS = range(8, 32)
++OUTCOME = re.compile(r"^  ([a-z_]+): ([A-Z_]+)\b")
++
++
++def _now() -> str:
++    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
++
++
++def _append(entry: dict) -> None:
++    LOG.parent.mkdir(parents=True, exist_ok=True)
++    with LOG.open("a", encoding="utf-8", newline="\n") as fh:
++        fh.write(json.dumps(entry, sort_keys=True) + "\n")
++
++
++def _seq() -> int:
++    n = 0
++    if LOG.exists():
++        for line in LOG.read_text(encoding="utf-8").splitlines():
++            if line.strip() and json.loads(line).get("event") == "before":
++                n += 1
++    return n + 1
++
++
++def _pin() -> str:
++    if os.name != "nt":
++        return "not pinned (not Windows)"
++    import ctypes
++
++    mask = sum(1 << c for c in CPUS)
++    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
++    kernel32.GetCurrentProcess.restype = ctypes.c_void_p
++    kernel32.SetProcessAffinityMask.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
++    if not kernel32.SetProcessAffinityMask(kernel32.GetCurrentProcess(), mask):
++        raise OSError(ctypes.get_last_error(), "SetProcessAffinityMask failed")
++    return f"CPUs {CPUS.start} to {CPUS.stop - 1}"
++
++
++def _git(*args: str) -> bytes:
++    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=True).stdout
++
++
++def _coverage(report: Path) -> dict:
++    if not report.is_file():
++        return {}
++    out: dict[str, dict[str, int]] = {}
++    current = None
++    for line in report.read_text(encoding="utf-8").splitlines():
++        if line.startswith("## "):
++            current = line[3:].strip()
++            out[current] = {"tests": 0, "zero_or_no_coverage": 0}
++        elif current and line.startswith("| ") and not line.startswith("| test"):
++            cells = [c.strip() for c in line.strip("|").split("|")]
++            out[current]["tests"] += 1
++            if cells[3] == "none declared" or cells[3].split(" ")[0] == "0":
++                out[current]["zero_or_no_coverage"] += 1
++    return out
++
++
++def _sha(path: Path) -> str | None:
++    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
++
++
++def main() -> int:
++    args = sys.argv[1:]
++    if len(args) < 4 or args[2] != "--":
++        print('usage: run.py "<question>" <out folder> -- <command> [args...]', file=sys.stderr)
++        return 2
++    question, out_folder, cmd = args[0], ROOT / args[1], args[3:]
++    if cmd[0] == "{python}":
++        cmd = [sys.executable, *cmd[1:]]
++    pinned = _pin()
++    seq = _seq()
++    run_dir = RUNS / f"{seq:04d}"
++    run_dir.mkdir(parents=True, exist_ok=True)
++    head = _git("rev-parse", "HEAD").decode().strip()
++    patch = _git("diff", "HEAD", "--binary")
++    _append({"event": "before", "seq": seq, "utc": _now(), "question": question, "argv": cmd,
++             "head": head, "patch_sha256": hashlib.sha256(patch).hexdigest(),
++             "patch_bytes": len(patch), "pinned": pinned,
++             "tool_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()})  # fmt: skip
++    flags = BELOW_NORMAL if os.name == "nt" else 0
++    t0 = time.monotonic()
++    with (run_dir / "stdout.txt").open("wb") as so, (run_dir / "stderr.txt").open("wb") as se:
++        code = subprocess.run(cmd, cwd=ROOT, stdout=so, stderr=se, creationflags=flags).returncode  # noqa: S603
++    wall = round(time.monotonic() - t0, 3)
++    out = (run_dir / "stdout.txt").read_bytes()
++    text = out.decode("utf-8", "replace")
++    outcomes = dict(m.groups() for m in map(OUTCOME.match, text.splitlines()) if m)
++    status = [ln for ln in text.splitlines() if ln.startswith(("DEMO ", "expectations not"))]
++    _append({"event": "after", "seq": seq, "utc": _now(), "exit_code": code, "wall_s": wall,
++             "stdout_bytes": len(out), "stdout_sha256": hashlib.sha256(out).hexdigest(),
++             "outcomes": outcomes, "status_lines": status,
++             "coverage": _coverage(out_folder / "report.md"),
++             "report_md_sha256": _sha(out_folder / "report.md"),
++             "report_html_sha256": _sha(out_folder / "report.html")})  # fmt: skip
++    print(json.dumps({"seq": seq, "exit_code": code, "wall_s": wall,
++                      "out": run_dir.relative_to(ROOT).as_posix()}))  # fmt: skip
++    return code
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/src/refute/cli.py b/src/refute/cli.py
+index b58da43b..152169af 100644
+--- a/src/refute/cli.py
++++ b/src/refute/cli.py
+@@ -437,6 +437,37 @@ def archive_command(
+     typer.echo(f"{digest}  {path}")
+ 
+ 
++@app.command("demo")
++def demo_command(
++    out: Annotated[
++        Path, typer.Option("--out", help="A new or empty folder for the report.")
++    ] = Path("refute-demo"),
++    seed: Annotated[
++        int, typer.Option("--seed", help="Seed of the synthetic data; expectations hold for 3.")
++    ] = 3,
++    open_report: Annotated[
++        bool, typer.Option("--open", help="Open report.html in the browser.")
++    ] = False,
++) -> None:
++    """Five synthetic scenarios, offline, in seconds: exploratory, a synthetic demonstration
++    (method_status: not_validated), not a verdict on any real star."""
++    from refute.core.runner import default_workers
++    from refute.demo import MAX_WORKERS, DemoError, run_demo, summary_lines
++
++    try:
++        result = run_demo(out, seed=seed, workers=min(MAX_WORKERS, default_workers()))
++    except DemoError as exc:
++        typer.echo(str(exc), err=True)
++        raise typer.Exit(2) from exc
++    for line in summary_lines(result):
++        _echo_safely(line)
++    if open_report:
++        import webbrowser
++
++        webbrowser.open((result.out / "report.html").resolve().as_uri())
++    raise typer.Exit(1 if result.mismatches else 0)
++
++
+ review_app = typer.Typer(no_args_is_help=True, help="Independent reviewer reports.")
+ app.add_typer(review_app, name="review")
+ 
+diff --git a/src/refute/demo/__init__.py b/src/refute/demo/__init__.py
+new file mode 100644
+index 00000000..f2186f4b
+--- /dev/null
++++ b/src/refute/demo/__init__.py
+@@ -0,0 +1,323 @@
++"""``refute demo``: Refute's core idea on synthetic data, offline and in seconds.
++
++The v0.5.15 charter (docs/plans/v0.5.15-charter.md), sections 2, 4 and 6, and
++docs/plans/refute-demo-proposal.md, section 2. **Exploratory**, a synthetic demonstration:
++``method_status: not_validated``; not a verdict on any real star.
++
++It writes no science of its own. It only wires existing code: the generator
++``refute.packs.tess.synthetic.scenario_data``, the test suite's fast plan ``fast_plan_dict()``
++(not a v0.5-line battery), ``refute.packs.tess.pipeline.analyze_data`` and the dossier figure
++``plot_odd_even`` (``plot_full`` when nothing was found); it renders their outputs as
++``report.md`` and ``report.html`` and compares each scenario's class with ``expected.json``. A
++difference prints ``DEMO MISMATCH`` and exits 1. Changing ``expected.json`` is a reviewed change,
++never an update to make the demo pass.
++
++No network and no data cache: the light curves are made in memory. It writes only under its
++output folder, which must be new or empty (third-party libraries keep their own caches, such as
++matplotlib's font cache in the user's folder). At most two worker processes.
++"""
++
++from __future__ import annotations
++
++import html
++import json
++import time
++from dataclasses import dataclass
++from pathlib import Path
++from typing import Any
++
++SCENARIOS = ("planet", "eb_secondary", "eb_odd_even", "blend", "noise")
++DEFAULT_SEED = 3
++MAX_WORKERS = 2
++EXPECTED_FILE = Path(__file__).with_name("expected.json")
++METHOD_STATUS = "not_validated"
++# docs/plans/refute-demo-proposal.md, section 2.2, item 5: no output says these words
++FORBIDDEN_WORDS = ("confirmed", "discovery", "planet found")
++
++# What each scenario injects, as refute.packs.tess.synthetic.scenario_data makes it.
++INJECTED = {
++    "planet": "a transit-like dip: period 3.7 d, depth 2000 ppm, duration 2.5 h (PLANET)",
++    "eb_secondary": (
++        "an eclipsing binary: period 2.9 d, primary depth 5000 ppm, duration 3 h, "
++        "and a secondary eclipse of 1500 ppm at phase 0.5"
++    ),
++    "eb_odd_even": (
++        "an eclipsing binary: period 1.8 d, depth 6000 ppm, duration 2 h, "
++        "odd eclipses at 0.75 of the even depth"
++    ),
++    "blend": (
++        "no signal on the target; a neighbour 2 pixels away, at 0.3 of the target's flux, "
++        "eclipses with period 2.3 d and depth 80000 ppm (BLEND_NEIGHBOR, BLEND_SCENE)"
++    ),
++    "noise": "no signal: noise and a slow trend only",
++}
++
++HEADER = (
++    "**Exploratory: a synthetic demonstration.** Each light curve below is made by Refute's own "
++    "generator, with a known injected signal, and checked by the same code that checks real "
++    "data. It is not a verdict on any real star, and it validates nothing: "
++    f"`method_status: {METHOD_STATUS}`."
++)
++
++
++class DemoError(Exception):
++    """The demo cannot run as asked (for example, the output folder is not empty)."""
++
++
++@dataclass(frozen=True)
++class DemoResult:
++    out: Path
++    seed: int
++    scenarios: list[dict[str, Any]]
++    expected: dict[str, str] | None  # None when the seed is not the fixed one
++    mismatches: list[str]
++    elapsed_s: float
++
++
++def plan_dict() -> dict:
++    from refute.packs.tess.synthetic import fast_plan_dict
++
++    return fast_plan_dict()
++
++
++def load_expected() -> dict[str, Any]:
++    return json.loads(EXPECTED_FILE.read_text(encoding="utf-8"))
++
++
++class _Folder:
++    """The ``writer`` the dossier figures expect: ``path(rel)`` under one folder."""
++
++    def __init__(self, base: Path):
++        self.base = base
++
++    def path(self, rel: str) -> Path:
++        p = self.base / rel
++        p.parent.mkdir(parents=True, exist_ok=True)
++        return p
++
++
++def shown_status(test: dict[str, Any]) -> str:
++    """The status the report shows: a PASS that examined no data is shown ``INCONCLUSIVE``
++    (the non-negotiable coverage rule), never as a pass."""
++    if test["status"] == "PASS" and not test["coverage"]:
++        return "INCONCLUSIVE"
++    return test["status"]
++
++
++def run_scenario(task: tuple[str, int, str]) -> dict[str, Any]:
++    """Top-level (picklable): generate, analyse and plot one scenario; a plain summary."""
++    from refute.packs.tess.params import TessTestPlan
++    from refute.packs.tess.pipeline import analyze_data
++    from refute.packs.tess.plots import plot_full, plot_odd_even
++    from refute.packs.tess.synthetic import scenario_data
++
++    name, seed, out = task
++    data = scenario_data(name, seed)
++    analysis = analyze_data(data, TessTestPlan.model_validate(plan_dict()))
++    cand = analysis.gauntlet.candidate
++    flat = analysis.gauntlet.flattened or analysis.flattened_search
++    folder = _Folder(Path(out) / name)
++    if cand is not None:
++        plot = plot_odd_even(folder, flat, cand)
++    else:
++        plot = plot_full(folder, data, flat, None)
++    found = None
++    if cand is not None:
++        found = {
++            "period_days": cand.period,
++            "depth_ppm": cand.depth * 1e6,
++            "duration_hours": cand.duration * 24.0,
++            "snr": cand.snr,
++            "n_transits": cand.n_transits,
++        }
++    tests = [
++        {
++            "name": t.name,
++            "status": t.status.value,
++            "severity": t.severity.value,
++            "coverage": t.coverage,
++            "coverage_unit": t.coverage_unit,
++        }
++        # the tests' own messages are not shown: they are the pack's wording for real claims
++        # (the holdout's says its predictions were "confirmed"), which the demo may not print
++        for t in analysis.tests
++    ]
++    return {
++        "scenario": name,
++        "seed": seed,
++        "injected": INJECTED[name],
++        "found": found,
++        "tests": tests,
++        "class": analysis.verdict,
++        "reason": analysis.verdict_reason,
++        "plot": f"{name}/{plot}",
++    }
++
++
++def run_demo(out: Path, seed: int = DEFAULT_SEED, workers: int = MAX_WORKERS) -> DemoResult:
++    """Run the five scenarios, write the two reports under ``out`` and compare the classes."""
++    from refute.core.runner import run_processes
++
++    out = Path(out)
++    if out.exists() and (not out.is_dir() or any(out.iterdir())):
++        raise DemoError(f"the output folder is not empty: {out}; choose a new --out")
++    out.mkdir(parents=True, exist_ok=True)
++    workers = max(1, min(MAX_WORKERS, workers))
++    start = time.perf_counter()
++    tasks = [(name, seed, str(out)) for name in SCENARIOS]
++    scenarios = run_processes(run_scenario, tasks, workers)
++    expected = None
++    mismatches = []
++    if seed == DEFAULT_SEED:
++        spec = load_expected()
++        expected = dict(spec["classes"])
++        for s in scenarios:
++            if expected.get(s["scenario"]) != s["class"]:
++                mismatches.append(
++                    f"{s['scenario']}: expected {expected.get(s['scenario'])}, got {s['class']}"
++                )
++    result = DemoResult(out, seed, scenarios, expected, mismatches, time.perf_counter() - start)
++    (out / "report.md").write_text(render_markdown(result), encoding="utf-8", newline="\n")
++    (out / "report.html").write_text(render_html(result), encoding="utf-8", newline="\n")
++    return result
++
++
++def _plan_line() -> str:
++    return (
++        f"Plan executed: `fast_plan_dict()` = `{json.dumps(plan_dict(), sort_keys=True)}`, the "
++        "test suite's fast plan (not a v0.5-line battery)."
++    )
++
++
++def _expectation_line(result: DemoResult) -> str:
++    if result.expected is None:
++        return (
++            f"Seed {result.seed}: the expectations are written for the fixed seed "
++            f"{DEFAULT_SEED} only, so they were not checked."
++        )
++    if result.mismatches:
++        return "Expectations (`expected.json`): DEMO MISMATCH: " + "; ".join(result.mismatches)
++    return f"Expectations (`expected.json`, seed {DEFAULT_SEED}): every class as expected."
++
++
++def _coverage(test: dict[str, Any]) -> str:
++    if test["coverage"] is None:
++        return "none declared"
++    return f"{test['coverage']} {test['coverage_unit']}".strip()
++
++
++def _found_text(found: dict[str, Any] | None) -> str:
++    if found is None:
++        return "nothing: no candidate passed the search, so there was nothing to attack"
++    return (
++        f"a periodic dip: period {found['period_days']:.4f} d, depth {found['depth_ppm']:.0f} ppm, "
++        f"duration {found['duration_hours']:.2f} h, SNR {found['snr']:.1f}, "
++        f"{found['n_transits']} transits"
++    )
++
++
++def render_markdown(result: DemoResult) -> str:
++    lines = [
++        "# Refute demo: five synthetic scenarios",
++        "",
++        HEADER,
++        "",
++        f"- {_plan_line()}",
++        f"- Seed: {result.seed}.",
++        f"- {_expectation_line(result)}",
++        "",
++    ]
++    for s in result.scenarios:
++        expected = result.expected.get(s["scenario"]) if result.expected else None
++        lines += [
++            f"## {s['scenario']}",
++            "",
++            f"- **Injected:** {s['injected']}.",
++            f"- **The search found:** {_found_text(s['found'])}.",
++            f"- **Class:** {s['class']}"
++            + (f" (expected {expected})" if expected is not None else "")
++            + f". {s['reason']}",
++            "",
++            "| test | status | severity | coverage |",
++            "|---|---|---|---|",
++        ]
++        for t in s["tests"]:
++            lines.append(f"| {t['name']} | {shown_status(t)} | {t['severity']} | {_coverage(t)} |")
++        lines += ["", f"![{s['scenario']}]({s['plot']})", ""]
++    lines += [
++        "---",
++        "",
++        "Synthetic demonstration; exploratory; `method_status: not_validated`. Not a verdict on "
++        "any real star.",
++        "",
++    ]
++    return "\n".join(lines)
++
++
++def render_html(result: DemoResult) -> str:
++    e = html.escape
++    parts = [
++        "<!doctype html>",
++        '<html lang="en"><head><meta charset="utf-8">',
++        "<title>Refute demo: five synthetic scenarios</title>",
++        "<style>body{font-family:sans-serif;max-width:60em;margin:2em auto;padding:0 1em}"
++        "table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2em .5em;"
++        "text-align:left;vertical-align:top}img{max-width:100%}</style>",
++        "</head><body>",
++        "<h1>Refute demo: five synthetic scenarios</h1>",
++        "<p><strong>Exploratory: a synthetic demonstration.</strong> Each light curve below is "
++        "made by Refute's own generator, with a known injected signal, and checked by the same "
++        "code that checks real data. It is not a verdict on any real star, and it validates "
++        f"nothing: <code>method_status: {METHOD_STATUS}</code>.</p>",
++        "<ul>",
++        f"<li>{e(_plan_line())}</li>",
++        f"<li>Seed: {result.seed}.</li>",
++        f"<li>{e(_expectation_line(result))}</li>",
++        "</ul>",
++    ]
++    for s in result.scenarios:
++        expected = result.expected.get(s["scenario"]) if result.expected else None
++        klass = e(s["class"]) + (f" (expected {e(expected)})" if expected is not None else "")
++        parts += [
++            f"<h2>{e(s['scenario'])}</h2>",
++            "<ul>",
++            f"<li><strong>Injected:</strong> {e(s['injected'])}.</li>",
++            f"<li><strong>The search found:</strong> {e(_found_text(s['found']))}.</li>",
++            f"<li><strong>Class:</strong> {klass}. {e(s['reason'])}</li>",
++            "</ul>",
++            "<table><tr><th>test</th><th>status</th><th>severity</th><th>coverage</th></tr>",
++        ]
++        for t in s["tests"]:
++            parts.append(
++                f"<tr><td>{e(t['name'])}</td><td>{e(shown_status(t))}</td>"
++                f"<td>{e(t['severity'])}</td><td>{e(_coverage(t))}</td></tr>"
++            )
++        parts += ["</table>", f'<p><img src="{e(s["plot"])}" alt="{e(s["scenario"])}"></p>']
++    parts += [
++        "<hr><p>Synthetic demonstration; exploratory; <code>method_status: not_validated</code>. "
++        "Not a verdict on any real star.</p>",
++        "</body></html>",
++        "",
++    ]
++    return "\n".join(parts)
++
++
++def summary_lines(result: DemoResult) -> list[str]:
++    """What the command prints."""
++    lines = [
++        "Refute demo: exploratory, a synthetic demonstration; method_status: not_validated; "
++        "not a verdict on any real star.",
++    ]
++    for s in result.scenarios:
++        expected = result.expected.get(s["scenario"]) if result.expected else None
++        tail = f" (expected {expected})" if expected is not None else ""
++        lines.append(f"  {s['scenario']}: {s['class']}{tail}")
++    if result.expected is None:
++        lines.append(f"expectations not checked: seed {result.seed} is not the fixed seed 3")
++    elif result.mismatches:
++        lines += [f"DEMO MISMATCH: {m}" for m in result.mismatches]
++    else:
++        lines.append(f"DEMO OK: {len(result.scenarios)} of {len(SCENARIOS)} classes as expected")
++    lines.append(f"report: {result.out / 'report.md'} and {result.out / 'report.html'}")
++    lines.append(f"elapsed: {result.elapsed_s:.1f} s")
++    return lines
+diff --git a/src/refute/demo/expected.json b/src/refute/demo/expected.json
+new file mode 100644
+index 00000000..80fa137d
+--- /dev/null
++++ b/src/refute/demo/expected.json
+@@ -0,0 +1,20 @@
++{
++  "schema": "refute-demo-expected-1",
++  "seed": 3,
++  "plan": "refute.packs.tess.synthetic.fast_plan_dict()",
++  "classes": {
++    "planet": "SURVIVED",
++    "eb_secondary": "REFUTED",
++    "eb_odd_even": "REFUTED",
++    "blend": "REFUTED",
++    "noise": "INCONCLUSIVE"
++  },
++  "sources": {
++    "planet": "the scenario's purpose, a transit that should survive (docs/plans/refute-demo-proposal.md, section 2.1); tests/test_dossier.py::test_replicate_run_writes_a_complete_dossier asserts SURVIVED for the synthetic planet in a replicate run",
++    "eb_secondary": "tests/test_gauntlet_secondary.py::test_deep_secondary_eclipse_is_fatal",
++    "eb_odd_even": "tests/test_gauntlet_odd_even.py::test_eclipsing_binary_with_unequal_eclipses_is_refuted",
++    "blend": "tests/test_battery.py::test_blend_is_refuted_end_to_end",
++    "noise": "tests/test_gauntlet_snr.py::test_pure_noise_fails_the_gate_and_is_inconclusive"
++  },
++  "note": "Written before the demo's first run (block CK, step 4, #218). Changing this file is a reviewed change, never an update to make the demo pass."
++}
+diff --git a/tests/test_demo.py b/tests/test_demo.py
+new file mode 100644
+index 00000000..c712ee59
+--- /dev/null
++++ b/tests/test_demo.py
+@@ -0,0 +1,218 @@
++"""``refute demo`` (the v0.5.15 charter, section 6; docs/plans/refute-demo-proposal.md, section
++2.2): offline, every test with its status and coverage, zero coverage never a pass, the
++expectation file, the forbidden words, the labels.
++
++The suite runs with ``--disable-socket`` (pytest-socket); the full demo runs here in this process
++(one worker), so any network access would fail it.
++"""
++
++from __future__ import annotations
++
++import json
++import platform
++import re
++import socket
++import subprocess
++import sys
++import time
++import warnings
++
++import pytest
++from typer.testing import CliRunner
++
++import refute.demo as demo
++from refute.cli import app
++
++# The words no demo output may contain (the proposal, section 2.2, item 5), case-insensitive.
++WORDS = ("confirmed", "discovery", "planet found")
++
++
++@pytest.fixture(scope="module")
++def full(tmp_path_factory):
++    """The real demo at the fixed seed, in this process."""
++    base = tmp_path_factory.mktemp("demo")
++    before = sorted(p.name for p in base.iterdir())
++    result = demo.run_demo(base / "out", workers=1)
++    after = sorted(p.name for p in base.iterdir())
++    return result, before, after
++
++
++def _texts(result) -> dict[str, str]:
++    return {
++        "report.md": (result.out / "report.md").read_text("utf-8"),
++        "report.html": (result.out / "report.html").read_text("utf-8"),
++        "stdout": "\n".join(demo.summary_lines(result)),
++    }
++
++
++def test_the_command_through_the_cli_and_its_wall_time(tmp_path):
++    """The proposal's 2.2, item 2 (under 30 s on CI's ubuntu job): the command as a user runs it,
++    in a new process with its two workers. The wall time, interpreter start included, is reported
++    as a warning (it shows in the CI log's warnings summary); the time limit is assessed in the
++    phase report, not by this test, so a slow runner records the criterion as not met instead of
++    failing CI."""
++    start = time.perf_counter()
++    done = subprocess.run(
++        [sys.executable, "-m", "refute.cli", "demo", "--out", str(tmp_path / "o")],
++        cwd=tmp_path, capture_output=True, text=True, encoding="utf-8", timeout=900,
++    )  # fmt: skip
++    wall = time.perf_counter() - start
++    warnings.warn(
++        f"refute demo through the CLI (at most 2 workers): {wall:.1f} s wall on "
++        f"{platform.system()} / Python {platform.python_version()}",
++        UserWarning,
++        stacklevel=1,
++    )
++    assert done.returncode == 0, done.stdout + done.stderr
++    assert "DEMO OK: 5 of 5 classes as expected" in done.stdout
++    assert sorted(p.name for p in tmp_path.iterdir()) == ["o"]
++    for word in WORDS:
++        assert word not in done.stdout.lower()
++
++
++def test_the_socket_is_disabled_in_this_suite():
++    with pytest.raises(Exception, match="(?i)socket"):
++        socket.socket(socket.AF_INET, socket.SOCK_STREAM)
++
++
++def test_the_demo_runs_offline_and_matches_the_expectation_file(full):
++    result, before, after = full
++    assert [s["scenario"] for s in result.scenarios] == list(demo.SCENARIOS)
++    assert result.mismatches == []
++    expected = demo.load_expected()
++    assert expected["seed"] == demo.DEFAULT_SEED == 3
++    assert {s["scenario"]: s["class"] for s in result.scenarios} == expected["classes"]
++    # it wrote only its output folder
++    assert before == [] and after == ["out"]
++    names = sorted(p.relative_to(result.out).as_posix() for p in result.out.rglob("*.*"))
++    assert "report.md" in names and "report.html" in names
++    assert all(n.startswith(demo.SCENARIOS) or n.startswith("report.") for n in names)
++
++
++def test_every_test_is_reported_with_status_and_coverage(full):
++    result, _, _ = full
++    md = (result.out / "report.md").read_text("utf-8")
++    for s in result.scenarios:
++        section = md.split(f"## {s['scenario']}\n", 1)[1].split("\n## ", 1)[0]
++        rows = [
++            r for r in section.splitlines() if r.startswith("| ") and not r.startswith("| test")
++        ]
++        assert len(rows) == len(s["tests"]) > 0
++        for t, row in zip(s["tests"], rows, strict=True):
++            cells = [c.strip() for c in row.strip("|").split("|")]
++            assert cells[0] == t["name"]
++            assert cells[1] in ("PASS", "FAIL", "INCONCLUSIVE")
++            assert cells[3]  # coverage, or "none declared"
++            if cells[1] == "PASS":
++                assert t["coverage"], f"{s['scenario']}/{t['name']}: a PASS with zero coverage"
++
++
++def test_zero_coverage_is_shown_inconclusive_never_pass():
++    assert demo.shown_status({"status": "PASS", "coverage": 0}) == "INCONCLUSIVE"
++    assert demo.shown_status({"status": "PASS", "coverage": None}) == "INCONCLUSIVE"
++    assert demo.shown_status({"status": "PASS", "coverage": 3}) == "PASS"
++    assert demo.shown_status({"status": "FAIL", "coverage": 0}) == "FAIL"
++
++
++def test_no_output_says_a_forbidden_word(full):
++    assert demo.FORBIDDEN_WORDS == WORDS
++    result, _, _ = full
++    for where, text in _texts(result).items():
++        for word in WORDS:
++            assert not re.search(re.escape(word), text, re.IGNORECASE), f"{word!r} in {where}"
++
++
++def test_the_labels_are_in_every_output(full):
++    result, _, _ = full
++    for where, text in _texts(result).items():
++        low = text.lower()
++        assert "exploratory" in low, where
++        assert "synthetic demonstration" in low, where
++        assert "method_status: not_validated" in low, where
++        assert "not a verdict on any real star" in low, where
++    for where in ("report.md", "report.html"):
++        assert "fast_plan_dict()" in _texts(result)[where], where
++
++
++# --- the command, with the scenarios replaced by canned summaries (fast) -------------------------
++
++
++def _canned(task):
++    name, seed, _out = task
++    return {
++        "scenario": name,
++        "seed": seed,
++        "injected": demo.INJECTED[name],
++        "found": None,
++        "tests": [
++            {
++                "name": "snr",
++                "status": "PASS",
++                "severity": "gate",
++                "coverage": 4,
++                "coverage_unit": "transits",
++                "message": "m",
++            }
++        ],  # fmt: skip
++        "class": "INCONCLUSIVE",
++        "reason": "r",
++        "plot": f"{name}/plots/full.png",
++    }
++
++
++@pytest.fixture
++def canned(monkeypatch):
++    monkeypatch.setattr(demo, "run_scenario", _canned)
++    monkeypatch.setenv("REFUTE_WORKERS", "1")
++
++
++def test_a_mismatch_prints_demo_mismatch_and_exits_1(canned, tmp_path):
++    res = CliRunner().invoke(app, ["demo", "--out", str(tmp_path / "o")])
++    assert res.exit_code == 1, res.output
++    assert "DEMO MISMATCH: planet: expected SURVIVED, got INCONCLUSIVE" in res.output
++    assert "DEMO MISMATCH" in (tmp_path / "o" / "report.md").read_text("utf-8")
++
++
++def test_matching_expectations_exit_0(canned, tmp_path, monkeypatch):
++    spec = demo.load_expected()
++    spec["classes"] = dict.fromkeys(demo.SCENARIOS, "INCONCLUSIVE")
++    path = tmp_path / "expected.json"
++    path.write_text(json.dumps(spec), "utf-8")
++    monkeypatch.setattr(demo, "EXPECTED_FILE", path)
++    res = CliRunner().invoke(app, ["demo", "--out", str(tmp_path / "o")])
++    assert res.exit_code == 0, res.output
++    assert "DEMO OK: 5 of 5" in res.output
++
++
++def test_another_seed_does_not_check_expectations(canned, tmp_path):
++    res = CliRunner().invoke(app, ["demo", "--out", str(tmp_path / "o"), "--seed", "7"])
++    assert res.exit_code == 0, res.output
++    assert "expectations not checked: seed 7" in res.output
++    assert "DEMO MISMATCH" not in res.output
++
++
++def test_a_non_empty_output_folder_is_refused(canned, tmp_path):
++    (tmp_path / "o").mkdir()
++    (tmp_path / "o" / "keep.txt").write_text("keep", "utf-8")
++    res = CliRunner().invoke(app, ["demo", "--out", str(tmp_path / "o")])
++    assert res.exit_code == 2
++    assert sorted(p.name for p in (tmp_path / "o").iterdir()) == ["keep.txt"]
++
++
++def test_at_most_two_workers(monkeypatch, tmp_path):
++    seen = {}
++
++    def fake(fn, tasks, workers):
++        seen["workers"] = workers
++        return [_canned(t) for t in tasks]
++
++    monkeypatch.setattr("refute.core.runner.run_processes", fake)
++    demo.run_demo(tmp_path / "a", workers=16)
++    assert seen["workers"] == demo.MAX_WORKERS == 2
++
++
++def test_the_expectation_file_names_the_five_scenarios():
++    spec = demo.load_expected()
++    assert spec["schema"] == "refute-demo-expected-1"
++    assert set(spec["classes"]) == set(demo.SCENARIOS) == set(spec["sources"])
++    assert set(demo.INJECTED) == set(demo.SCENARIOS)

@@ -1,0 +1,525 @@
+diff --git a/docs/validation/v0.5.15/tools/run.py b/docs/validation/v0.5.15/tools/run.py
+index 6ba79283..7e6656c6 100644
+--- a/docs/validation/v0.5.15/tools/run.py
++++ b/docs/validation/v0.5.15/tools/run.py
+@@ -13,8 +13,11 @@ and the coverage of the report it wrote (``<out folder>/report.md``: per scenari
+ tests and of tests with zero or no coverage), and the SHA-256 of both reports. Output goes to
+ ``.cache/v0515/runs/<seq>/stdout.txt`` and ``stderr.txt``. ``{python}`` as the first word is
+ replaced by this interpreter. On Windows this process pins itself to CPUs 8 to 31 before the
+-command starts (the child inherits it) and runs the child at BelowNormal priority. An interrupted
+-run leaves its ``before`` line without an ``after`` line: an abandoned attempt.
++command starts (the child inherits it) and runs the child at BelowNormal priority. The out folder
++must not exist (an earlier run's reports are never read as this run's); otherwise nothing is
++launched or logged. A launch error or an interruption that this process sees is logged as an
++``after`` line with ``failure``; a run killed with this process leaves its ``before`` line alone:
++an abandoned attempt.
+ """
+ 
+ from __future__ import annotations
+@@ -101,6 +104,10 @@ def main() -> int:
+         print('usage: run.py "<question>" <out folder> -- <command> [args...]', file=sys.stderr)
+         return 2
+     question, out_folder, cmd = args[0], ROOT / args[1], args[3:]
++    if out_folder.exists():
++        # an earlier run's reports must never be read as this run's evidence; nothing is launched
++        print(f"the out folder exists: {out_folder}; use a new one", file=sys.stderr)
++        return 2
+     if cmd[0] == "{python}":
+         cmd = [sys.executable, *cmd[1:]]
+     pinned = _pin()
+@@ -115,8 +122,16 @@ def main() -> int:
+              "tool_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()})  # fmt: skip
+     flags = BELOW_NORMAL if os.name == "nt" else 0
+     t0 = time.monotonic()
+-    with (run_dir / "stdout.txt").open("wb") as so, (run_dir / "stderr.txt").open("wb") as se:
+-        code = subprocess.run(cmd, cwd=ROOT, stdout=so, stderr=se, creationflags=flags).returncode  # noqa: S603
++    try:
++        with (run_dir / "stdout.txt").open("wb") as so, (run_dir / "stderr.txt").open("wb") as se:
++            code = subprocess.run(
++                cmd, cwd=ROOT, stdout=so, stderr=se, creationflags=flags
++            ).returncode  # noqa: S603
++    except BaseException as error:  # a launch error or an interruption, recorded, then raised
++        _append({"event": "after", "seq": seq, "utc": _now(), "exit_code": None,
++                 "wall_s": round(time.monotonic() - t0, 3),
++                 "failure": f"{type(error).__name__}: {error}"})  # fmt: skip
++        raise
+     wall = round(time.monotonic() - t0, 3)
+     out = (run_dir / "stdout.txt").read_bytes()
+     text = out.decode("utf-8", "replace")
+diff --git a/src/refute/cli.py b/src/refute/cli.py
+index 152169af..7b532d2d 100644
+--- a/src/refute/cli.py
++++ b/src/refute/cli.py
+@@ -443,7 +443,8 @@ def demo_command(
+         Path, typer.Option("--out", help="A new or empty folder for the report.")
+     ] = Path("refute-demo"),
+     seed: Annotated[
+-        int, typer.Option("--seed", help="Seed of the synthetic data; expectations hold for 3.")
++        int,
++        typer.Option("--seed", min=0, help="Seed of the synthetic data; expectations hold for 3."),
+     ] = 3,
+     open_report: Annotated[
+         bool, typer.Option("--open", help="Open report.html in the browser.")
+diff --git a/src/refute/demo/__init__.py b/src/refute/demo/__init__.py
+index f2186f4b..cb545069 100644
+--- a/src/refute/demo/__init__.py
++++ b/src/refute/demo/__init__.py
+@@ -13,14 +13,17 @@ difference prints ``DEMO MISMATCH`` and exits 1. Changing ``expected.json`` is a
+ never an update to make the demo pass.
+ 
+ No network and no data cache: the light curves are made in memory. It writes only under its
+-output folder, which must be new or empty (third-party libraries keep their own caches, such as
+-matplotlib's font cache in the user's folder). At most two worker processes.
++output folder, which must be new or empty and whose parent must exist; matplotlib's configuration
++and font cache go to ``<out>/.matplotlib`` for the run. At most two worker processes. A test that
++examined no data is shown ``INCONCLUSIVE``, whatever it recorded. The tests' own messages are not
++shown (the holdout's wording, written for real claims, would break the forbidden-word rule).
+ """
+ 
+ from __future__ import annotations
+ 
+ import html
+ import json
++import os
+ import time
+ from dataclasses import dataclass
+ from pathlib import Path
+@@ -31,6 +34,7 @@ DEFAULT_SEED = 3
+ MAX_WORKERS = 2
+ EXPECTED_FILE = Path(__file__).with_name("expected.json")
+ METHOD_STATUS = "not_validated"
++MPL_ENV = "MPLCONFIGDIR"
+ # docs/plans/refute-demo-proposal.md, section 2.2, item 5: no output says these words
+ FORBIDDEN_WORDS = ("confirmed", "discovery", "planet found")
+ 
+@@ -52,12 +56,13 @@ INJECTED = {
+     "noise": "no signal: noise and a slow trend only",
+ }
+ 
+-HEADER = (
+-    "**Exploratory: a synthetic demonstration.** Each light curve below is made by Refute's own "
+-    "generator, with a known injected signal, and checked by the same code that checks real "
+-    "data. It is not a verdict on any real star, and it validates nothing: "
+-    f"`method_status: {METHOD_STATUS}`."
++INTRO = (
++    "Each light curve below is made by Refute's own generator: four carry a known injected "
++    "signal, and one (noise) carries none. Each is checked by the same code that checks real "
++    "data. It is not a verdict on any real star, and it validates nothing:"
+ )
++HEADER = f"**Exploratory: a synthetic demonstration.** {INTRO} `method_status: {METHOD_STATUS}`."
++PLAN_NAME = "refute.packs.tess.synthetic.fast_plan_dict()"
+ 
+ 
+ class DemoError(Exception):
+@@ -97,13 +102,28 @@ class _Folder:
+ 
+ 
+ def shown_status(test: dict[str, Any]) -> str:
+-    """The status the report shows: a PASS that examined no data is shown ``INCONCLUSIVE``
+-    (the non-negotiable coverage rule), never as a pass."""
+-    if test["status"] == "PASS" and not test["coverage"]:
+-        return "INCONCLUSIVE"
++    """The status the report shows. A test that examined no data (zero or no declared coverage) is
++    shown ``INCONCLUSIVE`` whatever it recorded (the charter, section 6), with the recorded status
++    beside it; the analysis's own result is not changed."""
++    if not test["coverage"]:
++        if test["status"] == "INCONCLUSIVE":
++            return "INCONCLUSIVE"
++        return f"INCONCLUSIVE (zero coverage; recorded {test['status']})"
+     return test["status"]
+ 
+ 
++def _candidate(cand: Any) -> dict[str, Any] | None:
++    if cand is None:
++        return None
++    return {
++        "period_days": cand.period,
++        "depth_ppm": cand.depth * 1e6,
++        "duration_hours": cand.duration * 24.0,
++        "snr": cand.snr,
++        "n_transits": cand.n_transits,
++    }
++
++
+ def run_scenario(task: tuple[str, int, str]) -> dict[str, Any]:
+     """Top-level (picklable): generate, analyse and plot one scenario; a plain summary."""
+     from refute.packs.tess.params import TessTestPlan
+@@ -114,22 +134,13 @@ def run_scenario(task: tuple[str, int, str]) -> dict[str, Any]:
+     name, seed, out = task
+     data = scenario_data(name, seed)
+     analysis = analyze_data(data, TessTestPlan.model_validate(plan_dict()))
+-    cand = analysis.gauntlet.candidate
++    cand = analysis.gauntlet.candidate  # the refitted candidate the tests attacked
+     flat = analysis.gauntlet.flattened or analysis.flattened_search
+     folder = _Folder(Path(out) / name)
+     if cand is not None:
+         plot = plot_odd_even(folder, flat, cand)
+     else:
+         plot = plot_full(folder, data, flat, None)
+-    found = None
+-    if cand is not None:
+-        found = {
+-            "period_days": cand.period,
+-            "depth_ppm": cand.depth * 1e6,
+-            "duration_hours": cand.duration * 24.0,
+-            "snr": cand.snr,
+-            "n_transits": cand.n_transits,
+-        }
+     tests = [
+         {
+             "name": t.name,
+@@ -146,7 +157,8 @@ def run_scenario(task: tuple[str, int, str]) -> dict[str, Any]:
+         "scenario": name,
+         "seed": seed,
+         "injected": INJECTED[name],
+-        "found": found,
++        "found": _candidate(analysis.search.candidate),
++        "tested": _candidate(cand),
+         "tests": tests,
+         "class": analysis.verdict,
+         "reason": analysis.verdict_reason,
+@@ -159,17 +171,34 @@ def run_demo(out: Path, seed: int = DEFAULT_SEED, workers: int = MAX_WORKERS) ->
+     from refute.core.runner import run_processes
+ 
+     out = Path(out)
++    if seed < 0:
++        raise DemoError(f"the seed must be 0 or more, got {seed}")
+     if out.exists() and (not out.is_dir() or any(out.iterdir())):
+         raise DemoError(f"the output folder is not empty: {out}; choose a new --out")
+-    out.mkdir(parents=True, exist_ok=True)
++    if not out.absolute().parent.is_dir():
++        raise DemoError(f"the folder that holds --out does not exist: {out.absolute().parent}")
++    spec = load_expected() if seed == DEFAULT_SEED else None
++    if spec is not None and (spec.get("seed") != DEFAULT_SEED or spec.get("plan") != PLAN_NAME):
++        raise DemoError(f"{EXPECTED_FILE.name} is for seed {spec.get('seed')} and plan "
++                        f"{spec.get('plan')}, not seed {DEFAULT_SEED} and {PLAN_NAME}")  # fmt: skip
++    out.mkdir(exist_ok=True)
+     workers = max(1, min(MAX_WORKERS, workers))
+     start = time.perf_counter()
+     tasks = [(name, seed, str(out)) for name in SCENARIOS]
+-    scenarios = run_processes(run_scenario, tasks, workers)
++    # matplotlib keeps its configuration and font cache here, under --out, for this run (the
++    # worker processes inherit it); the variable is restored afterwards
++    saved = os.environ.get(MPL_ENV)
++    os.environ[MPL_ENV] = str((out / ".matplotlib").absolute())
++    try:
++        scenarios = run_processes(run_scenario, tasks, workers)
++    finally:
++        if saved is None:
++            os.environ.pop(MPL_ENV, None)
++        else:
++            os.environ[MPL_ENV] = saved
+     expected = None
+     mismatches = []
+-    if seed == DEFAULT_SEED:
+-        spec = load_expected()
++    if spec is not None:
+         expected = dict(spec["classes"])
+         for s in scenarios:
+             if expected.get(s["scenario"]) != s["class"]:
+@@ -208,7 +237,7 @@ def _coverage(test: dict[str, Any]) -> str:
+ 
+ def _found_text(found: dict[str, Any] | None) -> str:
+     if found is None:
+-        return "nothing: no candidate passed the search, so there was nothing to attack"
++        return "no candidate"
+     return (
+         f"a periodic dip: period {found['period_days']:.4f} d, depth {found['depth_ppm']:.0f} ppm, "
+         f"duration {found['duration_hours']:.2f} h, SNR {found['snr']:.1f}, "
+@@ -234,6 +263,8 @@ def render_markdown(result: DemoResult) -> str:
+             "",
+             f"- **Injected:** {s['injected']}.",
+             f"- **The search found:** {_found_text(s['found'])}.",
++            "- **The tests attacked** (the candidate after its refit): "
++            f"{_found_text(s['tested'])}.",
+             f"- **Class:** {s['class']}"
+             + (f" (expected {expected})" if expected is not None else "")
+             + f". {s['reason']}",
+@@ -265,10 +296,8 @@ def render_html(result: DemoResult) -> str:
+         "text-align:left;vertical-align:top}img{max-width:100%}</style>",
+         "</head><body>",
+         "<h1>Refute demo: five synthetic scenarios</h1>",
+-        "<p><strong>Exploratory: a synthetic demonstration.</strong> Each light curve below is "
+-        "made by Refute's own generator, with a known injected signal, and checked by the same "
+-        "code that checks real data. It is not a verdict on any real star, and it validates "
+-        f"nothing: <code>method_status: {METHOD_STATUS}</code>.</p>",
++        f"<p><strong>Exploratory: a synthetic demonstration.</strong> {e(INTRO)} "
++        f"<code>method_status: {METHOD_STATUS}</code>.</p>",
+         "<ul>",
+         f"<li>{e(_plan_line())}</li>",
+         f"<li>Seed: {result.seed}.</li>",
+@@ -283,6 +312,8 @@ def render_html(result: DemoResult) -> str:
+             "<ul>",
+             f"<li><strong>Injected:</strong> {e(s['injected'])}.</li>",
+             f"<li><strong>The search found:</strong> {e(_found_text(s['found']))}.</li>",
++            "<li><strong>The tests attacked</strong> (the candidate after its refit): "
++            f"{e(_found_text(s['tested']))}.</li>",
+             f"<li><strong>Class:</strong> {klass}. {e(s['reason'])}</li>",
+             "</ul>",
+             "<table><tr><th>test</th><th>status</th><th>severity</th><th>coverage</th></tr>",
+@@ -307,6 +338,8 @@ def summary_lines(result: DemoResult) -> list[str]:
+     lines = [
+         "Refute demo: exploratory, a synthetic demonstration; method_status: not_validated; "
+         "not a verdict on any real star.",
++        f"plan executed: fast_plan_dict() ({PLAN_NAME}), the test suite's fast plan; "
++        f"seed {result.seed}",
+     ]
+     for s in result.scenarios:
+         expected = result.expected.get(s["scenario"]) if result.expected else None
+diff --git a/tests/test_demo.py b/tests/test_demo.py
+index c712ee59..7f37bdf5 100644
+--- a/tests/test_demo.py
++++ b/tests/test_demo.py
+@@ -8,6 +8,7 @@ The suite runs with ``--disable-socket`` (pytest-socket); the full demo runs her
+ 
+ from __future__ import annotations
+ 
++import html
+ import json
+ import platform
+ import re
+@@ -25,6 +26,12 @@ from refute.cli import app
+ 
+ # The words no demo output may contain (the proposal, section 2.2, item 5), case-insensitive.
+ WORDS = ("confirmed", "discovery", "planet found")
++# The tests of the fast plan on a synthetic target (tests/test_dossier.py names the same set).
++PLAN_TESTS = {
++    "snr", "odd_even", "secondary_eclipse", "plausibility", "centroid_shift", "aperture_depth",
++    "nearby_contamination", "period_alias", "systematics", "holdout_by_year",
++}  # fmt: skip
++STATUSES = ("PASS", "FAIL", "INCONCLUSIVE")
+ 
+ 
+ @pytest.fixture(scope="module")
+@@ -45,6 +52,11 @@ def _texts(result) -> dict[str, str]:
+     }
+ 
+ 
++def _no_word(text: str, where: str) -> None:
++    for word in WORDS:
++        assert not re.search(re.escape(word), text, re.IGNORECASE), f"{word!r} in {where}"
++
++
+ def test_the_command_through_the_cli_and_its_wall_time(tmp_path):
+     """The proposal's 2.2, item 2 (under 30 s on CI's ubuntu job): the command as a user runs it,
+     in a new process with its two workers. The wall time, interpreter start included, is reported
+@@ -66,8 +78,8 @@ def test_the_command_through_the_cli_and_its_wall_time(tmp_path):
+     assert done.returncode == 0, done.stdout + done.stderr
+     assert "DEMO OK: 5 of 5 classes as expected" in done.stdout
+     assert sorted(p.name for p in tmp_path.iterdir()) == ["o"]
+-    for word in WORDS:
+-        assert word not in done.stdout.lower()
++    _no_word(done.stdout, "stdout")
++    _no_word(done.stderr, "stderr")
+ 
+ 
+ def test_the_socket_is_disabled_in_this_suite():
+@@ -81,45 +93,84 @@ def test_the_demo_runs_offline_and_matches_the_expectation_file(full):
+     assert result.mismatches == []
+     expected = demo.load_expected()
+     assert expected["seed"] == demo.DEFAULT_SEED == 3
++    assert expected["plan"] == demo.PLAN_NAME
+     assert {s["scenario"]: s["class"] for s in result.scenarios} == expected["classes"]
+-    # it wrote only its output folder
++    # it wrote only its output folder: the reports, one figure per scenario, matplotlib's cache
+     assert before == [] and after == ["out"]
+-    names = sorted(p.relative_to(result.out).as_posix() for p in result.out.rglob("*.*"))
++    names = sorted(
++        p.relative_to(result.out).as_posix() for p in result.out.rglob("*") if p.is_file()
++    )
+     assert "report.md" in names and "report.html" in names
+-    assert all(n.startswith(demo.SCENARIOS) or n.startswith("report.") for n in names)
++    assert all(n.startswith((*demo.SCENARIOS, "report.", ".matplotlib/")) for n in names)
++
++
++def _md_rows(md: str, scenario: str) -> list[list[str]]:
++    section = md.split(f"## {scenario}\n", 1)[1].split("\n## ", 1)[0]
++    rows = [r for r in section.splitlines() if r.startswith("| ") and not r.startswith("| test")]
++    return [[c.strip() for c in r.strip("|").split("|")] for r in rows]
++
+ 
++def _html_rows(page: str, scenario: str) -> list[list[str]]:
++    section = page.split(f"<h2>{scenario}</h2>", 1)[1].split("<h2>", 1)[0]
++    rows = re.findall(r"<tr><td>(.*?)</td><td>(.*?)</td><td>(.*?)</td><td>(.*?)</td></tr>", section)
++    return [[html.unescape(c) for c in row] for row in rows]
+ 
+-def test_every_test_is_reported_with_status_and_coverage(full):
++
++def _coverage_cell(test) -> str:
++    if test.coverage is None:
++        return "none declared"
++    return f"{test.coverage} {test.coverage_unit}".strip()
++
++
++def test_every_test_of_the_plan_is_reported_with_its_status_and_coverage(full):
+     result, _, _ = full
+-    md = (result.out / "report.md").read_text("utf-8")
++    texts = _texts(result)
+     for s in result.scenarios:
+-        section = md.split(f"## {s['scenario']}\n", 1)[1].split("\n## ", 1)[0]
+-        rows = [
+-            r for r in section.splitlines() if r.startswith("| ") and not r.startswith("| test")
+-        ]
+-        assert len(rows) == len(s["tests"]) > 0
+-        for t, row in zip(s["tests"], rows, strict=True):
+-            cells = [c.strip() for c in row.strip("|").split("|")]
+-            assert cells[0] == t["name"]
+-            assert cells[1] in ("PASS", "FAIL", "INCONCLUSIVE")
+-            assert cells[3]  # coverage, or "none declared"
+-            if cells[1] == "PASS":
+-                assert t["coverage"], f"{s['scenario']}/{t['name']}: a PASS with zero coverage"
+-
+-
+-def test_zero_coverage_is_shown_inconclusive_never_pass():
+-    assert demo.shown_status({"status": "PASS", "coverage": 0}) == "INCONCLUSIVE"
+-    assert demo.shown_status({"status": "PASS", "coverage": None}) == "INCONCLUSIVE"
++        for rows in (_md_rows(texts["report.md"], s["scenario"]),
++                     _html_rows(texts["report.html"], s["scenario"])):  # fmt: skip
++            assert {r[0] for r in rows} == PLAN_TESTS, s["scenario"]
++            for name, status, _severity, coverage in rows:
++                assert status.startswith(STATUSES) and coverage, (s["scenario"], name)
++                if status == "PASS":
++                    assert coverage.split(" ")[0] not in ("0", "none"), (s["scenario"], name)
++
++
++def test_the_report_matches_an_independent_analysis(full):
++    # one scenario analysed again here, apart from the demo: names, statuses and coverage
++    from refute.packs.tess.synthetic import analyze_scenario_seed
++
++    result, _, _ = full
++    analysis = analyze_scenario_seed(("eb_odd_even", demo.DEFAULT_SEED))
++    expected = [
++        [t.name, demo.shown_status({"status": t.status.value, "coverage": t.coverage}),
++         t.severity.value, _coverage_cell(t)]
++        for t in analysis.tests
++    ]  # fmt: skip
++    texts = _texts(result)
++    assert _md_rows(texts["report.md"], "eb_odd_even") == expected
++    assert _html_rows(texts["report.html"], "eb_odd_even") == expected
++    reported = next(s for s in result.scenarios if s["scenario"] == "eb_odd_even")
++    assert reported["class"] == analysis.verdict
++    assert reported["found"]["period_days"] == analysis.search.candidate.period
++    assert reported["tested"]["period_days"] == analysis.gauntlet.candidate.period
++
++
++def test_zero_coverage_is_shown_inconclusive_whatever_was_recorded():
++    assert demo.shown_status({"status": "PASS", "coverage": 0}).startswith("INCONCLUSIVE")
++    assert demo.shown_status({"status": "PASS", "coverage": None}).startswith("INCONCLUSIVE")
++    assert demo.shown_status({"status": "FAIL", "coverage": 0}) == (
++        "INCONCLUSIVE (zero coverage; recorded FAIL)"
++    )
++    assert demo.shown_status({"status": "INCONCLUSIVE", "coverage": 0}) == "INCONCLUSIVE"
+     assert demo.shown_status({"status": "PASS", "coverage": 3}) == "PASS"
+-    assert demo.shown_status({"status": "FAIL", "coverage": 0}) == "FAIL"
++    assert demo.shown_status({"status": "FAIL", "coverage": 3}) == "FAIL"
+ 
+ 
+ def test_no_output_says_a_forbidden_word(full):
+     assert demo.FORBIDDEN_WORDS == WORDS
+     result, _, _ = full
+     for where, text in _texts(result).items():
+-        for word in WORDS:
+-            assert not re.search(re.escape(word), text, re.IGNORECASE), f"{word!r} in {where}"
++        _no_word(text, where)
+ 
+ 
+ def test_the_labels_are_in_every_output(full):
+@@ -130,8 +181,9 @@ def test_the_labels_are_in_every_output(full):
+         assert "synthetic demonstration" in low, where
+         assert "method_status: not_validated" in low, where
+         assert "not a verdict on any real star" in low, where
+-    for where in ("report.md", "report.html"):
+-        assert "fast_plan_dict()" in _texts(result)[where], where
++        assert "fast_plan_dict()" in text, where
++    # the noise control carries no signal, and the header says so
++    assert "one (noise) carries none" in _texts(result)["report.md"]
+ 
+ 
+ # --- the command, with the scenarios replaced by canned summaries (fast) -------------------------
+@@ -144,6 +196,7 @@ def _canned(task):
+         "seed": seed,
+         "injected": demo.INJECTED[name],
+         "found": None,
++        "tested": None,
+         "tests": [
+             {
+                 "name": "snr",
+@@ -151,7 +204,6 @@ def _canned(task):
+                 "severity": "gate",
+                 "coverage": 4,
+                 "coverage_unit": "transits",
+-                "message": "m",
+             }
+         ],  # fmt: skip
+         "class": "INCONCLUSIVE",
+@@ -171,6 +223,7 @@ def test_a_mismatch_prints_demo_mismatch_and_exits_1(canned, tmp_path):
+     assert res.exit_code == 1, res.output
+     assert "DEMO MISMATCH: planet: expected SURVIVED, got INCONCLUSIVE" in res.output
+     assert "DEMO MISMATCH" in (tmp_path / "o" / "report.md").read_text("utf-8")
++    _no_word(res.output, "mismatch output")
+ 
+ 
+ def test_matching_expectations_exit_0(canned, tmp_path, monkeypatch):
+@@ -184,6 +237,17 @@ def test_matching_expectations_exit_0(canned, tmp_path, monkeypatch):
+     assert "DEMO OK: 5 of 5" in res.output
+ 
+ 
++def test_expectations_for_another_seed_or_plan_are_refused(canned, tmp_path, monkeypatch):
++    spec = demo.load_expected()
++    spec["seed"] = 4
++    path = tmp_path / "expected.json"
++    path.write_text(json.dumps(spec), "utf-8")
++    monkeypatch.setattr(demo, "EXPECTED_FILE", path)
++    res = CliRunner().invoke(app, ["demo", "--out", str(tmp_path / "o")])
++    assert res.exit_code == 2
++    assert not (tmp_path / "o").exists()
++
++
+ def test_another_seed_does_not_check_expectations(canned, tmp_path):
+     res = CliRunner().invoke(app, ["demo", "--out", str(tmp_path / "o"), "--seed", "7"])
+     assert res.exit_code == 0, res.output
+@@ -191,6 +255,12 @@ def test_another_seed_does_not_check_expectations(canned, tmp_path):
+     assert "DEMO MISMATCH" not in res.output
+ 
+ 
++def test_a_negative_seed_is_a_usage_error(canned, tmp_path):
++    res = CliRunner().invoke(app, ["demo", "--out", str(tmp_path / "o"), "--seed", "-1"])
++    assert res.exit_code == 2
++    assert not (tmp_path / "o").exists()
++
++
+ def test_a_non_empty_output_folder_is_refused(canned, tmp_path):
+     (tmp_path / "o").mkdir()
+     (tmp_path / "o" / "keep.txt").write_text("keep", "utf-8")
+@@ -199,16 +269,30 @@ def test_a_non_empty_output_folder_is_refused(canned, tmp_path):
+     assert sorted(p.name for p in (tmp_path / "o").iterdir()) == ["keep.txt"]
+ 
+ 
+-def test_at_most_two_workers(monkeypatch, tmp_path):
++def test_an_output_folder_whose_parent_is_missing_is_refused(canned, tmp_path):
++    res = CliRunner().invoke(app, ["demo", "--out", str(tmp_path / "missing" / "o")])
++    assert res.exit_code == 2
++    assert not (tmp_path / "missing").exists()
++
++
++def test_at_most_two_workers_and_the_plot_cache_under_out(monkeypatch, tmp_path):
+     seen = {}
+ 
+     def fake(fn, tasks, workers):
++        import os
++
+         seen["workers"] = workers
++        seen["mpl"] = os.environ.get("MPLCONFIGDIR")
+         return [_canned(t) for t in tasks]
+ 
+     monkeypatch.setattr("refute.core.runner.run_processes", fake)
++    monkeypatch.delenv("MPLCONFIGDIR", raising=False)
+     demo.run_demo(tmp_path / "a", workers=16)
+     assert seen["workers"] == demo.MAX_WORKERS == 2
++    assert seen["mpl"] == str((tmp_path / "a" / ".matplotlib").absolute())
++    import os
++
++    assert "MPLCONFIGDIR" not in os.environ  # restored
+ 
+ 
+ def test_the_expectation_file_names_the_five_scenarios():
