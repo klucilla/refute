@@ -88,30 +88,7 @@ how later work is done.
 
 ## Current phase
 
-**v0.5.15 `refute demo` and the v0.5.6 showcase.** Open since 2026-12-01T14:39:45Z, the timestamp
-of the maintainer's approval
-([#218, comment 7314622372](https://github.com/klucilla/refute/issues/218#issuecomment-7314622372),
-OPEN-V0515), which cites the charter's commit `8b634031bc65e6804272907360cfa552e049fa3a`.
-- **Charter:** [docs/plans/v0.5.15-charter.md](docs/plans/v0.5.15-charter.md), SHA-256
-  `18841705d36017714c01a9aa443dcc401fb59705168bb6374ff763b7103439d4`, approved with this name
-  (OPEN-V0515, item 1). A later commit changed only its status header; the approved blob stays in
-  the history.
-- **Amendment 1:** [docs/plans/v0.5.15-charter-amendment-1.md](docs/plans/v0.5.15-charter-amendment-1.md),
-  approved in AMEND-V0515-1 (#218, comment 7314791557): no stop at the first commit in `src/`
-  (Codex's review stays); one end-of-phase stop for the public text and the report.
-- **Amendment 2:** [docs/plans/v0.5.15-charter-amendment-2.md](docs/plans/v0.5.15-charter-amendment-2.md),
-  approved in AMEND-V0515-2 (#218, comment 7317080184): Codex findings settled as Working mode,
-  item 2 says; the stop returns only for a realistic guard fail-open, a change to a scientific
-  result, threshold, label or claim, or a rule a charter cannot remove.
-- **Time box:** seven calendar days, to 2026-12-08T14:39:45Z.
-- **Scope:** `refute demo` on synthetic data, and the v0.5.6 showcase from committed records only
-  (a page under `docs/showcase/` and a README section; OPEN-V0515, item 2); no new scientific
-  result. Caps: 3 CPU-h of scientific executions, 0 GB of downloads, 2 GB of peak disk. Stops
-  (after amendment 1): the charter's approval (given), and one end-of-phase stop for the public
-  text and the phase report.
-- **Run log:** [docs/validation/v0.5.15/run-log.jsonl](docs/validation/v0.5.15/run-log.jsonl).
-- **Outside the charter:** OPEN-V0515, item 3, the deletion guard of the two tools in use (#59),
-  approved on its own; it uses neither the phase's caps nor its round budget.
+**No phase is open.** v0.5.15 closed on 2026-12-01 with declared limits (record below).
 
 **Not changed:** #224 stays open and unmet; Part B stays blocked: a close with declared limits does
 not satisfy a failed precondition (the v0.5.13 charter, section 2). The v0.5.14 charter draft on
@@ -123,6 +100,51 @@ items 1 and 2).
 ([PD3-HOLD](https://github.com/klucilla/refute/issues/218#issuecomment-7311276904)); commit 3 was
 not made, and `scripts/lane.py`, its tests and the `lane` job report only. Limits:
 [docs/plans/process-diet-3-impl/limits.md](docs/plans/process-diet-3-impl/limits.md).
+
+### Previous phase record: v0.5.15 `refute demo` and the v0.5.6 showcase
+
+**Closed on 2026-12-01: 'closed with declared limits (gate REFUTED: criterion 1 not met: `refute
+demo` can write Python bytecode outside --out; criterion 2 met)'**, by the maintainer's decision in
+[#218, comment 7322224992](https://github.com/klucilla/refute/issues/218#issuecomment-7322224992)
+(CLOSE-V0515), under the advance rule's amendment of 2026-11-21, case (c). No rescue round is run.
+It had opened on 2026-12-01T14:39:45Z
+([#218, comment 7314622372](https://github.com/klucilla/refute/issues/218#issuecomment-7314622372),
+OPEN-V0515).
+- **The limits label:** the label above. Every later result that uses this phase's work carries it.
+  This relaxes no target and changes no verdict.
+- **Charter:** [docs/plans/v0.5.15-charter.md](docs/plans/v0.5.15-charter.md) (commit
+  `8b634031bc65e6804272907360cfa552e049fa3a`, SHA-256
+  `18841705d36017714c01a9aa443dcc401fb59705168bb6374ff763b7103439d4`), with
+  [amendment 1](docs/plans/v0.5.15-charter-amendment-1.md) (AMEND-V0515-1, #218 comment 7314791557)
+  and [amendment 2](docs/plans/v0.5.15-charter-amendment-2.md) (AMEND-V0515-2, #218 comment
+  7317080184).
+- **Report:** [docs/reports/v0.5.15-report.md](docs/reports/v0.5.15-report.md), approved in
+  END-V0515 ([#218, comment 7320700446](https://github.com/klucilla/refute/issues/218#issuecomment-7320700446),
+  item 2), not edited; [the correction of 2026-12-01](docs/reports/v0.5.15-report-correction-2026-12-01.md)
+  records the demo's CI time at the approved SHA (18.7 s; CLOSE-V0515, item 3).
+- **Public text:** the README section and [docs/showcase/v0.5.6.md](docs/showcase/v0.5.6.md),
+  approved in END-V0515, item 1, and applied in `2f338a5d`
+  ([the check](docs/validation/v0.5.15/public-text-check.json)); they stay as approved.
+- **The gate:** one fresh read-only Codex thread (`01a232da-8fc8-7111-ad10-af66e364315d`) on a clean
+  checkout of `5406a6461d378713d75112e8ad79ab52328e2037`: `REFUTED`
+  ([docs/gates/v0.5.15-review.md](docs/gates/v0.5.15-review.md), with
+  [its record](docs/gates/v0.5.15-review-record.md)). Its two important findings are tracked in #59
+  ([comment 7321191416](https://github.com/klucilla/refute/issues/59#issuecomment-7321191416)): the
+  bytecode finding, for a later phase, with the gate's suggested fix; CI's network-dependent setup.
+- **Exit criteria** (the charter, section 7):
+  - [ ] 1. The demo on `main` meets section 6: **not met** (the gate, criterion 1). The five
+    checks of section 6 have evidence (the report; 18.7 s at the approved SHA), but the CLI turns
+    bytecode off only after its initial imports, so `refute demo` can write Python bytecode outside
+    `--out`, against the charter's section 2; the report had recorded it as limit L3.
+  - [x] 2. The page and the README present the published result and its limits accurately (the
+    gate, criterion 2, MET: 17/150 against 1/150, the one-sided Fisher p, the `INCONCLUSIVE` and
+    `ERROR` counts recomputed from the published records; the ten source hashes and the three
+    approved hashes checked; the two README blocks applied literally in `2f338a5d`); approved in
+    END-V0515, item 1.
+- **Outside the charter:** the deletion guard of the two tools in use (OPEN-V0515, item 3; commit
+  `4be20b3f`; [#59 comment 7317198962](https://github.com/klucilla/refute/issues/59#issuecomment-7317198962)).
+- **Records:** `docs/validation/v0.5.15/` (the run log, the Codex rounds, the tools, the CI log excerpts).
+  Labels: `exploratory`, `method_status: not_validated`.
 
 ### Previous phase record: v0.5.14 The F1 real-noise finding: research note and data record
 
@@ -398,6 +420,7 @@ is the one its record gives.
 | v0.5.12 Battery version 5: corrections before calibration | 2026-11-26 | declared limits (gate `REFUTED`: criteria 2 and 6 not met) | [archive](docs/history/roadmap-archive.md#v0512-battery-version-5-corrections-before-calibration) | [report](docs/reports/v0.5.12-report.md) |
 | v0.5.13 Battery version 5: calibration on development data, Part A | 2026-11-30 | closed with declared limits (gate `REFUTED`: criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null gate and the zero not_assessed requirement; criterion 6: X8 and X2-r21 recorded late; steps 4 and 5 not run) | [record](#previous-phase-record-v0513-battery-version-5-calibration-on-development-data-part-a) (in this file until it moves to the archive) | [report](docs/reports/v0.5.13-report.md) |
 | v0.5.14 The F1 real-noise finding: research note and data record | 2026-11-30 | closed; gate `WEAKENED` (two important findings tracked in #59: the deletion guard of bz2_delete.py; CI's network-dependent setup) | [record](#previous-phase-record-v0514-the-f1-real-noise-finding-research-note-and-data-record) (in this file until it moves to the archive) | [report](docs/reports/v0.5.14-report.md) |
+| v0.5.15 `refute demo` and the v0.5.6 showcase | 2026-12-01 | closed with declared limits (gate `REFUTED`: criterion 1 not met: `refute demo` can write Python bytecode outside --out; criterion 2 met) | [record](#previous-phase-record-v0515-refute-demo-and-the-v056-showcase) (in this file until it moves to the archive) | [report](docs/reports/v0.5.15-report.md) |
 
 The engineering lane's changelog is `CHANGELOG.md`.
 
