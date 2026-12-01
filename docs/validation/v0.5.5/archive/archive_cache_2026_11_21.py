@@ -17,6 +17,9 @@ Scope (nothing else):
 - ``delete``: re-reads the manifest, re-hashes each destination file and each source file against
   it, and only then deletes each top-level source entry by its literal path; it refuses a path
   outside ``.cache``, a link or a junction on the way or inside, and never touches ``.backup``.
+  Every path inside ``.cache`` goes through the guard of ``scripts/cache_guard.py`` (no link,
+  junction or reparse point on any component from the root down; the resolved ``.cache`` inside
+  the root; #59, finding 1).
 
 Usage (from the project root): ``.venv/Scripts/python.exe <this file> archive`` then ``delete``.
 """
@@ -25,6 +28,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import importlib.util
 import json
 import os
 import shutil
@@ -34,6 +38,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 CACHE = ROOT / ".cache"
+
+
+def _load_cache_guard():
+    spec = importlib.util.spec_from_file_location("cache_guard", ROOT / "scripts/cache_guard.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+cache_guard = _load_cache_guard()
 DRIVE = Path("K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-11-21")
 HERE = Path(__file__).resolve().parent
 MANIFEST = HERE / "manifest-2026-11-21.json"
@@ -61,7 +75,13 @@ def is_link(path: Path) -> bool:
 
 def guard(path: Path, base: Path) -> Path:
     """The path, refused if it or a parent up to ROOT is a link or junction, or if it is not
-    strictly inside ``base``."""
+    strictly inside ``base``. Inside ``.cache`` (every deletion), through scripts/cache_guard.py;
+    the other base (``.backup``, archived only) keeps the check below."""
+    if base == CACHE:
+        try:
+            return cache_guard.check(path, inside=".cache")
+        except cache_guard.RefusedError as error:
+            raise SystemExit(f"refused: {error}") from None
     for part in [path, *path.parents]:
         if is_link(part):
             raise SystemExit(f"refused: a link or junction at {part.relative_to(ROOT).as_posix()}")

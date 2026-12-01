@@ -5,44 +5,45 @@ after it was stored, by literal path with a prefix guard.
 
 The file ``.cache/v0514/two-lanes-blind-review/answer.md`` is deleted only if it is byte-equal to
 the copy committed at ``HEAD`` as ``docs/plans/two-lanes-blind-review/answer.md``; its folder is
-then removed if empty. Guards: inside ``.cache`` (resolved), not ``.cache`` itself, not a link or
-junction, not tracked by git. ``check`` deletes nothing. Prints one JSON object. Offline.
+then removed if empty. Guards: ``scripts/cache_guard.py`` (strictly inside ``.cache``; no link,
+junction or reparse point on any component from the root down; the resolved ``.cache`` inside
+the root; #59, finding 1), not tracked by git. ``check`` deletes nothing. Prints one JSON object.
+Offline.
 """
 
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
-import os
-import stat
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-CACHE = (ROOT / ".cache").resolve()
 TARGET = ".cache/v0514/two-lanes-blind-review/answer.md"
 STORED = "docs/plans/two-lanes-blind-review/answer.md"
+
+
+def _load_cache_guard():
+    spec = importlib.util.spec_from_file_location("cache_guard", ROOT / "scripts/cache_guard.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+cache_guard = _load_cache_guard()
 
 
 def _git(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=False)  # noqa: S603,S607
 
 
-def _is_link(p: Path) -> bool:
-    try:
-        st = os.lstat(p)
-    except OSError:
-        return False
-    return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & 0x400)
-
-
 def _problem() -> str | None:
     p = ROOT / TARGET
-    if _is_link(p) or _is_link(p.parent):
-        return "a link or junction"
-    if CACHE not in p.resolve().parents:
-        return "outside .cache"
+    why = cache_guard.problem(TARGET, inside=".cache")
+    if why is not None:
+        return why
     if _git("ls-files", "--", TARGET).stdout.strip():
         return "tracked by git"
     if not p.is_file():
@@ -69,7 +70,7 @@ def main() -> int:
             p.unlink()
             out["deleted"] = True
             folder = p.parent
-            if not any(folder.iterdir()) and CACHE in folder.resolve().parents:
+            if not any(folder.iterdir()) and cache_guard.problem(folder, inside=".cache") is None:
                 folder.rmdir()
                 out["folder_removed"] = folder.relative_to(ROOT).as_posix()
     out["head"] = _git("rev-parse", "HEAD").stdout.decode().strip()

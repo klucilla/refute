@@ -16,7 +16,9 @@ and nothing else is touched. KEEP entries are never read here.
   stops the script with nothing deleted.
 - ``delete``: re-hashes every archived copy and every Drive copy of the inputs against the
   manifests, and only then deletes each entry by its literal path, refusing anything outside
-  ``.cache/v04``, and links and junctions on the way or inside.
+  ``.cache/v04``, and links and junctions on the way or inside (the guard of
+  ``scripts/cache_guard.py``: every component from the root down, and the resolved ``.cache``
+  inside the root; #59, finding 1).
 
 Usage (from the project root): ``.venv/Scripts/python.exe <this file> check|archive|delete``.
 """
@@ -25,6 +27,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import importlib.util
 import json
 import os
 import shutil
@@ -55,18 +58,23 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def _load_cache_guard():
+    spec = importlib.util.spec_from_file_location("cache_guard", ROOT / "scripts/cache_guard.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+cache_guard = _load_cache_guard()
+
+
 def guard(path: Path) -> Path:
-    """The path, refused if it is a link or junction, or not strictly inside ``.cache/v04``."""
-    base = SRC.resolve()
-    for part in [path, *path.parents]:
-        if part.is_symlink() or part.is_junction():
-            raise SystemExit(f"refused: a link or junction at {part.relative_to(ROOT).as_posix()}")
-        if part == ROOT:
-            break
-    resolved = path.resolve()
-    if resolved == base or not resolved.is_relative_to(base):
-        raise SystemExit(f"refused: {path.name} is not strictly inside .cache/v04")
-    return resolved
+    """The path, refused if it is a link or junction, or not strictly inside ``.cache/v04``
+    (scripts/cache_guard.py)."""
+    try:
+        return cache_guard.check(path, inside=".cache/v04")
+    except cache_guard.RefusedError as error:
+        raise SystemExit(f"refused: {error}") from None
 
 
 def walk(path: Path) -> list[Path]:

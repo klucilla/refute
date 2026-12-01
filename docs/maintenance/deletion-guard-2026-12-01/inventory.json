@@ -1,0 +1,355 @@
+{
+ "base": "cdb20a89e755ff713fbd0771f40f523bfdb45a91",
+ "rule": "a tool whose bytes a tracked record cites (SHA-256 or blob id, full or a 12-hex prefix, of any committed version) is a hashed record and is never edited",
+ "tools": 38,
+ "hashed_not_edited": 23,
+ "edited": 15,
+ "rows": [
+  {
+   "path": "docs/validation/v0.5.14/tools/bz2_delete.py",
+   "sha256_at_base": "9792ad8c99d180c0822b74b57d40f84ebc9f757a26e8e66cc4cf5430ddb1cd95",
+   "blob_at_base": "fff41f94420950cd93c2743d179892d7fcd7e206",
+   "cited_by": [],
+   "status": "edited: uses cache_guard"
+  },
+  {
+   "path": "docs/validation/v0.5.14/tools/ca_gate.py",
+   "sha256_at_base": "354ceae46eef6ff6744b0a959b96896f5f59a606907cfb1df495c8e1952f5110",
+   "blob_at_base": "1ea218a472593e06dd48c0b6d78a7369bdfaf39d",
+   "cited_by": [],
+   "status": "edited: uses cache_guard"
+  },
+  {
+   "path": "docs/validation/v0.5.14/tools/cc_cleanup.py",
+   "sha256_at_base": "55b7eae979b4e330155f3bf19fccbba46c1ec46d4df18629876e34a2e5091cc7",
+   "blob_at_base": "23b6367301d5b14e301a49b90e2a9160b6f12e48",
+   "cited_by": [],
+   "status": "edited: uses cache_guard"
+  },
+  {
+   "path": "docs/validation/v0.5.14/tools/cc_codex.py",
+   "sha256_at_base": "c93faf39751303b3494bd1c4a84b65f84a0e881a5be10ebfff42545d1684d7ab",
+   "blob_at_base": "31baef4c7e030c261894cc19c0402b0f2c2404d2",
+   "cited_by": [],
+   "status": "edited: uses cache_guard"
+  },
+  {
+   "path": "docs/validation/v0.5.13/tools/by2_delete.py",
+   "sha256_at_base": "4a7fd51939fa72a3863ca1d2d55c14c71fdc22c6d56e91a203301f3187cd60f2",
+   "blob_at_base": "ab349b9dceff5aeb4c042d65375f07969b06ff8a",
+   "cited_by": [
+    "docs/validation/v0.5.13/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/validation/v0.5.13/tools/bv3_delete.py",
+   "sha256_at_base": "b2f733bbc038562e4f1c6fdee4c8a8c217d53831dd1fd6e3c10ce3e847efae0c",
+   "blob_at_base": "cee91826b3309f528694320794b21bdfaf65c050",
+   "cited_by": [
+    "docs/validation/v0.5.13/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/validation/v0.5.13/tools/bu1_gate_fable.py",
+   "sha256_at_base": "e1ac9eba82c42aa3c3b2a66d7bd3ab8117c2dde5f1226bce01f44c40164aae5d",
+   "blob_at_base": "4d68b4f6f1817d451d3302c2dc20475a7075e847",
+   "cited_by": [
+    "docs/validation/v0.5.13/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/validation/v0.5.13/tools/delete_bt3.py",
+   "sha256_at_base": "6bb26049c6a6c079d0194a762276a9581015c50999574f86f7714d53693f9c5b",
+   "blob_at_base": "7694472e0fe216486fefb6670377dfb4817a601d",
+   "cited_by": [
+    "docs/validation/v0.5.13/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/validation/v0.5.13/tools/delete_br5.py",
+   "sha256_at_base": "4699aec3b0130e10779c43993c03b82fdb1a5c0847dcf391aef9471d7d2ac994",
+   "blob_at_base": "55360b9b6aec3b8e06e7477082be3bc4c937c5a4",
+   "cited_by": [
+    "docs/validation/v0.5.13/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/validation/v0.5.13/tools/delete_bq1.py",
+   "sha256_at_base": "4882a7b49a9f612d700a379b016726ff8cfd0deec9d1a091104528db84df03fa",
+   "blob_at_base": "abbbe4515e44b8b86ad4ac448ced6d3394809602",
+   "cited_by": [
+    "docs/validation/v0.5.13/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/validation/v0.5.13/tools/bp1.py",
+   "sha256_at_base": "420b8f3fa6f268132ec9f464bc1b1d6e40346dcfe41ab29a0994409bf6e9d932",
+   "blob_at_base": "9e19271799876a29c42f4cd8c1f63796935d8a08",
+   "cited_by": [
+    "docs/validation/v0.5.13/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/validation/v0.5.13/tools/bg0_cleanup.py",
+   "sha256_at_base": "89eaa9fcc5581c2abc19592a30353fb50cff02593f85a929e8db23ac845e8976",
+   "blob_at_base": "2779805150f6d5cd9f4ebacf6e6d27baf0c92111",
+   "cited_by": [
+    "docs/validation/v0.5.13/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/validation/v0.5.13/tools/delete_ax1.py",
+   "sha256_at_base": "675b4bcf2d4c2534533a01bfa462062506a47e1cf4a0abf9c916c84366b356c9",
+   "blob_at_base": "daf9993b419a284c974bb3fc19435c001591f302",
+   "cited_by": [
+    "docs/validation/v0.5.13/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/validation/v0.5.13/tools/delete_aw1.py",
+   "sha256_at_base": "44209501169e121fe1b7d123a88cca8ebf149ba4436ec369ddecb83e897a525e",
+   "blob_at_base": "ffe22816e3e74c17b6a9d73b6cda158ef0af63c7",
+   "cited_by": [
+    "docs/validation/v0.5.13/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/validation/v0.5.13/tools/delete_au6.py",
+   "sha256_at_base": "f1ea5478fe3ef3ee689b5721f1d513237d45305212090fd6921fa7986d441f0a",
+   "blob_at_base": "468b03ad023398a07743f672ec68177dd7b95913",
+   "cited_by": [
+    "docs/validation/v0.5.13/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/validation/v0.5.13/tools/delete_ag3.py",
+   "sha256_at_base": "0a9923053694fd4c5cc1c4f1c4839eba142f8251b6d8d1560d4c81e7f95fe9f9",
+   "blob_at_base": "5b4591f9d082182fdc2d6f7c4f91b086ee8df9f0",
+   "cited_by": [
+    "docs/validation/v0.5.13/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/validation/v0.5.13/tools/vm_cleanup.py",
+   "sha256_at_base": "551b6a52ead1560dc9a4adfb1eddbc9406433e14bd14d92e088b2b63ac8f8356",
+   "blob_at_base": "0948b83d7d6041b30c86b0000af14bf2f2285a63",
+   "cited_by": [
+    "docs/validation/v0.5.13/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/validation/v0.5.13/tools/cleanup_i5.py",
+   "sha256_at_base": "4aa67fe5056b69c321eba4e09a5ea4ec0478df4d31b9d7e7b260f4f48dd59493",
+   "blob_at_base": "46bdb2b4bd2483efdf631ad438e09a3557caf29c",
+   "cited_by": [
+    "docs/validation/v0.5.13/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/validation/v0.5.13/tools/delete_leftovers.py",
+   "sha256_at_base": "c18baa40cdca7f353158b49517ae9f837248510fb4ccf1d5c433a2c18f065f92",
+   "blob_at_base": "7f05088dc828fc4d501e4bf390572e88f0a802bf",
+   "cited_by": [
+    "docs/validation/v0.5.13/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/validation/v0.5.12/tools/cache_cleanup.py",
+   "sha256_at_base": "a8ac9d0419a699ccaf6eed03e6a5c4431cc1e59f45abf2d3ae519339cb171076",
+   "blob_at_base": "9865576f420e26f4e42879c2d3aecf417853123e",
+   "cited_by": [
+    "docs/validation/v0.5.12/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/maintenance/cleanup-2026-11-24-v0511-charter/cleanup.py",
+   "sha256_at_base": "11e4d566bc36160fd39024dcc70bcf99a2353ea6efed5bb345457de5476552c8",
+   "blob_at_base": "7a47d470a930f882d82d0b3b310cd82f7251eb9e",
+   "cited_by": [],
+   "status": "edited: uses cache_guard"
+  },
+  {
+   "path": "docs/maintenance/cleanup-2026-11-25-r1124f/cleanup.py",
+   "sha256_at_base": "64fd96d23b3e7d082a246682f60682ec3d0ad594db3d7313a025ca2b98eaa750",
+   "blob_at_base": "3246fb6440f8add495a8d596a5b08d3b8c90292b",
+   "cited_by": [
+    "docs/validation/v0.5.11/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/maintenance/cleanup-2026-11-25-v0511-close/cleanup.py",
+   "sha256_at_base": "aaabfd35f77e4c78e53608cb84da8ae28f1abcfe809295c4e4fd8f0c0e30c89f",
+   "blob_at_base": "9e4742811ad93d464eec76a287bc654eabca3202",
+   "cited_by": [
+    "docs/validation/v0.5.11/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/maintenance/cleanup-2026-11-25-v0511-gate-prompt/cleanup.py",
+   "sha256_at_base": "437737051eec20f89fce09ea7a4b2bb5faff3ec4609a877eb2c0a3aae165bcd9",
+   "blob_at_base": "da6724b937b13be496245bcbe1ed1ac66f8b9ff2",
+   "cited_by": [
+    "docs/validation/v0.5.11/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/maintenance/cleanup-2026-11-25-v0511-stop5/cleanup.py",
+   "sha256_at_base": "aa11ef143be0f4356de6d16b91d696146f8faa34238ffb26dec2a2abb7425c0e",
+   "blob_at_base": "345f7d9f2f695e9fc8d7cb993fb3012617842160",
+   "cited_by": [
+    "docs/validation/v0.5.11/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/maintenance/cleanup-2026-11-26-v0512-close/cleanup.py",
+   "sha256_at_base": "45b89a170c345f45e401080d73ece9f8fe8ef3073cc922d573b7445b1d07fe7b",
+   "blob_at_base": "3092884feed3d3813db8681fc04622c83a2b0fe7",
+   "cited_by": [
+    "docs/validation/v0.5.12/log.jsonl"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/maintenance/cleanup-2026-11-26-v0512-rest/cleanup.py",
+   "sha256_at_base": "3cb08e023543f6f3a088e1bc190e49f549eeef4ffc3bc1fdfc11f165a48f998b",
+   "blob_at_base": "1d85a5526c3c6d6800b33f694db05339a07df4e3",
+   "cited_by": [],
+   "status": "edited: uses cache_guard"
+  },
+  {
+   "path": "docs/maintenance/cache-archive-2026-11-24/a/archive_and_clean.py",
+   "sha256_at_base": "3ffbcbced88fc14b8d61369f6bc26dc69bedcc41ae6f46f88aa713577e3c1de5",
+   "blob_at_base": "74769a8b5bcdfdfc7b2bbb8532b3e7779758920c",
+   "cited_by": [
+    "docs/maintenance/cache-archive-2026-11-24/c/citations-c.json",
+    "docs/maintenance/cache-archive-2026-11-24/c/deletion-log-c.json",
+    "docs/maintenance/cache-archive-2026-11-24/c/manifest-c.json",
+    "docs/maintenance/cache-archive-2026-11-24/summary.json"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/maintenance/cache-archive-2026-11-24/b/cleanup2.py",
+   "sha256_at_base": "674908f85959d0f522f4571f2c0d370dd55355deeffc5088684cf45569c1c29b",
+   "blob_at_base": "198a309092f38e0ec8d370816de5c8b606d81cc7",
+   "cited_by": [
+    "docs/maintenance/cache-archive-2026-11-24/c/citations-c.json",
+    "docs/maintenance/cache-archive-2026-11-24/c/deletion-log-c.json",
+    "docs/maintenance/cache-archive-2026-11-24/c/manifest-c.json",
+    "docs/maintenance/cache-archive-2026-11-24/summary.json"
+   ],
+   "status": "hashed record: not edited"
+  },
+  {
+   "path": "docs/maintenance/cache-archive-2026-11-24/c/cleanup_v059.py",
+   "sha256_at_base": "369375ce81b9f534b0397c0cd5183e2a42d93c4f5e8999a07425e9517ffe61b6",
+   "blob_at_base": "3915cab0e27ced578d1f876c01704608fb1c99ca",
+   "cited_by": [],
+   "status": "edited: uses cache_guard"
+  },
+  {
+   "path": "docs/maintenance/cache-archive-2026-11-24/d/cleanup_d.py",
+   "sha256_at_base": "0efc50b0644b1dd9b03cab728f49ce367f531b0893c01496e24b02bc1b47df3e",
+   "blob_at_base": "8e3e453eaf068407902a88ba22df2256feaa7685",
+   "cited_by": [],
+   "status": "edited: uses cache_guard"
+  },
+  {
+   "path": "docs/validation/v0.5.10/cleanup/cleanup_r1124d.py",
+   "sha256_at_base": "d232a937da26d59b839769551914e95c9e2f70f2b88fd14bec8a18e89112286f",
+   "blob_at_base": "4604c5e2678ff2cd6c20f61a978a0c2a60c9962a",
+   "cited_by": [],
+   "status": "edited: uses cache_guard"
+  },
+  {
+   "path": "docs/validation/v0.5.10/cleanup/cleanup_scratch.py",
+   "sha256_at_base": "28fe348f8be86ff2e2e5c8ecb8dced733602aba73b1dec83b87c49eeb37633bb",
+   "blob_at_base": "218a72f694ca4f7cc0b5a160b53af3b54cce1546",
+   "cited_by": [],
+   "status": "edited: uses cache_guard"
+  },
+  {
+   "path": "docs/validation/v0.5.10/cleanup/cleanup_v0510.py",
+   "sha256_at_base": "0bbc7da54a1b16a393e3adcc072f0d656165e68074a4e3dd2b6dde9e7053384a",
+   "blob_at_base": "227c2a3a9b4f08df6107352d77fe7ff1e9720e62",
+   "cited_by": [],
+   "status": "edited: uses cache_guard"
+  },
+  {
+   "path": "docs/validation/v0.5.5/archive/archive_cache_2026_11_21.py",
+   "sha256_at_base": "904e1c39f6b7de1cfddb0733c4c05a2bff7d2af2012ca75a3c55cb95f7886866",
+   "blob_at_base": "9498943d19e8080b05dbaca5c767cab4ca013757",
+   "cited_by": [],
+   "status": "edited: uses cache_guard"
+  },
+  {
+   "path": "docs/validation/v0.5.2/archive/archive_v04_cache.py",
+   "sha256_at_base": "2bcd43384aea80516c5d5e7a3c2f31b25284413490427b0a62ca66a9d57c94e1",
+   "blob_at_base": "3cdd93c209e0ea51c91894217e6e38f4144130db",
+   "cited_by": [],
+   "status": "edited: uses cache_guard"
+  },
+  {
+   "path": "docs/validation/v0.5.2/stage2/dispose_t10k.py",
+   "sha256_at_base": "dcebc3ea096f394506dae707930e89a687541a502122041a0616b58280c0b099",
+   "blob_at_base": "5d7f44d5e3a3080a9ed9f34420b4be0229fed968",
+   "cited_by": [],
+   "status": "edited: uses cache_guard"
+  },
+  {
+   "path": "docs/validation/v0.5.1/archive/archive_v051_cache.py",
+   "sha256_at_base": "9fd85e836d91e2094f402dcab9352cc4e6ccca0809a068e17c535be7002894bd",
+   "blob_at_base": "4739f3efdd20afb50a51a8a56749b3d4e368eb49",
+   "cited_by": [],
+   "status": "edited: uses cache_guard"
+  }
+ ],
+ "out_of_scope_own_temporary_files": {
+  "docs/validation/v0.5.13/tools/ay1_apply.py": "its own index.tmp",
+  "docs/validation/v0.5.13/tools/s3_synth2.py": "its own index.tmp",
+  "docs/validation/v0.5.13/tools/demo.py": "its own probe file",
+  "docs/validation/v0.5.13/tools/g7_prepare.py": "its own earlier scratch copy",
+  "docs/validation/v0.5.13/tools/make_patch.py": "its own earlier scratch copy",
+  "docs/validation/v0.5.12/step0/demo.py": "its own probe file",
+  "docs/validation/v0.5.12/step0/tmpdir_fixture.py": "its own temporary folders",
+  "docs/validation/v0.5.9/pilot_run.py": "its own run marker",
+  "docs/validation/v0.5.9/prototype_run.py": "its own run marker",
+  "docs/validation/v0.5.7/seeded_run.py": "its own lock, marker and temporary file",
+  "docs/validation/v0.5.6/part_a_run.py": "its own marker and temporary file",
+  "calibration/v0.5.6/part_b_run.py": "its own marker and temporary file",
+  "docs/validation/v0.5.5/ledger_v055.py": "its own ledger lock and temporary file",
+  "docs/validation/v0.5.4/ledger_i.py": "its own ledger lock",
+  "docs/validation/v0.5.3/stageB/ledger_b.py": "its own ledger lock",
+  "docs/validation/v0.5.3/stageB/b1_data.py": "its own partial download",
+  "docs/validation/v0.5.3/stageA/above20.py": "its own temporary and open-marker files",
+  "docs/validation/v0.5.2/stage2/driver.py": "its own stop file",
+  "docs/validation/v0.5.2/stage2/probe_a0v4_cost.py": "its own output folder",
+  "calibration/v0.5/deviation/prepare_tess_eb.py": "its own temporary file",
+  "calibration/v0.3/main/claims/2302.12465/counts/count_likes_edges.py": "its own work folder",
+  "docs/validation/v0.2.1/population/population.py": "its own temporary files",
+  "docs/validation/v0.2.1/population/population_v2.py": "its own temporary files",
+  "docs/validation/v0.2.1/population/x2_study.py": "its own temporary file",
+  "scripts/vm/count_population.py": "its own work folder and log, on the VM",
+  "scripts/vm/measure_paper.py": "its own work folder and log, on the VM"
+ }
+}

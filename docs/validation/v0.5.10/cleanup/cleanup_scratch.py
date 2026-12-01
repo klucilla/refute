@@ -9,8 +9,10 @@ Run once from the project's virtual environment:
 - **Folders:** .cache/r1124, .cache/r1124b and .cache/r1124c, this phase's working folders (commit
   messages, issue comment drafts, helper scripts). Every file is hashed, copied to the Drive
   (K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-11-24-v0510-close/<folder>/...) and
-  checked there. Only if every copy matches are the files deleted, by literal path, with a guard
-  that refuses anything outside the three folders and any link or junction from .cache down.
+  checked there. Only if every copy matches are the files deleted, by literal path, with the
+  guard of scripts/cache_guard.py (inside one of the three folders; no link, junction or reparse
+  point on any component from the root down; the resolved .cache inside the root; #59, finding
+  1); the empty folders are removed through the same guard.
 - **Branches:** each branch in BRANCHES is checked with `git merge-base --is-ancestor <branch>
   main` and then deleted with `git branch -d`, which itself refuses an unmerged branch. A branch
   that fails the check is kept and logged.
@@ -20,8 +22,8 @@ the branches.
 """
 
 import hashlib
+import importlib.util
 import json
-import os
 import shutil
 import subprocess
 import time
@@ -30,25 +32,31 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 CACHE = ROOT / ".cache"
 FOLDERS = ("r1124", "r1124b", "r1124c")
+BASES = tuple(f".cache/{f}" for f in FOLDERS)
 BRANCHES = ("claude/v0-2-1-integration", "claude/v0-2-1-reopen")
 DRIVE = Path("K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-11-24-v0510-close")
 OUT = Path(__file__).resolve().parent / "scratch-record.json"
+
+
+def _load_cache_guard():
+    spec = importlib.util.spec_from_file_location("cache_guard", ROOT / "scripts/cache_guard.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+cache_guard = _load_cache_guard()
 
 
 def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def guarded(p: Path) -> Path:
-    p = Path(os.path.abspath(p))
-    if not any(Path(os.path.abspath(CACHE / f)) in p.parents for f in FOLDERS):
-        raise SystemExit(f"refused: {p} is outside the folders")
-    q = p
-    while q != CACHE:
-        if q.is_symlink() or q.is_junction():
-            raise SystemExit(f"refused: a link or junction on {p}")
-        q = q.parent
-    return p
+def guarded(p: Path, allow_base: bool = False) -> Path:
+    try:
+        return cache_guard.check(p, inside=BASES, allow_base=allow_base)
+    except cache_guard.RefusedError as error:
+        raise SystemExit(f"refused: {error}") from None
 
 
 def main() -> int:
@@ -91,9 +99,9 @@ def main() -> int:
         base = CACHE / f
         for d in sorted((d for d in base.rglob("*") if d.is_dir()), key=lambda d: -len(d.parts)):
             if not any(d.iterdir()):
-                d.rmdir()
+                guarded(d).rmdir()
         if base.exists() and not any(base.iterdir()):
-            base.rmdir()
+            guarded(base, allow_base=True).rmdir()
             removed.append(".cache/" + f + "/")
     branches = []
     for b in BRANCHES:

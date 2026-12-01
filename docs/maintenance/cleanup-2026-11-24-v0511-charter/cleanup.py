@@ -13,16 +13,17 @@ Run once from the project's virtual environment:
 
 Every file is hashed, copied to the Drive
 (K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-11-24-v0511-charter/<folder>/...) and
-checked there. Only if every copy matches are the files deleted, by literal path, with a guard
-that refuses anything outside the two folders and any link or junction from .cache down; then
-the empty folders are removed.
+checked there. Only if every copy matches are the files deleted, by literal path, with the guard
+of scripts/cache_guard.py (inside one of the two folders; no link, junction or reparse point on
+any component from the root down; the resolved .cache inside the root; #59, finding 1); then the
+empty folders are removed, each through the same guard.
 
 Writes record.json here: the files with their SHA-256, the Drive copies and the deletions.
 """
 
 import hashlib
+import importlib.util
 import json
-import os
 import shutil
 import time
 from pathlib import Path
@@ -30,24 +31,30 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 CACHE = ROOT / ".cache"
 FOLDERS = ("r1124e", "v0511")
+BASES = tuple(f".cache/{f}" for f in FOLDERS)
 DRIVE = Path("K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-11-24-v0511-charter")
 OUT = Path(__file__).resolve().parent / "record.json"
+
+
+def _load_cache_guard():
+    spec = importlib.util.spec_from_file_location("cache_guard", ROOT / "scripts/cache_guard.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+cache_guard = _load_cache_guard()
 
 
 def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def guarded(p: Path) -> Path:
-    p = Path(os.path.abspath(p))
-    if not any(Path(os.path.abspath(CACHE / f)) in p.parents for f in FOLDERS):
-        raise SystemExit(f"refused: {p} is outside the folders")
-    q = p
-    while q != CACHE:
-        if q.is_symlink() or q.is_junction():
-            raise SystemExit(f"refused: a link or junction on {p}")
-        q = q.parent
-    return p
+def guarded(p: Path, allow_base: bool = False) -> Path:
+    try:
+        return cache_guard.check(p, inside=BASES, allow_base=allow_base)
+    except cache_guard.RefusedError as error:
+        raise SystemExit(f"refused: {error}") from None
 
 
 def main() -> int:
@@ -92,9 +99,9 @@ def main() -> int:
         base = CACHE / f
         for d in sorted((d for d in base.rglob("*") if d.is_dir()), key=lambda d: -len(d.parts)):
             if not any(d.iterdir()):
-                d.rmdir()
+                guarded(d).rmdir()
         if base.exists() and not any(base.iterdir()):
-            base.rmdir()
+            guarded(base, allow_base=True).rmdir()
             removed.append(".cache/" + f + "/")
     doc = {
         "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),

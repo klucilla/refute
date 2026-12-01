@@ -15,13 +15,15 @@ decision of 2026-11-26, #218, comment 7203695669, item A6).
   - .cache/v0513prep/clean-clone/, A3's clean clone with its virtual environment; its timing is
     in docs/STATUS-quickstart-timing.json on the README draft branch.
 
-Deletion is by literal path, under a guard that refuses anything outside those three roots and
-any junction. Read-only files (git's objects) are made writable first. The emptied folders are
-removed, deepest first. It writes record.json beside this file, and the manifest and this script
-to the Drive.
+Deletion is by literal path, under the guard of scripts/cache_guard.py: inside one of those three
+roots; no link, junction or reparse point on any component from the root down, the target
+included; the resolved .cache inside the root (#59, finding 1). Read-only files (git's objects)
+are made writable first. The emptied folders are removed, deepest first. It writes record.json
+beside this file, and the manifest and this script to the Drive.
 """
 
 import hashlib
+import importlib.util
 import json
 import os
 import shutil
@@ -33,8 +35,19 @@ ROOT = Path(__file__).resolve().parents[3]
 CACHE = ROOT / ".cache"
 ARCHIVE_ROOT = CACHE / "v0512"
 REGENERABLE_ROOTS = (CACHE / "v0513prep" / "dist", CACHE / "v0513prep" / "clean-clone")
+BASES = (".cache/v0512", ".cache/v0513prep/dist", ".cache/v0513prep/clean-clone")
 DRIVE = Path("K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-11-26-v0512-rest")
 OUT = Path(__file__).resolve().parent / "record.json"
+
+
+def _load_cache_guard():
+    spec = importlib.util.spec_from_file_location("cache_guard", ROOT / "scripts/cache_guard.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+cache_guard = _load_cache_guard()
 
 
 def sha(p: Path) -> str:
@@ -46,16 +59,10 @@ def sha(p: Path) -> str:
 
 
 def guarded(p: Path) -> Path:
-    p = Path(os.path.abspath(p))
-    roots = [Path(os.path.abspath(r)) for r in (ARCHIVE_ROOT, *REGENERABLE_ROOTS)]
-    if not any(r == p or r in p.parents for r in roots):
-        raise SystemExit(f"refused: {p} is outside the three cleanup roots")
-    q = p.parent
-    while q != CACHE:
-        if q.is_symlink() or q.is_junction():
-            raise SystemExit(f"refused: a link or junction above {p}")
-        q = q.parent
-    return p
+    try:
+        return cache_guard.check(p, inside=BASES, allow_base=True)
+    except cache_guard.RefusedError as error:
+        raise SystemExit(f"refused: {error}") from None
 
 
 def files_under(root: Path) -> list[Path]:

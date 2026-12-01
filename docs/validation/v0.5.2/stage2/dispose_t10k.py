@@ -2,7 +2,9 @@
 maintainer's decision of 2026-11-09 (#216, item 4): the catalog adds no star to T3b.
 
 Each file's SHA-256 is checked against ``t10k-fetch.json`` first. Deletion is by literal path
-only, inside ``.cache/v052/t10k``, and refuses links and junctions. ``t10k-disposition.json`` holds
+only, inside ``.cache/v052/t10k``, and refuses links and junctions (the guard of
+``scripts/cache_guard.py``: every component from the root down, and the resolved ``.cache``
+inside the root; #59, finding 1). ``t10k-disposition.json`` holds
 counts, hashes, relative paths and sizes, and no line of the catalog. ``fetch_t10k.py`` can fetch
 the same bytes again, checked by the SHA-256, if the frame's step ever needs them.
 
@@ -12,6 +14,7 @@ Usage (from the project root): ``.venv/Scripts/python.exe <this file>``.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 
@@ -24,19 +27,23 @@ FILES = {
 }  # fmt: skip
 
 
+def _load_cache_guard():
+    spec = importlib.util.spec_from_file_location("cache_guard", ROOT / "scripts/cache_guard.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+cache_guard = _load_cache_guard()
+
+
 def guarded(path: Path) -> Path:
-    """The path, if it and every parent up to the project's root are plain, inside ``BASE``."""
-    if ".." in path.parts or (BASE not in path.parents and path != BASE):
-        raise SystemExit("refused: outside the T10K folder")
-    target = path.resolve()
-    if target != BASE.resolve() and BASE.resolve() not in target.parents:
-        raise SystemExit("refused: resolves outside the T10K folder")
-    for item in (path, *path.parents):
-        if item == ROOT:
-            return path
-        if item.is_symlink() or item.is_junction():
-            raise SystemExit("refused: a link or junction on the path")
-    raise SystemExit("refused: outside the project")
+    """The path, if it and every parent up to the project's root are plain, inside ``BASE``
+    (scripts/cache_guard.py)."""
+    try:
+        return cache_guard.check(path, inside=".cache/v052/t10k", allow_base=True)
+    except cache_guard.RefusedError as error:
+        raise SystemExit(f"refused: {error}") from None
 
 
 def main() -> None:

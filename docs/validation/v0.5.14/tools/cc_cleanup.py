@@ -6,22 +6,22 @@ literal path with a prefix guard.
 ``part2`` deletes the gate's events copy, the upload copy of the manifest (and its folder), the
 copies of the Zenodo API answer and comparison report, and the description diagnostic script.
 ``pd3`` deletes the source of the Process diet 3 confirmation review (and its folder). A target that
-has a committed copy is deleted only if it is byte-equal to that copy at ``HEAD``. Guards: inside
-``.cache/v0514`` (resolved), not a link or junction, not tracked by git, a file. Each deleted path
-is listed. Prints one JSON object.
+has a committed copy is deleted only if it is byte-equal to that copy at ``HEAD``. Guards:
+``scripts/cache_guard.py`` (strictly inside ``.cache/v0514``; no link, junction or reparse point on
+any component from the root down; the resolved ``.cache`` inside the root; #59, finding 1), not
+tracked by git, a file. Each deleted path is listed. Prints one JSON object.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
-import os
-import stat
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-BASE = (ROOT / ".cache/v0514").resolve()
+BASE = ".cache/v0514"
 TARGETS = {
     "part2": (
         (".cache/v0514/gate-events-copy.jsonl", None),
@@ -41,24 +41,25 @@ TARGETS = {
 }  # fmt: skip
 
 
+def _load_cache_guard():
+    spec = importlib.util.spec_from_file_location("cache_guard", ROOT / "scripts/cache_guard.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+cache_guard = _load_cache_guard()
+
+
 def _git(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=False)  # noqa: S603,S607
 
 
-def _linkish(p: Path) -> bool:
-    if not os.path.lexists(p):
-        return False
-    st = os.lstat(p)
-    return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & 0x400)
-
-
 def _problem(rel: str, committed: str | None) -> str | None:
     p = ROOT / rel
-    chain = [p, *p.parents]
-    if any(_linkish(q) for q in chain if ROOT in q.parents or q == ROOT):
-        return "a link or junction on the path"
-    if BASE not in p.resolve().parents:
-        return "outside .cache/v0514"
+    why = cache_guard.problem(rel, inside=BASE)
+    if why is not None:
+        return why
     if _git("ls-files", "--", rel).stdout.strip():
         return "tracked by git"
     if not p.is_file():
@@ -85,7 +86,7 @@ def main() -> int:
             p.unlink()
             row["deleted"] = not p.exists()
             folder = p.parent
-            if folder.resolve() != BASE and BASE in folder.resolve().parents:
+            if cache_guard.problem(folder, inside=BASE) is None:
                 if not any(folder.iterdir()):
                     folder.rmdir()
                     row["folder_removed"] = folder.relative_to(ROOT).as_posix()

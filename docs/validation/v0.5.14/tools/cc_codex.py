@@ -2,24 +2,23 @@
 
     cc_codex.py remove   # removes the worktree and the temporary answer and events files
 
-``remove`` deletes only literal paths inside ``.cache/v0514`` (a prefix guard; no link or
-junction anywhere on the path): it runs ``git worktree remove --force`` on the checkout, and
-deletes the temporary answer only if it is byte-equal to its stored copy at ``HEAD``, and the
-events file only if the stored record at ``HEAD`` names the thread id the events file holds.
-Prints one JSON object.
+``remove`` deletes only literal paths inside ``.cache/v0514`` (the guard of
+``scripts/cache_guard.py``: no link, junction or reparse point on any component from the root
+down, the resolved ``.cache`` inside the root; #59, finding 1): it runs ``git worktree remove
+--force`` on the checkout, and deletes the temporary answer only if it is byte-equal to its
+stored copy at ``HEAD``, and the events file only if the stored record at ``HEAD`` names the
+thread id the events file holds. Prints one JSON object.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
-import os
-import stat
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-BASE = (ROOT / ".cache/v0514").resolve()
 CHECKOUT = ".cache/v0514/pd3-fid-checkout"
 ANSWER = ".cache/v0514/pd3-fid-answer.md"
 EVENTS = ".cache/v0514/pd3-fid-events.jsonl"
@@ -27,26 +26,25 @@ STORED_ANSWER = "docs/plans/process-diet-3-codex/round-2/answer.md"
 STORED_RECORD = "docs/plans/process-diet-3-codex/round-2/RECORD.md"
 
 
+def _load_cache_guard():
+    spec = importlib.util.spec_from_file_location("cache_guard", ROOT / "scripts/cache_guard.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+cache_guard = _load_cache_guard()
+
+
 def _git(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=False)  # noqa: S603,S607
 
 
-def _is_link(p: Path) -> bool:
-    st = os.lstat(p)
-    return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & 0x400)
-
-
 def _guarded(rel: str) -> Path:
-    p = ROOT / rel
-    chain = [p, *p.parents]
-    for q in chain:
-        if q == ROOT.parent:
-            break
-        if os.path.lexists(q) and _is_link(q):
-            raise SystemExit(json.dumps({"ok": False, "error": f"{q} is a link or junction"}))
-    if BASE not in p.resolve().parents:
-        raise SystemExit(json.dumps({"ok": False, "error": f"{rel} is outside .cache/v0514"}))
-    return p
+    try:
+        return cache_guard.check(rel, inside=".cache/v0514")
+    except cache_guard.RefusedError as error:
+        raise SystemExit(json.dumps({"ok": False, "error": f"refused: {error}"})) from None
 
 
 def _thread_id(events: Path) -> str:

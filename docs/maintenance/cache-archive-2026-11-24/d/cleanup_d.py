@@ -19,12 +19,14 @@ Steps, in order; each refuses if the one before it did not complete:
   with value is either in the repository or on the Drive, with a manifest.
 - ``clean``: only if every row of the manifest matches and the Drive copy of the manifest equals
   this one. Each file is hashed again (it must still be the archived bytes) and deleted by literal
-  path, with a guard that it is inside one of the folders and that no component from .cache down
-  is a link or a junction. Empty folders are then removed, and each folder itself if it is
-  empty. Every deleted path is logged with its SHA-256 (``deletion-log-d.json``).
+  path, with the guard of scripts/cache_guard.py: inside one of the folders, no link, junction or
+  reparse point on any component from the root down, the resolved .cache inside the root (#59,
+  finding 1). Empty folders are then removed through the same guard, and each folder itself if it
+  is empty. Every deleted path is logged with its SHA-256 (``deletion-log-d.json``).
 """
 
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -55,6 +57,7 @@ FOLDERS = (
     "v059-closing",
 )
 BASES = tuple(CACHE / f for f in FOLDERS)
+GUARD_BASES = tuple(f".cache/{f}" for f in FOLDERS)
 DRIVE = Path("K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-11-24d")
 CITATIONS = HERE / "citations-d.json"
 MANIFEST = HERE / "manifest-d.json"
@@ -65,6 +68,16 @@ PATH_RE = re.compile(
     r"\.cache[/\\](" + "|".join(re.escape(f) for f in FOLDERS) + r")(?=[/\\\s`'\")\],;:]|$)"
     r"([^\s`'\")\],;]*)"
 )
+
+
+def _load_cache_guard():
+    spec = importlib.util.spec_from_file_location("cache_guard", ROOT / "scripts/cache_guard.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+cache_guard = _load_cache_guard()
 
 
 def now() -> str:
@@ -94,17 +107,12 @@ def write(path: Path, doc) -> None:
     path.write_text(text, "utf-8", newline="\n")
 
 
-def guarded(rel: str) -> Path:
-    """The literal path, inside one of the folders, with no link or junction from .cache down."""
-    p = Path(os.path.abspath(ROOT / rel))
-    if not any(Path(os.path.abspath(b)) in p.parents for b in BASES):
-        raise SystemExit(f"refused: {rel} is not inside the folders")
-    q = p
-    while q != CACHE:
-        if q.is_symlink() or q.is_junction():
-            raise SystemExit(f"refused: a link or junction on {rel}")
-        q = q.parent
-    return p
+def guarded(rel: str | Path, allow_base: bool = False) -> Path:
+    """The literal path, inside one of the folders, through scripts/cache_guard.py."""
+    try:
+        return cache_guard.check(rel, inside=GUARD_BASES, allow_base=allow_base)
+    except cache_guard.RefusedError as error:
+        raise SystemExit(f"refused: {error}") from None
 
 
 def listing() -> list[str]:
@@ -282,8 +290,7 @@ def clean() -> None:
         (d for b in BASES for d in b.rglob("*") if d.is_dir()), key=lambda d: -len(d.parts)
     )
     for d in [*dirs, *BASES]:
-        if d.is_symlink() or d.is_junction():
-            raise SystemExit(f"refused: a link or junction at {d}")
+        d = guarded(d, allow_base=d in BASES)
         if d.exists() and not any(d.iterdir()):
             d.rmdir()
             removed.append(d.relative_to(ROOT).as_posix() + "/")

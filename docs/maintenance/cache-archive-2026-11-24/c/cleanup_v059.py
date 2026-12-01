@@ -16,14 +16,15 @@ Steps, in order; each refuses if the one before it did not complete:
   value is either in the repository or on the Drive, with a manifest.
 - ``clean``: only if every row of the manifest matches and the Drive copy of the manifest equals
   this one. Each file is hashed again (it must still be the archived bytes) and deleted by literal
-  path, with a guard that it is inside .cache/v059 and that no component from .cache down is a
-  link or a junction. Empty folders are then removed, and .cache/v059 itself if it is empty. Every
-  deleted path is logged with its SHA-256 (``deletion-log-c.json``).
+  path, with the guard of scripts/cache_guard.py: inside .cache/v059, no link, junction or reparse
+  point on any component from the root down, the resolved .cache inside the root (#59, finding
+  1). Empty folders are then removed through the same guard, and .cache/v059 itself if it is
+  empty. Every deleted path is logged with its SHA-256 (``deletion-log-c.json``).
 """
 
 import hashlib
+import importlib.util
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -45,6 +46,16 @@ HEX_RE = re.compile(r"(?<![0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])")
 PATH_RE = re.compile(r"\.cache[/\\]v059(?=[/\\\s`'\")\],;:]|$)([^\s`'\")\],;]*)")
 
 
+def _load_cache_guard():
+    spec = importlib.util.spec_from_file_location("cache_guard", ROOT / "scripts/cache_guard.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+cache_guard = _load_cache_guard()
+
+
 def now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
@@ -61,17 +72,12 @@ def write(path: Path, doc) -> None:
     path.write_text(json.dumps(doc, indent=1) + "\n", "utf-8", newline="\n")
 
 
-def guarded(rel: str) -> Path:
-    """The literal path, inside .cache/v059, with no link or junction from .cache down to it."""
-    p = Path(os.path.abspath(ROOT / rel))
-    if Path(os.path.abspath(BASE)) not in p.parents:
-        raise SystemExit(f"refused: {rel} is not inside .cache/v059")
-    q = p
-    while q != CACHE:
-        if q.is_symlink() or q.is_junction():
-            raise SystemExit(f"refused: a link or junction on {rel}")
-        q = q.parent
-    return p
+def guarded(rel: str | Path, allow_base: bool = False) -> Path:
+    """The literal path, inside .cache/v059, through scripts/cache_guard.py."""
+    try:
+        return cache_guard.check(rel, inside=".cache/v059", allow_base=allow_base)
+    except cache_guard.RefusedError as error:
+        raise SystemExit(f"refused: {error}") from None
 
 
 def listing() -> list[str]:
@@ -207,8 +213,7 @@ def clean() -> None:
     removed = []
     dirs = sorted((d for d in BASE.rglob("*") if d.is_dir()), key=lambda d: -len(d.parts))
     for d in [*dirs, BASE]:
-        if d.is_symlink() or d.is_junction():
-            raise SystemExit(f"refused: a link or junction at {d}")
+        d = guarded(d, allow_base=d == BASE)
         if d.exists() and not any(d.iterdir()):
             d.rmdir()
             removed.append(d.relative_to(ROOT).as_posix() + "/")
