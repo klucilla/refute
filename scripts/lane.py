@@ -599,7 +599,14 @@ def check(change: Change, read: CommentReader | None, remote: bool = True) -> di
                 try:
                     # closing the open phase, or switching from it to another: the comment must
                     # be that phase's CLOSE comment (PD3-FIX-2, item 2; PD3-FIX-3, item 2)
-                    closing = po is not None and po.open and pn is not None and pn != po
+                    # only the version identifier decides a switch: a correction of the open
+                    # phase's title or text needs no CLOSE comment (PD3-FIX-4, item 1)
+                    closing = (
+                        po is not None
+                        and po.open
+                        and pn is not None
+                        and (not pn.open or pn.phase_id != po.phase_id)
+                    )
                     target = po if closing else phase
                     problems += check_approval(approvals[0], change.tree, target, read, closing)
                 except Exception as error:  # noqa: BLE001 - any error fails
@@ -892,9 +899,9 @@ def head_exists(root: Path) -> bool:
     """True when HEAD names a commit, False for an unborn branch; any other git failure raises
     (it is never taken for an unborn branch). Every exit status is checked before the output is
     decoded, and an unborn branch is established by two separate checks: HEAD is a symbolic ref
-    (``git symbolic-ref``, status 0), and no ref of that name exists (``git for-each-ref`` with
-    status 0 and an empty listing); ``show-ref``'s ambiguous status 1 is never used (PD3-FIX-3,
-    item 2)."""
+    (``git symbolic-ref``, status 0), and that ref is absent by ``git show-ref --exists``, whose
+    status 2 alone means "absent"; status 0 (the ref exists, yet HEAD did not resolve) and any
+    other status fail closed (PD3-FIX-4, item 1)."""
     out = subprocess.run(  # noqa: S603,S607
         ["git", "rev-parse", "--verify", "-q", "HEAD"], cwd=root, capture_output=True, check=False
     )
@@ -910,17 +917,15 @@ def head_exists(root: Path) -> bool:
     ref = sym.stdout.decode("utf-8").strip()
     if not ref.startswith("refs/heads/"):
         raise LaneError(f"HEAD is not a branch ref: {ref!r}")
-    listed = subprocess.run(  # noqa: S603,S607
-        ["git", "for-each-ref", "--format=%(refname)", ref], cwd=root, capture_output=True,
-        check=False,
-    )  # fmt: skip
-    if listed.returncode != 0 or listed.stderr.strip():
-        # a broken ref is skipped with a warning and status 0: any message refuses
-        raise LaneError(f"git for-each-ref failed or warned (status {listed.returncode})")
-    if listed.stdout.strip():
+    exists = subprocess.run(  # noqa: S603,S607
+        ["git", "show-ref", "--exists", ref], cwd=root, capture_output=True, check=False
+    )
+    if exists.returncode == 2:
+        return False  # the branch's ref is absent: an unborn branch
+    if exists.returncode == 0:
         # the ref exists, yet HEAD did not resolve: a damaged ref, not an unborn branch
         raise LaneError(f"{ref} exists but does not name a commit")
-    return False
+    raise LaneError(f"git show-ref --exists {ref} failed (status {exists.returncode})")
 
 
 def charter_errors(root: Path, change: Change, rev: str) -> list[str]:

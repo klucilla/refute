@@ -465,6 +465,26 @@ def test_switching_phases_needs_the_close_comment_of_the_open_phase() -> None:
     assert lane.check(c, comments({"9": close}))["problems"]
 
 
+def test_a_title_correction_of_the_open_phase_needs_no_close() -> None:
+    # regression (PD3-FIX-4, item 1): only the version decides a switch
+    c = change([("ROADMAP.md", "M")], message=approved(9), parent_open=True)
+    c.own.roadmap = OPEN_FORM.replace("data record.**", "data records.**")
+    assert lane.phase_state(c.own.roadmap) != lane.phase_state(c.parent.roadmap)
+    token = comment(f"APPROVE-V0514-TITLE {'d' * 40}", created="2026-12-02T00:00:00Z")
+    read = comments({"9": token, OPENING: opening_comment()})
+    assert lane.check(c, read)["problems"] == []
+
+
+def test_a_version_change_without_close_fails() -> None:
+    # regression (PD3-FIX-4, item 1): a different version is a switch, which needs CLOSE
+    c = change([("ROADMAP.md", "M")], message=approved(9), parent_open=True)
+    c.own.roadmap = NEXT_FORM
+    opening = comment(f"OPEN-V0515 {'b' * 40}", created="2026-12-03T00:00:00Z")
+    token = comment(f"APPROVE-V0515 {'d' * 40}", created="2026-12-03T01:00:00Z")
+    problems = lane.check(c, comments({NEXT_OPENING: opening, "9": token}))["problems"]
+    assert any("CLOSE-V0514" in p for p in problems), problems
+
+
 def test_closing_needs_the_close_comment_of_that_phase() -> None:
     # regression (PD3-FIX-2 review): a stop comment does not close a phase
     c = change([("ROADMAP.md", "M")], message=approved(9), parent_open=True)
@@ -768,6 +788,31 @@ def test_undecodable_roadmap_fails_closed(repo: Path) -> None:
     assert git(repo, "commit", "-q", "-m", "bypassing the hook").returncode == 0
     result = lane.check_commit(repo, sha(repo), None)
     assert result["in_force"] is True and any("UTF-8" in p for p in result["problems"])
+
+
+@pytest.mark.parametrize(("status", "expected"), [(2, False), (0, None), (1, None), (128, None)])
+def test_head_exists_reads_only_show_ref_status_2_as_absent(
+    monkeypatch: pytest.MonkeyPatch, status: int, expected: bool | None
+) -> None:
+    # regression (PD3-FIX-4, item 1): 'git show-ref --exists' status 2 alone means absent; any
+    # other status fails closed
+    real = subprocess.run
+
+    def fake(args, *a, **kw):
+        if args[:2] == ["git", "rev-parse"]:
+            return subprocess.CompletedProcess(args, 1, b"", b"")
+        if args[:2] == ["git", "symbolic-ref"]:
+            return subprocess.CompletedProcess(args, 0, b"refs/heads/main\n", b"")
+        if args[:3] == ["git", "show-ref", "--exists"]:
+            return subprocess.CompletedProcess(args, status, b"", b"")
+        return real(args, *a, **kw)
+
+    monkeypatch.setattr(lane.subprocess, "run", fake)
+    if expected is None:
+        with pytest.raises(lane.LaneError):
+            lane.head_exists(Path("."))
+    else:
+        assert lane.head_exists(Path(".")) is expected
 
 
 def test_hook_refuses_on_a_damaged_head_ref(repo: Path) -> None:

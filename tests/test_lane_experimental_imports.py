@@ -64,7 +64,9 @@ def _argument(call: ast.Call, position: int, keyword: str) -> ast.AST | None:
 def dynamic_target(call: ast.Call, dunder: bool, package: str | None) -> str | None:
     """The module an ``import_module(name, package=...)`` or ``__import__(name, ...,
     level=...)`` call with literal arguments names, relative names resolved; None when the name
-    is not a literal (PD3-FIX-3, item 2)."""
+    is not a literal (PD3-FIX-3, item 2). A relative ``import_module`` name is resolved only
+    against a literal ``package`` argument: without one, Python refuses the call, so no package is
+    inferred (PD3-FIX-4, item 1)."""
     name = _literal(_argument(call, 0, "name"))
     if name is None:
         return None
@@ -77,9 +79,11 @@ def dynamic_target(call: ast.Call, dunder: bool, package: str | None) -> str | N
     if not name.startswith("."):
         return name
     anchor = _literal(_argument(call, 1, "package"))
+    if anchor is None:
+        return None
     level = len(name) - len(name.lstrip("."))
     rest = name[level:] or None
-    return resolve(rest, level, anchor if anchor is not None else package)
+    return resolve(rest, level, anchor)
 
 
 def imports_experimental(tree: ast.AST, package: str | None = None) -> list[int]:
@@ -190,7 +194,6 @@ def test_the_detector_finds_each_form() -> None:
             "import importlib\nimportlib.import_module(package='refute', name='.experimental.x')",
             None,
         ),
-        ("import importlib\nimportlib.import_module('.experimental')", "refute"),
         ("import importlib\nimportlib.import_module('..experimental', 'refute.packs')", None),
         ("__import__('experimental', globals(), None, (), 1)", "refute"),
         ("__import__(name='experimental', level=1)", "refute"),
@@ -201,6 +204,10 @@ def test_the_detector_finds_each_form() -> None:
         ("import importlib\nimportlib.import_module('.experimental', 'refute.packs')", None),
         ("import importlib\nimportlib.import_module(name='refute.core')", None),
         ("__import__('experimental')", "refute"),  # absolute: a top-level 'experimental'
+        # regression (PD3-FIX-4): no package is inferred without a 'package' argument (Python
+        # refuses such a call), so this is not reported
+        ("import importlib\nimportlib.import_module('.experimental')", "refute"),
+        ("from importlib import import_module\nimport_module(name='.experimental')", "refute"),
     ):
         assert imports_experimental(ast.parse(source), package) == [], source
     for source, package in (
