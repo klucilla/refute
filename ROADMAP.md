@@ -88,10 +88,27 @@ how later work is done.
 
 ## Current phase
 
-**No phase is open.** v0.5.14 closed on 2026-11-30 (record below). #224 stays open and unmet;
-Part B stays blocked: a close with declared limits does not satisfy a failed precondition (the
-v0.5.13 charter, section 2). The v0.5.14 charter draft on #224's follow-up was not approved and
-stays as a record
+**v0.5.15 `refute demo` and the v0.5.6 showcase.** Open since 2026-12-01T14:39:45Z, the timestamp
+of the maintainer's approval
+([#218, comment 7314622372](https://github.com/klucilla/refute/issues/218#issuecomment-7314622372),
+OPEN-V0515), which cites the charter's commit `8b634031bc65e6804272907360cfa552e049fa3a`.
+- **Charter:** [docs/plans/v0.5.15-charter.md](docs/plans/v0.5.15-charter.md), SHA-256
+  `18841705d36017714c01a9aa443dcc401fb59705168bb6374ff763b7103439d4`, approved with this name
+  (OPEN-V0515, item 1). A later commit changed only its status header; the approved blob stays in
+  the history.
+- **Time box:** seven calendar days, to 2026-12-08T14:39:45Z.
+- **Scope:** `refute demo` on synthetic data, and the v0.5.6 showcase from committed records only
+  (a page under `docs/showcase/` and a README section; OPEN-V0515, item 2); no new scientific
+  result. Caps: 3 CPU-h of scientific executions, 0 GB of downloads, 2 GB of peak disk. Stops: the
+  charter's approval (given), the first commit in `src/` with Codex's review of the diff, the
+  public text, the phase report.
+- **Run log:** [docs/validation/v0.5.15/run-log.jsonl](docs/validation/v0.5.15/run-log.jsonl).
+- **Outside the charter:** OPEN-V0515, item 3, the deletion guard of the two tools in use (#59),
+  approved on its own; it uses neither the phase's caps nor its round budget.
+
+**Not changed:** #224 stays open and unmet; Part B stays blocked: a close with declared limits does
+not satisfy a failed precondition (the v0.5.13 charter, section 2). The v0.5.14 charter draft on
+#224's follow-up was not approved and stays as a record
 ([DIRECTION-2026-11-30](https://github.com/klucilla/refute/issues/218#issuecomment-7291090958),
 items 1 and 2).
 
