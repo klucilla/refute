@@ -49,15 +49,52 @@ def importer_names(tree: ast.AST) -> set[str]:
     return names
 
 
+def _literal(node: ast.AST | None) -> str | None:
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    return None
+
+
+def _argument(call: ast.Call, position: int, keyword: str) -> ast.AST | None:
+    if len(call.args) > position:
+        return call.args[position]
+    return next((k.value for k in call.keywords if k.arg == keyword), None)
+
+
+def dynamic_target(call: ast.Call, dunder: bool, package: str | None) -> str | None:
+    """The module an ``import_module(name, package=...)`` or ``__import__(name, ...,
+    level=...)`` call with literal arguments names, relative names resolved; None when the name
+    is not a literal (PD3-FIX-3, item 2)."""
+    name = _literal(_argument(call, 0, "name"))
+    if name is None:
+        return None
+    if dunder:
+        level_node = _argument(call, 4, "level")
+        level = level_node.value if isinstance(level_node, ast.Constant) else 0
+        if not isinstance(level, int) or level <= 0:
+            return name
+        return resolve(name or None, level, package)
+    if not name.startswith("."):
+        return name
+    anchor = _literal(_argument(call, 1, "package"))
+    level = len(name) - len(name.lstrip("."))
+    rest = name[level:] or None
+    return resolve(rest, level, anchor if anchor is not None else package)
+
+
 def imports_experimental(tree: ast.AST, package: str | None = None) -> list[int]:
     """Static imports of refute.experimental. A computed module name is outside what this sees
     (docs/plans/process-diet-3-impl/limits.md)."""
     importers = importer_names(tree)
     lines = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-            if node.func.id in importers and node.args and isinstance(node.args[0], ast.Constant):
-                if is_experimental(str(node.args[0].value)):
+        if isinstance(node, ast.Call):
+            func = node.func
+            is_named = isinstance(func, ast.Name) and func.id in importers
+            is_attr = isinstance(func, ast.Attribute) and func.attr == "import_module"
+            if is_named or is_attr:
+                dunder = isinstance(func, ast.Name) and func.id == "__import__"
+                if is_experimental(dynamic_target(node, dunder, package)):
                     lines.append(node.lineno)
             continue
         if isinstance(node, ast.Import):
@@ -69,10 +106,6 @@ def imports_experimental(tree: ast.AST, package: str | None = None) -> list[int]
                 target and any(is_experimental(f"{target}.{a.name}") for a in node.names)
             ):
                 lines.append(node.lineno)
-        elif isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "import_module":
-            if node.args and isinstance(node.args[0], ast.Constant):
-                if is_experimental(str(node.args[0].value)):
-                    lines.append(node.lineno)
     return lines
 
 
@@ -147,6 +180,29 @@ def test_the_detector_finds_each_form() -> None:
     ):
         lines = imports_experimental(ast.parse(source))
         assert lines and lines[-1] == source.count("\n") + 1, source
+    # regression (PD3-FIX-2 review, round 2): keyword arguments and literal relative names
+    for source, package in (
+        ("import importlib\nimportlib.import_module(name='refute.experimental.probe')", None),
+        ("from importlib import import_module\nimport_module(name='refute.experimental')", None),
+        ("import importlib\nimportlib.import_module('.experimental', 'refute')", None),
+        ("import importlib\nimportlib.import_module('.experimental', package='refute')", None),
+        (
+            "import importlib\nimportlib.import_module(package='refute', name='.experimental.x')",
+            None,
+        ),
+        ("import importlib\nimportlib.import_module('.experimental')", "refute"),
+        ("import importlib\nimportlib.import_module('..experimental', 'refute.packs')", None),
+        ("__import__('experimental', globals(), None, (), 1)", "refute"),
+        ("__import__(name='experimental', level=1)", "refute"),
+    ):
+        lines = imports_experimental(ast.parse(source), package)
+        assert lines == [source.count("\n") + 1], (source, lines)
+    for source, package in (
+        ("import importlib\nimportlib.import_module('.experimental', 'refute.packs')", None),
+        ("import importlib\nimportlib.import_module(name='refute.core')", None),
+        ("__import__('experimental')", "refute"),  # absolute: a top-level 'experimental'
+    ):
+        assert imports_experimental(ast.parse(source), package) == [], source
     for source, package in (
         ("import refute.core\nfrom refute import cli", None),
         ("from .core import verdict", "refute"),

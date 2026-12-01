@@ -457,6 +457,7 @@ class Snapshot:
     locks: tuple[str, bytes] | None = None  # (mode, bytes)
     log: tuple[str, bytes] | None = None  # (mode, bytes)
     ci_plan: str | None = None
+    errors: list[str] = field(default_factory=list)  # a text that could not be decoded
 
 
 @dataclass
@@ -534,7 +535,7 @@ def check_opening(phase: PhaseState, read: CommentReader) -> list[str]:
 def check(change: Change, read: CommentReader | None, remote: bool = True) -> dict:
     """The problems of one change (empty: it passes) and its classes. ``remote`` is False at
     commit time (no network): no comment is read there."""
-    problems = list(change.errors)
+    problems = list(change.errors) + change.parent.errors + change.own.errors
     try:
         recorded = recorded_value_tests(change.parent.ci_plan) | recorded_value_tests(
             change.own.ci_plan
@@ -596,8 +597,11 @@ def check(change: Change, read: CommentReader | None, remote: bool = True) -> di
                 problems.append("Lane-Approval: the landed tree is unknown")
             else:
                 try:
-                    closing = po is not None and po.open and pn is not None and not pn.open
-                    problems += check_approval(approvals[0], change.tree, phase, read, closing)
+                    # closing the open phase, or switching from it to another: the comment must
+                    # be that phase's CLOSE comment (PD3-FIX-2, item 2; PD3-FIX-3, item 2)
+                    closing = po is not None and po.open and pn is not None and pn != po
+                    target = po if closing else phase
+                    problems += check_approval(approvals[0], change.tree, target, read, closing)
                 except Exception as error:  # noqa: BLE001 - any error fails
                     problems.append(f"Lane-Approval {approvals[0]}: cannot read ({error})")
 
@@ -689,19 +693,32 @@ def read_path(root: Path, rev: str, path: str) -> tuple[str, bytes] | None:
     return mode, git(root, "cat-file", "blob", sha)
 
 
-def _text(entry: tuple[str, bytes] | None) -> str | None:
-    return None if entry is None else entry[1].decode("utf-8")
+def _text(entry: tuple[str, bytes] | None, what: str = "a file") -> str | None:
+    """The UTF-8 text of an entry; an undecodable one raises ``LaneError`` (it fails closed)."""
+    if entry is None:
+        return None
+    try:
+        return entry[1].decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise LaneError(f"{what} is not valid UTF-8: {error}") from error
 
 
 def snapshot(root: Path, rev: str | None) -> Snapshot:
+    """One side of a change. A text that cannot be decoded is left out and recorded in
+    ``errors``, which ``check`` reports and which makes the change fail as if in force
+    (PD3-FIX-3, item 2)."""
     if rev is None:
         return Snapshot()
-    return Snapshot(
-        roadmap=_text(read_path(root, rev, "ROADMAP.md")),
+    snap = Snapshot(
         locks=read_path(root, rev, OPEN_LOCKS),
         log=read_path(root, rev, ENGINEERING_LOG),
-        ci_plan=_text(read_path(root, rev, CI_PLAN)),
     )
+    for name, path in (("roadmap", "ROADMAP.md"), ("ci_plan", CI_PLAN)):
+        try:
+            setattr(snap, name, _text(read_path(root, rev, path), f"{path} at {rev}"))
+        except LaneError as error:
+            snap.errors.append(str(error))
+    return snap
 
 
 def name_status(raw: bytes) -> list[tuple[str, str]]:
@@ -786,7 +803,7 @@ def _roadmap_records(root: Path, commits: list[str]) -> dict[str, str | None]:
                 raise LaneError(f"git cat-file --batch: unexpected header for {blob}")
             body = raw[nl + 1 : nl + 1 + int(size)]
             k = nl + 1 + int(size) + 1
-            _RECORDS[blob] = activation_record(body.decode("utf-8"))
+            _RECORDS[blob] = activation_record(_text(("", body), f"ROADMAP.md blob {blob}"))
     return {c: (_RECORDS[b] if b else None) for c, b in blobs.items()}
 
 
@@ -852,6 +869,8 @@ def commit_change(root: Path, sha: str) -> tuple[Change, bool]:
         tree=git(root, "rev-parse", f"{sha}^{{tree}}").decode().strip(),
     )
     change.errors += charter_errors(root, change, sha)
+    if change.parent.errors or change.own.errors:
+        return change, True  # an undecodable ROADMAP.md or ci_plan.py fails closed
     if not forced:
         # the activation commit itself: its transition is validated now, not only by the next
         # commit (an invalid one fails as if in force)
@@ -871,25 +890,37 @@ def commit_change(root: Path, sha: str) -> tuple[Change, bool]:
 
 def head_exists(root: Path) -> bool:
     """True when HEAD names a commit, False for an unborn branch; any other git failure raises
-    (it is never taken for an unborn branch)."""
+    (it is never taken for an unborn branch). Every exit status is checked before the output is
+    decoded, and an unborn branch is established by two separate checks: HEAD is a symbolic ref
+    (``git symbolic-ref``, status 0), and no ref of that name exists (``git for-each-ref`` with
+    status 0 and an empty listing); ``show-ref``'s ambiguous status 1 is never used (PD3-FIX-3,
+    item 2)."""
     out = subprocess.run(  # noqa: S603,S607
         ["git", "rev-parse", "--verify", "-q", "HEAD"], cwd=root, capture_output=True, check=False
     )
     if out.returncode == 0:
         return True
-    if out.returncode == 1:
-        unborn = subprocess.run(  # noqa: S603,S607
-            ["git", "symbolic-ref", "-q", "HEAD"], cwd=root, capture_output=True, check=False
-        )
-        ref = unborn.stdout.decode().strip()
-        if unborn.returncode == 0 and ref:
-            exists = subprocess.run(  # noqa: S603,S607
-                ["git", "show-ref", "--verify", "-q", ref], cwd=root, capture_output=True,
-                check=False,
-            )  # fmt: skip
-            if exists.returncode == 1:
-                return False
-    raise LaneError(f"git rev-parse HEAD failed (status {out.returncode})")
+    if out.returncode != 1:
+        raise LaneError(f"git rev-parse HEAD failed (status {out.returncode})")
+    sym = subprocess.run(  # noqa: S603,S607
+        ["git", "symbolic-ref", "-q", "HEAD"], cwd=root, capture_output=True, check=False
+    )
+    if sym.returncode != 0:
+        raise LaneError(f"git symbolic-ref HEAD failed (status {sym.returncode})")
+    ref = sym.stdout.decode("utf-8").strip()
+    if not ref.startswith("refs/heads/"):
+        raise LaneError(f"HEAD is not a branch ref: {ref!r}")
+    listed = subprocess.run(  # noqa: S603,S607
+        ["git", "for-each-ref", "--format=%(refname)", ref], cwd=root, capture_output=True,
+        check=False,
+    )  # fmt: skip
+    if listed.returncode != 0 or listed.stderr.strip():
+        # a broken ref is skipped with a warning and status 0: any message refuses
+        raise LaneError(f"git for-each-ref failed or warned (status {listed.returncode})")
+    if listed.stdout.strip():
+        # the ref exists, yet HEAD did not resolve: a damaged ref, not an unborn branch
+        raise LaneError(f"{ref} exists but does not name a commit")
+    return False
 
 
 def charter_errors(root: Path, change: Change, rev: str) -> list[str]:
@@ -925,6 +956,8 @@ def staged_change(root: Path, message: str) -> tuple[Change, bool]:
     )
     if has_head:
         change.errors += charter_errors(root, change, "HEAD")
+    if change.parent.errors or change.own.errors:
+        return change, True  # an undecodable ROADMAP.md or ci_plan.py fails closed
     if not forced:
         try:
             recorded = activation_record(change.own.roadmap)

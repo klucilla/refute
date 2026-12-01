@@ -436,6 +436,35 @@ def test_a_closing_commit_is_in_the_phase() -> None:
     assert lane.check(c, None)["problems"] == []
 
 
+NEXT_OPENING = "7300000001"
+NEXT_FORM = (
+    "# Refute Roadmap\n\n## Current phase\n\n"
+    "**v0.5.15 The next phase.** Open since\n"
+    "2026-12-03T00:00:00Z, the timestamp of the maintainer's approval\n"
+    f"([#218, comment {NEXT_OPENING}](https://github.com/klucilla/refute/issues/218#issuecomment-"
+    f"{NEXT_OPENING})),\nwhich cites the charter's commit `{'b' * 40}`.\n"
+)
+
+
+def test_switching_phases_needs_the_close_comment_of_the_open_phase() -> None:
+    # regression (PD3-FIX-2 review, round 2, finding 3): open v0.5.14 -> open v0.5.15 directly
+    c = change([("ROADMAP.md", "M")], message=approved(9), parent_open=True)
+    c.own.roadmap = NEXT_FORM
+    opening = comment(f"OPEN-V0515 {'b' * 40}", created="2026-12-03T00:00:00Z")
+    close = comment(f"CLOSE-V0514 {'d' * 40}", created="2026-12-02T00:00:00Z")
+    stop = comment(f"STOP-V0514 {'d' * 40}", created="2026-12-02T00:00:00Z")
+    new_token = comment(f"APPROVE-V0515 {'d' * 40}", created="2026-12-03T01:00:00Z")
+    assert lane.check(c, comments({NEXT_OPENING: opening, "9": close}))["problems"] == []
+    for bad in (
+        stop,
+        new_token,
+        comment(f"CLOSE-V0515 {'d' * 40}", created=new_token["created_at"]),
+    ):
+        assert lane.check(c, comments({NEXT_OPENING: opening, "9": bad}))["problems"]
+    # the new phase's opening comment is still required
+    assert lane.check(c, comments({"9": close}))["problems"]
+
+
 def test_closing_needs_the_close_comment_of_that_phase() -> None:
     # regression (PD3-FIX-2 review): a stop comment does not close a phase
     c = change([("ROADMAP.md", "M")], message=approved(9), parent_open=True)
@@ -452,16 +481,16 @@ def test_closing_needs_the_close_comment_of_that_phase() -> None:
     )
 
 
-def test_every_push_runs_the_lane_job() -> None:
-    # regression (PD3-FIX-2 review): the push trigger has no branch filter; the plan job (and so
-    # every test job) runs on main only for a push
+def test_push_trigger_is_main_only_and_pull_requests_keep_the_lane_job() -> None:
+    # PD3-FIX-3, item 1 (a): one push run per commit on main (the order proofs read it); a push
+    # to another branch runs no lane job (limits.md, L5); pull requests keep it
     text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     on = text[text.index("\non:\n") : text.index("\npermissions:")]
-    assert "\n  push:\n" in on and "branches" not in on
-    plan = text[text.index("\n  plan:\n") : text.index("\n  lane:\n")]
-    assert "if: github.event_name != 'push' || github.ref == 'refs/heads/main'" in plan
+    assert "\n  push:\n    branches: [main]\n" in on
+    assert "\n  pull_request:\n" in on
     lane_job = text[text.index("\n  lane:\n") : text.index("\n  test:\n")]
     assert "\n    if:" not in lane_job.split("steps:")[0]
+    assert 'TRUSTED="$PR_BASE"' in lane_job
 
 
 def test_phase_needs_an_open_phase() -> None:
@@ -725,6 +754,33 @@ def test_head_exists_tells_an_unborn_branch_from_a_git_error(repo: Path, tmp_pat
     (repo / ".git" / "refs" / "heads" / "main").write_text("not a sha\n", encoding="utf-8")
     with pytest.raises(lane.LaneError):
         lane.head_exists(repo)
+
+
+def test_undecodable_roadmap_fails_closed(repo: Path) -> None:
+    # regression (PD3-FIX-2 review, round 2, finding 1): an activation record in a ROADMAP.md
+    # that is not valid UTF-8 is refused at commit time, and fails in the lane job
+    bad = (CLOSED_FORM + f"\nLanes in force from `{sha(repo)}`.\n").encode() + b"\xff\n"
+    (repo / "ROADMAP.md").write_bytes(bad)
+    assert git(repo, "add", "ROADMAP.md").returncode == 0
+    out = commit(repo, "-m", "activate")
+    assert out.returncode == 2
+    assert "UTF-8" in out.stderr
+    assert git(repo, "commit", "-q", "-m", "bypassing the hook").returncode == 0
+    result = lane.check_commit(repo, sha(repo), None)
+    assert result["in_force"] is True and any("UTF-8" in p for p in result["problems"])
+
+
+def test_hook_refuses_on_a_damaged_head_ref(repo: Path) -> None:
+    # regression (PD3-FIX-2 review, round 2, finding 2): a damaged ref is not an unborn branch,
+    # also in step 6b's fallback
+    (repo / "README.md").write_text("readme\n", encoding="utf-8")
+    assert git(repo, "add", "README.md").returncode == 0
+    (repo / ".git" / "refs" / "heads" / "main").write_text("not a sha\n", encoding="utf-8")
+    with pytest.raises(lane.LaneError):
+        lane.head_exists(repo)
+    out = commit(repo, "-m", "readme")
+    assert out.returncode != 0
+    assert "not in force" not in out.stdout
 
 
 def test_hook_refuses_an_activation_with_extra_paths(repo: Path) -> None:
