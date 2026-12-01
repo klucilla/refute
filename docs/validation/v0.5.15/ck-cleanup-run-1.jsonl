@@ -1,0 +1,24 @@
+﻿{"path": ".cache/ck/guard-checkout", "action": "git worktree remove", "exit": 0, "gone": true}
+{"path": ".cache/ck/demo-checkout", "action": "git worktree remove", "exit": 0, "gone": true}
+{"path": ".cache/ck/text-checkout", "action": "git worktree remove", "exit": 0, "gone": true}
+{"path": ".cache/ck/AMEND-V0515-2.md", "action": "unlink", "gone": true}
+{"path": ".cache/ck/amend-body.md", "action": "unlink", "gone": true}
+{"path": ".cache/ck/block-ck.md", "action": "unlink", "gone": true}
+{"path": ".cache/ck/block-cl2.md", "action": "unlink", "gone": true}
+{"path": ".cache/ck/block-cm.md", "action": "unlink", "gone": true}
+{"path": ".cache/ck/check_amend.py", "action": "unlink", "gone": true}
+{"path": ".cache/ck/check_open.py", "action": "unlink", "gone": true}
+{"path": ".cache/ck/check_token.py", "action": "unlink", "gone": true}
+{"path": ".cache/ck/children.ps1", "action": "unlink", "gone": true}
+{"path": ".cache/ck/ci_state.py", "action": "unlink", "gone": true}
+{"path": ".cache/ck/comment-59-cm.md", "action": "unlink", "gone": true}
+{"path": ".cache/ck/demo-answer.md", "action": "unlink", "gone": true}
+{"path": ".cache/ck/demo-events.jsonl", "action": "unlink", "gone": true}
+{"path": ".cache/ck/demo-fix-answer.md", "action": "unlink", "gone": true}
+{"path": ".cache/ck/demo-fix-events.jsonl", "action": "unlink", "gone": true}
+{"path": ".cache/ck/demo-fix-prompt.md", "action": "unlink", "gone": true}
+{"path": ".cache/ck/demo-fix.patch", "action": "unlink", "gone": true}
+{"path": ".cache/ck/demo-full.patch", "action": "unlink", "gone": true}
+{"path": ".cache/ck/demo-prompt.md", "action": "unlink", "gone": true}
+{"path": ".cache/ck/demo.patch", "action": "unlink", "gone": true}
+{"path": ".cache/ck/exp-wt/repo/.cache/lock-compat/wt-x/j", "action": "rmdir link", "target": "C:\\Projetos\\refute\\.cache\\ck\\exp-wt\\outside"}

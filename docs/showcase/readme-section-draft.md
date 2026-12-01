@@ -3,16 +3,16 @@
 > **DRAFT, not approved: not public text yet.** The text between the two rules below is proposed
 > for the root `README.md`; it is not applied there until the maintainer approves it at the
 > phase's end-of-phase stop (the charter, section 2; amendment 1). Proposed placement: the
-> **first** block as the first lines of "Quick start", only if the demo meets the charter's
-> section 6 (exit criterion 1, including the time on CI's ubuntu job: otherwise the command stays
-> out of the README); the **second** as a new section after "The problem it works on today".
+> **first** block as the first lines of "Quick start", since the demo met the charter's section 6
+> (exit criterion 1, [the report](../reports/v0.5.15-report.md)); the **second** as a new section
+> after "The problem it works on today".
 
 ---
 
 **Quick start, first lines (proposed):**
 
 From a clean clone, after `uv sync --frozen`, see the idea work on synthetic data, offline, in
-about 20 seconds (measured on the maintainer's PC with two workers):
+about 20 seconds (18.2 s on CI's ubuntu job and 20.3 s on the maintainer's PC, with two workers):
 
 ```bash
 uv run refute demo        # five synthetic scenarios; writes ./refute-demo/report.md and report.html

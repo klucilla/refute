@@ -32,6 +32,20 @@ def emit(**kw):
     print(json.dumps(kw), flush=True)
 
 
+def writable_then_retry(root: Path):
+    """rmtree's error handler: git marks its object files read-only on Windows; clear that
+    attribute and retry, only for a path inside ``root`` that is not a link."""
+
+    def handler(func, path, exc):
+        p = Path(path)
+        if not p.is_relative_to(root) or guard.is_link(p) or not isinstance(exc, PermissionError):
+            raise exc
+        os.chmod(p, stat.S_IWRITE)
+        func(path)
+
+    return handler
+
+
 def links_under(folder: Path) -> list[Path]:
     found, stack = [], [folder]
     while stack:
@@ -88,5 +102,5 @@ for entry in sorted(ck.iterdir(), key=lambda q: q.name):
             path=KNOWN_LINK, action="rmdir link" if RUN else "would rmdir link", target=str(target)
         )
     if RUN:
-        shutil.rmtree(p)
+        shutil.rmtree(p, onexc=writable_then_retry(p))
     emit(path=rel, action="rmtree" if RUN else "would rmtree", gone=not p.exists())
