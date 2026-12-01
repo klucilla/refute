@@ -35,8 +35,9 @@ stays as conduct.
 - **What:** a committer who crafts commits deliberately can avoid what the checks read, for
   example:
   - committing without `scripts/commit_checked.py` (a plain `git commit`), so that the
-    commit-time check does not run; the `lane` job still checks every push (of any branch) and
-    every pull request, the events the workflow is triggered by, within L1;
+    commit-time check does not run; the `lane` job still checks the events the workflow is
+    triggered by (at `5826f476`: every push, of any branch or tag, and every pull request; the
+    trigger is an open question, see L4), within L1;
   - shaping a change so that Git's rename detection (`-M`, a similarity heuristic) pairs or
     splits paths differently;
   - writing a ROADMAP.md, a trailer block or a recorded-value list that is well formed but false
@@ -70,7 +71,10 @@ Findings of the new Codex conversation (thread `01a22f2d-2be4-7d11-9d81-9fa80df0
 - **What:** `tests/test_lane_experimental_imports.py` reads imports statically: `import`,
   `from ... import` (relative ones resolved), and calls of `importlib.import_module` or
   `__import__` (also when `import_module` is imported by name or under an alias) with a literal
-  name. A module name computed at run time (joined strings, a variable) is not seen.
+  name. A module name computed at run time (joined strings, a variable) is not seen. This limit
+  is the deliberate case only: an ordinary literal call the detector still misses (round 2,
+  finding 6: `import_module(name="refute.experimental.probe")`, a keyword argument, and literal
+  relative names) is a blocking finding inside the model, not a limit, and is not fixed.
 - **From:** the review of PD3-FIX-2, round 1, "Limits, scope and verification" ("A deliberately
   computed import name can evade the static scanner"); the ordinary form it named (finding 6,
   `from importlib import import_module`) is caught and has a regression test.
@@ -86,3 +90,10 @@ Findings of the new Codex conversation (thread `01a22f2d-2be4-7d11-9d81-9fa80df0
 - **Why it is recorded:** it is the written rule (D2), not a bypass; the failure is visible and
   blocks nothing that lands on `main`, which is reached only by a checked push or a checked pull
   request.
+- **Round 2's finding on the same trigger** (the review of PD3-FIX-2, round 2, finding 5,
+  blocking inside the model and **not fixed**): the bare `push` trigger at `5826f476` also starts
+  a run for a **tag** push, and a feature branch's push of a SHA that later reaches `main` gives
+  that SHA a second push run. The order-proof and publication readers
+  (`src/refute/selection/publication.py`, `src/refute/packs/tess/discover/pilot.py`) expect one
+  push run of `ci.yml` per commit on `main`. Until this is decided, a tag must not be pushed and
+  a branch must not be pushed whose commits will reach `main`, if an order proof will read them.
