@@ -96,12 +96,15 @@ OPEN-V0515), which cites the charter's commit `8b634031bc65e6804272907360cfa552e
   `18841705d36017714c01a9aa443dcc401fb59705168bb6374ff763b7103439d4`, approved with this name
   (OPEN-V0515, item 1). A later commit changed only its status header; the approved blob stays in
   the history.
+- **Amendment 1:** [docs/plans/v0.5.15-charter-amendment-1.md](docs/plans/v0.5.15-charter-amendment-1.md),
+  approved in AMEND-V0515-1 (#218, comment 7314791557): no stop at the first commit in `src/`
+  (Codex's review stays); one end-of-phase stop for the public text and the report.
 - **Time box:** seven calendar days, to 2026-12-08T14:39:45Z.
 - **Scope:** `refute demo` on synthetic data, and the v0.5.6 showcase from committed records only
   (a page under `docs/showcase/` and a README section; OPEN-V0515, item 2); no new scientific
-  result. Caps: 3 CPU-h of scientific executions, 0 GB of downloads, 2 GB of peak disk. Stops: the
-  charter's approval (given), the first commit in `src/` with Codex's review of the diff, the
-  public text, the phase report.
+  result. Caps: 3 CPU-h of scientific executions, 0 GB of downloads, 2 GB of peak disk. Stops
+  (after amendment 1): the charter's approval (given), and one end-of-phase stop for the public
+  text and the phase report.
 - **Run log:** [docs/validation/v0.5.15/run-log.jsonl](docs/validation/v0.5.15/run-log.jsonl).
 - **Outside the charter:** OPEN-V0515, item 3, the deletion guard of the two tools in use (#59),
   approved on its own; it uses neither the phase's caps nor its round budget.
