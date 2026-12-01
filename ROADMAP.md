@@ -88,31 +88,7 @@ how later work is done.
 
 ## Current phase
 
-**v0.5.16 Sizing #224's real-noise gates by derivation.** Open since 2026-12-01T19:55:33Z, the
-timestamp of the maintainer's approval
-([#218, comment 7323696109](https://github.com/klucilla/refute/issues/218#issuecomment-7323696109),
-OPEN-V0516), which cites the charter's commit `c80110d54a1b068676ae2bcfb9de8043a692cc23`.
-- **Charter:** [docs/plans/v0.5.16-charter.md](docs/plans/v0.5.16-charter.md), SHA-256
-  `527378a9e8f624ad77aaf62653e87f9895518c4945b455a2865374b4aa82df9a`, approved with this name
-  (OPEN-V0516, item 1). A later commit changed only its status header; the approved blob stays in
-  the history.
-- **Time box:** seven calendar days, to 2026-12-08T19:55:33Z.
-- **Scope:** derivation only (analytic OC designs and synthetic simulation) of #224's three
-  real-noise gates, a geometry diagnostic on the exposed panel R, and the confirmatory
-  pre-registration as text for the next phase; no lock, no recorded case re-scored. Caps: 4 CPU-h
-  (D2 at most 3, D3 at most 0.5), 0 GB of downloads, 2 GB of peak disk; Codex budget 12 rounds.
-- **Stop 2 settled** (OPEN-V0516, item 2): one rule review and one phase gate, each a fresh
-  read-only Fable session run by the adviser, about 300,000 tokens each.
-- **Clarifications approved with the charter** (OPEN-V0516, item 3): (a) the seeds' approval commit
-  is the charter commit above; (b) D3 is the geometry diagnostic only, and no new gate is applied
-  to panel R's counts; (c) the confirmatory pool may be prospective: SPOC 2-minute products of TESS
-  sectors first released after the next phase's lock, with release dates evidenced from MAST or
-  the TESS mission pages; (d) the design effect also cites Kish (1965), Survey Sampling.
-- **Codex findings** follow Working mode (v0.3), item 2; the stop returns to the maintainer only
-  for a change to the charter's §1 targets or §3 defects, a cap reached, or a rule a charter cannot
-  remove (OPEN-V0516, item 4).
-- **Run log:** [docs/validation/v0.5.16/run-log.jsonl](docs/validation/v0.5.16/run-log.jsonl);
-  errata: [docs/validation/v0.5.16/errata.md](docs/validation/v0.5.16/errata.md).
+**No phase is open.** v0.5.16 closed on 2026-12-01 with declared limits (record below).
 
 **Not changed:** #224 stays open and unmet; Part B stays blocked: a close with declared limits does
 not satisfy a failed precondition (the v0.5.13 charter, section 2). The v0.5.14 charter draft on
@@ -124,6 +100,43 @@ items 1 and 2).
 ([PD3-HOLD](https://github.com/klucilla/refute/issues/218#issuecomment-7311276904)); commit 3 was
 not made, and `scripts/lane.py`, its tests and the `lane` job report only. Limits:
 [docs/plans/process-diet-3-impl/limits.md](docs/plans/process-diet-3-impl/limits.md).
+
+### Previous phase record: v0.5.16 Sizing #224's real-noise gates by derivation
+
+**Closed on 2026-12-01: 'closed with declared limits (gate REFUTED: criterion 1 not met: no gate
+design in V was certified under the declared model; criterion 2 not run)'**, by the maintainer's
+decision in [#218, comment 7325834853](https://github.com/klucilla/refute/issues/218#issuecomment-7325834853)
+(CLOSE-V0516), under the advance rule's amendment of 2026-11-21, case (c). It had opened on
+2026-12-01T19:55:33Z ([#218, comment 7323696109](https://github.com/klucilla/refute/issues/218#issuecomment-7323696109),
+OPEN-V0516).
+- **The limits label:** the label above, carried with v0.5.13's (this phase uses v0.5.13 work).
+  Every later result that uses this phase's work carries it. This relaxes no target and changes no
+  verdict.
+- **No gate specification is adopted.** #224 stays open and unmet; Part B stays blocked.
+- **Charter:** [docs/plans/v0.5.16-charter.md](docs/plans/v0.5.16-charter.md) (commit
+  `c80110d54a1b068676ae2bcfb9de8043a692cc23`, SHA-256
+  `527378a9e8f624ad77aaf62653e87f9895518c4945b455a2865374b4aa82df9a`).
+- **Report:** [docs/reports/v0.5.16-report.md](docs/reports/v0.5.16-report.md), approved as
+  committed at `243a7d727e15301ce6b20e0346f3b1a79bf0c929` (CLOSE-V0516, item 1), not edited;
+  [the correction of 2026-12-01](docs/reports/v0.5.16-report-correction-2026-12-01.md) records the
+  gate's findings (CLOSE-V0516, item 4).
+- **The result:** [docs/plans/v0.5.16-gates-spec.md](docs/plans/v0.5.16-gates-spec.md): D1's exact
+  selection (m\* = 42) was certified under independent rows, but no design of the verification
+  grid V held every D2 decision under correlated rows; nothing proposed.
+- **The gate:** one fresh read-only Fable session (`claude-fable-5-2`) by the adviser on a clean
+  checkout of `243a7d727e15301ce6b20e0346f3b1a79bf0c929`: `REFUTED`
+  ([docs/gates/v0.5.16-review.md](docs/gates/v0.5.16-review.md), with
+  [its record](docs/gates/v0.5.16-review-record.md)); its three important findings are tracked in
+  #59 ([comment 7325885797](https://github.com/klucilla/refute/issues/59#issuecomment-7325885797)).
+- **Exit criteria** (the charter, section 9):
+  - [ ] 1. Gate sizing: **not met** (unresolved): no design of V was certified under the declared
+    model (the gate, criterion 1).
+  - [ ] 2. Ready confirmation text: **not met** (not run), as the charter's section 9 says when
+    criterion 1 fails (the gate, criterion 2).
+- **Process diet 4** (auto-close): a draft and its blind review stored as a record only, not
+  adopted ([docs/plans/process-diet-4-draft/](docs/plans/process-diet-4-draft/RECORD.md)).
+- **Records:** `docs/validation/v0.5.16/` (the D1 record, the run log, the results, the Codex
+  rounds, the errata log). Labels: `exploratory`, `method_status: not_validated`.
 
 ### Previous phase record: v0.5.15 `refute demo` and the v0.5.6 showcase
 
@@ -445,6 +458,7 @@ is the one its record gives.
 | v0.5.13 Battery version 5: calibration on development data, Part A | 2026-11-30 | closed with declared limits (gate `REFUTED`: criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null gate and the zero not_assessed requirement; criterion 6: X8 and X2-r21 recorded late; steps 4 and 5 not run) | [record](#previous-phase-record-v0513-battery-version-5-calibration-on-development-data-part-a) (in this file until it moves to the archive) | [report](docs/reports/v0.5.13-report.md) |
 | v0.5.14 The F1 real-noise finding: research note and data record | 2026-11-30 | closed; gate `WEAKENED` (two important findings tracked in #59: the deletion guard of bz2_delete.py; CI's network-dependent setup) | [record](#previous-phase-record-v0514-the-f1-real-noise-finding-research-note-and-data-record) (in this file until it moves to the archive) | [report](docs/reports/v0.5.14-report.md) |
 | v0.5.15 `refute demo` and the v0.5.6 showcase | 2026-12-01 | closed with declared limits (gate `REFUTED`: criterion 1 not met: `refute demo` can write Python bytecode outside --out; criterion 2 met) | [record](#previous-phase-record-v0515-refute-demo-and-the-v056-showcase) (in this file until it moves to the archive) | [report](docs/reports/v0.5.15-report.md) |
+| v0.5.16 Sizing #224's real-noise gates by derivation | 2026-12-01 | closed with declared limits (gate `REFUTED`: criterion 1 not met: no gate design in V was certified under the declared model; criterion 2 not run) | [record](#previous-phase-record-v0516-sizing-224s-real-noise-gates-by-derivation) (in this file until it moves to the archive) | [report](docs/reports/v0.5.16-report.md) |
 
 The engineering lane's changelog is `CHANGELOG.md`.
 

@@ -38,6 +38,7 @@ and X2-r21 recorded late; steps 4 and 5 not run) (#218, comment 7281328672); no 
 ([ROADMAP.md](../ROADMAP.md)).
 v0.5.14 (The F1 real-noise finding: research note and data record) closed on 2026-11-30: 'closed; gate WEAKENED (two important findings tracked in #59: the deletion guard of bz2_delete.py; CI's network-dependent setup)' (#218, comment 7292872697); its data record is Zenodo DOI 10.5281/zenodo.24697706; no phase is open.
 v0.5.15 (`refute demo` and the v0.5.6 showcase) closed on 2026-12-01: 'closed with declared limits (gate REFUTED: criterion 1 not met: `refute demo` can write Python bytecode outside --out; criterion 2 met)' (#218, comment 7322224992); the README section and the showcase page stay as approved (#218, comment 7320700446); the bytecode finding is tracked in #59; no phase is open.
+v0.5.16 (Sizing #224's real-noise gates by derivation) closed on 2026-12-01: 'closed with declared limits (gate REFUTED: criterion 1 not met: no gate design in V was certified under the declared model; criterion 2 not run)' (#218, comment 7325834853); no gate specification is adopted; #224 stays open and unmet and Part B stays blocked; the gate's important findings are tracked in #59; no phase is open.
 
 ## 2. The README as it was on 2026-11-26 (moved literally)
 
