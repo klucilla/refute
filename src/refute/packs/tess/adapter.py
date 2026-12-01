@@ -28,6 +28,7 @@ It returns raw normalized data: detrending is done by the analysis, not here.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import math
 import re
@@ -167,15 +168,47 @@ def check_fits_complete(path: Path | str) -> None:
         )
 
 
+# The deletion guard (#59; OPEN-V0515, item 3, #218): scripts/cache_guard.py of this checkout,
+# loaded by path when a deletion is due. It is not in the wheel (pyproject.toml packages only
+# src/refute), so where it is absent a deletion fails closed with DataError, never silently.
+CACHE_GUARD = Path(__file__).resolve().parents[4] / "scripts" / "cache_guard.py"
+
+
+def _cache_guard() -> Any:
+    if not CACHE_GUARD.is_file():
+        raise DataError(f"the deletion guard {CACHE_GUARD} is not available; nothing was deleted")
+    spec = importlib.util.spec_from_file_location("refute_cache_guard", CACHE_GUARD)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def discard_if_incomplete(path: Path, cache_root: Path) -> bool:
-    """Delete a cached FITS file that is incomplete. Only files inside the cache are touched."""
+    """Delete a cached FITS file that is incomplete. Only files inside the cache are touched.
+
+    Which files are in scope and whether one is complete are decided on the resolved path, as
+    before. The deletion itself goes through ``scripts/cache_guard.py`` (``check_in``) on the
+    literal path: a link, a junction or a reparse point from the cache folder down to the file
+    refuses it, and a refusal raises :class:`DataError`, so an incomplete file is never returned
+    as complete."""
+    literal = Path(path).absolute()  # not normalized: a ".." reaches the guard, which refuses it
     path = Path(path).resolve()
     if not path.is_file() or Path(cache_root).resolve() not in path.parents:
         return False
     try:
         check_fits_complete(path)
     except DataError:
-        path.unlink()
+        guard = _cache_guard()
+        try:
+            target = guard.check_in(literal, cache_root)
+        except guard.RefusedError as error:
+            raise DataError(f"incomplete file {literal.name} not deleted: {error}") from error
+        # the file deleted is exactly the file inspected, case included (D1, #218, block CL2)
+        if str(target.resolve(strict=True)) != str(path):
+            raise DataError(
+                f"incomplete file {literal.name} not deleted: {target} is not the inspected {path}"
+            ) from None
+        target.unlink()
         return True
     return False
 
@@ -197,8 +230,10 @@ def download_checked(product: Any, row_name: str, download_dir: Path, **kwargs: 
         raise DataError(f"download failed for {row_name}: {exc}{note}") from exc
     if obj is None:
         raise DataError(f"download failed for {row_name}")
-    path = Path(getattr(obj, "path", None) or obj.meta["FILENAME"]).resolve()
-    if discard_if_incomplete(path, download_dir):
+    given = Path(getattr(obj, "path", None) or obj.meta["FILENAME"])
+    path = given.resolve()
+    # the guard walks the literal path (a resolved one would show it no link)
+    if discard_if_incomplete(given, download_dir):
         raise DataError(f"incomplete download of {row_name}; the cached file was removed")
     return path
 

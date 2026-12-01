@@ -9,7 +9,8 @@ the v0.5.14 gate).
 
 ``check(target, inside=..., root=None, allow_base=False)`` returns the target's absolute path, or
 raises ``RefusedError``. ``problem(...)`` returns the reason as a string instead (``None`` if
-allowed).
+allowed). ``check_in(target, base)`` and ``problem_in`` apply the same walk to a folder of the
+caller's choosing (a download cache outside the project); see ``check_in``.
 A target is allowed only if all of these hold:
 
 1. It is given relative to the project root, or absolute and lexically under it; no component is
@@ -25,6 +26,13 @@ A target is allowed only if all of these hold:
    with the target's components, **case included** (the resolved path keeps each existing
    component's case on disk, so on a case-sensitive folder ``.cache/V1`` never passes for
    ``.cache/v1``; the bases are compared exactly too). A case or short-name variant refuses.
+5. **One rule for case** (D1, the maintainer's decision of 2026-12-01, #218, block CL2): where the
+   requested path and the real one differ only in case, in any component, the root included, the
+   deletion is refused. An absolute target's root prefix is compared exactly, and so is the
+   resolved root with the given one (``case_only`` names such a pair).
+6. **No 8.3 short names** (amendment 2 of v0.5.15, #218, comment 7317080184): a component of the
+   root, of a base or of the target that looks like one (``PROGRA~1``) refuses, since a short name
+   in one component can hide a case difference in another.
 
 Limits (Codex's review of the first version, 2026-12-01): ``os.lstat`` reports name-surrogate
 reparse points (links and junctions); other kinds are resolved by the system and are caught, if at
@@ -48,6 +56,7 @@ call ``check`` again right before each deletion. Standard library only.
 from __future__ import annotations
 
 import os
+import re
 import stat
 from collections.abc import Iterable
 from pathlib import Path, PurePath
@@ -59,10 +68,6 @@ CACHE = ".cache"
 
 class RefusedError(Exception):
     """The target is not a path the guard allows to delete."""
-
-
-def _norm(p: PurePath | str) -> str:
-    return os.path.normcase(os.path.normpath(str(p)))
 
 
 def is_link(p: Path) -> bool | None:
@@ -86,7 +91,29 @@ def _parts(path: PurePath, what: str) -> tuple[str, ...]:
     for part in parts:
         if part in ("", ".", "..") or ":" in part:
             raise RefusedError(f"{what}: the component {part!r} is not allowed")
+    no_short_names(parts, what)
     return parts
+
+
+# An 8.3 short name as Windows makes it: a stem, "~" and a number (PROGRA~1, ABCDEF~12.TXT)
+SHORT_NAME = re.compile(r"~[0-9]+(\.[^.]*)?$")
+
+
+def no_short_names(parts: Iterable[str], what: str) -> None:
+    """Refuse any component that looks like an 8.3 short name (amendment 2 of v0.5.15, #218,
+    comment 7317080184): a short name of one component can hide a case difference in another,
+    which the exact comparisons would not see. A long name with that shape is refused too
+    (fail-closed)."""
+    for part in parts:
+        if SHORT_NAME.search(part):
+            raise RefusedError(f"{what}: the component {part!r} looks like an 8.3 short name")
+
+
+def case_only(a: PurePath | str, b: PurePath | str) -> bool:
+    """True when two paths are spelled differently but equal ignoring case (D1 of #218, block
+    CL2: such a pair is refused wherever the guard meets it, the root included)."""
+    a, b = str(a), str(b)
+    return a != b and a.casefold() == b.casefold()
 
 
 def _relative(target: str | os.PathLike, root: Path) -> tuple[str, ...]:
@@ -94,11 +121,15 @@ def _relative(target: str | os.PathLike, root: Path) -> tuple[str, ...]:
     if given.is_absolute():
         if ".." in given.parts:
             raise RefusedError(f"{target}: the component '..' is not allowed")
-        n_root, n_target = _norm(root), _norm(given)
+        # exact, case included: a prefix equal only ignoring case names another folder on a
+        # case-sensitive file system, and the target would be rebuilt under the root
+        n_root, n_target = os.path.normpath(str(root)), os.path.normpath(str(given))
         prefix = n_root.rstrip(os.sep) + os.sep
         if not n_target.startswith(prefix):
+            if case_only(n_target[: len(prefix)], prefix):
+                raise RefusedError(f"{target}: its root differs from {root} only in case")
             raise RefusedError(f"{target} is not under the project root")
-        rel = PurePath(os.path.normpath(str(given))[len(prefix) :])
+        rel = PurePath(n_target[len(prefix) :])
     else:
         if given.drive or given.root:
             raise RefusedError(f"{target}: not a plain relative path")
@@ -138,6 +169,7 @@ def check(
 ) -> Path:
     """The target's absolute path, if the guard allows deleting it; else raises ``RefusedError``."""
     root_lex = Path(os.path.abspath(root if root is not None else DEFAULT_ROOT))
+    no_short_names(root_lex.parts[1:], f"the root {root_lex}")
     parts = _relative(target, root_lex)
     if len(parts) < 2 or parts[0] != CACHE:
         raise RefusedError(f"{target} is not strictly inside .cache")
@@ -158,7 +190,10 @@ def check(
         cache_real = (root_lex / CACHE).resolve(strict=True)
     except OSError as error:
         raise RefusedError(f"cannot resolve the root or its .cache: {error}") from error
-    if _norm(root_real) != _norm(root_lex):
+    # exact, case included (D1): a root spelled in another case than on disk refuses too
+    if str(root_real) != str(root_lex):
+        if case_only(root_real, root_lex):
+            raise RefusedError(f"the root {root_lex} differs from {root_real} only in case")
         raise RefusedError(f"the root {root_lex} resolves to {root_real}: reached through a link")
     if cache_real.parent != root_real or cache_real.name != CACHE:
         raise RefusedError(
@@ -183,6 +218,64 @@ def problem(
     """``None`` if ``check`` allows the target; else the reason it refuses."""
     try:
         check(target, inside=inside, root=root, allow_base=allow_base)
+    except RefusedError as error:
+        return str(error)
+    return None
+
+
+def check_in(target: str | os.PathLike, base: str | os.PathLike) -> Path:
+    """The target's absolute path, if it may be deleted inside ``base``; else ``RefusedError``.
+
+    For a tool whose cache is a folder of its own choosing, not the project's ``.cache`` (the TESS
+    adapter's download cache, OPEN-V0515 item 3, #218). ``base`` is that folder; it must exist. The
+    same rules as ``check``, with ``base`` in place of the root and its ``.cache``:
+
+    1. The target is relative to ``base``, or absolute and lexically under it; no component is
+       ``..``, ``.`` or empty, and none holds ``:``. It is strictly inside ``base``.
+    2. ``base`` itself and every component below it, up to and including the target, is checked
+       with ``os.lstat`` before anything is resolved: a link, a junction or any reparse point
+       refuses (a missing component ends the walk).
+    3. The resolved target is exactly the resolved ``base`` joined with the target's components,
+       case included.
+
+    The folders above ``base`` are the caller's choice and are not walked: ``base`` may be reached
+    through a link (for example a cache folder on another disk), and check 3 keeps the target
+    inside wherever ``base`` resolves to.
+    """
+    base_lex = Path(os.path.abspath(base))
+    no_short_names(base_lex.parts[1:], f"the base {base_lex}")
+    parts = _relative(target, base_lex)
+    if not parts:
+        raise RefusedError(f"{target} is not strictly inside {base_lex}")
+    state = is_link(base_lex)
+    if state is None:
+        raise RefusedError(f"the base {base_lex} does not exist")
+    if state:
+        raise RefusedError(f"the base {base_lex} is a link, a junction or a reparse point")
+    current = base_lex
+    for part in parts:
+        current = current / part
+        state = is_link(current)
+        if state is None:
+            break
+        if state:
+            raise RefusedError(f"{current} is a link, a junction or a reparse point")
+    try:
+        base_real = base_lex.resolve(strict=True)
+    except OSError as error:
+        raise RefusedError(f"cannot resolve the base {base_lex}: {error}") from error
+    if case_only(base_real, base_lex):
+        raise RefusedError(f"the base {base_lex} differs from {base_real} only in case")
+    target_real = base_lex.joinpath(*parts).resolve()
+    if str(target_real) != str(base_real.joinpath(*parts)):
+        raise RefusedError(f"{target} resolves to {target_real}, not its literal place")
+    return base_lex.joinpath(*parts)
+
+
+def problem_in(target: str | os.PathLike, base: str | os.PathLike) -> str | None:
+    """``None`` if ``check_in`` allows the target; else the reason it refuses."""
+    try:
+        check_in(target, base)
     except RefusedError as error:
         return str(error)
     return None

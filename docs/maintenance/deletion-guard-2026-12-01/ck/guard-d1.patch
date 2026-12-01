@@ -1,0 +1,347 @@
+diff --git a/scripts/cache_guard.py b/scripts/cache_guard.py
+index c120897e..28023480 100644
+--- a/scripts/cache_guard.py
++++ b/scripts/cache_guard.py
+@@ -26,6 +26,10 @@ A target is allowed only if all of these hold:
+    with the target's components, **case included** (the resolved path keeps each existing
+    component's case on disk, so on a case-sensitive folder ``.cache/V1`` never passes for
+    ``.cache/v1``; the bases are compared exactly too). A case or short-name variant refuses.
++5. **One rule for case** (D1, the maintainer's decision of 2026-12-01, #218, block CL2): where the
++   requested path and the real one differ only in case, in any component, the root included, the
++   deletion is refused. An absolute target's root prefix is compared exactly, and so is the
++   resolved root with the given one (``case_only`` names such a pair).
+ 
+ Limits (Codex's review of the first version, 2026-12-01): ``os.lstat`` reports name-surrogate
+ reparse points (links and junctions); other kinds are resolved by the system and are caught, if at
+@@ -62,10 +66,6 @@ class RefusedError(Exception):
+     """The target is not a path the guard allows to delete."""
+ 
+ 
+-def _norm(p: PurePath | str) -> str:
+-    return os.path.normcase(os.path.normpath(str(p)))
+-
+-
+ def is_link(p: Path) -> bool | None:
+     """True for a symbolic link, a junction or any reparse point; False for a plain entry; None if
+     it does not exist. Any other ``lstat`` error raises ``RefusedError``."""
+@@ -90,16 +90,27 @@ def _parts(path: PurePath, what: str) -> tuple[str, ...]:
+     return parts
+ 
+ 
++def case_only(a: PurePath | str, b: PurePath | str) -> bool:
++    """True when two paths are spelled differently but equal ignoring case (D1 of #218, block
++    CL2: such a pair is refused wherever the guard meets it, the root included)."""
++    a, b = str(a), str(b)
++    return a != b and a.casefold() == b.casefold()
++
++
+ def _relative(target: str | os.PathLike, root: Path) -> tuple[str, ...]:
+     given = Path(target)
+     if given.is_absolute():
+         if ".." in given.parts:
+             raise RefusedError(f"{target}: the component '..' is not allowed")
+-        n_root, n_target = _norm(root), _norm(given)
++        # exact, case included: a prefix equal only ignoring case names another folder on a
++        # case-sensitive file system, and the target would be rebuilt under the root
++        n_root, n_target = os.path.normpath(str(root)), os.path.normpath(str(given))
+         prefix = n_root.rstrip(os.sep) + os.sep
+         if not n_target.startswith(prefix):
++            if case_only(n_target[: len(prefix)], prefix):
++                raise RefusedError(f"{target}: its root differs from {root} only in case")
+             raise RefusedError(f"{target} is not under the project root")
+-        rel = PurePath(os.path.normpath(str(given))[len(prefix) :])
++        rel = PurePath(n_target[len(prefix) :])
+     else:
+         if given.drive or given.root:
+             raise RefusedError(f"{target}: not a plain relative path")
+@@ -159,7 +170,10 @@ def check(
+         cache_real = (root_lex / CACHE).resolve(strict=True)
+     except OSError as error:
+         raise RefusedError(f"cannot resolve the root or its .cache: {error}") from error
+-    if _norm(root_real) != _norm(root_lex):
++    # exact, case included (D1): a root spelled in another case than on disk refuses too
++    if str(root_real) != str(root_lex):
++        if case_only(root_real, root_lex):
++            raise RefusedError(f"the root {root_lex} differs from {root_real} only in case")
+         raise RefusedError(f"the root {root_lex} resolves to {root_real}: reached through a link")
+     if cache_real.parent != root_real or cache_real.name != CACHE:
+         raise RefusedError(
+@@ -229,6 +243,8 @@ def check_in(target: str | os.PathLike, base: str | os.PathLike) -> Path:
+         base_real = base_lex.resolve(strict=True)
+     except OSError as error:
+         raise RefusedError(f"cannot resolve the base {base_lex}: {error}") from error
++    if case_only(base_real, base_lex):
++        raise RefusedError(f"the base {base_lex} differs from {base_real} only in case")
+     target_real = base_lex.joinpath(*parts).resolve()
+     if str(target_real) != str(base_real.joinpath(*parts)):
+         raise RefusedError(f"{target} resolves to {target_real}, not its literal place")
+diff --git a/scripts/verify_locked_tags.py b/scripts/verify_locked_tags.py
+index 2ba28dac..40a0d6cd 100644
+--- a/scripts/verify_locked_tags.py
++++ b/scripts/verify_locked_tags.py
+@@ -51,6 +51,7 @@ import argparse
+ import hashlib
+ import importlib.util
+ import json
++import os
+ import subprocess
+ import sys
+ import time
+@@ -249,11 +250,35 @@ def _cache_guard() -> Any:
+     return module
+ 
+ 
++def case_variant_worktrees(worktree: Path) -> list[str] | str:
++    """When git compares paths ignoring case (``core.ignoreCase``), the registered worktrees whose
++    path differs from ``worktree`` only in case: ``git worktree remove`` could select one of them
++    instead (D1, #218, block CL2). A string is the reason the list could not be read."""
++    cfg = run(["git", "config", "--bool", "core.ignoreCase"], ROOT)
++    if cfg.returncode not in (0, 1):
++        return f"git config core.ignoreCase failed (exit {cfg.returncode})"
++    if cfg.stdout.strip() != "true":
++        return []
++    listed = run(["git", "worktree", "list", "--porcelain"], ROOT)
++    if listed.returncode != 0:
++        return f"git worktree list failed (exit {listed.returncode})"
++    wanted = os.path.normpath(str(worktree))
++    found = []
++    for line in listed.stdout.splitlines():
++        if line.startswith("worktree "):
++            path = os.path.normpath(line[len("worktree ") :])
++            if path != wanted and path.casefold() == wanted.casefold():
++                found.append(path)
++    return found
++
++
+ def remove_worktrees(tags: Sequence[str]) -> list[str]:
+     """``--remove-worktrees``: ``git worktree remove --force`` of each tag's worktree that exists,
+     only after ``scripts/cache_guard.py`` allows it inside ``WORK`` (a literal path, no link,
+     junction or reparse point from the project root down, and resolved where the literal path
+-    says). A refused worktree is left in place and reported. Returns one line per worktree."""
++    says, case included), and only when git cannot select another registered worktree whose path
++    differs from it only in case. A refused worktree is left in place and reported. Returns one
++    line per worktree."""
+     guard = _cache_guard()
+     base = WORK.relative_to(ROOT).as_posix()
+     lines = []
+@@ -262,6 +287,13 @@ def remove_worktrees(tags: Sequence[str]) -> list[str]:
+         rel = worktree.relative_to(ROOT).as_posix()
+         if not worktree.is_dir():
+             continue
++        variants = case_variant_worktrees(worktree)
++        if variants:
++            why = variants if isinstance(variants, str) else (
++                "another registered worktree differs from it only in case: " + ", ".join(variants)
++            )  # fmt: skip
++            lines.append(f"refused to remove worktree {rel}: {why}")
++            continue
+         why = guard.problem(worktree, inside=base, root=ROOT)
+         if why is not None:
+             lines.append(f"refused to remove worktree {rel}: {why}")
+diff --git a/src/refute/packs/tess/adapter.py b/src/refute/packs/tess/adapter.py
+index b6fe6ea5..77a95879 100644
+--- a/src/refute/packs/tess/adapter.py
++++ b/src/refute/packs/tess/adapter.py
+@@ -203,6 +203,11 @@ def discard_if_incomplete(path: Path, cache_root: Path) -> bool:
+             target = guard.check_in(literal, cache_root)
+         except guard.RefusedError as error:
+             raise DataError(f"incomplete file {literal.name} not deleted: {error}") from error
++        # the file deleted is exactly the file inspected, case included (D1, #218, block CL2)
++        if str(target.resolve(strict=True)) != str(path):
++            raise DataError(
++                f"incomplete file {literal.name} not deleted: {target} is not the inspected {path}"
++            ) from None
+         target.unlink()
+         return True
+     return False
+diff --git a/tests/test_cache_guard_in_use.py b/tests/test_cache_guard_in_use.py
+index 3f66cdb0..daceb1fc 100644
+--- a/tests/test_cache_guard_in_use.py
++++ b/tests/test_cache_guard_in_use.py
+@@ -142,6 +142,50 @@ def test_check_in_refuses_a_component_in_another_case(world):
+     assert "literal place" in _refused_in(world, "sub/A.TXT")
+ 
+ 
++# --- D1 (#218, block CL2): a path that differs from the real one only in case refuses ------------
++# Codex's review of block CK, findings 1 and 2: the root was compared ignoring case, and an
++# absolute target's root prefix was matched ignoring case and then rebuilt under the root.
++
++
++def test_check_refuses_a_root_given_in_another_case(tmp_path):
++    project = tmp_path / "project"
++    (project / ".cache" / "v1").mkdir(parents=True)
++    (project / ".cache" / "v1" / "a.txt").write_text("a", "utf-8")
++    alias = tmp_path / "PROJECT"
++    with pytest.raises(guard.RefusedError) as info:
++        guard.check(".cache/v1/a.txt", root=alias)
++    if _case_insensitive(tmp_path):
++        assert "only in case" in str(info.value)
++    assert (project / ".cache" / "v1" / "a.txt").exists()
++
++
++def test_check_refuses_an_absolute_target_whose_root_differs_in_case(tmp_path):
++    project = tmp_path / "project"
++    (project / ".cache" / "v1").mkdir(parents=True)
++    (project / ".cache" / "v1" / "a.txt").write_text("a", "utf-8")
++    target = tmp_path / "PROJECT" / ".cache" / "v1" / "a.txt"
++    with pytest.raises(guard.RefusedError) as info:
++        guard.check(target, root=project)
++    if _case_insensitive(tmp_path):
++        assert "only in case" in str(info.value)
++
++
++def test_check_in_refuses_a_target_under_a_case_variant_of_the_base(world):
++    target = world["tmp"] / "CACHE" / "sub" / "a.txt"
++    _refused_in(world, target)
++    assert (world["cache"] / "sub" / "a.txt").exists()
++
++
++def test_check_in_refuses_a_base_given_in_another_case(world):
++    _refused_in(world, "sub/a.txt", base=world["tmp"] / "CACHE")
++
++
++def test_case_only_names_pairs_equal_ignoring_case():
++    assert guard.case_only("a/Cache/x", "a/cache/x")
++    assert not guard.case_only("a/cache/x", "a/cache/x")
++    assert not guard.case_only("a/cache/x", "a/cache/y")
++
++
+ # --- the TESS adapter ----------------------------------------------------------------------------
+ 
+ FITS_BLOCK = 2880
+@@ -202,6 +246,42 @@ def test_adapter_refuses_a_path_in_another_case(world):
+     assert f.exists()
+ 
+ 
++def test_adapter_never_deletes_through_a_case_sibling_of_the_cache(world):
++    # Codex's review of block CK, finding 3: a folder that differs from the cache only in case.
++    # Where the file system ignores case it is an alias of the cache; where it keeps case it is
++    # another folder. Either way nothing is deleted.
++    f = _truncated_fits(world["cache"] / "sub" / "x.fits")
++    sibling = world["tmp"] / "CACHE"
++    if _case_insensitive(world["tmp"]):
++        with pytest.raises(DataError, match="not deleted"):
++            discard_if_incomplete(sibling / "sub" / "x.fits", world["cache"])
++        assert f.exists()
++        return
++    (sibling / "sub").mkdir(parents=True)
++    other = _truncated_fits(sibling / "sub" / "x.fits")
++    assert discard_if_incomplete(other, world["cache"]) is False
++    assert f.exists() and other.exists()
++
++
++def test_adapter_deletes_only_the_exact_file_it_inspected(world, monkeypatch):
++    # D1: the file deleted must be the file inspected; a guard answer naming another path refuses
++    f = _truncated_fits(world["cache"] / "sub" / "x.fits")
++    other = world["cache"] / "sub" / "other.fits"
++    other.write_bytes(b"keep")
++
++    class _Guard:
++        RefusedError = guard.RefusedError
++
++        @staticmethod
++        def check_in(target, base):
++            return other
++
++    monkeypatch.setattr(adapter, "_cache_guard", lambda: _Guard)
++    with pytest.raises(DataError, match="not the inspected"):
++        discard_if_incomplete(f, world["cache"])
++    assert f.exists() and other.read_bytes() == b"keep"
++
++
+ def test_adapter_fails_closed_without_the_guard(world, monkeypatch):
+     monkeypatch.setattr(adapter, "CACHE_GUARD", world["tmp"] / "missing" / "cache_guard.py")
+     f = _truncated_fits(world["cache"] / "sub" / "x.fits")
+@@ -215,10 +295,11 @@ def test_adapter_loads_the_project_guard():
+     assert adapter._cache_guard().check_in.__name__ == "check_in"
+ 
+ 
+-def test_download_checked_gives_the_guard_the_literal_path(world):
++@pytest.mark.parametrize("kind", ["junction", "symlink"])
++def test_download_checked_gives_the_guard_the_literal_path(world, kind):
+     inner = world["cache"] / "inner"
+     inner.mkdir()
+-    _junction(world["cache"] / "j", inner)
++    _link(kind, world["cache"] / "j", inner)
+ 
+     class _Product:
+         def download(self, download_dir: str, **_kwargs):
+@@ -283,10 +364,22 @@ def test_remove_worktrees_does_not_follow_a_link_inside_the_worktree(tags, kind)
+     _git(repo, "worktree", "add", "--detach", str(wt), "HEAD")
+     _link(kind, wt / "j", outside)
+     lines = script.remove_worktrees(["t1"])
+-    assert lines[0].startswith("removed worktree .cache/lock-compat/wt-t1")
++    assert lines == ["removed worktree .cache/lock-compat/wt-t1: exit 0"]
+     assert (outside / "sentinel.txt").read_text("utf-8") == "must survive"
+ 
+ 
++@pytest.mark.parametrize("kind", ["junction", "symlink"])
++def test_remove_worktrees_refuses_a_worktree_linked_to_another_inside_work(tags, kind):
++    # Codex's review of block CK, item 5: a link whose target stays inside WORK
++    script, repo, _ = tags
++    real = repo / ".cache" / "lock-compat" / "wt-t2"
++    _git(repo, "worktree", "add", "--detach", str(real), "HEAD")
++    _link(kind, repo / ".cache" / "lock-compat" / "wt-t1", real)
++    lines = script.remove_worktrees(["t1"])
++    assert lines[0].startswith("refused") and "link" in lines[0]
++    assert (real / "a.txt").exists()
++
++
+ @pytest.mark.parametrize("kind", ["junction", "symlink"])
+ def test_remove_worktrees_refuses_a_worktree_that_is_a_link(tags, kind):
+     script, repo, outside = tags
+@@ -309,12 +402,13 @@ def test_remove_worktrees_refuses_a_lock_compat_that_is_a_link(tags, kind):
+     assert (outside / "wt-t1").is_dir() and (outside / "sentinel.txt").exists()
+ 
+ 
+-def test_remove_worktrees_refuses_a_root_reached_through_a_junction(tags, monkeypatch, tmp_path):
++@pytest.mark.parametrize("kind", ["junction", "symlink"])
++def test_remove_worktrees_refuses_a_root_reached_through_a_link(tags, monkeypatch, tmp_path, kind):
+     script, repo, _ = tags
+     wt = repo / ".cache" / "lock-compat" / "wt-t1"
+     _git(repo, "worktree", "add", "--detach", str(wt), "HEAD")
+     link = tmp_path / "repo-link"
+-    _junction(link, repo)
++    _link(kind, link, repo)
+     monkeypatch.setattr(script, "ROOT", link)
+     monkeypatch.setattr(script, "WORK", link / ".cache" / "lock-compat")
+     lines = script.remove_worktrees(["t1"])
+@@ -322,6 +416,29 @@ def test_remove_worktrees_refuses_a_root_reached_through_a_junction(tags, monkey
+     assert wt.is_dir()
+ 
+ 
++def test_remove_worktrees_refuses_when_git_could_select_a_case_variant(tags):
++    # Codex's review of block CK, finding 4: with core.ignoreCase, `git worktree remove` may select
++    # a registered worktree whose path differs from the requested one only in case
++    script, repo, _ = tags
++    _git(repo, "config", "core.ignoreCase", "true")
++    registered = repo / ".cache" / "lock-compat" / "WT-T1"
++    _git(repo, "worktree", "add", "--detach", str(registered), "HEAD")
++    requested = repo / ".cache" / "lock-compat" / "wt-t1"
++    if not _case_insensitive(repo):
++        requested.mkdir()  # a leftover plain folder: the guard alone would allow it
++    lines = script.remove_worktrees(["t1"])
++    assert lines[0].startswith("refused") and "only in case" in lines[0]
++    assert registered.is_dir() and (registered / "a.txt").exists()
++
++
++def test_remove_worktrees_ignores_case_variants_when_git_keeps_case(tags):
++    script, repo, _ = tags
++    _git(repo, "config", "core.ignoreCase", "false")
++    wt = repo / ".cache" / "lock-compat" / "wt-t1"
++    _git(repo, "worktree", "add", "--detach", str(wt), "HEAD")
++    assert script.case_variant_worktrees(wt) == []
++
++
+ def test_remove_worktrees_refuses_a_work_folder_in_another_case(tags, monkeypatch):
+     script, repo, _ = tags
+     if not _case_insensitive(repo):
+@@ -330,5 +447,7 @@ def test_remove_worktrees_refuses_a_work_folder_in_another_case(tags, monkeypatc
+     _git(repo, "worktree", "add", "--detach", str(wt), "HEAD")
+     monkeypatch.setattr(script, "WORK", repo / ".cache" / "LOCK-COMPAT")
+     lines = script.remove_worktrees(["t1"])
+-    assert lines[0].startswith("refused") and "literal place" in lines[0]
++    # refused by git's case variant (core.ignoreCase is set on such a file system) or by the guard
++    assert lines[0].startswith("refused")
++    assert "only in case" in lines[0] or "literal place" in lines[0]
+     assert wt.is_dir()

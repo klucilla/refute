@@ -36,7 +36,8 @@ commit.
 
 It runs by hand, never in the test suite: `uv sync` may need the network. With
 `--remove-worktrees` it removes its own worktrees afterwards (`git worktree remove`), only below
-`.cache/lock-compat/`. Exit code 0 only when the joint result is PASS.
+`.cache/lock-compat/` and only when `scripts/cache_guard.py` allows each one (#59). Exit code 0
+only when the joint result is PASS.
 
 Usage (project root):
     .venv/Scripts/python.exe scripts/verify_locked_tags.py [--python PATH] [--out DIR]
@@ -48,7 +49,9 @@ Usage (project root):
 # below would then fail to resolve string annotations.
 import argparse
 import hashlib
+import importlib.util
 import json
+import os
 import subprocess
 import sys
 import time
@@ -235,6 +238,87 @@ def run(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
 
 def inside_work(path: Path) -> bool:
     return path.resolve().is_relative_to(WORK.resolve())
+
+
+def _cache_guard() -> Any:
+    """scripts/cache_guard.py, next to this file, loaded by path (the deletion guard of #59;
+    OPEN-V0515, item 3, #218)."""
+    path = Path(__file__).resolve().parent / "cache_guard.py"
+    spec = importlib.util.spec_from_file_location("cache_guard", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def case_variant_worktrees(worktree: Path) -> list[str] | str:
+    """When git compares paths ignoring case (``core.ignoreCase``), the registered worktrees whose
+    path differs from ``worktree`` only in case: ``git worktree remove`` could select one of them
+    instead (D1, #218, block CL2). A string is the reason the list could not be read."""
+    cfg = run(["git", "config", "--bool", "core.ignoreCase"], ROOT)
+    if cfg.returncode not in (0, 1):
+        return f"git config core.ignoreCase failed (exit {cfg.returncode})"
+    if cfg.stdout.strip() != "true":
+        return []
+    # bytes, NUL-separated, decoded as UTF-8 (Git for Windows writes paths in UTF-8, whatever the
+    # locale's code page; amendment 2 of v0.5.15, #218, comment 7317080184)
+    listed = subprocess.run(
+        ["git", "worktree", "list", "--porcelain", "-z"], cwd=str(ROOT), capture_output=True
+    )
+    if listed.returncode != 0:
+        return f"git worktree list failed (exit {listed.returncode})"
+    paths = worktree_paths(listed.stdout)
+    if isinstance(paths, str):
+        return paths
+    wanted = os.path.normpath(str(worktree))
+    return [
+        path
+        for path in map(os.path.normpath, paths)
+        if path != wanted and path.casefold() == wanted.casefold()
+    ]
+
+
+def worktree_paths(raw: bytes) -> list[str] | str:
+    """The ``worktree`` paths of ``git worktree list --porcelain -z`` output, decoded as UTF-8; a
+    string is the reason the output could not be read (the caller refuses)."""
+    paths = []
+    for field_ in raw.split(b"\0"):
+        if field_.startswith(b"worktree "):
+            try:
+                paths.append(field_[len(b"worktree ") :].decode("utf-8"))
+            except UnicodeDecodeError as error:
+                return f"git worktree list gave a path that is not UTF-8: {error}"
+    return paths
+
+
+def remove_worktrees(tags: Sequence[str]) -> list[str]:
+    """``--remove-worktrees``: ``git worktree remove --force`` of each tag's worktree that exists,
+    only after ``scripts/cache_guard.py`` allows it inside ``WORK`` (a literal path, no link,
+    junction or reparse point from the project root down, and resolved where the literal path
+    says, case included), and only when git cannot select another registered worktree whose path
+    differs from it only in case. A refused worktree is left in place and reported. Returns one
+    line per worktree."""
+    guard = _cache_guard()
+    base = WORK.relative_to(ROOT).as_posix()
+    lines = []
+    for tag in dict.fromkeys(tags):
+        worktree = WORK / f"wt-{tag}"
+        rel = worktree.relative_to(ROOT).as_posix()
+        if not worktree.is_dir():
+            continue
+        variants = case_variant_worktrees(worktree)
+        if variants:
+            why = variants if isinstance(variants, str) else (
+                "another registered worktree differs from it only in case: " + ", ".join(variants)
+            )  # fmt: skip
+            lines.append(f"refused to remove worktree {rel}: {why}")
+            continue
+        why = guard.problem(worktree, inside=base, root=ROOT)
+        if why is not None:
+            lines.append(f"refused to remove worktree {rel}: {why}")
+            continue
+        removed = run(["git", "worktree", "remove", "--force", str(worktree)], ROOT)
+        lines.append(f"removed worktree {rel}: exit {removed.returncode}")
+    return lines
 
 
 def _lock_of(worktree: Path, claim: str) -> tuple[dict | None, str | None]:
@@ -522,14 +606,8 @@ def main() -> int:
     if summary["tags_absent"]:
         print("checked at the commit, tag not created: " + ", ".join(summary["tags_absent"]))
     if args.remove_worktrees:
-        for tag in dict.fromkeys(c.tag for c in checks):
-            worktree = WORK / f"wt-{tag}"
-            if worktree.is_dir() and inside_work(worktree):
-                removed = run(["git", "worktree", "remove", "--force", str(worktree)], ROOT)
-                print(
-                    f"removed worktree {worktree.relative_to(ROOT).as_posix()}: "
-                    f"exit {removed.returncode}"
-                )
+        for line in remove_worktrees([c.tag for c in checks]):
+            print(line)
     return 0 if summary["joint"] == "PASS" else 1
 
 
