@@ -39,9 +39,27 @@ def is_experimental(name: str | None) -> bool:
     return bool(name) and (name == NAME or name.startswith(NAME + "."))
 
 
+def importer_names(tree: ast.AST) -> set[str]:
+    """The local names bound to ``importlib.import_module`` (``from importlib import
+    import_module [as x]``), plus ``__import__``."""
+    names = {"__import__"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module == "importlib" and node.level == 0:
+            names |= {a.asname or a.name for a in node.names if a.name == "import_module"}
+    return names
+
+
 def imports_experimental(tree: ast.AST, package: str | None = None) -> list[int]:
+    """Static imports of refute.experimental. A computed module name is outside what this sees
+    (docs/plans/process-diet-3-impl/limits.md)."""
+    importers = importer_names(tree)
     lines = []
     for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            if node.func.id in importers and node.args and isinstance(node.args[0], ast.Constant):
+                if is_experimental(str(node.args[0].value)):
+                    lines.append(node.lineno)
+            continue
         if isinstance(node, ast.Import):
             if any(is_experimental(a.name) for a in node.names):
                 lines.append(node.lineno)
@@ -121,6 +139,14 @@ def test_the_detector_finds_each_form() -> None:
         ("from ..experimental.thing import x", "refute.packs"),
     ):
         assert imports_experimental(ast.parse(source), package) == [1], source
+    # regression (PD3-FIX-2 review): import_module imported by name, with or without an alias
+    for source in (
+        "from importlib import import_module\nimport_module('refute.experimental.probe')",
+        "from importlib import import_module as im\nim('refute.experimental')",
+        "__import__('refute.experimental.probe')",
+    ):
+        lines = imports_experimental(ast.parse(source))
+        assert lines and lines[-1] == source.count("\n") + 1, source
     for source, package in (
         ("import refute.core\nfrom refute import cli", None),
         ("from .core import verdict", "refute"),

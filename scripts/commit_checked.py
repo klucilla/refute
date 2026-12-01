@@ -186,9 +186,8 @@ def check_lane(root: str, options: list[str]) -> str:
         problems = lane.check(change, None, remote=False)["problems"]
     except Exception as error:  # noqa: BLE001 - an error never passes once in force
         try:
-            has_head = subprocess.run(
-                ["git", "-C", root, "rev-parse", "--verify", "-q", "HEAD"], capture_output=True
-            ).returncode == 0  # fmt: skip
+            # an unborn branch is recognized explicitly; any other git failure refuses
+            has_head = lane.head_exists(Path(root))
             forced = has_head and lane.activation(Path(root), "HEAD") is not None
         except Exception:  # noqa: BLE001
             forced = True

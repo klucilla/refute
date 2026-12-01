@@ -25,15 +25,18 @@ stays as conduct.
   D2 ... Enforce the lane check as a protected required workflow").
 - **Why it stays as conduct:** PD3-FIX-2, item 3: the lane job is not configured as a protected
   required workflow (a repository setting, the maintainer's). Editing `.github/**` is a `guarded`
-  change, so the agent's own edits need a `LANE-APPROVAL <tree>` comment and the commit-time
-  check; a deliberate edit that also removes the check is outside the threat model (item 1).
+  change, so the agent's own edits need a `Lane-Approval` trailer at commit time and, in the lane
+  job, an approval comment: outside an open phase `LANE-APPROVAL <tree>` for the exact tree; in
+  an open phase a token line in the phase's issue, not bound to the tree. A deliberate edit that
+  also removes the check is outside the threat model (item 1).
 
 ### L2. Commits forged on purpose
 
 - **What:** a committer who crafts commits deliberately can avoid what the checks read, for
   example:
   - committing without `scripts/commit_checked.py` (a plain `git commit`), so that the
-    commit-time check does not run; the `lane` job still checks the push, within L1;
+    commit-time check does not run; the `lane` job still checks every push (of any branch) and
+    every pull request, the events the workflow is triggered by, within L1;
   - shaping a change so that Git's rename detection (`-M`, a similarity heuristic) pairs or
     splits paths differently;
   - writing a ROADMAP.md, a trailer block or a recorded-value list that is well formed but false
@@ -59,5 +62,27 @@ as written:
 
 ## Added by the review of PD3-FIX-2
 
-(Findings of the new Codex conversation that fall outside the threat model are added here, each
-with its source.)
+Findings of the new Codex conversation (thread `01a22f2d-2be4-7d11-9d81-9fa80df0c9bc`;
+[codex-fix2/answer.md](codex-fix2/answer.md)) that fall outside the threat model.
+
+### L3. A computed import name
+
+- **What:** `tests/test_lane_experimental_imports.py` reads imports statically: `import`,
+  `from ... import` (relative ones resolved), and calls of `importlib.import_module` or
+  `__import__` (also when `import_module` is imported by name or under an alias) with a literal
+  name. A module name computed at run time (joined strings, a variable) is not seen.
+- **From:** the review of PD3-FIX-2, round 1, "Limits, scope and verification" ("A deliberately
+  computed import name can evade the static scanner"); the ordinary form it named (finding 6,
+  `from importlib import import_module`) is caught and has a regression test.
+- **Why it stays as conduct:** PD3-FIX-2, item 1: computing the name to avoid the scanner is a
+  deliberate act, not a mistake.
+
+### L4. The first push of a new branch fails the lane job
+
+- **What:** a push that creates a branch has an all-zero `before`; PD3-FIX-1, D2, makes such a push
+  fail the `lane` job. The branch's later pushes and its pull request are checked normally.
+- **From:** the review of PD3-FIX-2, round 1, finding 5 (branch pushes must run the lane check),
+  together with D2.
+- **Why it is recorded:** it is the written rule (D2), not a bypass; the failure is visible and
+  blocks nothing that lands on `main`, which is reached only by a checked push or a checked pull
+  request.

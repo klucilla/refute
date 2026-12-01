@@ -187,6 +187,7 @@ def test_recorded_value_list_single_quotes_and_errors() -> None:
         "A = RECORDED_VALUE_TESTS = ()\n",
         "RECORDED_VALUE_TESTS, B = (), ()\n",
         "if True:\n    RECORDED_VALUE_TESTS = ()\n",
+        "RECORDED_VALUE_TESTS = ('tests/a.py',)\nfrom helper import *\n",  # PD3-FIX-2 review
     ):
         with pytest.raises(lane.LaneError):
             lane.recorded_value_tests(bad)
@@ -435,6 +436,34 @@ def test_a_closing_commit_is_in_the_phase() -> None:
     assert lane.check(c, None)["problems"] == []
 
 
+def test_closing_needs_the_close_comment_of_that_phase() -> None:
+    # regression (PD3-FIX-2 review): a stop comment does not close a phase
+    c = change([("ROADMAP.md", "M")], message=approved(9), parent_open=True)
+    at = "2026-12-02T00:00:00Z"
+    good = comment(f"CLOSE-V0514 {'d' * 40}", created=at)
+    assert lane.check(c, comments({"9": good}))["problems"] == []
+    for first in (f"STOP-V0514 {'d' * 40}", f"CLOSE-V0515 {'d' * 40}", f"CLOSE-V0514 {'d' * 40} "):
+        assert lane.check(c, comments({"9": comment(first, created=at)}))["problems"], first
+    # inside an open phase, an ordinary guarded edit keeps the generic token line
+    d = in_phase(message=approved(9))
+    assert (
+        lane.check(d, comments({"9": comment(f"STOP-V0514 {'d' * 40}", created=at)}))["problems"]
+        == []
+    )
+
+
+def test_every_push_runs_the_lane_job() -> None:
+    # regression (PD3-FIX-2 review): the push trigger has no branch filter; the plan job (and so
+    # every test job) runs on main only for a push
+    text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    on = text[text.index("\non:\n") : text.index("\npermissions:")]
+    assert "\n  push:\n" in on and "branches" not in on
+    plan = text[text.index("\n  plan:\n") : text.index("\n  lane:\n")]
+    assert "if: github.event_name != 'push' || github.ref == 'refs/heads/main'" in plan
+    lane_job = text[text.index("\n  lane:\n") : text.index("\n  test:\n")]
+    assert "\n    if:" not in lane_job.split("steps:")[0]
+
+
 def test_phase_needs_an_open_phase() -> None:
     assert lane.check(change([("docs/validation/x.md", "A")]), None)["problems"]
     c = change([("docs/validation/x.md", "A")], parent_open=True, own_open=True)
@@ -668,11 +697,45 @@ def test_the_activation_commit_only_records_activation(repo: Path) -> None:
         CLOSED_FORM + f"\nLanes in force from `{target}`.\n", encoding="utf-8"
     )
     (repo / "docs" / "cli.md").write_text("changed with the activation\n", encoding="utf-8")
-    commit_all(repo, "activate and more")
+    a = commit_all(repo, "activate and more")
+    # regression (PD3-FIX-2 review): the activation commit itself fails, as the tip of a push
+    tip = lane.check_commit(repo, a, None)
+    assert tip["in_force"] is True and any("more than" in p for p in tip["problems"])
     (repo / "docs" / "cli.md").write_text("3\n", encoding="utf-8")
     c = commit_all(repo, "next")
     result = lane.check_commit(repo, c, None)
     assert result["in_force"] is True and any("more than" in p for p in result["problems"])
+
+
+def test_a_valid_activation_commit_passes(repo: Path) -> None:
+    a = activate(repo)
+    result = lane.check_commit(repo, a, None)
+    # not in force: its findings are reported and fail nothing; none concerns the activation
+    assert result["in_force"] is False
+    assert not [p for p in result["problems"] if "activation" in p]
+
+
+def test_head_exists_tells_an_unborn_branch_from_a_git_error(repo: Path, tmp_path: Path) -> None:
+    # regression (PD3-FIX-2 review): only an unborn branch counts as 'no HEAD'
+    assert lane.head_exists(repo) is True
+    fresh = tmp_path / "fresh"
+    fresh.mkdir()
+    assert git(fresh, "init", "-q", "-b", "main").returncode == 0
+    assert lane.head_exists(fresh) is False
+    (repo / ".git" / "refs" / "heads" / "main").write_text("not a sha\n", encoding="utf-8")
+    with pytest.raises(lane.LaneError):
+        lane.head_exists(repo)
+
+
+def test_hook_refuses_an_activation_with_extra_paths(repo: Path) -> None:
+    (repo / "ROADMAP.md").write_text(
+        CLOSED_FORM + f"\nLanes in force from `{sha(repo)}`.\n", encoding="utf-8"
+    )
+    (repo / "docs" / "cli.md").write_text("extra\n", encoding="utf-8")
+    assert git(repo, "add", "-A").returncode == 0
+    out = commit(repo, "-m", "activate")
+    assert out.returncode == 2
+    assert "more than" in out.stderr
 
 
 def test_this_repository_activation_record_reads() -> None:
@@ -946,7 +1009,9 @@ def test_wrapper_without_a_trusted_checker_fails(repo: Path, tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize("checker", ["old", "always-passes"])
-@pytest.mark.parametrize("case", ["absent", "zero", "forced", "reset", "merge", "unknown"])
+@pytest.mark.parametrize(
+    "case", ["absent", "zero", "forced", "reset", "merge", "unknown", "pr-unknown-head"]
+)
 def test_wrapper_refuses_ranges(repo: Path, tmp_path: Path, case: str, checker: str) -> None:
     # regression (round 3): the wrapper itself refuses these, with the old trusted checker and
     # with one that always passes, so the refusal is the wrapper's own
@@ -965,6 +1030,9 @@ def test_wrapper_refuses_ranges(repo: Path, tmp_path: Path, case: str, checker: 
         env.update(BEFORE=head, SHA=trusted)
     elif case == "unknown":
         env["BEFORE"] = "e" * 40  # a git error, not a 'no'
+    elif case == "pr-unknown-head":
+        # a failed 'git rev-list' with empty output is not taken for 'no merge'
+        env = {"EVENT": "pull_request", "PR_BASE": trusted, "PR_HEAD": "e" * 40}
     else:
         _, merged = make_merge(repo)
         env["SHA"] = merged

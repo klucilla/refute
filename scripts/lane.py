@@ -289,7 +289,8 @@ def _bindings(tree: ast.AST) -> list[ast.AST]:
         if isinstance(node, ast.Name) and node.id == RVT and not isinstance(node.ctx, ast.Load):
             found.append(node)
         elif isinstance(node, (ast.Import, ast.ImportFrom)):
-            if any((a.asname or a.name.split(".")[0]) == RVT for a in node.names):
+            # a wildcard import can rebind any name: it counts as a binding
+            if any(a.name == "*" or (a.asname or a.name.split(".")[0]) == RVT for a in node.names):
                 found.append(node)
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             if node.name == RVT:
@@ -488,8 +489,12 @@ def _common(cid: str, c: dict, issue: int) -> list[str]:
     return problems
 
 
-def check_approval(cid: str, tree: str, phase: PhaseState, read: CommentReader) -> list[str]:
-    """D1: the comment a Lane-Approval trailer names."""
+def check_approval(
+    cid: str, tree: str, phase: PhaseState, read: CommentReader, closing: bool = False
+) -> list[str]:
+    """D1: the comment a Lane-Approval trailer names. When the change closes the phase (its
+    parent's ROADMAP.md has it open, its own has no phase open), the comment's first line must be
+    ``CLOSE-<PHASE-ID> <40-hex sha>`` for the phase being closed (PD3-FIX-2, item 2)."""
     c = read(cid)
     first = _first_line(c.get("body") or "")
     if not phase.open:
@@ -502,7 +507,12 @@ def check_approval(cid: str, tree: str, phase: PhaseState, read: CommentReader) 
     since = parse_time(phase.since or "")
     if created < since or (created == since and cid != phase.comment):
         problems.append(f"comment {cid}: not posted after the phase opened")
-    if not TOKEN_LINE.match(first):
+    if closing:
+        if not re.fullmatch(rf"CLOSE-{re.escape(phase.phase_id)} [0-9a-f]{{40}}", first):
+            problems.append(
+                f"comment {cid}: the first line is not 'CLOSE-{phase.phase_id} <commit sha>'"
+            )
+    elif not TOKEN_LINE.match(first):
         problems.append(f"comment {cid}: the first line is not '<TOKEN> <commit sha>'")
     return problems
 
@@ -586,7 +596,8 @@ def check(change: Change, read: CommentReader | None, remote: bool = True) -> di
                 problems.append("Lane-Approval: the landed tree is unknown")
             else:
                 try:
-                    problems += check_approval(approvals[0], change.tree, phase, read)
+                    closing = po is not None and po.open and pn is not None and not pn.open
+                    problems += check_approval(approvals[0], change.tree, phase, read, closing)
                 except Exception as error:  # noqa: BLE001 - any error fails
                     problems.append(f"Lane-Approval {approvals[0]}: cannot read ({error})")
 
@@ -788,8 +799,15 @@ def _check_transition(root: Path, a: str, sha: str) -> None:
     paths = name_status(raw)
     if paths != [("ROADMAP.md", "M")]:
         raise LaneError(f"activation record at {a}: the commit changes more than ROADMAP.md")
-    old = (_text(read_path(root, sha, "ROADMAP.md")) or "").splitlines()
-    new = (_text(read_path(root, a, "ROADMAP.md")) or "").splitlines()
+    _check_lines(
+        _text(read_path(root, sha, "ROADMAP.md")), _text(read_path(root, a, "ROADMAP.md")), a
+    )
+
+
+def _check_lines(old_text: str | None, new_text: str | None, where: str) -> None:
+    """ROADMAP.md's change only adds the record line (and blank lines)."""
+    old = (old_text or "").splitlines()
+    new = (new_text or "").splitlines()
     for tag, _i1, _i2, j1, j2 in difflib.SequenceMatcher(
         a=old, b=new, autojunk=False
     ).get_opcodes():
@@ -798,7 +816,9 @@ def _check_transition(root: Path, a: str, sha: str) -> None:
         if tag != "insert" or any(
             line.strip() and not ACTIVATION_LINE.match(line) for line in new[j1:j2]
         ):
-            raise LaneError(f"activation record at {a}: ROADMAP.md changes more than the record")
+            raise LaneError(
+                f"activation record at {where}: ROADMAP.md changes more than the record"
+            )
 
 
 def activation(root: Path, rev: str) -> str | None:
@@ -832,7 +852,44 @@ def commit_change(root: Path, sha: str) -> tuple[Change, bool]:
         tree=git(root, "rev-parse", f"{sha}^{{tree}}").decode().strip(),
     )
     change.errors += charter_errors(root, change, sha)
+    if not forced:
+        # the activation commit itself: its transition is validated now, not only by the next
+        # commit (an invalid one fails as if in force)
+        try:
+            recorded = activation_record(change.own.roadmap)
+        except LaneError as error:
+            change.errors.append(str(error))
+            return change, True
+        if recorded is not None:
+            try:
+                _check_transition(root, sha, recorded)
+            except LaneError as error:
+                change.errors.append(str(error))
+                forced = True
     return change, forced
+
+
+def head_exists(root: Path) -> bool:
+    """True when HEAD names a commit, False for an unborn branch; any other git failure raises
+    (it is never taken for an unborn branch)."""
+    out = subprocess.run(  # noqa: S603,S607
+        ["git", "rev-parse", "--verify", "-q", "HEAD"], cwd=root, capture_output=True, check=False
+    )
+    if out.returncode == 0:
+        return True
+    if out.returncode == 1:
+        unborn = subprocess.run(  # noqa: S603,S607
+            ["git", "symbolic-ref", "-q", "HEAD"], cwd=root, capture_output=True, check=False
+        )
+        ref = unborn.stdout.decode().strip()
+        if unborn.returncode == 0 and ref:
+            exists = subprocess.run(  # noqa: S603,S607
+                ["git", "show-ref", "--verify", "-q", ref], cwd=root, capture_output=True,
+                check=False,
+            )  # fmt: skip
+            if exists.returncode == 1:
+                return False
+    raise LaneError(f"git rev-parse HEAD failed (status {out.returncode})")
 
 
 def charter_errors(root: Path, change: Change, rev: str) -> list[str]:
@@ -857,12 +914,7 @@ def charter_errors(root: Path, change: Change, rev: str) -> list[str]:
 
 def staged_change(root: Path, message: str) -> tuple[Change, bool]:
     """The change the index makes against HEAD (the commit-time check), and whether in force."""
-    has_head = (
-        subprocess.run(  # noqa: S603,S607
-            ["git", "rev-parse", "--verify", "-q", "HEAD"], cwd=root, capture_output=True
-        ).returncode
-        == 0
-    )
+    has_head = head_exists(root)
     forced = activation(root, "HEAD") is not None if has_head else False
     raw = git(root, "diff", "--cached", "-M", "--name-status", "-z")
     change = Change(
@@ -873,6 +925,28 @@ def staged_change(root: Path, message: str) -> tuple[Change, bool]:
     )
     if has_head:
         change.errors += charter_errors(root, change, "HEAD")
+    if not forced:
+        try:
+            recorded = activation_record(change.own.roadmap)
+        except LaneError as error:  # a malformed record line: refused as if in force
+            change.errors.append(str(error))
+            return change, True
+        if recorded is not None:
+            # a commit that records activation: validated at commit time too
+            problems = []
+            head = git(root, "rev-parse", "HEAD").decode().strip() if has_head else ""
+            if recorded != head:
+                problems.append(f"activation record: {recorded} is not HEAD")
+            if change.paths != [("ROADMAP.md", "M")]:
+                problems.append("activation record: the commit changes more than ROADMAP.md")
+            else:
+                try:
+                    _check_lines(change.parent.roadmap, change.own.roadmap, "the staged commit")
+                except LaneError as error:
+                    problems.append(str(error))
+            if problems:
+                change.errors += problems
+                forced = True
     return change, forced
 
 

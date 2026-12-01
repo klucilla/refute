@@ -24,8 +24,9 @@ name: CI
 # lock, a tag or a release is scripts/ci_evidence.py on the exact commit, never a run's status
 # alone: a docs or record-only run is green with no test job.
 on:
+  # Every branch: the lane job checks every push (CLAUDE.md, Working mode (v0.3), item 1; PD3-FIX-2);
+  # on a branch other than main the plan job, and so every test job, is skipped.
   push:
-    branches: [main]
   pull_request:
   # The creation of a tag runs the full matrix (a branch creation runs the plan job only).
   create:
@@ -48,6 +49,8 @@ concurrency:
 jobs:
   plan:
     name: plan
+    # A push to a branch other than main runs the lane job only.
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     outputs:
       level: ${{ steps.plan.outputs.level }}
