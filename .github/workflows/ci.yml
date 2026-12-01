@@ -73,13 +73,14 @@ jobs:
   # The lane check (Process diet 3, #218 comments 7293536206 and 7296319123, D2; CLAUDE.md, "Two
   # lanes" and Working mode (v0.3), item 1). A job of its own, the only one with issues: read. It
   # runs scripts/lane.py from the trusted revision (a push's "before" commit, a pull request's base
-  # commit), copied out of git into the runner's own temporary folder, against the candidate
-  # range: the candidate's files are read as git objects and never run. The wrapper itself refuses
+  # commit), from a worktree of that revision in the runner's own temporary folder, against the
+  # candidate range: the candidate's files are read as git objects and never run. The wrapper itself refuses
   # a push with an absent or all-zero "before", a forced or non-fast-forward push, an empty push
   # range, and any range that holds a merge commit, whatever the trusted checker does. The test
   # jobs need this job, so a lane failure leaves no full CI evidence. The standard library only.
-  # (The workflow file itself is part of the candidate: only a protected required workflow, a
-  # repository setting, would take it out of the candidate's hands.)
+  # The workflow file itself is part of the candidate: the check guards against mistakes and
+  # accidental bypass, not against a deliberately edited workflow (PD3-FIX-2, items 1 and 3;
+  # docs/plans/process-diet-3-impl/limits.md).
   lane:
     name: lane
     runs-on: ubuntu-24.04
@@ -111,8 +112,13 @@ jobs:
                 fail "push: 'before' is absent or all zeros"
               fi
               [ "$FORCED" != "true" ] || fail "push: a forced push"
-              git merge-base --is-ancestor "$BEFORE" "$SHA" || fail "push: not a fast-forward"
-              [ -n "$(git rev-list "$LO..$HI")" ] || fail "push: no new commit"
+              set +e
+              git merge-base --is-ancestor "$BEFORE" "$SHA"
+              STATUS=$?
+              set -e
+              [ "$STATUS" -eq 0 ] || fail "push: not a fast-forward (status $STATUS)"
+              NEW=$(git rev-list "$LO..$HI") || fail "push: git rev-list failed"
+              [ -n "$NEW" ] || fail "push: no new commit"
               ;;
             pull_request)
               TRUSTED="$PR_BASE"; LO="$PR_BASE"; HI="$PR_HEAD"
@@ -120,12 +126,19 @@ jobs:
               ;;
             *) echo "lane: no new commit to check ($EVENT)"; exit 0 ;;
           esac
-          [ -z "$(git rev-list --min-parents=2 "$LO..$HI")" ] || fail "the range holds a merge commit"
+          MERGES=$(git rev-list --min-parents=2 "$LO..$HI") || fail "git rev-list failed"
+          [ -z "$MERGES" ] || fail "the range holds a merge commit"
+          # The trusted revision's own tree, as a worktree in the runner's temporary folder: an
+          # older checker that takes its repository from its own location (82a7759d) works there,
+          # and no candidate file is run. The candidate's objects are shared, read as data.
           DEST="${RUNNER_TEMP:?}/lane-trusted"
           rm -rf "$DEST"
-          mkdir -p "$DEST"
-          git show "$TRUSTED:scripts/lane.py" > "$DEST/lane.py"
-          "${LANE_PYTHON:-python3}" -I "$DEST/lane.py" ci
+          git worktree prune || fail "git worktree prune failed"
+          git worktree add --detach "$DEST" "$TRUSTED" || fail "cannot check out the trusted revision"
+          [ -f "$DEST/scripts/lane.py" ] && [ ! -L "$DEST/scripts/lane.py" ] \
+            || fail "the trusted revision has no regular scripts/lane.py"
+          cd "$DEST"
+          "${LANE_PYTHON:-python3}" -I scripts/lane.py ci
   test:
     needs: [plan, lane]
     if: needs.plan.outputs.pairs != '[]'

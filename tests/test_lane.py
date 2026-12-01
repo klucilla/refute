@@ -27,12 +27,13 @@ _spec.loader.exec_module(lane)
 TREE = "a" * 40
 ADOPTION_COMMIT = "60977a697a24dd05c94bce933fe5664450aed1e0"  # commit 2 of block CD
 OPENING = "7291597965"
+CHARTER = "c" * 40
 OPEN_FORM = (
     "# Refute Roadmap\n\n## Current phase\n\n"
     "**v0.5.14 The F1 real-noise finding: research note and data record.** Open since\n"
     "2026-11-30T20:52:48Z, the timestamp of the maintainer's approval\n"
     f"([#218, comment {OPENING}](https://github.com/klucilla/refute/issues/218#issuecomment-"
-    f"{OPENING})),\nunder the charter.\n"
+    f"{OPENING})),\nwhich cites the charter's commit `{CHARTER}`.\n"
 )
 CLOSED_FORM = (
     "# Refute Roadmap\n\n## Current phase\n\n"
@@ -165,15 +166,27 @@ def test_recorded_value_list_single_quotes_and_errors() -> None:
         "tests/a.py",
         "tests/b.py",
     }
-    assert lane.recorded_value_tests("RECORDED_VALUE_TESTS: tuple = ['tests/a.py']\n") == {
-        "tests/a.py"
-    }
+    assert lane.recorded_value_tests("RECORDED_VALUE_TESTS = ()\nX = RECORDED_VALUE_TESTS\n") == (
+        frozenset()
+    )
     for bad in (
         "nothing here\n",
         "RECORDED_VALUE_TESTS = tuple(x for x in ())\n",
         "RECORDED_VALUE_TESTS = (1, 2)\n",
         "RECORDED_VALUE_TESTS = ()\nRECORDED_VALUE_TESTS = ()\n",
         "RECORDED_VALUE_TESTS = (\n",
+        # PD3-FIX-2: only one literal tuple assignment; any other binding is rejected
+        "RECORDED_VALUE_TESTS = ['tests/a.py']\n",
+        "RECORDED_VALUE_TESTS: tuple = ('tests/a.py',)\n",
+        "RECORDED_VALUE_TESTS = ()\nRECORDED_VALUE_TESTS += ('tests/a.py',)\n",  # round 3
+        "RECORDED_VALUE_TESTS = ()\nfor RECORDED_VALUE_TESTS in [()]:\n    pass\n",
+        "RECORDED_VALUE_TESTS = ()\nfrom x import RECORDED_VALUE_TESTS\n",
+        "RECORDED_VALUE_TESTS = ()\ndel RECORDED_VALUE_TESTS\n",
+        "RECORDED_VALUE_TESTS = ()\nif (RECORDED_VALUE_TESTS := ('tests/a.py',)):\n    pass\n",
+        "RECORDED_VALUE_TESTS = ()\ndef f():\n    global RECORDED_VALUE_TESTS\n",
+        "A = RECORDED_VALUE_TESTS = ()\n",
+        "RECORDED_VALUE_TESTS, B = (), ()\n",
+        "if True:\n    RECORDED_VALUE_TESTS = ()\n",
     ):
         with pytest.raises(lane.LaneError):
             lane.recorded_value_tests(bad)
@@ -191,7 +204,15 @@ def test_phase_state_forms() -> None:
     s = lane.phase_state(OPEN_FORM)
     assert s.open and s.issue == 218 and s.since == "2026-11-30T20:52:48Z"
     assert s.comment == OPENING and s.name.startswith("v0.5.14 ")
+    assert s.charter == CHARTER and s.phase_id == "V0514"
     assert lane.phase_state(CLOSED_FORM).open is False
+
+
+def test_the_open_form_cites_its_charter_once() -> None:
+    with pytest.raises(lane.LaneError):
+        lane.phase_state(OPEN_FORM.replace(f"the charter's commit `{CHARTER}`", "the charter"))
+    with pytest.raises(lane.LaneError):
+        lane.phase_state(OPEN_FORM + f"and the charter's commit `{'d' * 40}`.\n")
 
 
 LINK = "https://github.com/klucilla/refute/issues/218#issuecomment-1"
@@ -244,6 +265,15 @@ def test_trailer_in_prose_is_not_read() -> None:
     msg = "subject\n\nLane-Approval: 5\nas discussed above, at length and in prose.\n\nok\n"
     c = change([("ROADMAP.md", "M")], message=msg)
     assert any("exactly once" in p for p in lane.check(c, comments({}))["problems"])
+
+
+def test_a_patch_divider_does_not_end_the_message() -> None:
+    # regression (round 3): an approval followed by '---' and another paragraph is no trailer
+    for msg in (
+        "subject\n\nLane-Approval: 5\n---\nmore text\n",
+        "subject\n\nLane-Approval: 5\n\n---\n\nmore text\n",
+    ):
+        assert not [k for k, _ in lane.parse_trailers(msg) if k.lower() == "lane-approval"], msg
 
 
 def test_unicode_line_separator_is_not_a_new_trailer() -> None:
@@ -375,9 +405,9 @@ def test_the_comment_is_read_only_when_a_path_needs_approval() -> None:
 # --- opening a phase ----------------------------------------------------------------------------
 
 
-def opening_comment(**kw) -> dict:
+def opening_comment(first: str = f"OPEN-V0514 {CHARTER}", **kw) -> dict:
     kw.setdefault("created", "2026-11-30T20:52:48Z")
-    return comment(f"APPROVE-V0514-F1-NOTE-CHARTER {'d' * 40}", **kw)
+    return comment(first, **kw)
 
 
 def test_an_opening_commit_needs_the_linked_opening_comment() -> None:
@@ -390,8 +420,14 @@ def test_an_opening_commit_needs_the_linked_opening_comment() -> None:
         opening_comment(edited=True),
         opening_comment(issue=59),
         comment("approved", created="2026-11-30T20:52:48Z"),
+        # regression (round 3): any other token, phase or charter does not open this phase
+        opening_comment(f"PD3-FIX-1 {CHARTER}"),
+        opening_comment(f"OPEN-V0515 {CHARTER}"),
+        opening_comment(f"OPEN-V0514 {'d' * 40}"),
+        opening_comment(f"OPEN-V0514 {CHARTER} "),
+        opening_comment(f"CLOSE-V0514 {CHARTER}"),
     ):
-        assert lane.check(c, comments({OPENING: bad}))["problems"]
+        assert lane.check(c, comments({OPENING: bad}))["problems"], bad["body"]
 
 
 def test_a_closing_commit_is_in_the_phase() -> None:
@@ -608,6 +644,41 @@ def test_prose_is_not_an_activation_record(repo: Path) -> None:
     assert lane.check_commit(repo, c, None)["in_force"] is False
 
 
+def test_prose_swapped_for_the_marker_is_found(repo: Path) -> None:
+    # regression (round 3): replacing prose that holds the same words with the record line kept
+    # git log -S's count unchanged, so activation was missed; ROADMAP.md is now read at every
+    # commit, and this transition (it removes a line) is refused
+    target = sha(repo)
+    prose = f"Example only: Lanes in force from `{target}`."
+    (repo / "ROADMAP.md").write_text(CLOSED_FORM + f"\n{prose}\n", encoding="utf-8")
+    parent = commit_all(repo, "prose")
+    (repo / "ROADMAP.md").write_text(
+        CLOSED_FORM + f"\nLanes in force from `{parent}`.\n", encoding="utf-8"
+    )
+    commit_all(repo, "swap")
+    (repo / "README.md").write_text("readme\n", encoding="utf-8")
+    c = commit_all(repo, "readme")
+    result = lane.check_commit(repo, c, None)
+    assert result["in_force"] is True and result["problems"]
+
+
+def test_the_activation_commit_only_records_activation(repo: Path) -> None:
+    target = sha(repo)
+    (repo / "ROADMAP.md").write_text(
+        CLOSED_FORM + f"\nLanes in force from `{target}`.\n", encoding="utf-8"
+    )
+    (repo / "docs" / "cli.md").write_text("changed with the activation\n", encoding="utf-8")
+    commit_all(repo, "activate and more")
+    (repo / "docs" / "cli.md").write_text("3\n", encoding="utf-8")
+    c = commit_all(repo, "next")
+    result = lane.check_commit(repo, c, None)
+    assert result["in_force"] is True and any("more than" in p for p in result["problems"])
+
+
+def test_this_repository_activation_record_reads() -> None:
+    lane.activation(ROOT, "HEAD")  # no malformed record anywhere in the history
+
+
 @pytest.mark.parametrize(
     "line",
     [
@@ -624,6 +695,29 @@ def test_an_invalid_activation_record_fails(repo: Path, line: str) -> None:
     c = commit_all(repo, "free change")
     result = lane.check_commit(repo, c, None)
     assert result["in_force"] is True and result["problems"]
+
+
+def open_roadmap(charter: str) -> str:
+    return OPEN_FORM.replace(CHARTER, charter)
+
+
+def test_an_opening_cites_a_charter_commit_in_the_history(repo: Path) -> None:
+    activate(repo)
+    charter = sha(repo)
+    (repo / "ROADMAP.md").write_text(
+        open_roadmap(charter) + f"\nLanes in force from `{sha(repo, 'HEAD~1')}`.\n",
+        encoding="utf-8",
+    )
+    c = commit_all(repo, "open")
+    change_, _ = lane.commit_change(repo, c)
+    assert change_.errors == []
+    (repo / "ROADMAP.md").write_text(
+        open_roadmap("e" * 40) + f"\nLanes in force from `{sha(repo, 'HEAD~2')}`.\n",
+        encoding="utf-8",
+    )
+    d = commit_all(repo, "open with an unknown charter")
+    change_, _ = lane.commit_change(repo, d)
+    assert any("not a commit" in e for e in change_.errors)
 
 
 def test_commit_change_rename_into_tests(repo: Path) -> None:
@@ -794,10 +888,28 @@ def run_wrapper(repo: Path, tmp_path: Path, env_extra: dict) -> subprocess.Compl
     )
 
 
-def put_lane(repo: Path) -> str:
+OLD_CHECKER_COMMIT = "82a7759dca370f0a647c79d7b29f087842e72888"  # the first trusted revision
+ALWAYS_PASSES = "raise SystemExit(0)\n"
+
+
+def put_lane(repo: Path, source: bytes | None = None) -> str:
     (repo / "scripts").mkdir(exist_ok=True)
-    shutil.copyfile(LANE, repo / "scripts" / "lane.py")
+    target = repo / "scripts" / "lane.py"
+    if source is None:
+        shutil.copyfile(LANE, target)
+    else:
+        target.write_bytes(source)
     return commit_all(repo, "lane")
+
+
+def old_checker() -> bytes:
+    out = subprocess.run(
+        ["git", "show", f"{OLD_CHECKER_COMMIT}:scripts/lane.py"],
+        cwd=ROOT, capture_output=True, check=False,
+    )  # fmt: skip
+    if out.returncode != 0:
+        pytest.skip("the old checker's commit is not in this clone")
+    return out.stdout
 
 
 def test_wrapper_runs_the_trusted_copy(repo: Path, tmp_path: Path) -> None:
@@ -813,10 +925,33 @@ def test_wrapper_runs_the_trusted_copy(repo: Path, tmp_path: Path) -> None:
     assert out.returncode == 0  # not in force: the trusted copy reports, nothing fails
 
 
-@pytest.mark.parametrize("case", ["absent", "zero", "forced", "reset", "merge"])
-def test_wrapper_refuses_ranges(repo: Path, tmp_path: Path, case: str) -> None:
-    # regression: the wrapper refuses these whatever the trusted checker does
-    trusted = put_lane(repo)
+def test_wrapper_bootstrap_with_the_old_checker(repo: Path, tmp_path: Path) -> None:
+    # regression (round 3): the old checker (82a7759d) takes its repository from its own
+    # location; from the trusted worktree in the runner's folder it reads the candidate range
+    trusted = put_lane(repo, old_checker())
+    (repo / "docs" / "cli.md").write_text("2\n", encoding="utf-8")
+    head = commit_all(repo, "two")
+    out = run_wrapper(repo, tmp_path, {"EVENT": "push", "BEFORE": trusted, "SHA": head})
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert '"ok": true' in out.stdout
+    assert head in out.stdout  # it checked the candidate commit, not an empty range
+
+
+def test_wrapper_without_a_trusted_checker_fails(repo: Path, tmp_path: Path) -> None:
+    trusted = sha(repo)  # no scripts/lane.py at the trusted revision
+    (repo / "docs" / "cli.md").write_text("2\n", encoding="utf-8")
+    head = commit_all(repo, "two")
+    out = run_wrapper(repo, tmp_path, {"EVENT": "push", "BEFORE": trusted, "SHA": head})
+    assert out.returncode != 0
+
+
+@pytest.mark.parametrize("checker", ["old", "always-passes"])
+@pytest.mark.parametrize("case", ["absent", "zero", "forced", "reset", "merge", "unknown"])
+def test_wrapper_refuses_ranges(repo: Path, tmp_path: Path, case: str, checker: str) -> None:
+    # regression (round 3): the wrapper itself refuses these, with the old trusted checker and
+    # with one that always passes, so the refusal is the wrapper's own
+    source = old_checker() if checker == "old" else ALWAYS_PASSES.encode()
+    trusted = put_lane(repo, source)
     (repo / "docs" / "cli.md").write_text("2\n", encoding="utf-8")
     head = commit_all(repo, "two")
     env = {"EVENT": "push", "BEFORE": trusted, "SHA": head}
@@ -828,6 +963,8 @@ def test_wrapper_refuses_ranges(repo: Path, tmp_path: Path, case: str) -> None:
         env["FORCED"] = "true"
     elif case == "reset":
         env.update(BEFORE=head, SHA=trusted)
+    elif case == "unknown":
+        env["BEFORE"] = "e" * 40  # a git error, not a 'no'
     else:
         _, merged = make_merge(repo)
         env["SHA"] = merged

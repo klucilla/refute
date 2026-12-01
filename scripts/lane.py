@@ -16,14 +16,14 @@ matching no pattern is ``guarded``. Patterns match by path segment (``*`` never 
 paths (``tests/vm/**`` included) come before the generic rules. ``RULE_TEXT`` is the text of the
 three lists word for word; ``NAMED``, ``CONDITIONAL`` and ``WORDS`` hold, per class, every name the
 text puts in backticks (tests compare them class by class). ``RECORDED_VALUE_TESTS`` is read from
-``scripts/ci_plan.py`` in the parent's and the commit's snapshot as a literal tuple or list of
-strings (anything else is an error); a path in either is ``phase``. A rename keeps its status for
-both names: a renamed test file (either name under ``tests/``) is ``guarded``; otherwise the old
-name is classified as deleted and the new as added. A copy's destination is added. An error never
-passes: the path is ``phase`` and the error is a problem.
+``scripts/ci_plan.py`` in the parent's and the commit's snapshot, accepted only as one literal
+tuple assignment (any other binding is an error); a path in either is ``phase``. A rename keeps
+its status for both names: a renamed test file (either name under ``tests/``) is ``guarded``;
+otherwise the old name is classified as deleted and the new as added. A copy's destination is
+added. An error never passes: the path is ``phase`` and the error is a problem.
 
 **Trailers** are Git's own: the message is cleaned as ``git commit`` cleans it (``git
-stripspace``) and parsed by ``git interpret-trailers --parse``.
+stripspace``) and parsed by ``git interpret-trailers --parse --no-divider``.
 
 **Conditions** (sections 2.1, 2.3, "Open locks", the run rule; Working mode (v0.3), item 1). They
 add up per path:
@@ -38,9 +38,12 @@ add up per path:
   covers the edit is conduct, named in the commit message. A missing token, an API error or any
   mismatch fails.
 - **Phase:** a ``phase`` path needs an open phase.
-- **Opening:** when the commit's ROADMAP.md opens a phase or changes the open phase's identity, the
-  linked opening comment must be the maintainer's, never edited, in that issue, posted at the
-  stated instant, with a ``<TOKEN> <40-hex sha>`` first line.
+- **Opening** (PD3-FIX-2, item 2): when the commit's ROADMAP.md opens a phase or changes the open
+  phase's identity, the linked opening comment must be the maintainer's, never edited, in that
+  issue, posted at the stated instant, with the first line exactly
+  ``OPEN-<PHASE-ID> <charter commit>``: ``<PHASE-ID>`` is ``V`` and the version's digits
+  (``v0.5.15`` gives ``V0515``), and the SHA is the charter's commit that the paragraph cites
+  (``the charter's commit `<sha>```, exactly once), a commit in the history.
 - **Open locks** (D3): once in force, ``calibration/OPEN-LOCKS.json`` must be a regular file that
   parses (a JSON list of claim ids) in the parent and in the commit. While either lists a claim, a
   change to ``src/**``, ``pyproject.toml`` or ``uv.lock`` needs ``Open-Lock: <claim id>`` for a
@@ -56,16 +59,23 @@ error. Both the parent's and the commit's ROADMAP.md must parse; the commit is i
 when either is open.
 
 **In force** (the "Applies" paragraph): the activation record is a ROADMAP.md line exactly
-``Lanes in force from `<sha>`.``, added by a commit whose only parent is ``<sha>``; any other line
-that begins ``Lanes in force from`` is an error. A commit is checked when the activation commit is
-in its parent's history; removing the record later does not end enforcement.
+``Lanes in force from `<sha>`.``, added by a commit whose only parent is ``<sha>``, which changes
+only ROADMAP.md and there only adds that line (and blank lines); any other line that begins
+``Lanes in force from`` is an error. ROADMAP.md is read at every commit of the history (one
+``git cat-file --batch``), never found by a pickaxe search. A commit is checked when the
+activation commit is in its parent's history; removing the record later does not end enforcement.
+Every git exit status is checked before its output is used.
 
 **The lane job** (D2): on a push, ``before`` must be present and non-zero, an ancestor of the new
 tip (a fast-forward, not forced), and the range must hold new commits and no merge commit; on a pull
 request, the range ``base..head`` must hold no merge commit. When the trusted base is active, the
 range's first parent must descend from the activation commit (a branch forked before activation is
 refused). Each commit is checked against its parent. The workflow repeats the range rules in its
-own wrapper.
+own wrapper, and runs the trusted copy from a worktree of the trusted revision in the runner's
+temporary folder, so an older checker that takes its repository from its own location works too.
+The checks guard against mistakes and accidental bypass, not against a committer who crafts
+commits or edits the workflow on purpose (PD3-FIX-2, item 1; docs/plans/process-diet-3-impl/
+limits.md).
 
 Exit code: 0 when every checked commit passes, 1 when one fails or the range is refused, 2 on a
 usage error.
@@ -74,6 +84,7 @@ usage error.
 from __future__ import annotations
 
 import ast
+import difflib
 import fnmatch
 import json
 import os
@@ -103,6 +114,7 @@ OPENING_LINK = re.compile(
     r"https://github\.com/klucilla/refute/issues/(\d+)#issuecomment-(\d+)(?![0-9A-Za-z])"
 )
 ANY_ISSUE_LINK = re.compile(r"https?://[^)\s]*/issues/\d+#issuecomment-\d+")
+CHARTER = re.compile(r"the charter's commit `([0-9a-f]{40})`")
 REGULAR_MODES = ("100644", "100755")
 
 # CLAUDE.md, Two lanes, section 2.1: the three lists, word for word (a test compares them).
@@ -267,33 +279,63 @@ def strictest(classes: list[str]) -> str:
 # --- records read from a snapshot ---------------------------------------------------------------
 
 
+RVT = "RECORDED_VALUE_TESTS"
+
+
+def _bindings(tree: ast.AST) -> list[ast.AST]:
+    """Every node anywhere in the module that binds or deletes ``RECORDED_VALUE_TESTS``."""
+    found: list[ast.AST] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id == RVT and not isinstance(node.ctx, ast.Load):
+            found.append(node)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            if any((a.asname or a.name.split(".")[0]) == RVT for a in node.names):
+                found.append(node)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if node.name == RVT:
+                found.append(node)
+        elif isinstance(node, (ast.Global, ast.Nonlocal)) and RVT in node.names:
+            found.append(node)
+        elif isinstance(node, ast.arg) and node.arg == RVT:
+            found.append(node)
+        elif isinstance(node, ast.ExceptHandler) and node.name == RVT:
+            found.append(node)
+        elif isinstance(node, (ast.MatchAs, ast.MatchStar)) and node.name == RVT:
+            found.append(node)
+        elif isinstance(node, ast.MatchMapping) and node.rest == RVT:
+            found.append(node)
+    return found
+
+
 def recorded_value_tests(ci_plan: str | None) -> frozenset[str]:
-    """``RECORDED_VALUE_TESTS`` from a snapshot's scripts/ci_plan.py: one top-level assignment
-    of a literal tuple or list of strings (absent file: none). Anything else raises."""
+    """``RECORDED_VALUE_TESTS`` from a snapshot's scripts/ci_plan.py (absent file: none). It is
+    accepted only as one top-level ``RECORDED_VALUE_TESTS = (<string literals>,)``: one plain
+    assignment to that one name, of a literal tuple of strings, and no other binding of the name
+    anywhere in the module (an augmented, annotated or unpacking assignment, an import, a loop or
+    ``with`` target, a ``del``, ...). Anything else raises (PD3-FIX-2, item 4)."""
     if ci_plan is None:
         return frozenset()
     try:
         tree = ast.parse(ci_plan)
     except SyntaxError as error:
         raise LaneError(f"{CI_PLAN} does not parse: {error}") from error
-    found = []
-    for node in tree.body:
-        targets = []
-        if isinstance(node, ast.Assign):
-            targets, value = node.targets, node.value
-        elif isinstance(node, ast.AnnAssign) and node.value is not None:
-            targets, value = [node.target], node.value
-        if any(isinstance(t, ast.Name) and t.id == "RECORDED_VALUE_TESTS" for t in targets):
-            found.append(value)
-    if len(found) != 1:
-        raise LaneError(f"{CI_PLAN}: RECORDED_VALUE_TESTS is not assigned exactly once")
-    try:
-        values = ast.literal_eval(found[0])
-    except ValueError as error:
-        raise LaneError(f"{CI_PLAN}: RECORDED_VALUE_TESTS is not a literal") from error
-    if not isinstance(values, (tuple, list)) or not all(isinstance(v, str) for v in values):
-        raise LaneError(f"{CI_PLAN}: RECORDED_VALUE_TESTS is not a tuple or list of strings")
-    return frozenset(values)
+    bindings = _bindings(tree)
+    assigns = [
+        n
+        for n in tree.body
+        if isinstance(n, ast.Assign)
+        and len(n.targets) == 1
+        and isinstance(n.targets[0], ast.Name)
+        and n.targets[0].id == RVT
+    ]
+    if len(bindings) != 1 or len(assigns) != 1 or bindings[0] is not assigns[0].targets[0]:
+        raise LaneError(f"{CI_PLAN}: {RVT} is not bound exactly once, by one plain assignment")
+    value = assigns[0].value
+    if not isinstance(value, ast.Tuple) or not all(
+        isinstance(e, ast.Constant) and isinstance(e.value, str) for e in value.elts
+    ):
+        raise LaneError(f"{CI_PLAN}: {RVT} is not a literal tuple of strings")
+    return frozenset(e.value for e in value.elts)
 
 
 def parse_time(text: str) -> datetime:
@@ -310,6 +352,13 @@ class PhaseState:
     issue: int | None = None
     since: str | None = None  # the UTC timestamp the phase opened
     comment: str | None = None  # the opening comment's id
+    charter: str | None = None  # the charter's commit ROADMAP.md cites
+
+    @property
+    def phase_id(self) -> str:
+        """``V`` and the version's digits: ``v0.5.15 ...`` gives ``V0515`` (PD3-FIX-2, item 2)."""
+        version = (self.name or "").split(" ", 1)[0]
+        return "V" + version[1:].replace(".", "")
 
 
 def phase_state(roadmap: str | None) -> PhaseState:
@@ -337,14 +386,18 @@ def phase_state(roadmap: str | None) -> PhaseState:
     m = OPEN.match(text)
     links = ANY_ISSUE_LINK.findall(text)
     link = OPENING_LINK.search(text)
+    charters = CHARTER.findall(text)
     if m and link and links and links[0] == link.group(0):
         parse_time(m.group(2))  # a real date
+        if len(charters) != 1:
+            raise LaneError("ROADMAP.md: the open phase does not cite its charter's commit once")
         return PhaseState(
             open=True,
             name=m.group(1),
             issue=int(link.group(1)),
             since=m.group(2),
             comment=link.group(2),
+            charter=charters[0],
         )
     raise LaneError("ROADMAP.md: the line under '## Current phase' has neither form")
 
@@ -379,7 +432,8 @@ def parse_trailers(message: str) -> list[tuple[str, str]]:
         return out.stdout
 
     cleaned = run("stripspace", data=message.encode("utf-8"))
-    parsed = run("interpret-trailers", "--parse", data=cleaned).decode("utf-8")
+    # --no-divider: a commit message has no patch, so '---' never ends it (PD3-FIX-2, item 4)
+    parsed = run("interpret-trailers", "--parse", "--no-divider", data=cleaned).decode("utf-8")
     out = []
     for line in parsed.split("\n"):  # git's lines only: never str.splitlines (U+2028 etc.)
         if not line:
@@ -454,14 +508,16 @@ def check_approval(cid: str, tree: str, phase: PhaseState, read: CommentReader) 
 
 
 def check_opening(phase: PhaseState, read: CommentReader) -> list[str]:
-    """A phase opened or changed: its linked opening comment."""
+    """A phase opened or changed: its linked opening comment, whose first line must be exactly
+    ``OPEN-<PHASE-ID> <the charter's commit>`` as ROADMAP.md cites it (PD3-FIX-2, item 2)."""
     cid = phase.comment or ""
     c = read(cid)
     problems = _common(cid, c, phase.issue or -1)
     if parse_time(c.get("created_at") or "") != parse_time(phase.since or ""):
         problems.append(f"comment {cid}: not posted at the opening instant {phase.since}")
-    if not TOKEN_LINE.match(_first_line(c.get("body") or "")):
-        problems.append(f"comment {cid}: the first line is not '<TOKEN> <commit sha>'")
+    expected = f"OPEN-{phase.phase_id} {phase.charter}"
+    if _first_line(c.get("body") or "") != expected:
+        problems.append(f"comment {cid}: the first line is not '{expected}'")
     return problems
 
 
@@ -677,16 +733,85 @@ def activation_record(text: str | None) -> str | None:
     return m.group(1)
 
 
+_RECORDS: dict[str, str | None] = {}  # blob id -> the activation SHA its text records
+
+
+def _batch(root: Path, mode: str, lines: list[str]) -> bytes:
+    out = subprocess.run(  # noqa: S603,S607
+        ["git", "cat-file", mode],
+        cwd=root,
+        input=("\n".join(lines) + "\n").encode("utf-8"),
+        capture_output=True,
+        check=False,
+    )
+    if out.returncode != 0:
+        raise LaneError(f"git cat-file {mode} failed: {out.stderr.decode(errors='replace')}")
+    return out.stdout
+
+
+def _roadmap_records(root: Path, commits: list[str]) -> dict[str, str | None]:
+    """For each commit, the activation SHA its ROADMAP.md records (None: none, or no file)."""
+    listing = _batch(root, "--batch-check=%(objectname) %(objecttype)",
+                     [f"{c}:ROADMAP.md" for c in commits]).decode().split("\n")  # fmt: skip
+    blobs: dict[str, str | None] = {}
+    for c, line in zip(commits, listing, strict=False):
+        parts = line.split()
+        if len(parts) == 2 and parts[1] == "blob":
+            blobs[c] = parts[0]
+        elif line.endswith(" missing"):
+            blobs[c] = None
+        else:
+            raise LaneError(f"ROADMAP.md at {c}: unexpected object listing {line!r}")
+    if len(blobs) != len(commits):
+        raise LaneError("ROADMAP.md: the object listing is incomplete")
+    todo = sorted({b for b in blobs.values() if b and b not in _RECORDS})
+    if todo:
+        raw = _batch(root, "--batch", todo)
+        k = 0
+        for blob in todo:
+            nl = raw.index(b"\n", k)
+            name, kind, size = raw[k:nl].decode().split()
+            if name != blob or kind != "blob":
+                raise LaneError(f"git cat-file --batch: unexpected header for {blob}")
+            body = raw[nl + 1 : nl + 1 + int(size)]
+            k = nl + 1 + int(size) + 1
+            _RECORDS[blob] = activation_record(body.decode("utf-8"))
+    return {c: (_RECORDS[b] if b else None) for c, b in blobs.items()}
+
+
+def _check_transition(root: Path, a: str, sha: str) -> None:
+    """The activation commit's only parent is ``sha``, it touches only ROADMAP.md, and its
+    change there only adds the record line (and blank lines)."""
+    if parents(root, a) != [sha]:
+        raise LaneError(f"activation record at {a}: {sha} is not its only parent")
+    raw = git(root, "diff-tree", "--no-commit-id", "-r", "-M", "--name-status", "-z", sha, a)
+    paths = name_status(raw)
+    if paths != [("ROADMAP.md", "M")]:
+        raise LaneError(f"activation record at {a}: the commit changes more than ROADMAP.md")
+    old = (_text(read_path(root, sha, "ROADMAP.md")) or "").splitlines()
+    new = (_text(read_path(root, a, "ROADMAP.md")) or "").splitlines()
+    for tag, _i1, _i2, j1, j2 in difflib.SequenceMatcher(
+        a=old, b=new, autojunk=False
+    ).get_opcodes():
+        if tag == "equal":
+            continue
+        if tag != "insert" or any(
+            line.strip() and not ACTIVATION_LINE.match(line) for line in new[j1:j2]
+        ):
+            raise LaneError(f"activation record at {a}: ROADMAP.md changes more than the record")
+
+
 def activation(root: Path, rev: str) -> str | None:
-    """The activation commit in ``rev``'s history (inclusive), validated; None before it."""
-    listed = git(root, "log", "--reverse", "--format=%H", f"-S{ACTIVATION_START}", rev, "--",
-                 "ROADMAP.md").decode().split()  # fmt: skip
-    for a in listed:
-        sha = activation_record(_text(read_path(root, a, "ROADMAP.md")))
+    """The activation commit in ``rev``'s history (inclusive): the first commit, in topological
+    order, whose ROADMAP.md holds the record, read at every commit (PD3-FIX-2, item 4); its
+    transition is validated. None before activation."""
+    commits = git(root, "rev-list", "--reverse", "--topo-order", rev).decode().split()
+    records = _roadmap_records(root, commits)
+    for a in commits:
+        sha = records[a]
         if sha is None:
             continue
-        if parents(root, a) != [sha]:
-            raise LaneError(f"activation record at {a}: {sha} is not its only parent")
+        _check_transition(root, a, sha)
         return a
     return None
 
@@ -706,7 +831,28 @@ def commit_change(root: Path, sha: str) -> tuple[Change, bool]:
         own=snapshot(root, sha),
         tree=git(root, "rev-parse", f"{sha}^{{tree}}").decode().strip(),
     )
+    change.errors += charter_errors(root, change, sha)
     return change, forced
+
+
+def charter_errors(root: Path, change: Change, rev: str) -> list[str]:
+    """When the change opens or changes a phase, the charter commit ROADMAP.md cites must be a
+    commit in ``rev``'s history (PD3-FIX-2, item 2). A malformed ROADMAP.md is reported by
+    ``check``."""
+    try:
+        po, pn = phase_state(change.parent.roadmap), phase_state(change.own.roadmap)
+    except LaneError:
+        return []
+    if not pn.open or pn == po:
+        return []
+    kind = subprocess.run(  # noqa: S603,S607
+        ["git", "cat-file", "-t", pn.charter or ""], cwd=root, capture_output=True, check=False
+    )
+    if kind.returncode != 0 or kind.stdout.strip() != b"commit":
+        return [f"ROADMAP.md: the charter's commit {pn.charter} is not a commit"]
+    if not is_ancestor(root, pn.charter or "", rev):
+        return [f"ROADMAP.md: the charter's commit {pn.charter} is not in the history"]
+    return []
 
 
 def staged_change(root: Path, message: str) -> tuple[Change, bool]:
@@ -725,6 +871,8 @@ def staged_change(root: Path, message: str) -> tuple[Change, bool]:
         parent=snapshot(root, "HEAD" if has_head else None),
         own=snapshot(root, ":index"),
     )
+    if has_head:
+        change.errors += charter_errors(root, change, "HEAD")
     return change, forced
 
 
