@@ -1,0 +1,124 @@
+{
+ "drive_folder": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01",
+ "files": [
+  {
+   "source": ".cache/v0516/runs/0001/stdout.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01\\runs\\0001\\stdout.txt",
+   "bytes": 1727,
+   "sha256": "d237930e9aa189739954dcda888dd0f2e154743437f6b09a3d085ad3fab87de1",
+   "match": true,
+   "run_log_stdout_sha256": "d237930e9aa189739954dcda888dd0f2e154743437f6b09a3d085ad3fab87de1",
+   "matches_run_log": true
+  },
+  {
+   "source": ".cache/v0516/runs/0001/stderr.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01\\runs\\0001\\stderr.txt",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "match": true
+  },
+  {
+   "source": ".cache/v0516/runs/0002/stdout.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01\\runs\\0002\\stdout.txt",
+   "bytes": 118,
+   "sha256": "5ca65333164848fd5230a68e3ec153085307a242d59e90a04bb5b1c716c48afd",
+   "match": true,
+   "run_log_stdout_sha256": "5ca65333164848fd5230a68e3ec153085307a242d59e90a04bb5b1c716c48afd",
+   "matches_run_log": true
+  },
+  {
+   "source": ".cache/v0516/runs/0002/stderr.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01\\runs\\0002\\stderr.txt",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "match": true
+  },
+  {
+   "source": ".cache/v0516/runs/0003/stdout.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01\\runs\\0003\\stdout.txt",
+   "bytes": 2527,
+   "sha256": "8d5badebcb6f4d45832d23cdb645d8bb3a88180c580a9cdd24f2b3b05ec7ab1c",
+   "match": true,
+   "run_log_stdout_sha256": "8d5badebcb6f4d45832d23cdb645d8bb3a88180c580a9cdd24f2b3b05ec7ab1c",
+   "matches_run_log": true
+  },
+  {
+   "source": ".cache/v0516/runs/0003/stderr.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01\\runs\\0003\\stderr.txt",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "match": true
+  },
+  {
+   "source": ".cache/v0516/runs/0004/stdout.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01\\runs\\0004\\stdout.txt",
+   "bytes": 118,
+   "sha256": "b76a96c1d095208e022c4a5278f9a5aa206706b85ea26c9f5af104e27744d8d9",
+   "match": true,
+   "run_log_stdout_sha256": "b76a96c1d095208e022c4a5278f9a5aa206706b85ea26c9f5af104e27744d8d9",
+   "matches_run_log": true
+  },
+  {
+   "source": ".cache/v0516/runs/0004/stderr.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01\\runs\\0004\\stderr.txt",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "match": true
+  },
+  {
+   "source": ".cache/v0516/runs/0005/stdout.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01\\runs\\0005\\stdout.txt",
+   "bytes": 104,
+   "sha256": "13f8dad7db3b15b3d4490bbc2a11d9fe714bca147981471ca16ba9f068a4b09e",
+   "match": true,
+   "run_log_stdout_sha256": "13f8dad7db3b15b3d4490bbc2a11d9fe714bca147981471ca16ba9f068a4b09e",
+   "matches_run_log": true
+  },
+  {
+   "source": ".cache/v0516/runs/0005/stderr.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01\\runs\\0005\\stderr.txt",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "match": true
+  },
+  {
+   "source": ".cache/v0516/runs/0006/stdout.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01\\runs\\0006\\stdout.txt",
+   "bytes": 124,
+   "sha256": "c538d5e8df4379e890b9e31bcc6ba5271f54de29ff308dc08c94029f6210059c",
+   "match": true,
+   "run_log_stdout_sha256": "c538d5e8df4379e890b9e31bcc6ba5271f54de29ff308dc08c94029f6210059c",
+   "matches_run_log": true
+  },
+  {
+   "source": ".cache/v0516/runs/0006/stderr.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01\\runs\\0006\\stderr.txt",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "match": true
+  },
+  {
+   "source": ".cache/v0516/runs/0007/stdout.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01\\runs\\0007\\stdout.txt",
+   "bytes": 540,
+   "sha256": "07d834b5c12e702f77e34a6233c88d5f5d80f8d33602b58db90b40c87372cdef",
+   "match": true,
+   "run_log_stdout_sha256": "07d834b5c12e702f77e34a6233c88d5f5d80f8d33602b58db90b40c87372cdef",
+   "matches_run_log": true
+  },
+  {
+   "source": ".cache/v0516/runs/0007/stderr.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01\\runs\\0007\\stderr.txt",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "match": true
+  },
+  {
+   "source": ".cache/v0516/cq-cleanup.jsonl",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0516-cache-2026-12-01\\cq-cleanup-original-capture.jsonl",
+   "bytes": 3504,
+   "sha256": "1c21a0ec0a59da99e9773dd77a50c0e50080fbc6b576df5adb17599fa931c3fa",
+   "match": true
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{"path": ".cache/v0516/c218-cr.json", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/c59-gate.md", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/close-v0516.md", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/cq-cleanup.jsonl", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/cq-stop.md", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/cr-record.md", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/eol.py", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/expect_sha.py", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/fetch_comments.py", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/gate", "action": "rmtree", "files": [".cache/v0516/gate/answer.md", ".cache/v0516/gate/prompt.md"], "gone": true}
+{"path": ".cache/v0516/junit-cq2.out.err.txt", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/junit-cq2.out.txt", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/junit-cq2.xml", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/junit-cr.out.err.txt", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/junit-cr.out.txt", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/junit-cr.xml", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/msg-close.txt", "action": "unlink", "gone": true}
+{"path": ".cache/v0516/pd4-review", "action": "rmtree", "files": [".cache/v0516/pd4-review/process-diet-4-autoclose-draft.md", ".cache/v0516/pd4-review/review-answer.md"], "gone": true}
+{"path": ".cache/v0516/runs", "action": "rmtree", "files": [".cache/v0516/runs/0001/stderr.txt", ".cache/v0516/runs/0001/stdout.txt", ".cache/v0516/runs/0002/stderr.txt", ".cache/v0516/runs/0002/stdout.txt", ".cache/v0516/runs/0003/stderr.txt", ".cache/v0516/runs/0003/stdout.txt", ".cache/v0516/runs/0004/stderr.txt", ".cache/v0516/runs/0004/stdout.txt", ".cache/v0516/runs/0005/stderr.txt", ".cache/v0516/runs/0005/stdout.txt", ".cache/v0516/runs/0006/stderr.txt", ".cache/v0516/runs/0006/stdout.txt", ".cache/v0516/runs/0007/stderr.txt", ".cache/v0516/runs/0007/stdout.txt"], "gone": true}
+{"path": ".cache/v0516/to_lf.py", "action": "unlink", "gone": true}
+{"path": ".cache/v0516", "action": "rmdir", "gone": true}
