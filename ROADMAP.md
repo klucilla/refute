@@ -88,7 +88,31 @@ how later work is done.
 
 ## Current phase
 
-**No phase is open.** v0.5.15 closed on 2026-12-01 with declared limits (record below).
+**v0.5.16 Sizing #224's real-noise gates by derivation.** Open since 2026-12-01T19:55:33Z, the
+timestamp of the maintainer's approval
+([#218, comment 7323696109](https://github.com/klucilla/refute/issues/218#issuecomment-7323696109),
+OPEN-V0516), which cites the charter's commit `c80110d54a1b068676ae2bcfb9de8043a692cc23`.
+- **Charter:** [docs/plans/v0.5.16-charter.md](docs/plans/v0.5.16-charter.md), SHA-256
+  `527378a9e8f624ad77aaf62653e87f9895518c4945b455a2865374b4aa82df9a`, approved with this name
+  (OPEN-V0516, item 1). A later commit changed only its status header; the approved blob stays in
+  the history.
+- **Time box:** seven calendar days, to 2026-12-08T19:55:33Z.
+- **Scope:** derivation only (analytic OC designs and synthetic simulation) of #224's three
+  real-noise gates, a geometry diagnostic on the exposed panel R, and the confirmatory
+  pre-registration as text for the next phase; no lock, no recorded case re-scored. Caps: 4 CPU-h
+  (D2 at most 3, D3 at most 0.5), 0 GB of downloads, 2 GB of peak disk; Codex budget 12 rounds.
+- **Stop 2 settled** (OPEN-V0516, item 2): one rule review and one phase gate, each a fresh
+  read-only Fable session run by the adviser, about 300,000 tokens each.
+- **Clarifications approved with the charter** (OPEN-V0516, item 3): (a) the seeds' approval commit
+  is the charter commit above; (b) D3 is the geometry diagnostic only, and no new gate is applied
+  to panel R's counts; (c) the confirmatory pool may be prospective: SPOC 2-minute products of TESS
+  sectors first released after the next phase's lock, with release dates evidenced from MAST or
+  the TESS mission pages; (d) the design effect also cites Kish (1965), Survey Sampling.
+- **Codex findings** follow Working mode (v0.3), item 2; the stop returns to the maintainer only
+  for a change to the charter's §1 targets or §3 defects, a cap reached, or a rule a charter cannot
+  remove (OPEN-V0516, item 4).
+- **Run log:** [docs/validation/v0.5.16/run-log.jsonl](docs/validation/v0.5.16/run-log.jsonl);
+  errata: [docs/validation/v0.5.16/errata.md](docs/validation/v0.5.16/errata.md).
 
 **Not changed:** #224 stays open and unmet; Part B stays blocked: a close with declared limits does
 not satisfy a failed precondition (the v0.5.13 charter, section 2). The v0.5.14 charter draft on
