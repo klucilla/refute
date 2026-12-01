@@ -61,3 +61,26 @@ five fixes and the trigger revert correct; (ii) does the round's diff introduce 
 **What follows:** under PD3-FIX-3, item 3, a fix found incorrect or a regression returns the stop
 to the maintainer. `scripts/ci_evidence.py --level full` was not run; commit 3 was **not** made;
 the lanes are not in force.
+
+## Round 4: the scoped review of PD3-FIX-4 (block CH)
+
+| Round | Reviewed | Prompt (bytes, SHA-256) | Answer (bytes, SHA-256) | Verdict | Usage (cumulative) |
+| --- | --- | --- | --- | --- | --- |
+| 4 | `ed08b5cdb252a0853144fed0e1a4a3bedde8e2e8` (diff `b616da3e..ed08b5cd`) | [prompt-r4.md](prompt-r4.md), 2,781, `a55f3f5887d041ba6a7c3d29026558bf56884c41cce2fb1dec9fb406d63c63d0` | [answer-r4.md](answer-r4.md), 2,375, `051ce3af27d8ae12a94029ad9af71dbe65acdbf3a26ec6fc8b8ee3c53ad2dded` | `FAIL_OPEN` | 4,320,961 input (4,151,680 cached), 29,097 output |
+
+Asked only PD3-FIX-4, item 2's questions (items 1 and 2 quoted literally in the prompt), with
+each result classified as fail-open or fail-closed.
+
+- **Fix 1 (HEAD lookup):** correct.
+- **Fix 2 (phase switch):** partly correct. **Fail-open inside the model:** the identifier
+  `V` + the version's digits collides across distinct versions (`v0.5.14` and `v0.51.4` both give
+  `V0514`), so such a switch skips `CLOSE`; compare the full dotted version.
+- **Fix 3 (relative import without `package`):** correct for the specified case. **Fail-open
+  inside the model:** `importlib.import_module(".experimental", package=__package__)` in
+  `src/refute/cli.py` resolves to `refute.experimental` and is no longer reported; recognize an
+  explicit `__package__` when the module's package is known.
+- No fail-closed result and no other new finding; nothing was added to `limits.md`.
+
+**What follows:** under PD3-FIX-4, item 2, a fail-open result inside the threat model returns the
+stop to the maintainer. `scripts/ci_evidence.py --level full` was not run; commit 3 was **not**
+made; the lanes are not in force.
