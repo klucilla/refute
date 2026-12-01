@@ -99,6 +99,10 @@ OPEN-V0515), which cites the charter's commit `8b634031bc65e6804272907360cfa552e
 - **Amendment 1:** [docs/plans/v0.5.15-charter-amendment-1.md](docs/plans/v0.5.15-charter-amendment-1.md),
   approved in AMEND-V0515-1 (#218, comment 7314791557): no stop at the first commit in `src/`
   (Codex's review stays); one end-of-phase stop for the public text and the report.
+- **Amendment 2:** [docs/plans/v0.5.15-charter-amendment-2.md](docs/plans/v0.5.15-charter-amendment-2.md),
+  approved in AMEND-V0515-2 (#218, comment 7317080184): Codex findings settled as Working mode,
+  item 2 says; the stop returns only for a realistic guard fail-open, a change to a scientific
+  result, threshold, label or claim, or a rule a charter cannot remove.
 - **Time box:** seven calendar days, to 2026-12-08T14:39:45Z.
 - **Scope:** `refute demo` on synthetic data, and the v0.5.6 showcase from committed records only
   (a page under `docs/showcase/` and a README section; OPEN-V0515, item 2); no new scientific
