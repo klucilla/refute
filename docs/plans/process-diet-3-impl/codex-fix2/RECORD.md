@@ -37,3 +37,27 @@ Outside the model: L2's trigger wording and L4's impact on `main`'s evidence (ad
 **What follows:** under PD3-FIX-2, item 4, the last round has blocking findings inside the threat
 model, so the stop returns to the maintainer. `scripts/ci_evidence.py --level full` was not run;
 commit 3 ("lanes in force") was **not** made; the lanes are not in force.
+
+## Round 3: the scoped review of PD3-FIX-3 (block CG)
+
+| Round | Reviewed | Prompt (bytes, SHA-256) | Answer (bytes, SHA-256) | Verdict | Usage (cumulative) |
+| --- | --- | --- | --- | --- | --- |
+| 3 | `349a37ca955260ac6c31ffa352d8501eb3078f13` (diff `eff80797..349a37ca`) | [prompt-r3.md](prompt-r3.md), 2,151, `7cfb607cdc0b2650cbd07965047d6c76d2e4fdbfdfe0b6ae21337c56b6a9196b` | [answer-r3.md](answer-r3.md), 3,801, `f28fa439c5182a58c26ffa944916554bd1cc667270aeead13895397a2f9f6dc9` | `NOT_CORRECT` | 3,435,629 input (3,283,456 cached), 25,016 output |
+
+Asked only PD3-FIX-3, item 3's questions (quoted literally in the prompt): (i) is each of the
+five fixes and the trigger revert correct; (ii) does the round's diff introduce a regression.
+
+- **(i)** Correct: the undecodable activation record (1), the push trigger revert (5), and, for
+  the reported cases, the phase switch (3) and the import keyword and relative forms (6).
+  **Partly correct:** the HEAD lookup (2): an empty, successful `for-each-ref` can still be read
+  as an unborn branch if Git silently skips a loose-ref directory it cannot open; the review asks
+  for `git show-ref --exists` with its documented missing-ref status 2.
+- **(ii) Regressions:** a title correction of the open phase now requires closing it (the
+  `pn != po` predicate compares the whole phase record; compare the version for a switch); the
+  import detector infers a package for `import_module(".experimental")` without one, which Python
+  refuses (a false positive the new test expects).
+- **Other finding (limits.md, L6, next gate):** `__import__` with a `fromlist`.
+
+**What follows:** under PD3-FIX-3, item 3, a fix found incorrect or a regression returns the stop
+to the maintainer. `scripts/ci_evidence.py --level full` was not run; commit 3 was **not** made;
+the lanes are not in force.

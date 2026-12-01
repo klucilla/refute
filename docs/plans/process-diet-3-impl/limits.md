@@ -99,6 +99,17 @@ Findings of the new Codex conversation (thread `01a22f2d-2be4-7d11-9d81-9fa80df0
   `branches: [main]` again, in the round's first commit, so each commit again gets one push run.
   This limit, and its interim caution, no longer apply; L5 records what the revert leaves.
 
+### L6. `__import__` with a `fromlist` (for the next phase gate)
+
+- **What:** `__import__("", globals(), fromlist=["experimental"], level=1)` in a module of the
+  `refute` package imports `refute.experimental`, but the detector resolves only the base
+  package and does not read `fromlist`.
+- **From:** the scoped review of PD3-FIX-3 (thread `01a22f2d-2be4-7d11-9d81-9fa80df0c9bc`,
+  [codex-fix2/answer-r3.md](codex-fix2/answer-r3.md)), "Other findings (for limits.md, next
+  gate)"; present before and after the round.
+- **Status:** a new finding outside the round's questions, recorded under PD3-FIX-3, item 3;
+  **marked for the next phase gate**; not blocking.
+
 ### L5. A push to another branch runs no lane job
 
 - **What:** with the push trigger on `main` only, a push to any other branch starts no run of
