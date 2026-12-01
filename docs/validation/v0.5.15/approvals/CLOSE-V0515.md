@@ -1,0 +1,7 @@
+CLOSE-V0515 550310dd9ba9e2134ae402d68e0144c4c116519a
+
+1. v0.5.15 ("refute demo" and the v0.5.6 showcase) is closed under the advance rule, case (c), with declared limits: the gate (docs/gates/v0.5.15-review.md, SHA-256 c8d7863fb15acebdf575a237bd66366b4924f630ec51c81e8865e6ef803b7e13; fresh Codex thread 01a232da-8fc8-7111-ad10-af66e364315d on 5406a6461d378713d75112e8ad79ab52328e2037) returned REFUTED. No rescue round is run.
+2. Label: 'closed with declared limits (gate REFUTED: criterion 1 not met: `refute demo` can write Python bytecode outside --out; criterion 2 met)'. Criterion 2 is ticked with the gate's evidence; criterion 1 stays unticked and is listed as failed.
+3. The gate's minor finding: a separate dated correction file records that the CI measurement at the approved SHA 5406a646 is 18.7 s (job 142825011284), beside the report's 18.2 s at 6c5f58a0; the approved report is not edited.
+4. The bytecode finding stays in #59 (comment 7321191416) for a later phase, with the gate's suggested fix; CI's network-dependent setup stays in #59 as well.
+5. The closing commit: ROADMAP.md moves v0.5.15 to "Closed phases" with this label and states that no phase is open; docs/STATUS.md gets one line. The README and the showcase page stay as approved in END-V0515.

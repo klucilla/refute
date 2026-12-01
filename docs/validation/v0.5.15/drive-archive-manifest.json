@@ -1,0 +1,110 @@
+{
+ "drive_folder": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01",
+ "files": [
+  {
+   "source": ".cache/v0515/job-142825011284.log",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01\\job-142825011284.log",
+   "bytes": 621177,
+   "sha256": "d340b89ce32331b680efaad5e430c1ed1c75b8291a7ae3acb168228352908075",
+   "match": true
+  },
+  {
+   "source": ".cache/v0515/job-142800966391.log",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01\\job-142800966391.log",
+   "bytes": 621844,
+   "sha256": "131d52b7d237db4188f4d5c6b6a01b9ddcbfaf67835e7f693450324df1457818",
+   "match": true
+  },
+  {
+   "source": ".cache/v0515/runs/0001/stdout.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01\\run-0001-stdout.txt",
+   "bytes": 580,
+   "sha256": "87b14a1b2d9feb0b464b044572cc93954a23adeb34b8729817279a78b2ca30d9",
+   "match": true
+  },
+  {
+   "source": ".cache/v0515/runs/0001/stderr.txt",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01\\run-0001-stderr.txt",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "match": true
+  },
+  {
+   "source": ".cache/v0515/blob_sha.py",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01\\helpers\\blob_sha.py",
+   "bytes": 362,
+   "sha256": "e815797a91492195e2ec8d8b77530d7141991d7abc7a1af194318bd051840280",
+   "match": true
+  },
+  {
+   "source": ".cache/v0515/ci_demo_time.py",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01\\helpers\\ci_demo_time.py",
+   "bytes": 1357,
+   "sha256": "9ab4f8e477b00c60c4f183c239cb9f0d0988f0ecec42aa8041edce0f18fa6e27",
+   "match": true
+  },
+  {
+   "source": ".cache/v0515/ci_list.py",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01\\helpers\\ci_list.py",
+   "bytes": 469,
+   "sha256": "5682806ae7e136e3f7de728bbdf4313bf57728e346029a6d85f6176a03fb7f29",
+   "match": true
+  },
+  {
+   "source": ".cache/v0515/ci_state.py",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01\\helpers\\ci_state.py",
+   "bytes": 699,
+   "sha256": "a3017af3bc1c9f149ef6d619bfa4ff347809f69eb9fa76237adcd4705b0690af",
+   "match": true
+  },
+  {
+   "source": ".cache/v0515/eol.py",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01\\helpers\\eol.py",
+   "bytes": 293,
+   "sha256": "58a0f6d4a1e8ef0ec3d0b50c3bc35d96f9d6f365a7193812266a72d77e675c36",
+   "match": true
+  },
+  {
+   "source": ".cache/v0515/fetch_comments.py",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01\\helpers\\fetch_comments.py",
+   "bytes": 612,
+   "sha256": "496bd13ae1742157a5125366772b1df8bf88eccf517322de02e67ad1ad8e068f",
+   "match": true
+  },
+  {
+   "source": ".cache/v0515/file_sha.py",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01\\helpers\\file_sha.py",
+   "bytes": 245,
+   "sha256": "f0d5f1fbd5f53ca3e084423e9f7b6c5866feb52c75b426d478d8232d709df42b",
+   "match": true
+  },
+  {
+   "source": ".cache/v0515/job_log.py",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01\\helpers\\job_log.py",
+   "bytes": 466,
+   "sha256": "3bdbff824eff0026910198604bc2137db15ad6294bd7814ea75695c93feb6714",
+   "match": true
+  },
+  {
+   "source": ".cache/v0515/junit_skips.py",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01\\helpers\\junit_skips.py",
+   "bytes": 431,
+   "sha256": "58f794e27c6c3a6916508d04d6cb694ec2f41864b0f5c221805ee1743166a847",
+   "match": true
+  },
+  {
+   "source": ".cache/v0515/wait_rest.ps1",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01\\helpers\\wait_rest.ps1",
+   "bytes": 414,
+   "sha256": "d275bda00ad444729661bc42a95ef4ebca13f0d8f4364df480ab0796d2ab362f",
+   "match": true
+  },
+  {
+   "source": ".cache/v0515/wait_rest.py",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0515-cache-2026-12-01\\helpers\\wait_rest.py",
+   "bytes": 747,
+   "sha256": "a8fa6ee6c9b4a045b6eed572038c410fbc340f01f8b97ad3bfe09d19982fa14a",
+   "match": true
+  }
+ ]
+}

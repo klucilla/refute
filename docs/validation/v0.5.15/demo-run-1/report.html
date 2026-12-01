@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Refute demo: five synthetic scenarios</title>
+<style>body{font-family:sans-serif;max-width:60em;margin:2em auto;padding:0 1em}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2em .5em;text-align:left;vertical-align:top}img{max-width:100%}</style>
+</head><body>
+<h1>Refute demo: five synthetic scenarios</h1>
+<p><strong>Exploratory: a synthetic demonstration.</strong> Each light curve below is made by Refute&#x27;s own generator: four carry a known injected signal, and one (noise) carries none. Each is checked by the same code that checks real data. It is not a verdict on any real star, and it validates nothing: <code>method_status: not_validated</code>.</p>
+<ul>
+<li>Plan executed: `fast_plan_dict()` = `{&quot;search&quot;: {&quot;durations_hours&quot;: [1.0, 2.0, 3.0, 4.0], &quot;period_max_days&quot;: 6.0}}`, the test suite&#x27;s fast plan (not a v0.5-line battery).</li>
+<li>Seed: 3.</li>
+<li>Expectations (`expected.json`, seed 3): every class as expected.</li>
+</ul>
+<h2>planet</h2>
+<ul>
+<li><strong>Injected:</strong> a transit-like dip: period 3.7 d, depth 2000 ppm, duration 2.5 h (PLANET).</li>
+<li><strong>The search found:</strong> a periodic dip: period 3.7000 d, depth 1641 ppm, duration 2.10 h, SNR 77.4, 14 transits.</li>
+<li><strong>The tests attacked</strong> (the candidate after its refit): a periodic dip: period 3.7000 d, depth 1888 ppm, duration 2.10 h, SNR 92.1, 14 transits.</li>
+<li><strong>Class:</strong> SURVIVED (expected SURVIVED). every test passed</li>
+</ul>
+<table><tr><th>test</th><th>status</th><th>severity</th><th>coverage</th></tr>
+<tr><td>snr</td><td>PASS</td><td>gate</td><td>14 transits with data</td></tr>
+<tr><td>odd_even</td><td>PASS</td><td>fatal</td><td>14 transits measured</td></tr>
+<tr><td>secondary_eclipse</td><td>PASS</td><td>fatal</td><td>14 phase-0.5 windows measured</td></tr>
+<tr><td>plausibility</td><td>PASS</td><td>fatal</td><td>1 TIC stellar parameter set</td></tr>
+<tr><td>centroid_shift</td><td>PASS</td><td>fatal</td><td>37440 pixel-file cadences</td></tr>
+<tr><td>aperture_depth</td><td>PASS</td><td>fatal</td><td>37440 pixel-file cadences</td></tr>
+<tr><td>nearby_contamination</td><td>PASS</td><td>warning</td><td>1 TIC cone queries examined</td></tr>
+<tr><td>period_alias</td><td>PASS</td><td>fatal</td><td>882 in-transit cadences</td></tr>
+<tr><td>systematics</td><td>PASS</td><td>warning</td><td>3 sub-checks run</td></tr>
+<tr><td>holdout_by_year</td><td>PASS</td><td>fatal</td><td>14 hidden-year windows measured in conclusive rounds</td></tr>
+</table>
+<p><img src="planet/plots/odd_even.png" alt="planet"></p>
+<h2>eb_secondary</h2>
+<ul>
+<li><strong>Injected:</strong> an eclipsing binary: period 2.9 d, primary depth 5000 ppm, duration 3 h, and a secondary eclipse of 1500 ppm at phase 0.5.</li>
+<li><strong>The search found:</strong> a periodic dip: period 2.9000 d, depth 4697 ppm, duration 2.55 h, SNR 249.6, 17 transits.</li>
+<li><strong>The tests attacked</strong> (the candidate after its refit): a periodic dip: period 2.9000 d, depth 4741 ppm, duration 2.55 h, SNR 264.8, 17 transits.</li>
+<li><strong>Class:</strong> REFUTED (expected REFUTED). fatal failure in: secondary_eclipse</li>
+</ul>
+<table><tr><th>test</th><th>status</th><th>severity</th><th>coverage</th></tr>
+<tr><td>snr</td><td>PASS</td><td>gate</td><td>17 transits with data</td></tr>
+<tr><td>odd_even</td><td>PASS</td><td>fatal</td><td>17 transits measured</td></tr>
+<tr><td>secondary_eclipse</td><td>FAIL</td><td>fatal</td><td>19 phase-0.5 windows measured</td></tr>
+<tr><td>plausibility</td><td>PASS</td><td>fatal</td><td>1 TIC stellar parameter set</td></tr>
+<tr><td>centroid_shift</td><td>PASS</td><td>fatal</td><td>37440 pixel-file cadences</td></tr>
+<tr><td>aperture_depth</td><td>PASS</td><td>fatal</td><td>37440 pixel-file cadences</td></tr>
+<tr><td>nearby_contamination</td><td>PASS</td><td>warning</td><td>1 TIC cone queries examined</td></tr>
+<tr><td>period_alias</td><td>PASS</td><td>fatal</td><td>1309 in-transit cadences</td></tr>
+<tr><td>systematics</td><td>PASS</td><td>warning</td><td>3 sub-checks run</td></tr>
+<tr><td>holdout_by_year</td><td>PASS</td><td>fatal</td><td>17 hidden-year windows measured in conclusive rounds</td></tr>
+</table>
+<p><img src="eb_secondary/plots/odd_even.png" alt="eb_secondary"></p>
+<h2>eb_odd_even</h2>
+<ul>
+<li><strong>Injected:</strong> an eclipsing binary: period 1.8 d, depth 6000 ppm, duration 2 h, odd eclipses at 0.75 of the even depth.</li>
+<li><strong>The search found:</strong> a periodic dip: period 1.8000 d, depth 4978 ppm, duration 1.70 h, SNR 292.2, 28 transits.</li>
+<li><strong>The tests attacked</strong> (the candidate after its refit): a periodic dip: period 1.8000 d, depth 4995 ppm, duration 1.70 h, SNR 307.4, 28 transits.</li>
+<li><strong>Class:</strong> REFUTED (expected REFUTED). fatal failure in: odd_even</li>
+</ul>
+<table><tr><th>test</th><th>status</th><th>severity</th><th>coverage</th></tr>
+<tr><td>snr</td><td>PASS</td><td>gate</td><td>28 transits with data</td></tr>
+<tr><td>odd_even</td><td>FAIL</td><td>fatal</td><td>28 transits measured</td></tr>
+<tr><td>secondary_eclipse</td><td>PASS</td><td>fatal</td><td>30 phase-0.5 windows measured</td></tr>
+<tr><td>plausibility</td><td>PASS</td><td>fatal</td><td>1 TIC stellar parameter set</td></tr>
+<tr><td>centroid_shift</td><td>PASS</td><td>fatal</td><td>37440 pixel-file cadences</td></tr>
+<tr><td>aperture_depth</td><td>PASS</td><td>fatal</td><td>37440 pixel-file cadences</td></tr>
+<tr><td>nearby_contamination</td><td>PASS</td><td>warning</td><td>1 TIC cone queries examined</td></tr>
+<tr><td>period_alias</td><td>PASS</td><td>fatal</td><td>1428 in-transit cadences</td></tr>
+<tr><td>systematics</td><td>PASS</td><td>warning</td><td>3 sub-checks run</td></tr>
+<tr><td>holdout_by_year</td><td>PASS</td><td>fatal</td><td>28 hidden-year windows measured in conclusive rounds</td></tr>
+</table>
+<p><img src="eb_odd_even/plots/odd_even.png" alt="eb_odd_even"></p>
+<h2>blend</h2>
+<ul>
+<li><strong>Injected:</strong> no signal on the target; a neighbour 2 pixels away, at 0.3 of the target&#x27;s flux, eclipses with period 2.3 d and depth 80000 ppm (BLEND_NEIGHBOR, BLEND_SCENE).</li>
+<li><strong>The search found:</strong> a periodic dip: period 2.3000 d, depth 7317 ppm, duration 1.70 h, SNR 680.8, 24 transits.</li>
+<li><strong>The tests attacked</strong> (the candidate after its refit): a periodic dip: period 2.3000 d, depth 7322 ppm, duration 1.70 h, SNR 712.3, 24 transits.</li>
+<li><strong>Class:</strong> REFUTED (expected REFUTED). fatal failure in: centroid_shift, aperture_depth</li>
+</ul>
+<table><tr><th>test</th><th>status</th><th>severity</th><th>coverage</th></tr>
+<tr><td>snr</td><td>PASS</td><td>gate</td><td>24 transits with data</td></tr>
+<tr><td>odd_even</td><td>PASS</td><td>fatal</td><td>24 transits measured</td></tr>
+<tr><td>secondary_eclipse</td><td>PASS</td><td>fatal</td><td>20 phase-0.5 windows measured</td></tr>
+<tr><td>plausibility</td><td>PASS</td><td>fatal</td><td>1 TIC stellar parameter set</td></tr>
+<tr><td>centroid_shift</td><td>FAIL</td><td>fatal</td><td>37440 pixel-file cadences</td></tr>
+<tr><td>aperture_depth</td><td>FAIL</td><td>fatal</td><td>37440 pixel-file cadences</td></tr>
+<tr><td>nearby_contamination</td><td>PASS</td><td>warning</td><td>1 TIC cone queries examined</td></tr>
+<tr><td>period_alias</td><td>PASS</td><td>fatal</td><td>1224 in-transit cadences</td></tr>
+<tr><td>systematics</td><td>PASS</td><td>warning</td><td>3 sub-checks run</td></tr>
+<tr><td>holdout_by_year</td><td>PASS</td><td>fatal</td><td>24 hidden-year windows measured in conclusive rounds</td></tr>
+</table>
+<p><img src="blend/plots/odd_even.png" alt="blend"></p>
+<h2>noise</h2>
+<ul>
+<li><strong>Injected:</strong> no signal: noise and a slow trend only.</li>
+<li><strong>The search found:</strong> a periodic dip: period 5.4045 d, depth 213 ppm, duration 0.90 h, SNR 5.5, 9 transits.</li>
+<li><strong>The tests attacked</strong> (the candidate after its refit): a periodic dip: period 5.4045 d, depth 224 ppm, duration 0.90 h, SNR 5.8, 9 transits.</li>
+<li><strong>Class:</strong> INCONCLUSIVE (expected INCONCLUSIVE). gate test &#x27;snr&#x27; is FAIL: no significant signal to attack</li>
+</ul>
+<table><tr><th>test</th><th>status</th><th>severity</th><th>coverage</th></tr>
+<tr><td>snr</td><td>FAIL</td><td>gate</td><td>9 transits with data</td></tr>
+<tr><td>odd_even</td><td>PASS</td><td>fatal</td><td>9 transits measured</td></tr>
+<tr><td>secondary_eclipse</td><td>PASS</td><td>fatal</td><td>10 phase-0.5 windows measured</td></tr>
+<tr><td>plausibility</td><td>PASS</td><td>fatal</td><td>1 TIC stellar parameter set</td></tr>
+<tr><td>centroid_shift</td><td>PASS</td><td>fatal</td><td>37440 pixel-file cadences</td></tr>
+<tr><td>aperture_depth</td><td>PASS</td><td>fatal</td><td>37440 pixel-file cadences</td></tr>
+<tr><td>nearby_contamination</td><td>PASS</td><td>warning</td><td>1 TIC cone queries examined</td></tr>
+<tr><td>period_alias</td><td>FAIL</td><td>fatal</td><td>243 in-transit cadences</td></tr>
+<tr><td>systematics</td><td>PASS</td><td>warning</td><td>3 sub-checks run</td></tr>
+<tr><td>holdout_by_year</td><td>INCONCLUSIVE</td><td>fatal</td><td>0 hidden-year windows measured in conclusive rounds</td></tr>
+</table>
+<p><img src="noise/plots/odd_even.png" alt="noise"></p>
+<hr><p>Synthetic demonstration; exploratory; <code>method_status: not_validated</code>. Not a verdict on any real star.</p>
+</body></html>
