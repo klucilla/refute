@@ -1,0 +1,21 @@
+You are reviewing a draft phase charter in this repository (read-only; do not create, edit or delete files; do not run scientific code; do not use the network except read-only `gh` if you need an issue's text). Answer in English.
+
+**The file:** `docs/plans/v0.5.16-charter.md` (commit `18ef7a7689851d9a58316cf266e20c2ff2d03a8e`, the checkout's HEAD). It is a draft; it opens no phase.
+
+**What the maintainer asked the charter to contain** (block CP, recorded in #218 comment 7323053136):
+- the question: size F1's real-noise gates of #224 (null, red control, not_assessed) so that an ideal test passes with a target probability (proposed, e.g. at least 95 %) and a test with a defined defect fails, with N fixed in advance;
+- scope: derivation only (analytic and synthetic simulation) and a check on the panel already exposed, labelled exploratory; one blind review of the new gates (a rule or threshold change, ROADMAP.md item 6), with the number of agents, purpose and estimated cost for the maintainer to authorize; the ready pre-registration text (not a lock) of the confirmatory measurement on unexposed curves, left to the next phase;
+- no earlier verdict changes; v0.5.13's label stays; Part B stays blocked until the confirmatory measurement;
+- caps (CPU-h, 0 GB of downloads unless justified, disk), exit criteria only on the question, minimal stops (the charter's approval; the blind review's authorization; adoption of the gates, the report and the close conditional on the gate in one comment), a Codex round budget, a time box;
+- at most 150 lines (it has 147 now: any replacement text you propose must keep it at 150 or fewer; say which lines can be cut).
+
+**Read as needed:** `CLAUDE.md` (Exploratory and confirmatory work, Process diet, Process diet 2 items 1, 2, 4, 5 and 7); `ROADMAP.md` ("How phases work", items 3 and 6; "Current phase"); #224 (`gh issue view 224 --repo klucilla/refute --comments`); `docs/plans/direction-2026-11-30/gates-review-answer-translation-en.md` (the statistical review the charter builds on); `docs/plans/v0.5.14-charter.md` and `docs/plans/v0.5.14-charter-status-2026-11-30.md` (the unapproved earlier draft); `docs/plans/v0.5.14-charter-prep/known-results-r2.md`; `docs/reports/v0.5.13-report.md` (#224's history); `docs/validation/v0.5.13/manifests/s3-manifest-r.json` (the panel's geometry and rules); `docs/validation/v0.5.14/note/f1-real-noise-note.md`.
+
+**Check, and answer each:**
+1. **Rules.** Does the draft comply with CLAUDE.md and ROADMAP.md (charter limits of Process diet 3, exploratory vs confirmatory, rerun and re-scoring rules of item 4, stops of item 2, safeguards of item 7, the blind-review and gate rules of item 6, the advance rule)? In particular: is D3 (the geometry check on the exposed panel, §4 step 5) a permitted new diagnostic and not a rerun or re-score, and is making it part of criterion 1 allowed? Is the gate rightly a Fable session rather than a single Codex session?
+2. **The statistics.** Is the question well posed and decidable: the ideal F1, the defects N1, R1 and A1, the targets (0.95 joint for the ideal, ≤ 0.05 per defect), conditioning on a filled panel, the design effect, the OC two-point approach, the loss model L? Check the declared claim in §3 that a fixed multiple D of the reference noise cannot meet the targets over a ∈ [1, 1.5] (ideal at a = 1.5: Φ(D/1.5 − 3); R1 at a = 1: Φ(D − 4.5)). Is the fallback (an F1-independent phantom-window estimate â with its error modelled) sound, and does R1 "at the same real noise" make the red gate decidable? Anything that would let a parameter be tuned to the known panel results?
+3. **Exposure and data.** Is anything read that must not be (DEV-T 121 to 287, unexposed data)? Are the exposed sets listed correctly?
+4. **Completeness against the block** above, the caps, the stops, the failure branches of each exit criterion, the time box and the Codex budget.
+5. **Absolute statements** that a later gate could turn into a failed criterion when the phase cannot evidence them: list them.
+
+**Your answer:** a verdict line `APPROVABLE` or `NOT_APPROVABLE` (as draft charter text for the maintainer's decision; it approves nothing), then blocking items (each with its exact replacement text and the lines it replaces), then non-blocking items, briefly. Keep within the 150-line limit.
