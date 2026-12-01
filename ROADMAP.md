@@ -95,6 +95,11 @@ stays as a record
 ([DIRECTION-2026-11-30](https://github.com/klucilla/refute/issues/218#issuecomment-7291090958),
 items 1 and 2).
 
+**Process diet 3:** the lanes are on hold and not in force
+([PD3-HOLD](https://github.com/klucilla/refute/issues/218#issuecomment-7311276904)); commit 3 was
+not made, and `scripts/lane.py`, its tests and the `lane` job report only. Limits:
+[docs/plans/process-diet-3-impl/limits.md](docs/plans/process-diet-3-impl/limits.md).
+
 ### Previous phase record: v0.5.14 The F1 real-noise finding: research note and data record
 
 **Closed on 2026-11-30: 'closed; gate WEAKENED (two important findings tracked in #59: the

@@ -1,5 +1,9 @@
 # Limits of the lane checks (Process diet 3)
 
+> **Lanes on hold (PD3-HOLD): not in force; reopened only as item 3 of that comment says.**
+> ([#218, comment 7311276904](https://github.com/klucilla/refute/issues/218#issuecomment-7311276904);
+> stored as [hold-comment-7311276904.md](hold-comment-7311276904.md).)
+
 Recorded under PD3-FIX-2 (#218, comment 7297113134; stored as
 [fix2-comment-7297113134.md](fix2-comment-7297113134.md)), items 1 and 3. Block CF, step 2.
 
@@ -145,3 +149,51 @@ Findings of the new Codex conversation (thread `01a22f2d-2be4-7d11-9d81-9fa80df0
 - **Why it stays as conduct:** nothing reaches `main` without a checked push to `main` or a
   checked pull request; a branch is checked when it is proposed. The agent pushes no other branch
   unless a block asks for it.
+
+## Added by PD3-HOLD: the fail-open results of the review of PD3-FIX-5
+
+PD3-HOLD (#218, comment 7311276904), item 2, records the five fail-open results of the scoped
+review of PD3-FIX-5 (thread `01a22f2d-2be4-7d11-9d81-9fa80df0c9bc`,
+[codex-fix2/answer-r5.md](codex-fix2/answer-r5.md), reviewed commit `ef8b5838`) here, as L9 to
+L13. `scripts/lane.py`, its tests and the `lane` job stay as they are, reporting only; no further
+fix round is authorized. Each is an input to the reopening of item 3 of that comment.
+
+### L9. A malformed activation marker passes while the lanes are already active (A1, partial)
+
+- **What:** lower-case, bulleted and prose markers now raise, but when the parent already
+  activates enforcement, a candidate's ROADMAP.md edit that malforms the marker (the review
+  simulated an indented, lower-cased marker) passes; only a later history check rejects it.
+- **The review's remedy:** validate the candidate's marker even when the parent already activates
+  enforcement.
+
+### L10. Historical openings in an older ROADMAP.md format are not indexed (A2, partial)
+
+- **What:** a replay of an opening in the current format is refused, but openings recorded in an
+  older format are skipped by the history index: the actual `v0.5.13` opening at `61055e1b` is
+  absent, so a new-format reopening of `v0.5.13` gets no replay error.
+- **The review's remedy:** index historical versions and opening comments using their recorded
+  formats.
+
+### L11. The import scanner skips its own test file (B1, regression)
+
+- **What:** `tests/test_lane_experimental_imports.py` exempts its whole source file from the scan,
+  so an import of `refute.experimental` added there (for example `from refute import
+  experimental`), which the baseline reported, is no longer reported.
+- **The review's remedy:** exempt the fixture literals only, and keep scanning the file's
+  imports.
+
+### L12. The open-lock path predicate is not case-folded (B3, regression)
+
+- **What:** during an open phase with a listed claim (the review used `claim-x`), an addition at
+  `Src/refute/core/a.py` (a wrong case) passes with neither trailer; the baseline refused it as
+  `guarded`. The class is folded, but the open-lock rule's test of `src/**`, `pyproject.toml` and
+  `uv.lock` is not.
+- **The review's remedy:** apply the case normalization to the open-lock path predicate as well.
+
+### L13. The staged recorded-value lookup can match a child path (B4, partial)
+
+- **What:** concatenated entries are rejected and missing files in committed trees are reported,
+  but in the staged check, if the planner names `tests/example.py` and the index holds only
+  `tests/example.py/helper.py`, `git ls-files` returns the child and the check accepts it as the
+  named file. The committed check rejects the directory.
+- **The review's remedy:** require an exact index path match.
