@@ -88,46 +88,8 @@ how later work is done.
 
 ## Current phase
 
-**v0.5.18 F1 correction 5 (red-noise-aware): a single design round.** Open since
-2026-12-02T15:06:56Z, the timestamp of the maintainer's approval
-([#218, comment 7349746522](https://github.com/klucilla/refute/issues/218#issuecomment-7349746522),
-OPEN-V0518), which cites the charter's commit `2cb2b8999e03549a933309a2fb6875c0305b0f66`.
-- **Charter:** [docs/plans/v0.5.18-charter.md](docs/plans/v0.5.18-charter.md), SHA-256
-  `463e9a56680fa190133e10f4ff31e521eee3d7098d8b33fcfa66574f5ef3af39`, approved with this name
-  (OPEN-V0518, item 1). A later commit changed only its status header; the approved blob stays in
-  the history. The seed base is the SHA-256 of the charter commit's hex ID.
-- **Round count** (OPEN-V0518, item 2): the count of correction rounds without success on #224 is 1
-  (v0.5.16); this phase is a correction round, and if criterion 1 fails the count becomes 2 of 3. A
-  stop under item 4 before any binding run is not a failure and spends nothing; this replaces the
-  charter's "a criterion 1 recorded 'not run' still spends it" (§2).
-- **The N1 and R1 bounds** (OPEN-V0518, item 3): reported, not binding. Criterion 1 binds only the
-  joint six-gate pass lower bound ≥ 0.95 in every binding cell (α = 0.05/6 per bound over those
-  cells, or as D1 fixes before measurement).
-- **Caps** (OPEN-V0518, item 4; its stop as superseded by amendment 1, item 3, below): 150 CPU-h, run outside business hours with at most 20 workers,
-  BelowNormal, in resumable batches of at most 30 minutes; 0 GB of downloads; 2 GB peak disk. If
-  D1's timing projects the binding measurement above the cap, the agent stops before any binding run
-  and returns the stop to the maintainer with the projection; criterion 1 is not recorded "not run".
-- **NR-R5** (OPEN-V0518, item 5; its order superseded by amendment 1, item 2, below): approved, as
-  an exception to DIRECTION-2026-11-30 item 2, with exactly the charter's §5 procedure: once, after
-  §4's binding measurement completes, reported only, exploratory and post hoc.
-- **Reviews authorized** (OPEN-V0518, item 6): (a) the blind review of the specification, before
-  the measurement, and (b) the phase gate, each one fresh read-only Fable session run by the
-  adviser, about 300,000 tokens. Handoffs to the adviser are pauses, not approvals. Codex findings
-  follow §7; the stop returns to the maintainer only for a change to targets or defects, a cap, or a
-  rule a charter cannot remove.
-- **Time box:** seven calendar days, to 2026-12-09T15:06:56Z.
-- **Carried labels:** v0.5.13's, v0.5.16's and v0.5.17's, literally (the charter's header).
-- **Run log:** [docs/validation/v0.5.18/run-log.jsonl](docs/validation/v0.5.18/run-log.jsonl);
-  errata: [docs/validation/v0.5.18/errata.md](docs/validation/v0.5.18/errata.md).
-- **Amendment 1** ([AMEND-V0518-1](https://github.com/klucilla/refute/issues/218#issuecomment-7354400310);
-  [record](docs/validation/v0.5.18/approvals/AMEND-V0518-1.md)), the operative order: NR-R5 ran
-  once before §4 (its attempt `nrr5-1` ended before writing; the maintainer approved an artifact
-  recount as verification, decision D1 of block CZ); after reviewing the recount the maintainer decided
-  (D2, [#218, comment 7360727198](https://github.com/klucilla/refute/issues/218#issuecomment-7360727198))
-  that §4's binding measurement does not run: criterion 1 is recorded "not run by the
-  maintainer's decision", not a failure, and #224's count stays 1 of 3.
-- **Report (draft for the final stop):** [docs/reports/v0.5.18-report.md](docs/reports/v0.5.18-report.md).
-  The phase gate is next; closure is the maintainer's.
+**No phase is open.** v0.5.18 closed on 2026-12-02 (record below). CLOSE-V0518 plans no next
+phase; the next phase is the maintainer's.
 
 **Not changed:** #224 stays open and unmet; Part B stays blocked: a close with declared limits does
 not satisfy a failed precondition (the v0.5.13 charter, section 2). The v0.5.14 charter draft on
@@ -139,6 +101,58 @@ items 1 and 2).
 ([PD3-HOLD](https://github.com/klucilla/refute/issues/218#issuecomment-7311276904)); commit 3 was
 not made, and `scripts/lane.py`, its tests and the `lane` job report only. Limits:
 [docs/plans/process-diet-3-impl/limits.md](docs/plans/process-diet-3-impl/limits.md).
+
+### Previous phase record: v0.5.18 F1 correction 5 (red-noise-aware): a single design round
+
+**Closed on 2026-12-02: 'closed with declared limits (gate REFUTED: criterion 1 not run by the maintainer's decision; criterion 2 met; correction round 2 of 3 on #224)'**, by the maintainer's decision in
+[#218, comment 7362198766](https://github.com/klucilla/refute/issues/218#issuecomment-7362198766)
+(CLOSE-V0518), under the advance rule's amendment of 2026-11-21, case (c). It had opened on
+2026-12-02T15:06:56Z ([#218, comment 7349746522](https://github.com/klucilla/refute/issues/218#issuecomment-7349746522),
+OPEN-V0518).
+- **The limits label:** the label above, carried with v0.5.13's, v0.5.16's and v0.5.17's, literally.
+  Every later result that uses this phase's work carries it. This relaxes no target and changes no
+  verdict. #224 stays open and unmet; Part B stays blocked.
+- **Round count** (CLOSE-V0518, item 4): this phase counts as a correction round without success on
+  #224, so the count is **2 of 3**. This replaces the readings in OPEN-V0518 item 2 and
+  AMEND-V0518-1 item 3 ("not run" spends no round; the count stays 1 of 3), and was decided with
+  the blind review's forecast and the NR-R5 recount known.
+- **Decisions D1 and D2** (CLOSE-V0518, item 3), confirmed in the maintainer's words: the NR-R5
+  recount from the stored per-star records, as read-only verification and not a rerun
+  ([#218, comment 7359425936](https://github.com/klucilla/refute/issues/218#issuecomment-7359425936));
+  §4's binding measurement does not run
+  ([#218, comment 7360727198](https://github.com/klucilla/refute/issues/218#issuecomment-7360727198)).
+  From now on, a decision that releases a stop is posted by the maintainer in #218 before the work.
+- **Charter:** [docs/plans/v0.5.18-charter.md](docs/plans/v0.5.18-charter.md) (commit
+  `2cb2b8999e03549a933309a2fb6875c0305b0f66`, SHA-256
+  `463e9a56680fa190133e10f4ff31e521eee3d7098d8b33fcfa66574f5ef3af39`); amendment 1
+  ([AMEND-V0518-1](https://github.com/klucilla/refute/issues/218#issuecomment-7354400310),
+  [record](docs/validation/v0.5.18/approvals/AMEND-V0518-1.md)).
+- **Report:** [docs/reports/v0.5.18-report.md](docs/reports/v0.5.18-report.md), approved as
+  committed at `967764731eb2096123c380a72ffe694bd0d97f41` (CLOSE-V0518, item 1), not edited;
+  [the correction of 2026-12-02](docs/reports/v0.5.18-report-correction-2026-12-02.md) records
+  CLOSE-V0518 item 6 (NR-R5 beside Panel R's registered rule: correction 5 would meet it in neither
+  class; the projection with phi = 1; the deleted paths; `sim18.py`'s missing V / Var(c), a
+  prerequisite of any future §4 run). The 120 per-star records of NR-R5's `runs/0005` are committed
+  under `docs/validation/v0.5.18/nrr5/runs-0005/`, each checked against its manifest.
+- **The result:** the correction 5 specification
+  ([docs/plans/v0.5.18-f1-correction-5.md](docs/plans/v0.5.18-f1-correction-5.md)), its oracle and
+  tests; the binding projection (181.32 CPU-h, 199.45 with reserve) above the cap; NR-R5 by artifact
+  recount (verification), exploratory and post hoc.
+- **The gate:** one fresh read-only Fable session (`claude-fable-5-2`) by the adviser on a clean
+  checkout of `967764731eb2096123c380a72ffe694bd0d97f41`: `REFUTED`
+  ([docs/gates/v0.5.18-review.md](docs/gates/v0.5.18-review.md), with
+  [its record](docs/gates/v0.5.18-review-record.md)); its four important findings are tracked in #59
+  ([comment 7362241648](https://github.com/klucilla/refute/issues/59#issuecomment-7362241648)).
+- **Exit criteria** (the charter, section 10):
+  - [ ] 1. Synthetic, all §4 binding decisions hold: **not met** (not run, by the maintainer's
+    decision D2; the gate, criterion 1).
+  - [x] 2. Specification complete, tested and Codex-reviewed: **met** (the gate, criterion 2: the
+    specification §§1 to 11, the oracle's SHA-256 equal in every run-log receipt, the CI of
+    `96776473` with the 64 `test_v0518_*` tests passing on Windows, Codex rounds 1 to 3 and the final
+    review, the blind review).
+- **Records:** `docs/validation/v0.5.18/` (the D1 record, the run log, NR-R5 and its recount, the
+  approvals, the Codex rounds, the errata log), `docs/plans/v0.5.18-blind-review/`. Labels:
+  `exploratory`, `method_status: not_validated`.
 
 ### Previous phase record: v0.5.17 #224's real-noise gates with margin: a single sizing round
 
@@ -541,6 +555,7 @@ is the one its record gives.
 | v0.5.15 `refute demo` and the v0.5.6 showcase | 2026-12-01 | closed with declared limits (gate `REFUTED`: criterion 1 not met: `refute demo` can write Python bytecode outside --out; criterion 2 met) | [record](#previous-phase-record-v0515-refute-demo-and-the-v056-showcase) (in this file until it moves to the archive) | [report](docs/reports/v0.5.15-report.md) |
 | v0.5.16 Sizing #224's real-noise gates by derivation | 2026-12-01 | closed with declared limits (gate `REFUTED`: criterion 1 not met: no gate design in V was certified under the declared model; criterion 2 not run) | [record](#previous-phase-record-v0516-sizing-224s-real-noise-gates-by-derivation) (in this file until it moves to the archive) | [report](docs/reports/v0.5.16-report.md) |
 | v0.5.17 #224's real-noise gates with margin: a single sizing round | 2026-12-02 | closed; gate WEAKENED (A1 tracked in #59: the pool rule's seed instruction) | [record](#previous-phase-record-v0517-224s-real-noise-gates-with-margin-a-single-sizing-round) (in this file until it moves to the archive) | [report](docs/reports/v0.5.17-report.md) |
+| v0.5.18 F1 correction 5 (red-noise-aware): a single design round | 2026-12-02 | closed with declared limits (gate REFUTED: criterion 1 not run by the maintainer's decision; criterion 2 met; correction round 2 of 3 on #224) | [record](#previous-phase-record-v0518-f1-correction-5-red-noise-aware-a-single-design-round) (in this file until it moves to the archive) | [report](docs/reports/v0.5.18-report.md) |
 
 The engineering lane's changelog is `CHANGELOG.md`.
 
