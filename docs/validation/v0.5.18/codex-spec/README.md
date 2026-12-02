@@ -31,5 +31,23 @@ budget's count is 1 of 10):
 9. Records: the closed form attributed to the block CW Codex review (§3, §11); §9.2, §9.4 and §9.6
    reworded.
 
-After the fixes the oracle's tests are 25, all passing (JUnit XML: tests 25, failures 0, errors 0,
+After these fixes, at `541e7f05`, the oracle's tests were 25, all passing (JUnit XML: tests 25,
+failures 0, errors 0, skipped 0). `7ff98e0d` added a test of the off-map guard and §10's list of
+tested and untested paths: 26 tests, all passing (JUnit XML: tests 26, failures 0, errors 0,
 skipped 0).
+
+## Round 2 (a check of the fixes, the same thread)
+
+| | |
+| --- | --- |
+| Reviewed | `7ff98e0d6e2de416cfa98a00f4852effe02570ce`, the diff from `46d564e8`, in the same checkout moved to that commit |
+| Prompt | [`prompt-r2.md`](prompt-r2.md), 1,589 bytes, SHA-256 `d29b9c9857a29409f4125a014b015d2b24e71785f70211906cab8ec57316fa65` |
+| Answer, unchanged | [`answer-r2.md`](answer-r2.md), 2,017 bytes, SHA-256 `604c1c15bd50d26f39966b20d7d1057fea2b53ebbf7c9de33ced2274cebc5690` |
+| Thread | `01a23765-2ff2-7371-b700-5462a2baba37` (resumed) |
+| Usage, as the resumed run reports it | 1,485,164 input tokens (1,373,952 cached), 16,061 output tokens (9,545 reasoning) |
+| Verdict | `FIX_REQUIRED`, wording only: the guards, their placement and §7's order confirmed; no further change to which cases are assessed or to coverage |
+
+**Applied, with Codex's texts:** §5's "the full span" replaced by "the sample count, which can
+differ from the grid span"; §9.3 replaced; §10's taper test and untested-paths sentences replaced.
+None changes a rule, a threshold or a case list, so no third round (Process diet). Rounds used: 2
+of 10.
