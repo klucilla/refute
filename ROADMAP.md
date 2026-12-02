@@ -88,7 +88,28 @@ how later work is done.
 
 ## Current phase
 
-**No phase is open.** v0.5.16 closed on 2026-12-01 with declared limits (record below).
+**v0.5.17 #224's real-noise gates with margin: a single sizing round.** Open since
+2026-12-02T00:13:23Z, the timestamp of the maintainer's approval
+([#218, comment 7330288692](https://github.com/klucilla/refute/issues/218#issuecomment-7330288692),
+OPEN-V0517), which cites the charter's commit `f23f1bb71cae2a4d2d72977366825fffe0db4919`.
+- **Charter:** [docs/plans/v0.5.17-charter.md](docs/plans/v0.5.17-charter.md), SHA-256
+  `9d3a5b23dafb906766d40ccb505054d27a99c9b51c4a0a57e752892842122c5e`, approved with this name
+  (OPEN-V0517, item 1). A later commit changed only its status header; the approved blob stays in
+  the history. The seed base is the SHA-256 of the charter commit's hex ID.
+- **Round count:** the 2nd of at most 3 correction rounds on #224 (v0.5.16 was the 1st), fixed by
+  OPEN-V0517, item 2.
+- **Time box:** seven calendar days, to 2026-12-09T00:13:23Z.
+- **Reviews authorized** (OPEN-V0517, item 3): a rule freeze review and a separate phase gate, each a
+  fresh read-only Fable session run by the adviser, about 300,000 tokens; the freeze review only
+  when the gate and pool rule texts are ready for adoption. Handoffs are pauses, not approvals.
+- **Post-phase plan** (OPEN-V0517, item 4): if criterion 1 is met, the planned next phase is F1
+  correction 5 (red-noise-aware), under its own charter; if sizing fails, no new sizing round, and
+  the maintainer decides between a dated, blindly reviewed reformulation of #224 and a pause.
+- **The EB catalogue** (OPEN-V0517, item 5): the pool rule may name one only with a licence
+  statement sourced under #34's rule; until then it is not used and its licence is unconfirmed.
+- **Carried labels:** v0.5.13's and v0.5.16's, literally (the charter's header).
+- **Run log:** [docs/validation/v0.5.17/run-log.jsonl](docs/validation/v0.5.17/run-log.jsonl);
+  errata: [docs/validation/v0.5.17/errata.md](docs/validation/v0.5.17/errata.md).
 
 **Not changed:** #224 stays open and unmet; Part B stays blocked: a close with declared limits does
 not satisfy a failed precondition (the v0.5.13 charter, section 2). The v0.5.14 charter draft on
