@@ -1,0 +1,136 @@
+{
+ "schema": "refute-v0518-blind-review-manifest-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "commit": "60edeb47c4d7b9b633a07a51cb25fd24bb441b93",
+ "review": "the charter section 7, blind review of the specification before the measurement (OPEN-V0518 item 6(a): Fable by the adviser, about 300,000 tokens)",
+ "prompt": {
+  "path": "prompt.md",
+  "bytes": 6521,
+  "sha256": "fcf63dc2911cac3084249550358c8bfbd0f3176815b9c70414ebdbed308447bd"
+ },
+ "files": {
+  "docs/plans/v0.5.18-f1-correction-5.md": {
+   "bytes": 14321,
+   "sha256": "d882d8c7d3be53572296c5f09ebe7202e3b1371b785257662dd8579a3334581a"
+  },
+  "docs/validation/v0.5.18/tools/f1c5.py": {
+   "bytes": 22786,
+   "sha256": "0ab264abc681fa5a7601d5cb0b8212b00c08121cefd06d8e1d89edab6412f519"
+  },
+  "tests/test_v0518_f1c5.py": {
+   "bytes": 19197,
+   "sha256": "d302c6e6ca5260dd5793762eab2fe9b0c9e3caa84dd18bb9fd9744523da68c63"
+  },
+  "docs/plans/v0.5.18-charter.md": {
+   "bytes": 12200,
+   "sha256": "1afb994833d3c969a3e210f6afb9b7e7bbbef039ab6e724914e27e5fb94eafe7"
+  },
+  "docs/validation/v0.5.18/approvals/OPEN-V0518.md": {
+   "bytes": 2307,
+   "sha256": "6ac713283adabfbdf426eed8106f59269cc1fa2281b85ab5d1caaa80a13b0420"
+  },
+  "src/refute/packs/tess/screen_d5.py": {
+   "bytes": 35578,
+   "sha256": "f7e3553187869a1b5f7e2a0b265662b4b20d43f596fc46b738362d5d932ea227"
+  },
+  "src/refute/packs/tess/detrend.py": {
+   "bytes": 5940,
+   "sha256": "5dc4cf517534f25a1f9bf582f2b4800c793f9039bb097758110f52eeff710d07"
+  },
+  "src/refute/packs/tess/params.py": {
+   "bytes": 30843,
+   "sha256": "939df1b99d06b604817a2c52bec7ccb445ff93ceeec975ca7baf96af7b702264"
+  },
+  "src/refute/packs/tess/synthetic.py": {
+   "bytes": 37585,
+   "sha256": "c1650238af82c395caba57d0c61c26c018da60c0accdb7e3e2143c57bc1f725f"
+  },
+  "docs/validation/v0.5.13/tools/s3_panel.py": {
+   "bytes": 66225,
+   "sha256": "baa34a50eda2764fa564e297964b590ff6a0a8f47ede6799e30ed7c32cf5b7b6"
+  },
+  "docs/plans/v0.5.17-gates-spec.md": {
+   "bytes": 10311,
+   "sha256": "1465479a8188a9f260ed05fd9941de32eea0c7adb07761c53dd62618dfddbf91"
+  },
+  "docs/validation/v0.5.17/d1/d1-record.md": {
+   "bytes": 19567,
+   "sha256": "5a9eb0e196bb5d5879e663b8880a43c448d6496983e1a99398e529e5ebc9e6fe"
+  },
+  "docs/validation/v0.5.17/tools/sim17.py": {
+   "bytes": 44122,
+   "sha256": "3cedb28f2605f1ac93db50ff7b0d6bb34b08b60569c0cb3a6bc859602695b220"
+  },
+  "docs/validation/v0.5.16/d1/d1-record.md": {
+   "bytes": 12258,
+   "sha256": "0dd2f19b7993b3305da7f792e6d8e604d41ec3946cb96f137feda75b9daf2cca"
+  },
+  "docs/validation/v0.5.16/tools/d2_sim.py": {
+   "bytes": 24968,
+   "sha256": "3ce9fabe59c5f255731d37aeb1d3d06a3883abdd48f2c29f6e0384b9080c2ada"
+  },
+  "docs/plans/v0.5.16-charter.md": {
+   "bytes": 11118,
+   "sha256": "c2a3341f38ac1fb2dec20fd08984b1cb85d39a89568317502bae602f6ee0aad3"
+  },
+  "docs/plans/v0.5.14-charter-prep/known-results-r2.md": {
+   "bytes": 11260,
+   "sha256": "09446ec0f164c2b2073c16005b57645db274c377990db0045a99b0d4ef68ae10"
+  },
+  "docs/plans/v0.5.16-gates-spec.md": {
+   "bytes": 6469,
+   "sha256": "8efecb9a13c0168b581903584c48198622b879d2417f2958fcda87b9805ab0cb"
+  },
+  "docs/reports/v0.5.16-report-correction-2026-12-01.md": {
+   "bytes": 5352,
+   "sha256": "22d1a00f0841f1605543a097a7362c99c7a90f276a676319656c17b552d83802"
+  },
+  "docs/reports/v0.5.17-report.md": {
+   "bytes": 9937,
+   "sha256": "a89c94180827bf68038d84a987cfd44bbf3705f6ebca33902cdbb17c7f7abe60"
+  },
+  "docs/reports/v0.5.17-report-correction-2026-12-02.md": {
+   "bytes": 5001,
+   "sha256": "70561e46aabc2d84f5189c76f888c6c162250534d8c7d146672192ad0b6bc59a"
+  },
+  "docs/validation/v0.5.13/step3/s3-result-r.json": {
+   "bytes": 46779,
+   "sha256": "69b98b33875ec88f3c02138a03ac0abb95499ecae7ad5b69e6593259551923da"
+  },
+  "docs/validation/v0.5.13/step3/bm/bo2-report.md": {
+   "bytes": 9509,
+   "sha256": "a496c555db6c7fe9aa8f3fe8ebada0cdc73316a8a9d9864eb786e32e408f49cf"
+  },
+  "docs/plans/direction-2026-11-30/README.md": {
+   "bytes": 2393,
+   "sha256": "b339d3c060bc8898dc8f941d8f978c6cca2579d8b3b6974ab803ec912a61943e"
+  },
+  "docs/plans/direction-2026-11-30/RECORD.md": {
+   "bytes": 1757,
+   "sha256": "66d2fa2763ad5947e8e75b986f8c2404028b3e4b0247948e21aca68feae5fe5b"
+  },
+  "docs/plans/direction-2026-11-30/charter-review-answer-translation-en.md": {
+   "bytes": 15368,
+   "sha256": "a0849fef0d000bc3cc5d333746252115ec8a226b4bf8b6e6933a433f1ba61388"
+  },
+  "docs/plans/direction-2026-11-30/strategy-review-answer-translation-en.md": {
+   "bytes": 15852,
+   "sha256": "cb3c8f096ff1733f5a0b7fff737f16328db3dc5b68bfb179edc7e61d554b5a29"
+  },
+  "docs/plans/direction-2026-11-30/gates-review-answer-translation-en.md": {
+   "bytes": 18623,
+   "sha256": "081f94df3d13a14498e6de6271c161c04ca34a93980320a0a6f87e86db826c5d"
+  },
+  "CLAUDE.md": {
+   "bytes": 38218,
+   "sha256": "12e46f913cdc2014f570f2bec00131d01a0973b48e0ad75bc426bba0c9619f5e"
+  },
+  "ROADMAP.md": {
+   "bytes": 45929,
+   "sha256": "3490863a6766041d6b64cc5a27a4b195b2bdfe196f2a434c5a68e2b868a1dcc3"
+  }
+ }
+}
