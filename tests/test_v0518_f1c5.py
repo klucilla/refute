@@ -393,6 +393,26 @@ def test_out_of_window_fallback_cadences_leave_the_am2_sample():
     assert r["metrics"]["sample_size"] == want == parts["pairs"][0]
 
 
+def test_an_influence_cadence_outside_the_cadence_map_is_not_assessed(monkeypatch):
+    """A defensive guard (F1 refuses invalid inputs before it): a fit sample next to a window, where
+    h is nonzero under AM2, is taken off the cadence map by a wrapped map."""
+    t = sector()
+    flux, err = toy_curve(t, seed=41)
+    k = np.floor((t - T0) / P + 0.5)
+    i = int(np.argmin(np.abs(t - (T0 + k * P) - 1.3 * BOX)))
+    real = c5.cadence_grid
+
+    def unmapped(tt, valid):
+        seg_of, grid, lengths = real(tt, valid)
+        seg_of[i], grid[i] = -1, -1
+        return seg_of, grid, lengths
+
+    monkeypatch.setattr(c5, "cadence_grid", unmapped)
+    r = c5.f1c5(t, flux, err, P, T0, BOX, mode="am2")
+    assert r["state"] == "not_assessed"
+    assert r["reason"] == "an influence cadence outside the cadence map"
+
+
 @pytest.mark.parametrize("mode", ["none", "am2"])
 def test_bad_input_shapes_are_not_assessed(mode):
     t = sector()
