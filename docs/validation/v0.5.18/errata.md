@@ -91,3 +91,14 @@ approved, published, locked or hashed records get a separate dated correction fi
   run folder archived to the Drive, checked against its manifest, then deleted locally), since its
   "kept unchanged" no longer describes the project folder. Not applied: moving `runlog18.py`'s
   `import jobrun` (the run log's receipts record that file's bytes). Impact: none on any number.
+- **2026-12-02, block DB (CLOSE-V0518, item 6).** The report is approved at `96776473` and is not
+  edited. Its corrections are in the separate dated file
+  [`docs/reports/v0.5.18-report-correction-2026-12-02.md`](../../reports/v0.5.18-report-correction-2026-12-02.md):
+  - NR-R5 beside Panel R's registered rule;
+  - the projection with phi = 1;
+  - the deleted paths;
+  - `sim18.py`'s missing V / Var(c).
+
+  The 120 per-star records of `runs/0005` are committed under `nrr5/runs-0005/nrr5-stars/`, each
+  checked against `nrr5/run-0005-manifest.json`. Impact: none on any number, record value or
+  verdict.
