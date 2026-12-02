@@ -58,7 +58,9 @@ def test_fit_state_reproduces_detrend_parts_everywhere():
     assert np.max(np.abs(state["trend"] - trend) / trend) <= 1e-12
     for kd in state["knots"]:
         assert kd["rank"] == 3
-        assert np.allclose(kd["pinv"] @ flux[kd["idx"]], kd["coef"], rtol=1e-10, atol=1e-15)
+        # The oracle's own absolute tolerance (c5.PINV_ATOL, the blind review's B1): at 1e-15 this
+        # failed on CI's Windows runner, where pinv and lstsq differ by about 1e-14.
+        assert np.allclose(kd["pinv"] @ flux[kd["idx"]], kd["coef"], rtol=1e-10, atol=c5.PINV_ATOL)
     idx = np.nonzero(c5.window_mask(t, P, T0, BOX / 2.0))[0]
     assert np.allclose(c5.trend_at(state, t, flux, idx), trend[idx], rtol=1e-11, atol=0.0)
 

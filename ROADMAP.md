@@ -119,6 +119,14 @@ OPEN-V0518), which cites the charter's commit `2cb2b8999e03549a933309a2fb6875c03
 - **Carried labels:** v0.5.13's, v0.5.16's and v0.5.17's, literally (the charter's header).
 - **Run log:** [docs/validation/v0.5.18/run-log.jsonl](docs/validation/v0.5.18/run-log.jsonl);
   errata: [docs/validation/v0.5.18/errata.md](docs/validation/v0.5.18/errata.md).
+- **Amendment 1** ([AMEND-V0518-1](https://github.com/klucilla/refute/issues/218#issuecomment-7354400310)):
+  NR-R5 ran once before §4 (its attempt `nrr5-1` ended before writing; the maintainer approved an
+  artifact recount as verification, decision D1 of block CZ), and after it the maintainer decided
+  (D2, [#218, comment 7360727198](https://github.com/klucilla/refute/issues/218#issuecomment-7360727198))
+  that §4's binding measurement does not run: criterion 1 is recorded "not run by the
+  maintainer's decision", not a failure, and #224's count stays 1 of 3.
+- **Report (draft for the final stop):** [docs/reports/v0.5.18-report.md](docs/reports/v0.5.18-report.md).
+  The phase gate is next; closure is the maintainer's.
 
 **Not changed:** #224 stays open and unmet; Part B stays blocked: a close with declared limits does
 not satisfy a failed precondition (the v0.5.13 charter, section 2). The v0.5.14 charter draft on

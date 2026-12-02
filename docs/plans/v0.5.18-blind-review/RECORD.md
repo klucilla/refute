@@ -54,7 +54,8 @@ pre-registration cites it. The forecast:
 - correction 5 is likely to pass W and R6, is uncertain in R6 + S1, and is most likely to fail
   R6 + S2 on the null gate, through Σ̂'s one-sector scatter;
 - the binding cells (no detrend) are unlikely to be informative about Panel R;
-- `met, non-discriminating` is the expected outcome.
+- `met, non-discriminating` is the expected outcome, "or both failing R6 + S2 alike" (the answer,
+  lines 301–304; the alternative added in block DA, errata).
 
 A design change made in response to it would be a post-forecast change and must be declared as
 one. AMEND-V0518-1 records the forecast as known when the amendment was written.

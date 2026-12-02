@@ -9,6 +9,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+if sys.platform != "win32":
+    pytest.skip(
+        "runlog18 imports jobrun, which uses the Windows job-object API", allow_module_level=True
+    )
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "docs/validation/v0.5.18/tools"))
 

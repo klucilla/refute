@@ -64,3 +64,24 @@ approved, published, locked or hashed records get a separate dated correction fi
   failures after launch are exit 3 with no aggregate; four tests added (37 pass with the D1 tools'
   tests). Not returned to Codex: the block allots one round (9 of 10). Impact: none on any record;
   the recount had not run.
+- **2026-12-02, block DA (the round's final Codex review, on `e1c7bbf1`).** Corrections and
+  disclosures, none changing a number, threshold, case list or verdict:
+  - this log: `e2a37129` replaced the placeholder line "(No entry yet.)" with the first entry; no
+    substantive entry has been altered since (all later changes are appends);
+  - the specification: `46d564e8`, after the toy look of run-log seq 1, changed the Bartlett
+    bandwidth B from N_a + 1 to N_a and excluded the fallback cadences from AM2's sample; the
+    Status discloses only the choice the look informed (disclosed in the report);
+  - Codex round 9's fix changed the recount's eligibility and the order of its evidence checks,
+    which under the Process diet goes back to Codex; `recount-1` (seq 6) was launched before any
+    follow-up (a process deviation, in the report);
+  - the D1 record, §4: the per-case V / true Var(c) and its cell summaries are requirements of the
+    unrun measurement; the committed `tools/sim18.py` emits neither (a sentence added); §10: "are
+    unchanged" qualified as true at `41f1c97e`, with the clarification of `a5d979e4`;
+  - the blind review's `RECORD.md`: the forecast's alternative "or both failing R6 + S2 alike"
+    (the answer, lines 301–304) added beside `met, non-discriminating`;
+  - the tests (CI red on `main`, found in block DA): `tests/test_v0518_f1c5.py` checks each
+    pseudo-inverse with the oracle's `PINV_ATOL` (1e-12, the blind review's B1) instead of 1e-15,
+    which failed intermittently on CI's Windows runner; `tests/test_v0518_d1_tools.py` and
+    `tests/test_v0518_recount.py` skip off Windows, since `tools/runlog18.py` imports the
+    Windows-only `jobrun`. `cy_texts.py`'s proof of block CY (`applied-proof-r3.json`) replayed the
+    test file's bytes at that revision and is not affected. Impact: no tool, record or result.

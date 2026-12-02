@@ -112,7 +112,9 @@ records only).
   `met, non-discriminating`.
 - **V / true Var(c).** Reported per case and summarized per cell (AMEND-V0518-1, item 1): V, the
   true variance per arm (section 1) and sigma_true² per row. Floor use and the spectral negative
-  fraction are also reported.
+  fraction are also reported. (A requirement of the measurement, which did not run: the committed
+  `tools/sim18.py` keeps the variance components but emits neither the per-case ratio nor the cell
+  summaries; block DA, errata.)
 - **R6-dt** (mode am2) reuses the R6 cell's replicates 0..n_dt − 1, with the same streams, curves
   and injections. It reports per-arm counts and the delivered red shift against a reference.
   - **Reference.** An independently simulated post-detrend contrast SD per slot. Each reference
@@ -252,7 +254,8 @@ Stop and report to the maintainer on:
 After NR-R5 and the timing, stop in every branch (AMEND-V0518-1, item 3). No binding run.
 
 ## 10. Revision 2: the frozen numbers (2026-12-02, after `timing-1`)
-Sections 1 to 9 are unchanged from revision 1. This section adds the numbers that `timing-1` fixes,
+Sections 1 to 9 were unchanged from revision 1 when this section was written (`41f1c97e`); section
+9's bullet was then clarified in `a5d979e4` (Codex round 7; errata). This section adds the numbers that `timing-1` fixes,
 written by `tools/size18.py freeze` with no change to the tool or its constants.
 
 - **Known when this was written:** `seeds-1` (8,929 streams, no collision), `geometry-1`, and
