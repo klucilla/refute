@@ -1,0 +1,85 @@
+{
+ "schema": "refute-v0518-frozen-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "alpha_per_bound": 0.008333333333333333,
+ "target_lower_bound": 0.95,
+ "binding_cells": [
+  "W",
+  "R6",
+  "R6-S1",
+  "R6-S2"
+ ],
+ "reference": {
+  "source": "docs/validation/v0.5.17/results/verify.json",
+  "sha256": "53f7380ac9d5c104d662c8d63a84f576d09ccb9a9d80912234b1501b95997e94",
+  "rates": {
+   "W": {
+    "passes": 19998,
+    "reps": 20000,
+    "rate": 0.9999
+   },
+   "R6": {
+    "passes": 19997,
+    "reps": 20000,
+    "rate": 0.99985
+   },
+   "R6-S1": {
+    "passes": 19982,
+    "reps": 20000,
+    "rate": 0.9991
+   },
+   "R6-S2": {
+    "passes": 19918,
+    "reps": 20000,
+    "rate": 0.9959
+   }
+  },
+  "label": "power if correction 5 behaved as the ideal (v0.5.17, G = 100, a = 1.5); AMEND-V0518-1 records the forecast that R6 + S2 may do worse"
+ },
+ "replicates": {
+  "n": 135,
+  "x_min": 134,
+  "power_per_cell": {
+   "W": 0.99991034803398,
+   "R6": 0.9997991742237657,
+   "R6-S1": 0.9932329538432509,
+   "R6-S2": 0.893452954558571
+  },
+  "power_joint": 0.887149161195679
+ },
+ "replicate_seeds": "v0518-measure/rep/<cell>/<r>, r = 0..n-1",
+ "dt": {
+  "subset": "the R6 cell's replicates 0..dt_replicates-1, mode am2",
+  "reference_stars": 20
+ },
+ "timing_sha256": "c50ae2f4cf9967cc07ed4564ebc5bc9e5286af44dbfc82d3b59b9400f4839b37",
+ "projection": {
+  "phi": 1.4887699728670485,
+  "measured_cpu_s": 207.3125,
+  "timing_job_cpu_s": 308.640625,
+  "geometry_cpu_s": 1150.0,
+  "binding_cpu_s_by_cell": {
+   "W": 99313.10031095834,
+   "R6": 185965.4072693745,
+   "R6-S1": 194553.35545556966,
+   "R6-S2": 171208.81901748295
+  },
+  "binding_cpu_s": 652752.7675221825,
+  "dt_cpu_s_per_replicate": 3059.079229681302,
+  "dt_reference_cpu_s_per_realization": 11.310458237335446,
+  "dt_replicates": 0,
+  "dt_reference_k": 0,
+  "dt_delivered_shift_run": false,
+  "nrr5_cpu_s": 3567.673127579013,
+  "nrr5_wall_s": 119.81948832257972,
+  "nrr5_fits_one_batch": true,
+  "used_cpu_s_before": 406.671875,
+  "budget_cpu_s": 428025.65499742096,
+  "projected_total_cpu_s": 718028.0442744008,
+  "fits": false,
+  "binding_above_cap": true
+ }
+}

@@ -35,3 +35,10 @@ approved, published, locked or hashed records get a separate dated correction fi
 - **2026-12-02, block CY (Codex round 6).** Source: `0e099858`. Correction: the pin's additions
   must also have no type parameters and only literal defaults (Codex's two lines). Impact: none on
   any record; the pin holds on the current file (tested).
+- **2026-12-02, block CY (D1 revision 2).** Source: the D1 record at `8ae6578b` and `timing-1`'s
+  output at `edbc12cd`. Correction: none to revision 1's text; section 10 added with the frozen
+  numbers (`d1/frozen.json`) and a statement of how revision 1's stops apply to them, written after
+  `timing-1`'s result and the projection were known (binding 181.32 CPU-h, above the cap; NR-R5 fits
+  one batch). Impact: no binding run; NR-R5 is not affected by the binding projection under
+  OPEN-V0518 item 4, charter section 9 and AMEND-V0518-1 items 2 and 3 (to be checked by Codex
+  before `nrr5-1`).

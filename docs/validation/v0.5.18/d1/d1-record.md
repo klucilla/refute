@@ -1,4 +1,4 @@
-# v0.5.18 D1 record (revision 1, 2026-12-02; Codex rounds 4 and 5 applied the same day)
+# v0.5.18 D1 record (revision 2, 2026-12-02; revision 1 with Codex rounds 4 to 6 applied, then section 10)
 
 Labels: `exploratory`, `method_status: not_validated`. Charter: `docs/plans/v0.5.18-charter.md` at
 2cb2b8999e03549a933309a2fb6875c0305b0f66 (OPEN-V0518), amended by AMEND-V0518-1. Specification:
@@ -250,3 +250,36 @@ Stop and report to the maintainer on:
 - a projection that does not fit.
 
 After NR-R5 and the timing, stop in every branch (AMEND-V0518-1, item 3). No binding run.
+
+## 10. Revision 2: the frozen numbers (2026-12-02, after `timing-1`)
+Sections 1 to 9 are unchanged from revision 1. This section adds the numbers that `timing-1` fixes,
+written by `tools/size18.py freeze` with no change to the tool or its constants.
+
+- **Known when this was written:** `seeds-1` (8,929 streams, no collision), `geometry-1`, and
+  `timing-1` (run-log seq 4: 20 workers, exit 0, job CPU 308.6 s, wall 27.2 s; output
+  `d1/timing-1.json`, SHA-256 c50ae2f4cf9967cc07ed4564ebc5bc9e5286af44dbfc82d3b59b9400f4839b37,
+  equal to the launch receipt). No rejection count, OE5 or tally of this phase exists.
+- **The frozen record:** `d1/frozen.json`, 2,139 bytes, SHA-256
+  5a08c567b9f800b6d4befcc19250ddf2c1dbbdac17b77324839bd2e86ac98793.
+- **Size:** n = 135 replicates per cell (at least 134 joint passes), joint power 0.887149 at the
+  ideal F1's rates; unchanged.
+- **Timed cost per star occurrence** (CPU seconds, mean and SD over 10): W 2.433 (0.060), R6 4.511
+  (0.183), R6 + S1 4.767 (0.115), R6 + S2 4.173 (0.136); R6-dt am2 10.020 (0.254, n = 4); one
+  reference realization per slot 0.349 (0.038, n = 6).
+- **phi** = 1.4888 (308.6 s of job CPU over the CPU the jobs and the parent measured).
+- **Projection:** binding 181.32 CPU-h (W 27.59, R6 51.66, R6 + S1 54.04, R6 + S2 47.56, geometry
+  0.48), 199.45 CPU-h with the 10 % reserve; NR-R5 0.99 CPU-h, about 120 s of wall time at 20
+  workers (`nrr5_fits_one_batch`: true); CPU used before 406.7 s; budget (80 % of 150 CPU-h, less
+  the CPU used and NR-R5) 118.90 CPU-h.
+- **Trimming:** R6-dt is trimmed to nothing (`dt_replicates` 0, K 0, the delivered shift unrun). The
+  binding part alone does not fit (`fits`: false) and is above the cap (`binding_above_cap`: true:
+  200.56 CPU-h with the reserve, the CPU used and NR-R5, against 150).
+- **How the stops apply** (the texts, not a new rule): OPEN-V0518 item 4 and sections 3 and 7 stop
+  the work *before any binding run* and carry the projection to the maintainer; the charter's
+  section 9 stops "before the affected run", which is §4's binding measurement. NR-R5 is not
+  binding, is approved (OPEN-V0518, item 5), runs before §4's binding measurement and within its own
+  one-batch condition (AMEND-V0518-1, item 2), and AMEND-V0518-1 item 3 places the stop after NR-R5
+  and the timing, with the projected cost in the report. So section 9's "a projection that does not
+  fit" is applied as that report: no binding run is made, NR-R5 runs once, and the stop that
+  follows carries this projection. Whether §4's binding measurement runs, at what cap, is the
+  maintainer's decision (AMEND-V0518-1, item 3).
