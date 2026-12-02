@@ -58,13 +58,18 @@ WORKERS = 8
 T_I, T_N1 = 3.0, 3.0 / math.sqrt(1.5)
 DERIVE_REPS, VERIFY_REPS = 10_000, 20_000
 DECISION_CELLS = ("white", "6h", "6h-S1", "6h-S2")
-# S1 (D1 revision 5, section 2)
+# S1 (D1 revision 6, section 2)
 S1_TARGET, S1_TOL = 4.0, 0.01
 S1_SEGMENTS = 2**20  # the u-grid of the enclosure on [0, pi/2]
-# The floating-point error budget (D1 revision 5, section 2), each term an outward widening:
-S1_SPLIT = 1.0 / 128.0  # 1 - sin u below it: B = exp(-t^2/(1 - sin u)) < 1e-300 for t^2 >= 6
-S1_EXP_REL = 1e-9  # relative, of A, and of B where 1 - sin u >= S1_SPLIT (<= 4e-11 needed)
-S1_TINY = 1e-300  # absolute, of B (subnormal or zero values; below the split, B in [0, S1_TINY])
+# The floating-point error budget (D1 revision 6, section 2), each term an outward widening.
+# sin and exp are enclosed by alternating Taylor sums in IEEE double arithmetic (+, -, *, /, each
+# correctly rounded), never by the platform's sin or exp:
+S1_ULP = 2.3e-16  # one rounding, relative (2^-52)
+S1_SIN_ABS = 1e-13  # absolute, of each sine bracket (its rounding, <= 1.4e-14)
+S1_EXP_N = 1152  # exp(x) = exp(x / 1152)^1152 for x in [-1152, 0]; below, exp(x) < 1e-300
+S1_EXP_ABS = 3e-14  # absolute, of each exp(y) bracket for y in [-1, 0] (its rounding, <= 2e-14)
+S1_EXP_REL = 1e-9  # relative, of each exp(x) bracket after the 1152th power (<= 1e-10)
+S1_TINY = 1e-300  # absolute, added to each upper exp bracket (subnormal or zero values)
 S1_END = 1e-17  # absolute, added to q(1)'s upper value: the integral from fl(pi/2) to pi/2
 S1_REL = 1e-9  # relative, of the cumulative sums (<= 1.2e-10 for 2^20 terms) and of the means
 #                over pairs with the division by q(1) (<= 2.3e-10 for 2^21 pairs)
@@ -171,27 +176,75 @@ def _scipy_p11(t: float, r: float) -> float:
     return 2.0 * float(same + cross)
 
 
+def _sin_bracket(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """sin x for x in [0, pi/2] (x exact): the partial sums of the alternating series with 13 and
+    14 terms bracket it (terms decrease since x^2 / (2k (2k + 1)) < 1), widened by S1_SIN_ABS."""
+    x2 = x * x
+    term, total, prev = x.copy(), x.copy(), None
+    for k in range(1, 14):
+        term = -term * x2 / ((2 * k) * (2 * k + 1))
+        prev, total = total, total + term
+    lo = np.clip(np.minimum(prev, total) - S1_SIN_ABS, 0.0, 1.0)
+    hi = np.clip(np.maximum(prev, total) + S1_SIN_ABS, 0.0, 1.0)
+    return lo, hi
+
+
+def _exp_bracket(x: np.ndarray, upper: bool) -> np.ndarray:
+    """A lower (upper=False) or upper bound of exp(x) for x <= 0: below -S1_EXP_N, [0, S1_TINY];
+    otherwise y = x / S1_EXP_N in [-1, 0] (its rounding widened outward), exp(y) bracketed by the
+    alternating partial sums with 21 and 22 terms widened by S1_EXP_ABS, raised to the 1152th power
+    by squaring (z^1024 z^128), widened by S1_EXP_REL, plus S1_TINY for an upper bound."""
+    deep = x < -S1_EXP_N
+    xs = np.where(deep, 0.0, x)
+    y = xs / S1_EXP_N
+    y = y + np.abs(y) * 2 * S1_ULP if upper else y - np.abs(y) * 2 * S1_ULP
+    y = np.clip(y, -1.0, 0.0)
+    term, total, prev = np.ones_like(y), np.ones_like(y), None
+    for k in range(1, 22):
+        term = term * y / k
+        prev, total = total, total + term
+    z = np.maximum(prev, total) + S1_EXP_ABS if upper else np.minimum(prev, total) - S1_EXP_ABS
+    z = np.clip(z, 0.0, 1.0)
+    p128 = None
+    for i in range(1, 11):
+        z = z * z
+        if i == 7:
+            p128 = z
+    out = z * p128
+    if upper:
+        return np.where(deep, S1_TINY, out * (1.0 + S1_EXP_REL) + S1_TINY)
+    return np.where(deep, 0.0, out * (1.0 - S1_EXP_REL))
+
+
 def tail_enclosure(t: float) -> dict:
-    """Validated enclosures of q(r) = P(|X| > t, |Y| > t) - p^2 at the knots r_k = fl(sin u_k).
+    """Validated enclosures of q(r) = P(|X| > t, |Y| > t) - p^2 at the knots r_k = sin(u_k).
     By Plackett's identity and r = sin u, q(sin v) = (1/pi) int_0^v h(u) du with h = A - B,
-    A = exp(-t^2/(1 + sin u)), B = exp(-t^2/(1 - sin u)), h nondecreasing on [0, pi/2]. Each
-    knot's h is enclosed by [A_lo - B_hi, A_hi - B_lo] (the budget of D1 revision 5, section 2),
-    each segment by its end enclosures, each cumulative sum widened by S1_REL. The segments are the
-    floating-point u_k (differences exact by Sterbenz's lemma); the last knot is r = 1, its upper
-    value raised by S1_END for the interval from fl(pi/2) to pi/2. Valid only if the values are
-    finite, the knots sorted, and, as cross-checks, the total encloses p - p^2 from scipy's normal
-    tail and scipy's bivariate values at S1_SCIPY_R lie inside (within S1_SCIPY_TOL)."""
+    A = exp(-t^2/(1 + sin u)) increasing and B = exp(-t^2/(1 - sin u)) decreasing in u, so h is
+    nondecreasing on [0, pi/2]. With sin u_k in [s_lo, s_hi] (``_sin_bracket``), each knot's h is
+    enclosed by [A(s_lo)_lo - B(s_lo)_hi, A(s_hi)_hi - B(s_hi)_lo] (``_exp_bracket``, arguments
+    enclosed outward), each segment by its end enclosures, each cumulative sum widened by S1_REL
+    (the budget of D1 revision 6, section 2). The segments are the floating-point u_k (exact
+    differences by Sterbenz's lemma); the last knot is r = 1, its upper value raised by S1_END for
+    fl(pi/2) to pi/2. Lookup knots: the running maximum of s_hi (at or above sin u_k) and the
+    running minimum from the right of s_lo (at or below). Valid only if the values are finite and,
+    as cross-checks, the total encloses p - p^2 from scipy's normal tail and scipy's bivariate
+    values at S1_SCIPY_R lie inside (within S1_SCIPY_TOL)."""
     p = 2.0 * float(stats.norm.sf(t))
     u = np.linspace(0.0, math.pi / 2.0, S1_SEGMENTS + 1)
-    s = np.sin(u)
-    s[-1] = 1.0
-    om = 1.0 - s
-    big = np.exp(-t * t / (1.0 + s))
-    above = om >= S1_SPLIT
-    small = np.where(above, np.exp(-t * t / np.where(above, om, 1.0)), 0.0)
-    a_lo, a_hi = big * (1.0 - S1_EXP_REL), big * (1.0 + S1_EXP_REL)
-    b_lo = np.where(above, np.maximum(small * (1.0 - S1_EXP_REL) - S1_TINY, 0.0), 0.0)
-    b_hi = np.where(above, small * (1.0 + S1_EXP_REL) + S1_TINY, S1_TINY)
+    s_lo, s_hi = _sin_bracket(u)
+    s_lo[-1] = s_hi[-1] = 1.0
+    t2 = t * t
+    t2_lo, t2_hi = t2 * (1.0 - S1_ULP), t2 * (1.0 + S1_ULP)
+    # A's argument -t^2/(1 + s): lowest at s_lo, highest at s_hi
+    xa_lo = -t2_hi / ((1.0 + s_lo) * (1.0 - S1_ULP)) * (1.0 + S1_ULP)
+    xa_hi = -t2_lo / ((1.0 + s_hi) * (1.0 + S1_ULP)) * (1.0 - S1_ULP)
+    a_lo, a_hi = _exp_bracket(xa_lo, False), _exp_bracket(xa_hi, True)
+    # B's argument -t^2/(1 - s): highest at s_lo, lowest at s_hi; 1 - s <= 0 means s = 1, B = 0
+    om_lo = (1.0 - s_hi) * (1.0 - S1_ULP)
+    om_hi = (1.0 - s_lo) * (1.0 + S1_ULP)
+    xb_hi = np.where(om_hi > 0, -t2_lo / np.where(om_hi > 0, om_hi, 1.0) * (1.0 - S1_ULP), -np.inf)
+    xb_lo = np.where(om_lo > 0, -t2_hi / np.where(om_lo > 0, om_lo, 1.0) * (1.0 + S1_ULP), -np.inf)
+    b_hi, b_lo = _exp_bracket(xb_hi, True), _exp_bracket(xb_lo, False)
     h_lo, h_hi = a_lo - b_hi, a_hi - b_lo
     du = np.diff(u)
     seg_lo = np.maximum(np.minimum(h_lo[:-1], h_lo[1:]), 0.0) * du
@@ -199,23 +252,24 @@ def tail_enclosure(t: float) -> dict:
     lo = np.concatenate(([0.0], np.cumsum(seg_lo))) / math.pi * (1.0 - S1_REL)
     hi = np.concatenate(([0.0], np.cumsum(seg_hi))) / math.pi * (1.0 + S1_REL)
     hi[-1] += S1_END
+    knots_hi = np.maximum.accumulate(s_hi)
+    knots_lo = np.minimum.accumulate(s_lo[::-1])[::-1]
     total = p - p * p
     total_ok = bool(lo[-1] <= total <= hi[-1])
     checks = []
     for r in S1_SCIPY_R:
         v = _scipy_p11(t, r) - p * p
-        j = int(np.clip(np.searchsorted(s, r, side="right") - 1, 0, S1_SEGMENTS - 1))
-        inside = bool(lo[j] - S1_SCIPY_TOL <= v <= hi[j + 1] + S1_SCIPY_TOL)
-        checks.append({"r": r, "scipy": v, "lo": float(lo[j]), "hi": float(hi[j + 1]),
+        j_lo = int(np.searchsorted(knots_hi, r, side="right") - 1)
+        j_hi = int(np.searchsorted(knots_lo, r, side="left"))
+        inside = bool(lo[j_lo] - S1_SCIPY_TOL <= v <= hi[j_hi] + S1_SCIPY_TOL)
+        checks.append({"r": r, "scipy": v, "lo": float(lo[j_lo]), "hi": float(hi[j_hi]),
                        "inside": inside})  # fmt: skip
     finite = bool(np.all(np.isfinite(lo)) and np.all(np.isfinite(hi)))
-    sorted_knots = bool(np.all(np.diff(s) >= 0))
-    return {"t": t, "p": p, "knots": s, "lo": lo, "hi": hi, "total": total,
-            "total_lo": float(lo[-1]), "total_hi": float(hi[-1]), "total_ok": total_ok,
-            "scipy_checks": checks,
-            "knots_sorted": sorted_knots,
-            "valid": total_ok and finite and sorted_knots
-            and all(c["inside"] for c in checks)}  # fmt: skip
+    return {"t": t, "p": p, "knots_lo": knots_lo, "knots_hi": knots_hi, "lo": lo, "hi": hi,
+            "total": total, "total_lo": float(lo[-1]), "total_hi": float(hi[-1]),
+            "total_ok": total_ok, "scipy_checks": checks,
+            "max_sin_bracket": float(np.max(s_hi - s_lo)),
+            "valid": total_ok and finite and all(c["inside"] for c in checks)}  # fmt: skip
 
 
 def rho_enclosure(rr: tuple, lam: float, tb: dict) -> tuple[float, float, float]:
@@ -231,9 +285,8 @@ def rho_enclosure(rr: tuple, lam: float, tb: dict) -> tuple[float, float, float]
     t2 = (1.0 - lam) * rr[1] + lam
     a_lo = np.where(t1 > 0, t1, np.where(t2 < 0, -t2, 0.0))
     a_hi = np.maximum(np.abs(t1), np.abs(t2))
-    knots = tb["knots"]
-    j_lo = np.searchsorted(knots, np.clip(a_lo - S1_DELTA_R, 0.0, 1.0), side="right") - 1
-    j_hi = np.searchsorted(knots, np.clip(a_hi + S1_DELTA_R, 0.0, 1.0), side="left")
+    j_lo = np.searchsorted(tb["knots_hi"], np.clip(a_lo - S1_DELTA_R, 0.0, 1.0), side="right") - 1
+    j_hi = np.searchsorted(tb["knots_lo"], np.clip(a_hi + S1_DELTA_R, 0.0, 1.0), side="left")
     j_lo = np.clip(j_lo, 0, S1_SEGMENTS)
     j_hi = np.clip(j_hi, 0, S1_SEGMENTS)
     lo = float(np.mean(tb["lo"][j_lo])) / tb["total_hi"] * (1.0 - S1_REL)
@@ -312,7 +365,7 @@ def calibrate_s1(corr6: np.ndarray, exhausted: np.ndarray) -> dict:
                 "total_hi",
                 "total_ok",
                 "scipy_checks",
-                "knots_sorted",
+                "max_sin_bracket",
                 "valid",
             )
         }  # fmt: skip

@@ -1,0 +1,15 @@
+FIX_REQUIRED
+
+## Blocking item
+
+**The error budget still assumes accuracy bounds for the deployed `sin` and `exp` implementations.** D1 §2 and `tail_enclosure` use two ulps for `sin` and a few ulps for `exp`. NumPy 2.5.3 delegates float64 sine to the platform math library and can select different paths for float64 exponential. Microsoft documents typical UCRT accuracy and allows larger errors. Pinning NumPy therefore does not establish the bounds used to certify every knot. The endpoint and five SciPy comparisons are useful cross-checks, but they leave the other knots unchecked. [NumPy sine source](https://github.com/numpy/numpy/blob/v2.5.3/numpy/_core/src/umath/loops_trigonometric.dispatch.cpp#L197-L212) · [NumPy exponential source](https://github.com/numpy/numpy/blob/v2.5.3/numpy/_core/src/umath/loops_exponent_log.dispatch.c.src#L1214-L1245) · [Microsoft UCRT accuracy documentation](https://learn.microsoft.com/en-us/cpp/c-runtime-library/floating-point-support?view=msvc-170)
+
+**Fix `sim17.py` lines 185–195 and D1 lines 78–84** by identifying the actual math implementations and documenting bounds over the argument ranges used here, or by enclosing the transcendental evaluations directly. One dependency-free option is to bracket sine with adjacent alternating Taylor sums on `[0, π/2]`, and bracket exponential after reducing its argument to `[-1, 0]`, then square the interval back with outward rounding. Use the resulting sine bounds for both the integrand and knot lookup. Keep the existing SciPy checks. I found no evidence of a wrong S1 result. The remaining gap is the basis for certifying one. [sim17.py](/C:/Projetos/refute/.cache/v0517/codex-d1-checkout/docs/validation/v0.5.17/tools/sim17.py:185) · [D1 error budget](/C:/Projetos/refute/.cache/v0517/codex-d1-checkout/docs/validation/v0.5.17/d1/d1-record.md:78)
+
+## Non-blocking findings
+
+- **The rest of the revised budget is sound by inspection.** The `1/128` split and absolute allowance cover the tiny exponential for both thresholds. The last-knot allowance covers the omitted angular interval. Normalizing by the enclosure of \(q(1)\) removes SciPy’s normal-tail value from the decision arithmetic. The stored-correlation interval is propagated before taking the absolute value, including zero when the transformed interval crosses it. The lower and upper searches use the correct sides, and both endpoint indices are legal. The sum, mean, and final-ratio allowances cover the stated arithmetic near the acceptance band once the knot enclosures are established. [sim17.py](/C:/Projetos/refute/.cache/v0517/codex-d1-checkout/docs/validation/v0.5.17/tools/sim17.py:190) · [Correlation lookup](/C:/Projetos/refute/.cache/v0517/codex-d1-checkout/docs/validation/v0.5.17/tools/sim17.py:221)
+- **No additional launch blocker found.** The diff leaves the seed tool, launcher, and toy gate unchanged. Actual attainment and runtime remain unverified.
+
+Reviewed `3e9717d32ab89bd38d911b22104588bfa513aaab` read-only. I ran no phase tools or self-tests and computed no thresholds or results.
+

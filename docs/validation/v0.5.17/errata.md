@@ -46,3 +46,12 @@ approved, published, locked or hashed records get a separate dated correction fi
   last knot covers fl(π/2) to π/2, ρ is normalized by the enclosure of q(1), and stored
   correlations are enclosed before the transform.
 - **Impact:** none on any recorded value; no run since `seeds-1`.
+
+## 2026-12-02: the D1 record, revision 6
+
+- **Source commit:** `3e9717d32ab89bd38d911b22104588bfa513aaab` (revision 5, not approved,
+  published, locked or hashed; no binding run).
+- **Correction:** after Codex round 5 (`FIX_REQUIRED`, one item; [codex-r5/](d1/codex-r5/README.md)),
+  sin and exp in S1's enclosures are bracketed by alternating Taylor sums in IEEE arithmetic
+  instead of relying on the platform's accuracy.
+- **Impact:** none on any recorded value; no run since `seeds-1`.
