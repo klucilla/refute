@@ -36,6 +36,7 @@ MAP_TOLERANCE = 0.25  # a cadence within 0.25 of its grid step from its grid tim
 MIN_PAIRS = 100  # every lag 0..K needs at least this many sample pairs
 REPRO_RTOL = 1e-9  # the fit state must reproduce detrend_parts' trend to this relative error
 PINV_RTOL = 1e-9  # the stored pseudo-inverse must reproduce the fitted coefficients
+PINV_ATOL = 1e-12  # absolute: the flux is about 1; pinv and lstsq differ by about 1e-14
 UNIT = f1.F1_UNIT
 
 
@@ -404,7 +405,7 @@ def _f1c5(t, raw, err, period, t0, duration, mode, sector, base: dict, parts: di
         knots_used = {kn for i in idx for kn in used_knots(state, int(i))}
         for kd in (state["knots"][kn] for kn in sorted(knots_used)):
             got = kd["pinv"] @ raw[kd["idx"]]
-            if not np.allclose(got, kd["coef"], rtol=PINV_RTOL, atol=1e-15):
+            if not np.allclose(got, kd["coef"], rtol=PINV_RTOL, atol=PINV_ATOL):
                 raise NotAssessed("oracle self-check: a pseudo-inverse does not reproduce its fit")
         u = q[idx] * (y[idx] - 2.0 * mu[idx]) / g[idx]
         h = np.zeros(n)

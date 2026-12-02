@@ -441,3 +441,15 @@ def test_taper_is_bartlett_at_the_sample_size():
 def test_bad_mode_is_refused():
     with pytest.raises(ValueError):
         c5.f1c5(np.zeros(3), np.zeros(3), np.ones(3), 1.0, 0.0, 0.1, mode="dt")
+
+
+def test_pinv_self_check_passes_on_a_quiet_curve():
+    """Near-zero fitted slopes and curvatures: pinv and lstsq differ by rounding only."""
+    t = sector()
+    flux = 1.0 + 6e-4 * math.sqrt(2.0 / 3.0) * (
+        np.cos(t * 977.0) + np.cos(t * 1733.3 + 1.0) + np.cos(t * 2531.7 + 2.0)
+    )
+    err = np.full(t.size, SIGMA0)
+    for period, t0 in ((1.0, 2000.3), (1.37, 2000.9)):
+        r = c5.f1c5(t, flux, err, period, t0, BOX, mode="am2")
+        assert r["state"] in ("pass", "fail"), r["reason"]
