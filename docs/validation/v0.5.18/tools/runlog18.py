@@ -91,22 +91,19 @@ CHAIN = {
         "output": GEOMETRY,
         "after": ["seeds-1"],
         "reads": [V0517_CHECK],
-        # sim18.py changed after geometry-1 ran (Codex round 4: the binding form only); its later
-        # users require the code geometry-1 ran to be unchanged: every other pinned file whole, and
-        # in sim18.py the functions it called and every module-level assignment, by their source
-        # at the head where it ran (the D1 record, revision 2, section 8)
-        "pin": [p for p in SIM_PIN if p != f"{T}/sim18.py"],
-        "pin_functions": {
-            f"{T}/sim18.py": [
-                "s1_parameters",
-                "star_slots",
-                "star_geometry",
-                "arm_depths",
-                "_geometry_job",
-                "run_geometry",
-                "provenance",
-                "write_out",
-            ]
+        # sim18.py changed after geometry-1 ran (Codex rounds 4 and 5: the binding form only). Its
+        # later users verify the historical blob against the launch receipt and compare the
+        # complete ordered module AST, exempting only the bodies of `occurrence` and `tally` and
+        # the undecorated `arm_variances` and `cell_quadratic` additions (the D1 record, section 8)
+        "pin": [
+            *[p for p in SIM_PIN if p != f"{T}/sim18.py"],
+            "docs/validation/v0.5.16/tools/seeds.py",
+        ],
+        "pin_ast": {
+            f"{T}/sim18.py": {
+                "exempt_bodies": ["occurrence", "tally"],
+                "added": ["cell_quadratic", "arm_variances"],
+            }
         },
     },
     "timing-1": {
@@ -253,22 +250,40 @@ def succeeded(log: list[dict], attempt: str) -> tuple[dict | None, dict | None]:
     return bs[0], a
 
 
-def source_parts(src: str, names: list[str]) -> dict:
-    """The named top-level functions' source and every module-level import and assignment."""
+def module_shape(src: str, exempt_bodies: list[str], added: list[str]) -> list[str]:
+    """The complete ordered module AST (every top-level node, decorators, defaults and entry
+    points included), with only the bodies of ``exempt_bodies`` blanked and the undecorated
+    top-level functions named in ``added`` removed. A decorated ``added`` function raises."""
     tree = ast.parse(src)
-    funcs = {
-        n.name: ast.get_source_segment(src, n)
-        for n in tree.body
-        if isinstance(n, ast.FunctionDef) and n.name in names
-    }
-    if set(funcs) != set(names):
-        raise KeyError(sorted(set(names) - set(funcs)))
-    module = [
-        ast.get_source_segment(src, n)
-        for n in tree.body
-        if isinstance(n, ast.Assign | ast.AnnAssign | ast.Import | ast.ImportFrom)
-    ]
-    return {"functions": funcs, "module": module}
+    out = []
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name in added:
+            if node.decorator_list:
+                raise ValueError(f"{node.name} is decorated")
+            continue
+        if isinstance(node, ast.FunctionDef) and node.name in exempt_bodies:
+            node = ast.FunctionDef(
+                name=node.name,
+                args=node.args,
+                body=[ast.Pass()],
+                decorator_list=node.decorator_list,
+                returns=node.returns,
+                type_comment=node.type_comment,
+                type_params=getattr(node, "type_params", []),
+            )
+        out.append(ast.dump(node, include_attributes=False))
+    return out
+
+
+def pin_ast_ok(path: str, rule: dict, receipt_sha: str | None, head: str) -> bool:
+    """The blob at the head where the prerequisite ran must match its launch receipt; then the
+    module shapes, old and current, must be equal under the rule."""
+    then = _git("show", f"{head}:{path}")
+    if hashlib.sha256(then).hexdigest() != receipt_sha:
+        return False
+    old = module_shape(then.decode("utf-8"), rule["exempt_bodies"], [])
+    now = module_shape((ROOT / path).read_text("utf-8"), rule["exempt_bodies"], rule["added"])
+    return old == now
 
 
 def problems_for(attempt: str, log: list[dict], executed: dict, env: dict) -> list[str]:
@@ -289,13 +304,10 @@ def problems_for(attempt: str, log: list[dict], executed: dict, env: dict) -> li
         for path in CHAIN[prior]["pin"]:
             if b["executed_sha256"].get(path) != executed.get(path):
                 bad.append(f"prerequisite {prior}: {path} differs from when it ran")
-        for path, names in CHAIN[prior].get("pin_functions", {}).items():
+        for path, rule in CHAIN[prior].get("pin_ast", {}).items():
             try:
-                then = _git("show", f"{b['head']}:{path}").decode("utf-8")
-                same = source_parts(then, names) == source_parts(
-                    (ROOT / path).read_text("utf-8"), names
-                )
-            except (subprocess.CalledProcessError, KeyError, SyntaxError):
+                same = pin_ast_ok(path, rule, b["executed_sha256"].get(path), b["head"])
+            except (subprocess.CalledProcessError, KeyError, SyntaxError, ValueError):
                 same = False
             if not same:
                 bad.append(f"prerequisite {prior}: the code it ran in {path} differs")
@@ -320,8 +332,6 @@ def problems_for(attempt: str, log: list[dict], executed: dict, env: dict) -> li
             proj = {}
         if proj.get("nrr5_fits_one_batch") is not True:
             bad.append("the frozen projection does not fit NR-R5 in one batch")
-    if spec.get("night") and workers_now() != 20:
-        bad.append(f"{attempt} launches only with 20 workers, its window outside business hours")
     return bad
 
 
@@ -389,6 +399,8 @@ def main() -> int:
     tree_bad, head, remote, patch = tree_problems()
     problems += tree_bad
     workers = workers_now()
+    if spec.get("night") and workers != 20:
+        problems.append(f"{a.attempt} requires 20 workers outside business hours")
     if problems:
         print(json.dumps({"refused": problems}), file=sys.stderr)
         return 2

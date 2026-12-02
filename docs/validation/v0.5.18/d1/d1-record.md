@@ -1,4 +1,4 @@
-# v0.5.18 D1 record (revision 1, 2026-12-02; Codex round 4 applied the same day)
+# v0.5.18 D1 record (revision 1, 2026-12-02; Codex rounds 4 and 5 applied the same day)
 
 Labels: `exploratory`, `method_status: not_validated`. Charter: `docs/plans/v0.5.18-charter.md` at
 2cb2b8999e03549a933309a2fb6875c0305b0f66 (OPEN-V0518), amended by AMEND-V0518-1. Specification:
@@ -42,8 +42,10 @@ records only).
   corrected.
 - **True variance per arm** (Codex round 4, item 3). Each row reports, per arm, q_dᵀ C_cell q_d
   with q_d,i = q_i (1 − d_i), d the arm's injected depth at cadence i and C_cell the generating
-  raw-noise covariance (W: s0² I; R6 and its stresses: s0² I + RMS² K, before S1's lift); the
-  pre-injection sigma_true² is kept beside it (`sim18.arm_variances`).
+  raw-noise covariance (W: s0² I; R6 and R6 + S2: C = s0² I + RMS² K). "For S1, use
+  C_cell = C + πλ L(ssᵀ − QCQᵀ)Lᵀ, where L = CQᵀ(QCQᵀ)⁻¹ and s = sqrt(diag(QCQᵀ))." (Codex round
+  5, item 4.) The pre-injection sigma_true² is kept beside it (`sim18.arm_variances`,
+  `sim18.cell_quadratic`; tested).
 - **Scoring.** The oracle runs on the null and the red arm of every scored slot, in mode none:
   `f1c5(t, F_arm, err, P, t0, 2.5 h, mode="none")`. Its embedded baseline is F1 at 774ce6e8 on
   the same input.
@@ -100,7 +102,9 @@ records only).
   contrast identity makes that version's R1 bound `unresolved`. Evaluate baseline R1 on every
   baseline-assessed red row using the geometry's q, independently of correction 5's assessment."
   (Codex round 4, item 4.) The geometry preflight's incompatible-S1 result stays `unresolved`
-  without running that cell.
+  without running that cell. "Return `joint_pass=None` after any failed invariant and
+  `r1_red_pass=None` for the version with a failed identity. Propagate either `None` as
+  `unresolved` in the corresponding cell result." (Codex round 5, item 4.)
 - **N1 and R1 bounds.** "Report one-sided N1/R1 Clopper–Pearson upper bounds for class 0 in each
   cell at α = 0.05/6." (Codex round 4, item 2.) Reported, not binding (OPEN-V0518, item 3).
 - **Baseline.** F1 at 774ce6e8 is scored on the same inputs, with the same gates and bounds and
@@ -145,7 +149,9 @@ downloaded.
 - **Stage B,** only if Stage A has no gap. The same inputs are scored once with
   `f1c5(..., mode="am2", sector=<the product's sector>)`. "Stage B uses the verified Stage A
   arrays. Record worker failures as gaps and preserve Stage A baseline counts independently of
-  Stage B completion." (Codex round 4, item 1.) The baseline column of the report comes from Stage
+  Stage B completion." (Codex round 4, item 1.) "Record exceptions from both `submit()` and
+  `result()` as per-star worker gaps." A Stage B curve-hash difference raises, so it is recorded
+  as that star's gap and its rows count as lost (Codex round 5, item 3). The baseline column of the report comes from Stage
   A's rows; a star Stage B did not complete counts its correction 5 rows as missing (lost).
   - **Baseline check.** The embedded baseline is compared row by row with Stage A. A difference
     is a recorded gap of that row, reported.
@@ -211,12 +217,16 @@ downloaded.
   outside business hours." (Codex round 4, item 5.)
 - **Prerequisites** need a single clean launch with unchanged outputs and pinned files, and the
   same environment.
-- **geometry-1's pin.** `sim18.py` changed after `geometry-1` ran (Codex round 4: the binding
-  form, the per-arm variance and the tally's flags only). Its later users therefore pin every
-  other file of the simulation whole and, in `sim18.py`, the functions `geometry-1` called
-  (`s1_parameters`, `star_slots`, `star_geometry`, `arm_depths`, `_geometry_job`,
-  `run_geometry`, `provenance`, `write_out`) with every module-level import and assignment, by
-  their source at the head where it ran (`runlog18.source_parts`; tested).
+- **geometry-1's pin.** `sim18.py` changed after `geometry-1` ran (Codex rounds 4 and 5: the
+  binding form, the per-arm variance and the tally only). Its later users pin every other file of
+  the simulation whole, `docs/validation/v0.5.16/tools/seeds.py` included, and, for `sim18.py`:
+  "Verify the historical blob against the launch receipt and compare the complete ordered module
+  AST. Exempt only the bodies of `occurrence` and `tally` and the verified undecorated
+  `arm_variances` addition. Preserve all other nodes, including entry points, decorators and
+  defaults." (Codex round 5, item 2.) The undecorated helper `cell_quadratic`, added by round 5's
+  item 4, is exempt with `arm_variances` (`runlog18.module_shape`, `pin_ast_ok`; tested).
+- **Night launches.** The check uses the worker count selected at launch (one snapshot, Codex
+  round 5, item 1).
 - **Locked versions.** numpy and scipy are those of `uv.lock`; read files are their committed
   blobs.
 - **Every launch** needs a clean tree at a `HEAD` equal to `origin/main` and to `git ls-remote`.

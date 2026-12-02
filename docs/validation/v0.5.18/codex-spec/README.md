@@ -88,3 +88,19 @@ not Codex's text: `geometry-1`'s pin moved from the whole of `sim18.py` to the f
 (the D1 record, section 8), needed because Codex's fixes change `sim18.py` after `geometry-1`.
 The fixes touch NR-R5's coverage and the launcher's rules, so they go back to Codex (round 5).
 Rounds used: 4 of 10.
+
+## Round 5 (block CY: a check of round 4's fixes, the same thread)
+
+| | |
+| --- | --- |
+| Reviewed | `706a7e76444dea56311f3af8cdc6eb6d201720f4`, the diff from `d35787d5`, the same checkout moved to that commit |
+| Prompt | [`prompt-r5.md`](prompt-r5.md), 1,639 bytes, SHA-256 `d8312fb8f34de50eba3d318cbe01c09d188c4ab9675ef3c934bf57a617f407d1` |
+| Answer, unchanged | [`answer-r5.md`](answer-r5.md), 2,357 bytes, SHA-256 `7175eca63bff91152d920d8f469320896e459419940d31668df03c64b383138b` |
+| Thread | `01a23765-2ff2-7371-b700-5462a2baba37` (resumed) |
+| Usage, as the resumed run reports it | 6,070,078 input tokens (5,730,944 cached), 37,743 output tokens (21,459 reasoning) |
+| Verdict | `FIX_REQUIRED`: round 4's sizing, receipt, prerequisite, timeout and disk fixes confirmed; the pin, NR-R5's remaining gaps, S1's variance and the tally's unresolved values to fix |
+
+**Applied, with Codex's texts** (the D1 record, the errata log, `runlog18.py`, `nrr5.py`,
+`sim18.py`, the tests: 24 pass, JUnit XML: tests 24, failures 0, errors 0, skipped 0). Not
+Codex's text: the helper `cell_quadratic` (S1's variance) is exempt from the pin with
+`arm_variances`. The pin is a rule of the order proof, so round 6 checks it. Rounds used: 5 of 10.

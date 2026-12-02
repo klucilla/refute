@@ -24,3 +24,11 @@ approved, published, locked or hashed records get a separate dated correction fi
   wording, N1/R1 upper bounds and R6-dt texts. Impact: no run that counts existed; `seeds-1` and
   `geometry-1` (non-binding, deterministic) used no changed code (the geometry pin is tested on
   the current file).
+- **2026-12-02, block CY (Codex round 5).** Source: `706a7e76`. Correction, with Codex's texts:
+  one worker-count snapshot for night launches; `geometry-1`'s pin replaced by the receipt-checked
+  complete module AST (only `occurrence` and `tally` bodies exempt, `arm_variances` and its helper
+  `cell_quadratic` added undecorated; `seeds.py` pinned); NR-R5's expected counts keep the whole
+  per-star record, `submit()` failures are gaps, a Stage B curve-hash difference raises into a gap;
+  S1's true variance uses the lifted covariance; a failed invariant sets `joint_pass` to None and a
+  failed identity sets that version's `r1_red_pass` to None (`unresolved`). Impact: no run that
+  counts existed; the pin holds on the current file (tested).

@@ -169,10 +169,29 @@ def inject(t, f, period, t0, depths) -> np.ndarray:
     return f * (1.0 - depth * prof)
 
 
-def arm_variances(t, q: np.ndarray, period, t0, arms: dict, scen: str) -> dict:
-    """Each arm's true contrast variance q_d' C q_d, q_d,i = q_i (1 - d_i), d the arm's injected
-    depth at cadence i, C the cell's generating raw-noise covariance (W: s0^2 I; R6 and its
-    stresses: s0^2 I + RMS^2 K, before S1's lift) (Codex round 4, item 3)."""
+def cell_quadratic(t, geo: dict, qd: np.ndarray, cell: str, s1=None) -> np.ndarray:
+    """q_d' C_cell q_d for each column of qd (n x c). C_cell: W s0^2 I; R6 and R6-S2
+    C = s0^2 I + RMS^2 K; R6-S1 C + pi lam L (s s' - Q C Q') L', L = C Q' (Q C Q')^-1 and
+    s = sqrt(diag(Q C Q')) over the active slots (Codex round 5, item 4)."""
+    if cell == "W":
+        return SIGMA0**2 * np.einsum("ij,ij->j", qd, qd)
+    cqd = SIGMA0**2 * qd + RMS**2 * v16.k_times(t, qd.copy(), TAU)  # C q_d
+    var = np.einsum("ij,ij->j", qd, cqd)
+    if cell == "R6-S1":
+        pi, lam = s1
+        qa = geo["q"][geo["active"]]
+        cov = geo["cov_r6_active"]
+        w = np.linalg.solve(cov, qa @ cqd)  # L' q_d (m_a x c)
+        s = np.sqrt(np.diag(cov))
+        var = var + pi * lam * ((s @ w) ** 2 - np.einsum("ij,ij->j", w, cov @ w))
+    return var
+
+
+def arm_variances(t, geo: dict, j: int, period, t0, arms: dict, cell: str, s1=None) -> dict:
+    """Each arm's true contrast variance q_d' C_cell q_d, q_d,i = q_i (1 - d_i), d the arm's
+    injected depth at cadence i, C_cell the cell's generating raw-noise covariance (Codex rounds 4
+    and 5)."""
+    q = geo["q"][j]
     kk = np.floor((t - t0) / period + 0.5)
     prof = (np.abs(t - (t0 + kk * period)) <= BOX / 2.0).astype(float)
     odd = np.mod(kk, 2) == 1
@@ -180,10 +199,7 @@ def arm_variances(t, q: np.ndarray, period, t0, arms: dict, scen: str) -> dict:
     for arm in ("null", "red"):
         d = np.where(odd, arms[arm]["odd"], arms[arm]["even"]) * prof
         cols.append(q * (1.0 - d))
-    qd = np.stack(cols, axis=1)  # n x 2
-    var = SIGMA0**2 * np.einsum("ij,ij->j", qd, qd)
-    if scen != "W":
-        var = var + RMS**2 * np.einsum("ij,ij->j", qd, v16.k_times(t, qd.copy(), TAU))
+    var = cell_quadratic(t, geo, np.stack(cols, axis=1), cell, s1)
     return {"null": float(var[0]), "red": float(var[1])}
 
 
@@ -241,7 +257,7 @@ def occurrence(
         tm["oracle"] = tm.get("oracle", 0.0) + time.process_time() - t_c
         tm["calls"] = tm.get("calls", 0) + 2
         row |= {"var_true": sdt**2, "k": k, "null": _arm(r0, k, 1.5), "red": _arm(r1, k, 1.0)}
-        row["var_true_arm"] = arm_variances(t, geo["q"][j], p, t0, arms, scen)
+        row["var_true_arm"] = arm_variances(t, geo, j, p, t0, arms, cell, s1)
         row["invariant"] = _invariant(r0, r1)
         if mode == "none":
             # R1 (a = 1) by the mode-none identity c = q'F with the geometry's q, checked per
@@ -378,21 +394,30 @@ def tally(rep: dict) -> dict:
                 }
             )
         idk = "identity_ok" if version == "c5" else "identity_ok_baseline"
+        id_fail = sum(
+            1
+            for o in rep["occurrences"]
+            for r in o["rows"]
+            if "lost" not in r and r.get(idk) is False
+        )
+        if id_fail:
+            # a failed mode-none identity makes this version's R1 unresolved (Codex round 5)
+            for c in classes:
+                c["r1_red_pass"] = None
         out[version] = {
             "classes": classes,
             "joint_pass": all(all(c["gates"].values()) for c in classes),
-            # a failed mode-none identity makes this version's R1 bound unresolved
-            "r1_identity_failures": sum(
-                1
-                for o in rep["occurrences"]
-                for r in o["rows"]
-                if "lost" not in r and r.get(idk) is False
-            ),
+            "r1_identity_failures": id_fail,
         }
-    # any failed invariance makes the cell's envelope unresolved (the charter, section 4)
-    out["invariance_failures"] = sum(
+    # any failed invariance makes the cell's envelope unresolved (the charter, section 4): the
+    # joint pass is None, propagated as `unresolved` in the cell's result (Codex round 5)
+    inv_fail = sum(
         1 for o in rep["occurrences"] for r in o["rows"] if "lost" not in r and not r["invariant"]
     )
+    out["invariance_failures"] = inv_fail
+    if inv_fail:
+        for version in ("c5", "baseline"):
+            out[version]["joint_pass"] = None
     return out
 
 

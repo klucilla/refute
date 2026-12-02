@@ -209,7 +209,7 @@ def stage_b(args: tuple) -> dict:
     os.close(fd)
     t, f, s = arrays
     if sp.input_sha256(t, f, s) != star["curve_input_sha256"]:
-        return {"star": index, "gaps": ["the normalized curve differs at stage B"], "rows": []}
+        raise ValueError("the normalized curve differs at stage B")
     sector = int(star["product"]["sector"])
     a_by = {(r["slot"], r["arm"]): r for r in a_rows}
     rows, gaps = [], []
@@ -346,11 +346,19 @@ def summarize(stars_a: list[dict], stars_b: list[dict], seed_of) -> dict:
 
 
 def _collect(ex, fn, args_list: list, stars: list) -> list[dict]:
-    """Every star's result in order; a worker's failure is a recorded gap of that star."""
-    futs = [ex.submit(fn, a) for a in args_list]
+    """Every star's result in order; an exception from ``submit()`` or ``result()`` is a recorded
+    worker gap of that star (Codex round 5, item 3)."""
+    futs = []
+    for a in args_list:
+        try:
+            futs.append(ex.submit(fn, a))
+        except Exception as exc:  # noqa: BLE001
+            futs.append(exc)
     res = []
     for a, fut in zip(args_list, futs, strict=True):
         try:
+            if isinstance(fut, Exception):
+                raise fut
             res.append(fut.result())
         except Exception as exc:  # noqa: BLE001
             i = a[0]
@@ -383,7 +391,7 @@ def run(out: Path) -> int:
     expect = {}
     for cls in ("quiet", "active"):
         for p in result["classes"][cls]["per_star"]:
-            expect[p["tic"]] = {arm: p[arm] for arm in ARMS}
+            expect[p["tic"]] = p  # a missing arm becomes Stage A's gap (Codex round 5, item 3)
     stars = man["stars"]
     doc = {
         "schema": "refute-v0518-nrr5-1",

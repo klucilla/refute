@@ -216,6 +216,27 @@ def test_tally_gates():
     t2 = sim18.tally(rep)
     assert t2["invariance_failures"] == 1
     assert t2["baseline"]["r1_identity_failures"] == 1 and t2["c5"]["r1_identity_failures"] == 0
+    # unresolved: the joint pass after a failed invariant, R1 for the version that failed
+    assert t2["c5"]["joint_pass"] is None and t2["baseline"]["joint_pass"] is None
+    assert all(c["r1_red_pass"] is None for c in t2["baseline"]["classes"])
+    assert all(c["r1_red_pass"] is not None for c in t2["c5"]["classes"])
+
+
+def test_cell_quadratic_s1(sector):
+    geo = sim18.star_geometry(sector, 3)
+    act = geo["active"]
+    q, cov = geo["q"], geo["cov_r6_active"]
+    j, k = int(act[0]), int(act[1])
+    qd = (q[j] + q[k])[:, None]
+    base = float(sim18.cell_quadratic(sector, geo, qd, "R6")[0])
+    jj, kk = 0, 1  # their positions among the active slots
+    assert base == pytest.approx(cov[jj, jj] + cov[kk, kk] + 2 * cov[jj, kk], rel=1e-9)
+    pi, lam = 0.3, 0.4
+    s = np.sqrt(np.diag(cov))
+    want = base + pi * lam * ((s[jj] + s[kk]) ** 2 - (cov[jj, jj] + cov[kk, kk] + 2 * cov[jj, kk]))
+    got = float(sim18.cell_quadratic(sector, geo, qd, "R6-S1", (pi, lam))[0])
+    assert got == pytest.approx(want, rel=1e-9)
+    assert float(sim18.cell_quadratic(sector, geo, qd, "R6-S2")[0]) == base
 
 
 def test_arm_variances_white(sector):
@@ -223,7 +244,7 @@ def test_arm_variances_white(sector):
     j = 0
     s = geo["slots"][j]
     arms = sim18.arm_depths(float(geo["sd"]["W"][j]), j, 1.5)
-    v = sim18.arm_variances(sector, geo["q"][j], s["period"], s["t0"], arms, "W")
+    v = sim18.arm_variances(sector, geo, j, s["period"], s["t0"], arms, "W")
     q = geo["q"][j]
     kk = np.floor((sector - s["t0"]) / s["period"] + 0.5)
     prof = np.abs(sector - (s["t0"] + kk * s["period"])) <= sim18.BOX / 2.0
@@ -232,7 +253,7 @@ def test_arm_variances_white(sector):
     # the null arm's true variance is (1 - b)^2 sigma_true^2 (q lives on the box)
     assert v["null"] == pytest.approx((1 - b) ** 2 * float(geo["sd"]["W"][j]) ** 2, rel=1e-9)
     assert v["red"] < v["null"]
-    vr = sim18.arm_variances(sector, q, s["period"], s["t0"], arms, "R6")
+    vr = sim18.arm_variances(sector, geo, j, s["period"], s["t0"], arms, "R6")
     assert vr["null"] > v["null"]
 
 
@@ -338,25 +359,37 @@ def test_summarize_side_by_side():
     assert q["red"]["correction_5"]["rejected"] == 49
 
 
-def test_source_parts_pins_functions():
-    src = "A = 1\n\ndef f():\n    return A\n\ndef g():\n    return 2\n"
-    changed_g = src.replace("return 2", "return 3")
-    assert runlog18.source_parts(src, ["f"]) == runlog18.source_parts(changed_g, ["f"])
-    assert runlog18.source_parts(src, ["f"]) != runlog18.source_parts(
-        src.replace("A = 1", "A = 2"), ["f"]
+def test_module_shape_exempts_only_the_named_bodies():
+    src = (
+        "import sys\nA = 1\n\ndef f(x=1):\n    return A\n\ndef occ():\n    return 2\n\n"
+        "if __name__ == '__main__':\n    f()\n"
     )
-    with pytest.raises(KeyError):
-        runlog18.source_parts(src, ["h"])
+    shape = runlog18.module_shape(src, ["occ"], [])
+    # an exempt body may change; an addition may be inserted, undecorated
+    added = src.replace("return 2", "return 3").replace(
+        "A = 1\n", "A = 1\n\ndef new():\n    pass\n"
+    )
+    assert runlog18.module_shape(added, ["occ"], ["new"]) == shape
+    for change in (
+        src.replace("x=1", "x=2"),  # a default
+        src.replace("    f()", "    f(2)"),  # the entry point
+        src.replace("import sys\n", "import sys\nsys.path.insert(0, 'x')\n"),  # a top-level call
+        src.replace("def f(", "@staticmethod\ndef f("),  # a decorator
+        src.replace("def occ():", "def occ(y):"),  # an exempt function's signature
+    ):
+        assert runlog18.module_shape(change, ["occ"], []) != shape
+    with pytest.raises(ValueError):
+        runlog18.module_shape(added.replace("def new", "@staticmethod\ndef new"), ["occ"], ["new"])
 
 
 def test_geometry_pin_holds_on_the_current_sim18():
     log = runlog18.entries()
     b, a = runlog18.succeeded(log, "geometry-1")
     assert a is not None
-    names = runlog18.CHAIN["geometry-1"]["pin_functions"][runlog18.T + "/sim18.py"]
-    then = runlog18._git("show", f"{b['head']}:{runlog18.T}/sim18.py").decode("utf-8")
-    now = (ROOT / runlog18.T / "sim18.py").read_text("utf-8")
-    assert runlog18.source_parts(then, names) == runlog18.source_parts(now, names)
+    path = runlog18.T + "/sim18.py"
+    rule = runlog18.CHAIN["geometry-1"]["pin_ast"][path]
+    assert runlog18.pin_ast_ok(path, rule, b["executed_sha256"][path], b["head"])
+    assert not runlog18.pin_ast_ok(path, rule, "0" * 64, b["head"])  # the receipt is checked
 
 
 def test_night_attempts():
