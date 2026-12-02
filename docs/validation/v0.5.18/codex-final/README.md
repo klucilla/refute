@@ -38,5 +38,31 @@ total (2,352.625 s) and the frozen projection recompute from the records.
    hours (a deviation); the archive's Drive manifest is linked in the report; the gate can verify
    correction 5's committed aggregate and its provenance, not re-derive its per-star intervals.
 
-**Also in this commit, found in block DA:** CI on `main` was red on most of the phase's pushes (two
+## Check of the fixes (the same thread)
+
+| | |
+| --- | --- |
+| Reviewed | `42e0a7c34401dad4e58c1fc8fdf427743f567832`, the diff from `e1c7bbf1`, the same checkout moved to that commit |
+| Prompt | [`prompt-r2.md`](prompt-r2.md), 1,851 bytes, SHA-256 `672c514dc1e5fd06a50614f018444e709b8ed50407caa0cda3aa7bebf2542867` |
+| Answer, unchanged | [`answer-r2.md`](answer-r2.md), 2,213 bytes, SHA-256 `5196b45578d34edacff1b55bdad07241a501052bd853c4c16c0d266e949ea967` |
+| Thread | `01a238e3-dd34-7370-a5ec-d7d89641bd22` (resumed) |
+| Usage, as the resumed run reports it | 3,668,434 input tokens (3,477,632 cached), 17,599 output tokens (7,125 reasoning) |
+| Verdict | `FIX_REQUIRED`: the earlier findings applied faithfully; the tolerance change consistent with B1 and the specification's §§4, 7 and 10 |
+
+**Applied:**
+1. ROADMAP: the opening terms on caps and NR-R5 marked as superseded by amendment 1; the local
+   amendment record linked; D2 issued after the recount was reviewed.
+2. The archive's status: at `42e0a7c3` it was pending; in the next commit the archive is done and
+   its manifests are named in the report ("Caps"), so "archived" holds there. The report states
+   this check's result.
+3. The residual covariance: Codex's sentence ("the frozen full linear smoother A, with fit
+   selections and clips held fixed"), with Aᵀh = 0 (the specification, §9, item 2).
+
+**Not applied:** the tests' Linux coverage. Codex proposes moving `import jobrun` in
+`tools/runlog18.py` into `main()` and removing the module-level skips. `tools/runlog18.py`'s
+SHA-256 is in every launch receipt of the run log; changing it after the phase's runs would make
+the committed launcher differ from the one the receipts name. The 37 tests stay on the Windows CI
+jobs; the refactor is left to #59. No further round: the remaining fixes are wording.
+
+**Also in the commit `42e0a7c3`, found in block DA:** CI on `main` was red on most of the phase's pushes (two
 test-only causes, fixed forward; the report's deviations and the errata).

@@ -103,13 +103,13 @@ OPEN-V0518), which cites the charter's commit `2cb2b8999e03549a933309a2fb6875c03
 - **The N1 and R1 bounds** (OPEN-V0518, item 3): reported, not binding. Criterion 1 binds only the
   joint six-gate pass lower bound ≥ 0.95 in every binding cell (α = 0.05/6 per bound over those
   cells, or as D1 fixes before measurement).
-- **Caps** (OPEN-V0518, item 4): 150 CPU-h, run outside business hours with at most 20 workers,
+- **Caps** (OPEN-V0518, item 4; its stop as superseded by amendment 1, item 3, below): 150 CPU-h, run outside business hours with at most 20 workers,
   BelowNormal, in resumable batches of at most 30 minutes; 0 GB of downloads; 2 GB peak disk. If
   D1's timing projects the binding measurement above the cap, the agent stops before any binding run
   and returns the stop to the maintainer with the projection; criterion 1 is not recorded "not run".
-- **NR-R5** (OPEN-V0518, item 5): approved, as an exception to DIRECTION-2026-11-30 item 2, with
-  exactly the charter's §5 procedure: once, after §4's binding measurement completes, reported only,
-  exploratory and post hoc.
+- **NR-R5** (OPEN-V0518, item 5; its order superseded by amendment 1, item 2, below): approved, as
+  an exception to DIRECTION-2026-11-30 item 2, with exactly the charter's §5 procedure: once, after
+  §4's binding measurement completes, reported only, exploratory and post hoc.
 - **Reviews authorized** (OPEN-V0518, item 6): (a) the blind review of the specification, before
   the measurement, and (b) the phase gate, each one fresh read-only Fable session run by the
   adviser, about 300,000 tokens. Handoffs to the adviser are pauses, not approvals. Codex findings
@@ -119,9 +119,10 @@ OPEN-V0518), which cites the charter's commit `2cb2b8999e03549a933309a2fb6875c03
 - **Carried labels:** v0.5.13's, v0.5.16's and v0.5.17's, literally (the charter's header).
 - **Run log:** [docs/validation/v0.5.18/run-log.jsonl](docs/validation/v0.5.18/run-log.jsonl);
   errata: [docs/validation/v0.5.18/errata.md](docs/validation/v0.5.18/errata.md).
-- **Amendment 1** ([AMEND-V0518-1](https://github.com/klucilla/refute/issues/218#issuecomment-7354400310)):
-  NR-R5 ran once before §4 (its attempt `nrr5-1` ended before writing; the maintainer approved an
-  artifact recount as verification, decision D1 of block CZ), and after it the maintainer decided
+- **Amendment 1** ([AMEND-V0518-1](https://github.com/klucilla/refute/issues/218#issuecomment-7354400310);
+  [record](docs/validation/v0.5.18/approvals/AMEND-V0518-1.md)), the operative order: NR-R5 ran
+  once before §4 (its attempt `nrr5-1` ended before writing; the maintainer approved an artifact
+  recount as verification, decision D1 of block CZ); after reviewing the recount the maintainer decided
   (D2, [#218, comment 7360727198](https://github.com/klucilla/refute/issues/218#issuecomment-7360727198))
   that §4's binding measurement does not run: criterion 1 is recorded "not run by the
   maintainer's decision", not a failure, and #224's count stays 1 of 3.

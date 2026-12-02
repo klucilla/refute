@@ -60,3 +60,10 @@ The maintainer's decision D1, given in chat and recorded on #218 (comment 735942
 recount as verification (Process diet 2, item 4), not a rerun. Its tool is `tools/nrr5_recount.py`,
 launched once as `recount-1` by `tools/runlog18.py`. Its result is labelled "artifact recount
 (verification)" and goes to `nrr5-recount.json`. This gap stays recorded.
+
+## Archive (2026-12-02, block DA)
+The run folder `.cache/v0518/runs/0005/` was archived to the Drive
+(`K:\Meu Drive\Pessoal\Projetos\refute\v0518-cache-2026-12-02\block-da\v0518\runs\0005\`), its
+122 files checked against [`run-0005-manifest.json`](run-0005-manifest.json) and against the
+block's Drive manifest `MANIFEST-v0518.json`, and then deleted from the project folder (the
+report, "Caps").

@@ -85,3 +85,9 @@ approved, published, locked or hashed records get a separate dated correction fi
     `tests/test_v0518_recount.py` skip off Windows, since `tools/runlog18.py` imports the
     Windows-only `jobrun`. `cy_texts.py`'s proof of block CY (`applied-proof-r3.json`) replayed the
     test file's bytes at that revision and is not affected. Impact: no tool, record or result.
+- **2026-12-02, block DA (the check of the final review's fixes, on `42e0a7c3`).** `ROADMAP.md`'s
+  opening terms on caps and NR-R5 marked as superseded by amendment 1; the report's residual
+  covariance sentence made exact (Codex's text); `nrr5/gap-1.md` gained an "Archive" section (the
+  run folder archived to the Drive, checked against its manifest, then deleted locally), since its
+  "kept unchanged" no longer describes the project folder. Not applied: moving `runlog18.py`'s
+  `import jobrun` (the run log's receipts record that file's bytes). Impact: none on any number.
