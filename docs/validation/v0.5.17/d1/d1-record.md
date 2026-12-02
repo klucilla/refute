@@ -1,4 +1,4 @@
-# v0.5.17 D1 record: the design, fixed before any binding run (revision 4)
+# v0.5.17 D1 record: the design, fixed before any binding run (revision 5)
 
 Labels: `exploratory`, `method_status: not_validated`; carried, literally: v0.5.13: 'closed with
 declared limits (gate REFUTED: criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null
@@ -12,7 +12,9 @@ Revision 2 (`9a59af30`) applied them, with S1 read as a floor; Codex round 2 `FI
 `TARGET_CHANGE` on the floor, five blocking items ([codex-r2/](codex-r2/README.md)). Revision 3
 (`d409a230`) restored the per-state target with a two-parameter S1 law (§2); Codex round 3
 `FIX_REQUIRED`, `READING` on the law, one blocking item, the floating-point error budget of the
-enclosures ([codex-r3/](codex-r3/README.md)). This revision 4 adds it. Revisions 2 to 4 were written **with the toy self-test's results known** (run log seq 1, attempt
+enclosures ([codex-r3/](codex-r3/README.md)). Revision 4 (`a0f9996e`) added it; Codex round 4
+`FIX_REQUIRED`, two blocking items on that budget ([codex-r4/](codex-r4/README.md)). This revision 5
+closes them. Revisions 2 to 5 were written **with the toy self-test's results known** (run log seq 1, attempt
 `selftest-toy-1`, its own self-test streams, 12 stars: the one-factor λ 0.219 to 0.230 per G, the
 N1 ratio 4.25 to 4.36 when the I ratio is 4, base ρ_I 0.0027 to 0.0029 and ρ_N1 0.0052 to 0.0055;
 the toy thresholds on the plateau of §3). Before it, only that toy and the collision check
@@ -73,19 +75,29 @@ sets anything here; S1's law was chosen with toy-1's ratios known, as §2 states
   Sterbenz's lemma), each segment's integral is enclosed by its end values; the cumulative sums
   give lower and upper values at the knots r_k = fl(sin u_k). p11 is even in r and nondecreasing
   in |r|, so a pair's value is enclosed by the knots around it. **Error budget** (each term an
-  outward widening, with its bound): (i) each knot's h widened by 1e-9 (A + B), A and B its two
-  exponentials, covering exp's rounding, its argument's (|x| ≤ 745 below underflow) and sin's
-  (2 ulp; for B, through 1 − sin u ≥ 0.012 where B does not underflow), at most 2e-11 relative;
-  (ii) each cumulative sum widened by a relative 1e-9, covering the sequential sum of 2²⁰ terms
-  (γ ≤ 1.2e-10), the products and the division by π; (iii) the transformed correlation
-  a = |(1 − λ) r + λ| widened by 1e-12 for the lookup (its rounding and the knots' 2 ulp, about
-  3e-15): the **lower** value is read at the last knot at or below a − 1e-12, the **upper** at the
-  first knot at or above a + 1e-12; (iv) each mean over pairs, divided by p(1 − p), widened by a
-  relative 1e-9 (pairwise summation of at most 2²¹ terms, ≤ 2.3e-10); (v) each final ratio
-  widened by 1e-12 absolute (its divisions and products, ≤ 1e-13). The enclosure is **valid** only if the
+  outward widening, with its bound): (i) **h at each knot** is enclosed by [A_lo − B_hi,
+  A_hi − B_lo], with A = exp(−t²/(1 + sin u)) and B = exp(−t²/(1 − sin u)), split at
+  1 − sin u = 1/128: A (argument |x| ≤ 9, a normal number) and, above the split, B are widened by a
+  relative 1e-9, covering numpy's float64 exp (a few ulp) and the rounding of the argument and of
+  sin (2 ulp; for B through 1 − sin u ≥ 1/128, at most 1152 · 3.2e-14 ≈ 4e-11 relative); B is
+  further widened by 1e-300 absolute for subnormal or zero values; below the split the true B is
+  below exp(−6 · 128) < 1e-300 for both t (t² = 9 and 6), so B ∈ [0, 1e-300]; (ii) each
+  **cumulative sum** is widened by a relative 1e-9, covering the sequential sum of 2²⁰ terms
+  (γ ≤ 1.2e-10), the products and the division by π; (iii) the **last knot** is r = 1, its upper
+  value raised by 1e-17 for the integral from fl(π/2) to π/2 (h ≤ 0.05 over less than 1e-16);
+  (iv) each **stored pair correlation** r is enclosed by [r − 1e-12, r + 1e-12] ∩ [−1, 1], and a
+  stored |r| above 1 + 1e-12 is an invalid input (S1 unresolved); the stored coefficients are the
+  fixed inputs of the calibration; (v) the **transformed interval** (1 − λ)[r_lo, r_hi] + λ is
+  taken in absolute value [a_lo, a_hi], and the **lower** value is read at the last knot at or
+  below a_lo − 1e-12, the **upper** at the first knot at or above a_hi + 1e-12 (the transform's
+  rounding and the knots' 2 ulp, about 3e-15); (vi) **ρ = q/q(1)**, since q(1) = p(1 − p): the
+  lower mean is divided by q(1)'s upper value and the upper mean by its lower value, each widened
+  by a relative 1e-9 (pairwise summation of at most 2²¹ terms, ≤ 2.3e-10); λ = 1 gives ρ = 1
+  exactly; (vii) each **final ratio** widened by 1e-12 absolute (its divisions and products,
+  ≤ 1e-13). scipy's normal tail enters only the cross-check of q(1). The enclosure is **valid** only if the
   total encloses p − p² (r = 1), the knots are sorted, every value is finite, and scipy's
   deterministic bivariate values at r = 0.1, 0.3, 0.5, 0.7, 0.9 lie inside (within 1e-12); an
-  invalid enclosure, or a pair correlation outside [−1 − 1e-9, 1 + 1e-9] or not finite, leaves S1
+  invalid enclosure, or a pair correlation outside [−1 − 1e-12, 1 + 1e-12] or not finite, leaves S1
   unresolved; these comparisons are cross-checks of the budget, not its basis. Ratios are enclosed
   by dividing the stressed enclosures by the base enclosures.
 - **The solver:** with the enclosures' midpoints, the scan λ = 0.01, 0.02, …, 1.00 (λ = 1 exact)

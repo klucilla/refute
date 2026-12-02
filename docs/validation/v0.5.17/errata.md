@@ -36,3 +36,13 @@ approved, published, locked or hashed records get a separate dated correction fi
   in the record (§2) and in `sim17.py` (widenings of h, the sums, the lookup, the means and the
   ratios); two wording points.
 - **Impact:** none on any recorded value; no run since `seeds-1`.
+
+## 2026-12-02: the D1 record, revision 5
+
+- **Source commit:** `a0f9996e7e2b1a66a82e1d7e73fc0d06eb33f7ae` (revision 4, not approved,
+  published, locked or hashed; no binding run).
+- **Correction:** after Codex round 4 (`FIX_REQUIRED`, two items; [codex-r4/](d1/codex-r4/README.md)),
+  the integrand's error budget is split at 1 − sin u = 1/128 with subnormal values bounded, the
+  last knot covers fl(π/2) to π/2, ρ is normalized by the enclosure of q(1), and stored
+  correlations are enclosed before the transform.
+- **Impact:** none on any recorded value; no run since `seeds-1`.

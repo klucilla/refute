@@ -58,20 +58,23 @@ WORKERS = 8
 T_I, T_N1 = 3.0, 3.0 / math.sqrt(1.5)
 DERIVE_REPS, VERIFY_REPS = 10_000, 20_000
 DECISION_CELLS = ("white", "6h", "6h-S1", "6h-S2")
-# S1 (D1 revision 3, section 2)
+# S1 (D1 revision 5, section 2)
 S1_TARGET, S1_TOL = 4.0, 0.01
 S1_SEGMENTS = 2**20  # the u-grid of the enclosure on [0, pi/2]
-# The floating-point error budget (D1 revision 4, section 2), each term an outward widening:
-S1_H_REL = 1e-9  # per knot, of h's two exponentials (A + B): exp, its argument, sin (<= 2e-11)
+# The floating-point error budget (D1 revision 5, section 2), each term an outward widening:
+S1_SPLIT = 1.0 / 128.0  # 1 - sin u below it: B = exp(-t^2/(1 - sin u)) < 1e-300 for t^2 >= 6
+S1_EXP_REL = 1e-9  # relative, of A, and of B where 1 - sin u >= S1_SPLIT (<= 4e-11 needed)
+S1_TINY = 1e-300  # absolute, of B (subnormal or zero values; below the split, B in [0, S1_TINY])
+S1_END = 1e-17  # absolute, added to q(1)'s upper value: the integral from fl(pi/2) to pi/2
 S1_REL = 1e-9  # relative, of the cumulative sums (<= 1.2e-10 for 2^20 terms) and of the means
-#                over pairs with the division by p(1 - p) (<= 2.3e-10 for 2^21 pairs)
+#                over pairs with the division by q(1) (<= 2.3e-10 for 2^21 pairs)
+S1_R_IN = 1e-12  # the stored correlation's enclosure; |r| above 1 + it is an invalid input
 S1_DELTA_R = 1e-12  # of the transformed correlation, for the knot lookup (<= 3e-15 needed)
 S1_ABS = 1e-12  # absolute, of each final ratio (its divisions and products, <= 1e-13)
 S1_SCAN = 100  # lambda = 0.01, ..., 1.00 (1 exact)
 S1_BISECT = 50
 S1_SCIPY_R = (0.1, 0.3, 0.5, 0.7, 0.9)
 S1_SCIPY_TOL = 1e-12
-S1_R_ROUNDOFF = 1e-9  # |r| above 1 + this is an invalid input
 CORE = [
     "docs/validation/v0.5.17/tools/sim17.py",
     "docs/validation/v0.5.17/tools/seeds17.py",
@@ -169,29 +172,33 @@ def _scipy_p11(t: float, r: float) -> float:
 
 
 def tail_enclosure(t: float) -> dict:
-    """Validated enclosures of q(r) = P(|X| > t, |Y| > t) - p^2 at the knots r_k = sin(u_k).
-    By Plackett's identity and r = sin u, q(sin v) = (1/pi) int_0^v h(u) du with
-    h(u) = exp(-t^2/(1 + sin u)) - exp(-t^2/(1 - sin u)), nondecreasing on [0, pi/2]; each
-    segment is enclosed by its end values, each value widened by S1_H_REL (A + B) and each
-    cumulative sum by S1_REL (the error budget of D1 revision 4, section 2). The segments are the
-    floating-point u_k themselves (their differences exact by Sterbenz's lemma); the knots are
-    fl(sin u_k), within 2 ulp of sin u_k, which the lookup's S1_DELTA_R covers. q is even in r and
-    nondecreasing in |r|. Valid only if the total encloses p - p^2 (r = 1) and scipy's bivariate
-    values at S1_SCIPY_R lie inside the enclosures (within S1_SCIPY_TOL)."""
+    """Validated enclosures of q(r) = P(|X| > t, |Y| > t) - p^2 at the knots r_k = fl(sin u_k).
+    By Plackett's identity and r = sin u, q(sin v) = (1/pi) int_0^v h(u) du with h = A - B,
+    A = exp(-t^2/(1 + sin u)), B = exp(-t^2/(1 - sin u)), h nondecreasing on [0, pi/2]. Each
+    knot's h is enclosed by [A_lo - B_hi, A_hi - B_lo] (the budget of D1 revision 5, section 2),
+    each segment by its end enclosures, each cumulative sum widened by S1_REL. The segments are the
+    floating-point u_k (differences exact by Sterbenz's lemma); the last knot is r = 1, its upper
+    value raised by S1_END for the interval from fl(pi/2) to pi/2. Valid only if the values are
+    finite, the knots sorted, and, as cross-checks, the total encloses p - p^2 from scipy's normal
+    tail and scipy's bivariate values at S1_SCIPY_R lie inside (within S1_SCIPY_TOL)."""
     p = 2.0 * float(stats.norm.sf(t))
     u = np.linspace(0.0, math.pi / 2.0, S1_SEGMENTS + 1)
     s = np.sin(u)
     s[-1] = 1.0
     om = 1.0 - s
     big = np.exp(-t * t / (1.0 + s))
-    small = np.where(om > 0, np.exp(-t * t / np.where(om > 0, om, 1.0)), 0.0)
-    h = big - small
-    err = S1_H_REL * (big + small)
+    above = om >= S1_SPLIT
+    small = np.where(above, np.exp(-t * t / np.where(above, om, 1.0)), 0.0)
+    a_lo, a_hi = big * (1.0 - S1_EXP_REL), big * (1.0 + S1_EXP_REL)
+    b_lo = np.where(above, np.maximum(small * (1.0 - S1_EXP_REL) - S1_TINY, 0.0), 0.0)
+    b_hi = np.where(above, small * (1.0 + S1_EXP_REL) + S1_TINY, S1_TINY)
+    h_lo, h_hi = a_lo - b_hi, a_hi - b_lo
     du = np.diff(u)
-    seg_lo = np.maximum(np.minimum(h[:-1], h[1:]) - np.maximum(err[:-1], err[1:]), 0.0) * du
-    seg_hi = (np.maximum(h[:-1], h[1:]) + np.maximum(err[:-1], err[1:])) * du
+    seg_lo = np.maximum(np.minimum(h_lo[:-1], h_lo[1:]), 0.0) * du
+    seg_hi = np.maximum(h_hi[:-1], h_hi[1:]) * du
     lo = np.concatenate(([0.0], np.cumsum(seg_lo))) / math.pi * (1.0 - S1_REL)
     hi = np.concatenate(([0.0], np.cumsum(seg_hi))) / math.pi * (1.0 + S1_REL)
+    hi[-1] += S1_END
     total = p - p * p
     total_ok = bool(lo[-1] <= total <= hi[-1])
     checks = []
@@ -211,22 +218,26 @@ def tail_enclosure(t: float) -> dict:
             and all(c["inside"] for c in checks)}  # fmt: skip
 
 
-def rho_enclosure(r: np.ndarray, lam: float, tb: dict) -> tuple[float, float, float]:
-    """(lower, midpoint, upper) of the mean null-indicator correlation over the pairs r when the
-    pair's Gaussian correlation is (1 - lam) r + lam; exact 1 at lam = 1. The lower value is read
-    at the last knot at or below a - S1_DELTA_R, the upper at the first knot at or above
-    a + S1_DELTA_R (the ends of the transformed correlation's interval)."""
+def rho_enclosure(rr: tuple, lam: float, tb: dict) -> tuple[float, float, float]:
+    """(lower, midpoint, upper) of the mean null-indicator correlation over the pairs, each pair's
+    stored correlation enclosed by rr = (r_lo, r_hi), when its Gaussian correlation is
+    (1 - lam) r + lam; exact 1 at lam = 1. The transformed interval's absolute value is
+    [a_lo, a_hi]; the lower value is read at the last knot at or below a_lo - S1_DELTA_R, the
+    upper at the first knot at or above a_hi + S1_DELTA_R. rho = q / q(1), the lower divided by
+    q(1)'s upper value and the upper by its lower value."""
     if lam == 1.0:
         return 1.0, 1.0, 1.0
-    a = np.abs((1.0 - lam) * r + lam)
+    t1 = (1.0 - lam) * rr[0] + lam
+    t2 = (1.0 - lam) * rr[1] + lam
+    a_lo = np.where(t1 > 0, t1, np.where(t2 < 0, -t2, 0.0))
+    a_hi = np.maximum(np.abs(t1), np.abs(t2))
     knots = tb["knots"]
-    j_lo = np.searchsorted(knots, np.clip(a - S1_DELTA_R, 0.0, 1.0), side="right") - 1
-    j_hi = np.searchsorted(knots, np.clip(a + S1_DELTA_R, 0.0, 1.0), side="left")
+    j_lo = np.searchsorted(knots, np.clip(a_lo - S1_DELTA_R, 0.0, 1.0), side="right") - 1
+    j_hi = np.searchsorted(knots, np.clip(a_hi + S1_DELTA_R, 0.0, 1.0), side="left")
     j_lo = np.clip(j_lo, 0, S1_SEGMENTS)
     j_hi = np.clip(j_hi, 0, S1_SEGMENTS)
-    den = tb["p"] * (1.0 - tb["p"])
-    lo = float(np.mean(tb["lo"][j_lo])) / den * (1.0 - S1_REL)
-    hi = float(np.mean(tb["hi"][j_hi])) / den * (1.0 + S1_REL)
+    lo = float(np.mean(tb["lo"][j_lo])) / tb["total_hi"] * (1.0 - S1_REL)
+    hi = float(np.mean(tb["hi"][j_hi])) / tb["total_lo"] * (1.0 + S1_REL)
     return lo, 0.5 * (lo + hi), hi
 
 
@@ -234,8 +245,9 @@ def _calibrate_one(r: np.ndarray, ti: dict, tn: dict) -> dict:
     """The declared solver: g_s(lam) = rho_s(lam) / rho_s(0); the first upward crossing of
     g_I - g_N1 on the scan, bisection; pi = 3 / (g - 1); attained iff both ratio enclosures
     1 + pi (g_s - 1) lie inside [3.99, 4.01]."""
-    if not (np.all(np.isfinite(r)) and np.all(np.abs(r) <= 1.0 + S1_R_ROUNDOFF)):
+    if not (np.all(np.isfinite(r)) and np.all(np.abs(r) <= 1.0 + S1_R_IN)):
         return {"attained": False, "reason": "invalid input: a correlation outside [-1, 1]"}
+    r = (np.maximum(r - S1_R_IN, -1.0), np.minimum(r + S1_R_IN, 1.0))
     if not (ti["valid"] and tn["valid"]):
         return {"attained": False, "reason": "the tail enclosure failed its validation"}
     b_i, b_n = rho_enclosure(r, 0.0, ti), rho_enclosure(r, 0.0, tn)
