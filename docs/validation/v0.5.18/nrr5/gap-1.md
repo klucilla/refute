@@ -15,9 +15,9 @@ records.
   mode `x` without creating its parent folder, which did not exist. The traceback ends in
   `FileNotFoundError` on that path. The tool's tests never wrote to a missing folder, and the D1
   record's section 5 did not require the folder to exist before the launch.
-- **What the line number shows.** Line 448 is reached only after Stage A returned with no gap (a
-  Stage A gap returns at line 429) and after Stage B's pool returned for every star. The run folder
-  holds 40 `.a.json`, 40 `.b.json` and 40 `.b.started` files, one of each per manifest star.
+- **What the line number shows** (Codex round 8, item 1). Stage A had no recorded gap. Stage B
+  collection returned one entry per star, which may include worker-failure entries. The manifest
+  lists all 40 `.a.json`, 40 `.b.json` and 40 `.b.started` files.
 - **What was lost.** These were in memory only and were never written:
   - the report: per class and arm, planned, rejected and lost, with star-bootstrap intervals;
   - the Stage B gap list as `run()` assembled it;
@@ -25,7 +25,7 @@ records.
   - the CPU summaries.
 - **What remains.** Each star's `.b.json` holds its correction 5 rows and its own Stage B gaps.
   Each star's `.a.json` holds its Stage A rows.
-- **What it costs.** No case was scored twice and nothing was downloaded. The phase's CPU, from the
+- **What it costs.** No case was scored twice with correction 5. Nothing was downloaded. The phase's CPU, from the
   run log, is now 2,352.2 s (0.65 CPU-h of 150).
 
 ## Records kept
@@ -46,7 +46,11 @@ proposed to the maintainer as a procedure, fixed before any value is read; it is
   with their seeds `v0518-nrr5/bootstrap/<class>/<arm>`.
 - **Its inputs.** Stage A: per manifest star, its index and class from manifest R and the rows of
   its `.a.json`. Stage B: the rows of its `.b.json`.
-- **Gaps.** The Stage B gaps are listed from each `.b.json`.
-- **Checks.** Every file is checked against the manifest's SHA-256 first.
+- **What it is** (Codex round 8, item 2). Verify the file hashes and parse the records. Report the
+  aggregate and gaps recoverable from those files as an artifact recount. The original Stage B
+  inclusion set and controller-side gaps cannot be recovered from file presence alone.
 - **What it cannot rebuild.** Stage A's OE-box differences and batch-record count were never
   written; they would be reported as unavailable.
+- **Its class** (Codex round 8, item 3). Verification, not a rerun: it aggregates saved case values
+  without rescoring them. The maintainer's approval is still needed to proceed past the recorded
+  NR-R5 gap stop.

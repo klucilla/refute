@@ -48,3 +48,9 @@ approved, published, locked or hashed records get a separate dated correction fi
   D1's timing (AMEND-V0518-1, item 3)."), a clarification written after the binding projection
   (above the cap) was known. Codex's verdict: `PROCEED_NRR5`, governed by AMEND-V0518-1 item 3.
   Impact: none on any threshold, case list or number; no binding run; NR-R5 runs once.
+- **2026-12-02, block CY (Codex round 8).** Source: `nrr5/gap-1.md` at `373b0b12`. Correction, with
+  Codex's texts: what reaching line 448 proves (no recorded Stage A gap; one Stage B entry per star,
+  possibly a worker-failure entry); "no case was scored twice with correction 5" (Stage B recomputed
+  the embedded F1); the proposed recount is an artifact recount that cannot recover the original
+  Stage B inclusion set or controller-side gaps; it is verification, and still needs the
+  maintainer's approval past the gap stop. Impact: none on any record value; nothing was run.

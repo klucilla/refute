@@ -134,3 +134,17 @@ round. Rounds used: 6 of 10.
 
 **Applied:** Codex's replacement of the D1 record's section 9 bullet, verbatim, with an errata
 entry. No rule, threshold or case list changes, so no further round. Rounds used: 7 of 10.
+
+## Round 8 (block CY: the NR-R5 gap record and the proposed recount, the same thread)
+
+| | |
+| --- | --- |
+| Reviewed | `373b0b12f2bb9591a7978a5063dad9f681f33944` (`nrr5/gap-1.md`, `nrr5/run-0005-manifest.json`, run-log seq 5), the same checkout moved to that commit; the per-star records' values were not read |
+| Prompt | [`prompt-r8.md`](prompt-r8.md), 1,908 bytes, SHA-256 `e837b785d3ad7637e8370c345b77c9cda80e48393b7de9559d8660df5d4d31fd` |
+| Answer, unchanged | [`answer-r8.md`](answer-r8.md), 1,684 bytes, SHA-256 `28e110707e0e7ffa55ef760b2cc1f396f01c61fd481dcceb42ba4e6b02c32ec4` |
+| Thread | `01a23765-2ff2-7371-b700-5462a2baba37` (resumed) |
+| Usage, as the resumed run reports it | 10,320,439 input tokens (9,924,480 cached), 48,361 output tokens (25,511 reasoning) |
+| Verdict | item 1 `FIX_REQUIRED` (wording); item 2 `NOT_FAITHFUL` (the recount cannot recover the original Stage B inclusion set; reported as an artifact recount); item 3 `VERIFICATION`, with the maintainer's approval still needed past the gap stop |
+
+**Applied:** Codex's three texts in `nrr5/gap-1.md`, with an errata entry. No rule, threshold or
+case list changes, so no further round. Rounds used: 8 of 10.
