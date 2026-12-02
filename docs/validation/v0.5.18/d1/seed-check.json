@@ -1,0 +1,29 @@
+{
+ "schema": "refute-v0518-seed-check-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "base": "63a3ce9f20102e2442c116340bf7488ea3ec4c4e949a54534c275827d63cc4d1",
+ "charter_commit": "2cb2b8999e03549a933309a2fb6875c0305b0f66",
+ "rule": "int(first 16 hex of SHA-256('<base>/<ID>/<label>'))",
+ "derived": 8929,
+ "duplicates_within": 0,
+ "prior_sources": {
+  "ranges": 186,
+  "manifest_r_seeds": 2040,
+  "docs/validation/v0.5.12/step4/explore-candidate.json": 0,
+  "docs/validation/v0.5.12/step4/explore-candidate2.json": 0,
+  "docs/validation/v0.5.12/step4/explore-candidate3.json": 96,
+  "v0516_seed_check_2": 925,
+  "v0517_seed_check_2": 582
+ },
+ "prior_singles": 3559,
+ "prior_ranges": 186,
+ "collisions": [],
+ "reused_pool_seeds": 400,
+ "reused_pool_seeds_recorded_in_v0517": true,
+ "ok": true,
+ "seeds_sha256": "243d53e0bca215652ab84baecb83e1f83c8093882638f7f956daa6b5dabd6e2e",
+ "cpu_seconds": 0.171875
+}
