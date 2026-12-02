@@ -380,6 +380,10 @@ def test_module_shape_exempts_only_the_named_bodies():
         assert runlog18.module_shape(change, ["occ"], []) != shape
     with pytest.raises(ValueError):
         runlog18.module_shape(added.replace("def new", "@staticmethod\ndef new"), ["occ"], ["new"])
+    # an eager default would run code at import time (Codex round 6)
+    with pytest.raises(ValueError):
+        runlog18.module_shape(added.replace("def new():", "def new(x=f()):"), ["occ"], ["new"])
+    assert runlog18.module_shape(added.replace("def new():", "def new(x=1):"), ["occ"], ["new"])
 
 
 def test_geometry_pin_holds_on_the_current_sim18():

@@ -104,3 +104,19 @@ Rounds used: 4 of 10.
 `sim18.py`, the tests: 24 pass, JUnit XML: tests 24, failures 0, errors 0, skipped 0). Not
 Codex's text: the helper `cell_quadratic` (S1's variance) is exempt from the pin with
 `arm_variances`. The pin is a rule of the order proof, so round 6 checks it. Rounds used: 5 of 10.
+
+## Round 6 (block CY: a final check, the same thread)
+
+| | |
+| --- | --- |
+| Reviewed | `0e099858ce6014725a3ea3aa6f829bb4d9d77554`, the diff from `706a7e76`, the same checkout moved to that commit |
+| Prompt | [`prompt-r6.md`](prompt-r6.md), 1,232 bytes, SHA-256 `64048f4a671faa2ae8ef2ac866993a8331c69fd9e68acf07ecd884f0330399bd` |
+| Answer, unchanged | [`answer-r6.md`](answer-r6.md), 1,232 bytes, SHA-256 `054abd8f256b1294ceebd51232cffcea446dfbdf66ca0fa1a98e60328c1f3032` |
+| Thread | `01a23765-2ff2-7371-b700-5462a2baba37` (resumed) |
+| Usage, as the resumed run reports it | 7,307,275 input tokens (6,953,728 cached), 41,563 output tokens (23,079 reasoning) |
+| Verdict | `FIX_REQUIRED`, one item: round 5 applied; `cell_quadratic` verified independently against a dense covariance on three columns; the pin must also refuse an addition with type parameters or a non-literal default |
+
+**Applied:** Codex's two lines verbatim in `runlog18.module_shape`, with a test (an eager default
+refused, a literal one accepted). Tests: 24 pass (JUnit XML: tests 24, failures 0, errors 0,
+skipped 0). As the prompt stated, this fix changes no binding threshold or cell list, so no further
+round. Rounds used: 6 of 10.

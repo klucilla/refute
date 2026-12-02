@@ -258,8 +258,8 @@ def module_shape(src: str, exempt_bodies: list[str], added: list[str]) -> list[s
     out = []
     for node in tree.body:
         if isinstance(node, ast.FunctionDef) and node.name in added:
-            if node.decorator_list:
-                raise ValueError(f"{node.name} is decorated")
+            if node.decorator_list or getattr(node, "type_params", []) or any(d is not None and not isinstance(d, ast.Constant) for d in (*node.args.defaults, *node.args.kw_defaults)):  # noqa: E501  # fmt: skip
+                raise ValueError(f"{node.name} must be undecorated, have no type parameters, and use only literal defaults")  # noqa: E501  # fmt: skip
             continue
         if isinstance(node, ast.FunctionDef) and node.name in exempt_bodies:
             node = ast.FunctionDef(

@@ -32,3 +32,6 @@ approved, published, locked or hashed records get a separate dated correction fi
   S1's true variance uses the lifted covariance; a failed invariant sets `joint_pass` to None and a
   failed identity sets that version's `r1_red_pass` to None (`unresolved`). Impact: no run that
   counts existed; the pin holds on the current file (tested).
+- **2026-12-02, block CY (Codex round 6).** Source: `0e099858`. Correction: the pin's additions
+  must also have no type parameters and only literal defaults (Codex's two lines). Impact: none on
+  any record; the pin holds on the current file (tested).

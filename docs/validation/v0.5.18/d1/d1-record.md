@@ -224,7 +224,9 @@ downloaded.
   AST. Exempt only the bodies of `occurrence` and `tally` and the verified undecorated
   `arm_variances` addition. Preserve all other nodes, including entry points, decorators and
   defaults." (Codex round 5, item 2.) The undecorated helper `cell_quadratic`, added by round 5's
-  item 4, is exempt with `arm_variances` (`runlog18.module_shape`, `pin_ast_ok`; tested).
+  item 4, is exempt with `arm_variances` (`runlog18.module_shape`, `pin_ast_ok`; tested). An
+  addition must be undecorated, have no type parameters and use only literal defaults (Codex
+  round 6).
 - **Night launches.** The check uses the worker count selected at launch (one snapshot, Codex
   round 5, item 1).
 - **Locked versions.** numpy and scipy are those of `uv.lock`; read files are their committed
