@@ -4,7 +4,9 @@
 
 base = SHA-256 of the charter commit's lowercase hex ID (ASCII); a stream's seed is the integer of
 the first 16 hex digits of SHA-256('<base>/<ID>/<label>'), with the charter's IDs and the labels
-``labels()`` enumerates. Prior seeds: manifest S2's identity check and range (Part S, AU3, AV1,
+``labels()`` enumerates; a self-test draws each of its parts from its own hashed label
+(``selftest_parts``), and the offsets the already-run ``toy-1`` drew are enumerated as used
+(``legacy_toy1_seeds``). Prior seeds: manifest S2's identity check and range (Part S, AU3, AV1,
 correction 3's test ranges, the v0.5.12 explorations' recipe ranges), manifest R's slot and stress
 seeds, every integer ``seed`` field of v0.5.12's step 4 exploration records, and every seed of
 v0.5.16's seed check.
@@ -36,8 +38,41 @@ def seed(measurement_id: str, label: str) -> int:
     return int(h[:16], 16)
 
 
+TOY_POOL = 12
+USED_LEGACY_LABEL = "toy-1"  # run log seq 1, before the round-1 fixes; its offsets are below
+
+
+def selftest_parts(label: str) -> list[str]:
+    """Every part a self-test label draws, as its own hashed label (no offsets)."""
+    if label not in SELFTEST_LABELS or label == USED_LEGACY_LABEL:
+        raise ValueError(f"undeclared or used self-test label: {label}")
+    if label.startswith("toy"):
+        parts = [f"pool/{i}" for i in range(TOY_POOL)]
+        parts += [f"check/{k}/{sc}" for k in ("contrast", "covariance") for sc in SCENARIOS]
+        return parts + ["mc/derive", "mc/verify"]
+    return [f"timing/{g}/{kind}" for g in GS for kind in ("derive", "verify", "control")]
+
+
+def selftest_seed(label: str, part: str) -> int:
+    if part not in selftest_parts(label):
+        raise ValueError(f"undeclared self-test part: {label}/{part}")
+    return seed("v0517-selftest", f"selftest/{label}/{part}")
+
+
+def legacy_toy1_seeds() -> dict[str, int]:
+    """The seeds the toy-1 self-test actually drew (run log seq 1), with its offsets."""
+    b = {p: seed("v0517-selftest", f"selftest/toy-1/{p}") for p in ("pool", "mc", "check")}
+    out = {f"toy-1/pool+{i}": b["pool"] + i for i in range(TOY_POOL)}
+    for kind in ("contrast", "covariance"):
+        for sc in ("white", "6h"):
+            out[f"toy-1/check+{kind}/{sc}"] = b["check"] + len(kind) + len(sc)
+    out["toy-1/mc"] = b["mc"]
+    out["toy-1/mc+1"] = b["mc"] + 1
+    return out
+
+
 def labels() -> list[tuple[str, str]]:
-    """Every (ID, label) the v0.5.17 tools may draw from."""
+    """Every (ID, label) the v0.5.17 tools may draw from (binding streams and self-tests)."""
     out = [("v0517-derive", f"pool/{i}") for i in range(POOL)]
     out += [("v0517-derive", f"check/{kind}/{sc}") for kind in ("contrast", "covariance")
             for sc in SCENARIOS]  # fmt: skip
@@ -45,8 +80,8 @@ def labels() -> list[tuple[str, str]]:
     out += [("v0517-verify", f"verify/{g}/{c}") for g in GS for c in CELLS]
     out += [("v0517-control", f"control/{g}") for g in GS]
     out += [("v0517-het", f"het/{g}") for g in GS]
-    out += [("v0517-selftest", f"selftest/{lab}/{part}") for lab in SELFTEST_LABELS
-            for part in ("pool", "mc", "check")]  # fmt: skip
+    out += [("v0517-selftest", f"selftest/{lab}/{p}") for lab in SELFTEST_LABELS
+            if lab != USED_LEGACY_LABEL for p in selftest_parts(lab)]  # fmt: skip
     return out
 
 
@@ -99,10 +134,11 @@ def main() -> int:
         raise SystemExit(f"refused: {out} exists")
     ranges, singles, sources = prior()
     ours = {f"{i}/{lab}": seed(i, lab) for i, lab in labels()}
+    ours.update({f"v0517-selftest/{k}": v for k, v in legacy_toy1_seeds().items()})
     values = list(ours.values())
     collisions = [k for k, v in ours.items() if v in singles or any(a <= v <= b for a, b in ranges)]
     result = {
-        "schema": "refute-v0517-seed-check-1",
+        "schema": "refute-v0517-seed-check-2",
         "labels": ["exploratory", "method_status: not_validated"],
         "base": BASE,
         "charter_commit": CHARTER_COMMIT,
