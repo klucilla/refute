@@ -80,3 +80,14 @@ approved, published, locked or hashed records get a separate dated correction fi
 - **Impact:** no result, threshold or decision changes. The runs executed `sim17.py` as it was at
   `cf5b578f`; each `before` line of the run log and each result's `provenance` record that file's
   SHA-256, which the comment-only fix no longer matches. No run follows.
+
+## 2026-12-02: the entry above, made exact; the report after the round's Codex review
+
+- **Source commit:** `633c8295c9edf9189ba62aec4ee63614d5894764`.
+- **Correction:** the entry above is made exact (this log is append-only, so it is corrected
+  here): in `sim17.py`, two docstrings and one comment updated their D1 revision references. Seqs
+  1 and 2 record the `sim17.py` hash at `7a503017`; seqs 3 to 8 and the three result files record
+  it at `cf5b578f`. The report draft and the freeze-review record are corrected in place after the
+  round's Codex review ([codex-cu/](codex-cu/README.md)): limits, adoption, the next phase, the
+  proof's scope, a note on the review's S1 interval.
+- **Impact:** no result, threshold, decision or rule text changes.

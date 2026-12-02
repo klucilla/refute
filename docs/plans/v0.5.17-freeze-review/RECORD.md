@@ -4,7 +4,9 @@
   (`docs/plans/v0.5.17-gates-spec.md`, §5) and the pool rule (`docs/plans/v0.5.17-pool-rule.md`,
   revision 2), authorized by OPEN-V0517 (#218, comment 7330288692), item 3(a), and run by the
   maintainer's adviser in one fresh read-only session.
-- **Model:** Fable; about 294,000 tokens (as the maintainer's block CU states).
+- **Model:** Fable; about 294,000 tokens (as the maintainer's block CU states). **Thread ID:**
+  unavailable to the agent (the session was the adviser's); the charter's §6 asks it to be stored,
+  so the maintainer may add it.
 - **The commit reviewed:** `fd470affae7af429d30afbcaa186e191df3f93a3`; the reviewer checked the
   SHA-256 of all 25 manifest files before reading.
 - **The prompt:** [`prompt.md`](prompt.md), 4,281 bytes, SHA-256
@@ -32,9 +34,13 @@
   of G = 100 not robust to a redraw, the current F1 failing these gates and correction 5 developed
   with the thresholds known). The only added words not the reviewer's are "Further limits: ".
   [`apply_check.py`](apply_check.py) rebuilds both rules from the reviewed commit and the answer's
-  exact texts; its result, [`apply-check.json`](apply-check.json) (`ok: true`), shows every reviewer
-  text present and nothing else changed (whitespace and blockquote markers normalized). The rules'
-  headers are unchanged; this record and the errata log carry the revision.
+  exact texts; its result, [`apply-check.json`](apply-check.json) (`ok: true`), shows that both
+  rules equal the reconstructed texts after removing leading blockquote markers and `**` and
+  collapsing whitespace. That comparison can miss changes to emphasis, indentation, paragraph
+  breaks and quote boundaries; it takes the first match of each anchor (item 4's end phrase occurs
+  twice in the answer; the selected span is the right one, as the round's Codex review confirmed
+  by its own reconstruction and the raw diff). The rules' headers are unchanged; this record and
+  the errata log carry the revision.
 - **Not applied** (non-blocking, left to the confirmatory phase's lock and pre-registration, as
   the review places them): pinning `activity` and the reader by SHA-256, the TOI and EB input
   formats and retrieval wording, the TOI and target-list licence sentences, walk caps and resume.
@@ -47,3 +53,11 @@
   a different quantity, 5 √(1/W_odd + 1/W_even + σ_r² (1/N_eff,odd + 1/N_eff,even)) (its `arms` and
   `red_control_approximation`), so "R-a adding 2.00 × σ_ref" is v0.5.16's R-a, not manifest R's red
   arm. The applied text says R-a is that of the v0.5.16 charter and D1 record, which is consistent.
+- **A note on the answer** (kept byte for byte): its line 22 says each S1 ratio enclosure in
+  `check.json` lies in [3.99992, 4.00008]; that interval is slightly too narrow. All eight
+  enclosures lie within [3.99991, 4.00009] (lowest 3.9999174, highest 4.0000826), so attainment
+  still holds (the round's Codex review, `docs/validation/v0.5.17/codex-cu/`).
+- **An open wording finding** (the same review): §5 of the pool rule, as applied, asks the lock to
+  "fix the literal seed" while the reviewer's sentence derives the seed from the lock commit's ID.
+  Not changed here, so that the texts stay the reviewed ones; the report lists Codex's proposed
+  correction for the maintainer.
