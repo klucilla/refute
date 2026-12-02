@@ -213,7 +213,8 @@ def _exp_bracket(x: np.ndarray, upper: bool) -> np.ndarray:
     out = z * p128
     if upper:
         return np.where(deep, S1_TINY, out * (1.0 + S1_EXP_REL) + S1_TINY)
-    return np.where(deep, 0.0, out * (1.0 - S1_EXP_REL))
+    lower = out * (1.0 - S1_EXP_REL)
+    return np.where(deep | (lower < np.finfo(np.float64).tiny), 0.0, lower)  # subnormal: 0
 
 
 def tail_enclosure(t: float) -> dict:
