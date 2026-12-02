@@ -1,0 +1,116 @@
+{
+ "schema": "refute-v0517-freeze-review-manifest-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "commit": "fd470affae7af429d30afbcaa186e191df3f93a3",
+ "review": "the charter section 6, rule freeze review (OPEN-V0517 item 3(a): Fable by the adviser, about 300,000 tokens)",
+ "prompt": {
+  "path": "prompt.md",
+  "bytes": 4281,
+  "sha256": "f80d1696197565610ec349f67ba2b52456b55781db1dc49c6862e480b4f2f983"
+ },
+ "files": {
+  "docs/plans/v0.5.17-gates-spec.md": {
+   "bytes": 8394,
+   "sha256": "e828b1afbcd3d6b93e684ca2d9b2609591e227c804ab656a9c36778dff80237e"
+  },
+  "docs/plans/v0.5.17-pool-rule.md": {
+   "bytes": 6748,
+   "sha256": "d73bd009546d060b9be7c2bfacb372f9a4b873892226dfaa08dc4f32ef8a55da"
+  },
+  "docs/plans/v0.5.17-charter.md": {
+   "bytes": 12488,
+   "sha256": "c1152da40ec21922024b645e62ef9a74d0de45434b556ad347f40585a63946ef"
+  },
+  "docs/validation/v0.5.17/d1/d1-record.md": {
+   "bytes": 19567,
+   "sha256": "5a9eb0e196bb5d5879e663b8880a43c448d6496983e1a99398e529e5ebc9e6fe"
+  },
+  "docs/validation/v0.5.17/tools/sim17.py": {
+   "bytes": 44122,
+   "sha256": "6711a5c094550eca2e21052840590f473d4332ebc5e6bc2cc6f57ed13aecc5c3"
+  },
+  "docs/validation/v0.5.17/tools/seeds17.py": {
+   "bytes": 7514,
+   "sha256": "d0abcbe351aec2e72e4d36bc1cc2e0a15732d6360b40e06b82f75b2485ff6c4c"
+  },
+  "docs/validation/v0.5.17/tools/runlog17.py": {
+   "bytes": 15904,
+   "sha256": "8d05a5d1cf73663995f94333c265c169a3b1a2d9362926fa07326ac638db292d"
+  },
+  "docs/validation/v0.5.16/tools/d2_sim.py": {
+   "bytes": 24968,
+   "sha256": "3ce9fabe59c5f255731d37aeb1d3d06a3883abdd48f2c29f6e0384b9080c2ada"
+  },
+  "docs/validation/v0.5.17/run-log.jsonl": {
+   "bytes": 32699,
+   "sha256": "c479c87f2d6eae86189880bd535c91813fdbcd67e05539f37aef71938dc432ee"
+  },
+  "docs/validation/v0.5.17/results/check.json": {
+   "bytes": 12372,
+   "sha256": "687532bce746ca1ef12bf1cb908b1b90beb3d2e448de2e206738ce64035ac442"
+  },
+  "docs/validation/v0.5.17/results/derive.json": {
+   "bytes": 8456,
+   "sha256": "0b64e7e984ee4644de78a77b97d6a859b29a94cd2be90661984d6c8115225d1b"
+  },
+  "docs/validation/v0.5.17/results/verify.json": {
+   "bytes": 38053,
+   "sha256": "53f7380ac9d5c104d662c8d63a84f576d09ccb9a9d80912234b1501b95997e94"
+  },
+  "docs/validation/v0.5.17/errata.md": {
+   "bytes": 4196,
+   "sha256": "9d4a8e3b5ebe56bf8d08511e253b7b37a286afa0ae27a8102dc6b5fdf7e7cf10"
+  },
+  "docs/validation/v0.5.16/d1/d1-record.md": {
+   "bytes": 12258,
+   "sha256": "0dd2f19b7993b3305da7f792e6d8e604d41ec3946cb96f137feda75b9daf2cca"
+  },
+  "docs/plans/v0.5.16-charter.md": {
+   "bytes": 11118,
+   "sha256": "c2a3341f38ac1fb2dec20fd08984b1cb85d39a89568317502bae602f6ee0aad3"
+  },
+  "docs/plans/sources/v0.5.17-tess-ebs-licence-2026-12-02.md": {
+   "bytes": 1393,
+   "sha256": "8bab1f5a83fb15a840cf6b2bff1867dada6839651eb5e4ff4b2d626c2e56c9e3"
+  },
+  "docs/sources/third-party-data-2026-11-06.md": {
+   "bytes": 5441,
+   "sha256": "c9209d889938eec77174c0861b5c9f4b3fc6633ab23687b4ee57ce4cca42f234"
+  },
+  "docs/data-publication.md": {
+   "bytes": 10282,
+   "sha256": "c2093080ff19c60a5ccb94086fe8c7f3725a5d26eaf0f0a779b675ec70508b48"
+  },
+  "calibration/v0.2/eb_snapshot/DATA_LICENSE.md": {
+   "bytes": 4322,
+   "sha256": "f589406e8d4d564867dc134271d72bdb40ee963a28dc84db1e73c71d811eb11a"
+  },
+  "docs/validation/v0.5.13/tools/s3_screen.py": {
+   "bytes": 90490,
+   "sha256": "8b6802d7f72cd473c1700e18789eb57bd95645c39b186e89571545b5404b22dd"
+  },
+  "docs/plans/v0.5.14-charter-prep/known-results-r2.md": {
+   "bytes": 11260,
+   "sha256": "09446ec0f164c2b2073c16005b57645db274c377990db0045a99b0d4ef68ae10"
+  },
+  "docs/plans/v0.5.16-gates-spec.md": {
+   "bytes": 6469,
+   "sha256": "8efecb9a13c0168b581903584c48198622b879d2417f2958fcda87b9805ab0cb"
+  },
+  "docs/reports/v0.5.16-report-correction-2026-12-01.md": {
+   "bytes": 5352,
+   "sha256": "22d1a00f0841f1605543a097a7362c99c7a90f276a676319656c17b552d83802"
+  },
+  "CLAUDE.md": {
+   "bytes": 38218,
+   "sha256": "12e46f913cdc2014f570f2bec00131d01a0973b48e0ad75bc426bba0c9619f5e"
+  },
+  "ROADMAP.md": {
+   "bytes": 41636,
+   "sha256": "f7530ae4a6686a6e84da458111010e3f3c3b3067d750e99d33e0cf7ccae783b6"
+  }
+ }
+}

@@ -67,3 +67,16 @@ approved, published, locked or hashed records get a separate dated correction fi
   coverage per gated arm) and the full adoption conditions are restated.
 - **Impact:** no result, threshold, decision, disposition or selection changes; the freeze-review
   package is rebuilt on the corrected commit.
+
+## 2026-12-02: the two rules after the rule freeze review; `sim17.py`'s docstring
+
+- **Source commit:** `fd470affae7af429d30afbcaa186e191df3f93a3` (the reviewed texts; working
+  records, not adopted, published, locked or hashed).
+- **Correction:** the freeze review's four blocking items, its seed sentence and its limits
+  additions applied literally to `docs/plans/v0.5.17-gates-spec.md` (§5 and the limits paragraph)
+  and `docs/plans/v0.5.17-pool-rule.md` (§§2 and 5); proved by
+  `docs/plans/v0.5.17-freeze-review/apply-check.json`. `sim17.py`'s docstring and two comments now
+  cite the D1 record's revision 6 (they cited revision 3).
+- **Impact:** no result, threshold or decision changes. The runs executed `sim17.py` as it was at
+  `cf5b578f`; each `before` line of the run log and each result's `provenance` record that file's
+  SHA-256, which the comment-only fix no longer matches. No run follows.

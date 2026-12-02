@@ -1,5 +1,5 @@
 """v0.5.17: the model check, the derivation and the verification of #224's real-noise gates (the
-charter, sections 3 and 4; the D1 record ``docs/validation/v0.5.17/d1/d1-record.md``, revision 3,
+charter, sections 3 and 4; the D1 record ``docs/validation/v0.5.17/d1/d1-record.md``, revision 6,
 fixes every choice).
 
     sim17.py selftest <label>                       # toy sizes, self-test streams; a gate (exit 1)
@@ -166,7 +166,7 @@ def save_pool(path: Path, arrays: dict) -> None:
         np.savez(fh, **arrays)
 
 
-# --- S1: the two-point mixture of the common factor (D1 revision 3, section 2) -----------------
+# --- S1: the two-point mixture of the common factor (D1 revision 6, section 2) -----------------
 
 
 def _scipy_p11(t: float, r: float) -> float:
@@ -841,7 +841,7 @@ def run_toy(label: str) -> dict:
 def run_timing(label: str, check_path: Path) -> dict:
     """One batch of 1,000 replicates per G and run type (derive; verify cell with the S1 mixture
     and S2; identity control) on the self-test streams, and balance() on each derive batch; the
-    binding derive and verify CPU is projected from them (D1 revision 3, section 6)."""
+    binding derive and verify CPU is projected from them (D1 revision 6, section 6)."""
     t_cpu = time.process_time()
     sd.selftest_parts(label)
     check = json.loads(check_path.read_text("utf-8"))

@@ -1,0 +1,48 @@
+{
+ "schema": "refute-v0517-freeze-apply-check-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "base_commit": "fd470affae7af429d30afbcaa186e191df3f93a3",
+ "answer_sha256": "0388b016b795358b286c600163582bd4734f317c1d93d1dbe3781990445d5e57",
+ "files": {
+  "docs/plans/v0.5.17-gates-spec.md": "0b7084dad2b54fd8b73ba38330dc857c8f513b994432ed0feff4ef53ef90a29f",
+  "docs/plans/v0.5.17-pool-rule.md": "8ae3aa65a67727af88d4fb50927f81434aa3b3fb65821ad9788ea19abe477352"
+ },
+ "normalization": "blockquote markers and ** removed, whitespace collapsed",
+ "connectors_not_from_the_review": [
+  "Further limits: "
+ ],
+ "replacements": {
+  "docs/plans/v0.5.17-gates-spec.md": [
+   "blocking item 2 replaces 'Null gate: ... R-b stays unresolved.'",
+   "blocking item 1 replaces the block quote's last sentence",
+   "the limits additions inserted before 'Nothing here is a verdict ...'"
+  ],
+  "docs/plans/v0.5.17-pool-rule.md": [
+   "blocking item 3 and the seed sentence replace §5's first sentence",
+   "blocking item 4 replaces §2's last two sentences"
+  ]
+ },
+ "checks": {
+  "answer_sha256_ok": true,
+  "reviewer_texts_present": {
+   "item1": true,
+   "item2": true,
+   "item3": true,
+   "item4": true,
+   "seed": true,
+   "limits_a": true,
+   "limits_plateau": true,
+   "limits_redraw": true,
+   "limits_f1": true,
+   "limits_c5": true,
+   "limits_pool": true
+  },
+  "spec_equals_base_with_replacements": true,
+  "pool_equals_base_with_replacements": true,
+  "replaced_spans_found_once": true
+ },
+ "ok": true
+}
