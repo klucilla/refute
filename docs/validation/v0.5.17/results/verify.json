@@ -1,0 +1,1248 @@
+{
+ "schema": "refute-v0517-verify-3",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated",
+  "v0.5.13: closed with declared limits (gate REFUTED: criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null gate and the zero not_assessed requirement; criterion 6: X8 and X2-r21 recorded late; steps 4 and 5 not run)",
+  "v0.5.16: closed with declared limits (gate REFUTED: criterion 1 not met: no gate design in V was certified under the declared model; criterion 2 not run)"
+ ],
+ "provenance": {
+  "core": {
+   "docs/validation/v0.5.17/tools/sim17.py": "6711a5c094550eca2e21052840590f473d4332ebc5e6bc2cc6f57ed13aecc5c3",
+   "docs/validation/v0.5.17/tools/seeds17.py": "d0abcbe351aec2e72e4d36bc1cc2e0a15732d6360b40e06b82f75b2485ff6c4c",
+   "docs/validation/v0.5.16/tools/d2_sim.py": "3ce9fabe59c5f255731d37aeb1d3d06a3883abdd48f2c29f6e0384b9080c2ada",
+   "docs/validation/v0.5.16/tools/seeds.py": "e5d8dd3a770d0767688cdedd8c1ae1151429369a2d95c03e95069d9eead800eb",
+   "src/refute/packs/tess/screen_d5.py": "f7e3553187869a1b5f7e2a0b265662b4b20d43f596fc46b738362d5d932ea227",
+   "src/refute/packs/tess/synthetic.py": "c1650238af82c395caba57d0c61c26c018da60c0accdb7e3e2143c57bc1f725f"
+  },
+  "loaded_from": {
+   "d2_sim": "docs/validation/v0.5.16/tools/d2_sim.py",
+   "seeds": "docs/validation/v0.5.16/tools/seeds.py",
+   "seeds17": "docs/validation/v0.5.17/tools/seeds17.py",
+   "refute.packs.tess.screen_d5": "src/refute/packs/tess/screen_d5.py",
+   "refute.packs.tess.synthetic": "src/refute/packs/tess/synthetic.py"
+  },
+  "modules": {
+   "docs/validation/v0.5.16/tools/d2_sim.py": "3ce9fabe59c5f255731d37aeb1d3d06a3883abdd48f2c29f6e0384b9080c2ada",
+   "docs/validation/v0.5.16/tools/seeds.py": "e5d8dd3a770d0767688cdedd8c1ae1151429369a2d95c03e95069d9eead800eb",
+   "docs/validation/v0.5.17/tools/seeds17.py": "d0abcbe351aec2e72e4d36bc1cc2e0a15732d6360b40e06b82f75b2485ff6c4c",
+   "docs/validation/v0.5.17/tools/sim17.py": "6711a5c094550eca2e21052840590f473d4332ebc5e6bc2cc6f57ed13aecc5c3",
+   "src/refute/__init__.py": "cafabae178d6d008b2e5806a45051232e826bd96540e227c5d10ff39885c2f1c",
+   "src/refute/core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "src/refute/core/canonical.py": "02aac5f77ae853583eb4e95c19e7d5363c5e2536e73485cc5d4d500786a346c4",
+   "src/refute/core/claim.py": "d25c54074e37bb5100455a637ba712875c648c0e59e929020c8b2b8361447afd",
+   "src/refute/core/hashing.py": "2b94539ba0e44b1e12f7348bda11775711f03bc630468fb39e1b3bb1d6cab3b0",
+   "src/refute/core/io.py": "c6a9a5eb99ff1b30d8d82dcd830f54e9178b753f4eda2c7cc4b88db14283d544",
+   "src/refute/core/pack.py": "9ed293c4a68fad6ffbb0d850530e33dfc6ab105b5ae66f0e0dc681ffe89c0527",
+   "src/refute/core/verdict.py": "6fc551878d4b79bb2af4cdb19ef2171e8988a32ea1319bf5774db78a99aa85e6",
+   "src/refute/packs/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "src/refute/packs/tess/__init__.py": "abc60b6b9610ab2605f36313660fe0f709844538a4c47bf6731c55a1440c0a00",
+   "src/refute/packs/tess/adapter.py": "447056e4162b622c160afb459c1de3d8a972655626a80e017aca944dd9b5d5cd",
+   "src/refute/packs/tess/battery.py": "4a08c6c76c15cc0b3e4c60aab5818be6b875f72c7149554d08360c1d432f5bb7",
+   "src/refute/packs/tess/calibration.py": "6a3248c517e23d7be0a1e6c4890c511805821c5e271c78e2eee53c96ca5cdca7",
+   "src/refute/packs/tess/detrend.py": "5dc4cf517534f25a1f9bf582f2b4800c793f9039bb097758110f52eeff710d07",
+   "src/refute/packs/tess/ebcatalog.py": "9118d916d6da7b6d8fdecf4fe58ba1b772b75c989dba947eb5fb6ec0946ae4dd",
+   "src/refute/packs/tess/ephemeris.py": "799fdd5a7b1dc2bd5f60a5bcd892c4808bda62d147b562b2366404256a1b579d",
+   "src/refute/packs/tess/events.py": "065ba11228269bc2d0f84ba6b56dd7605d2b81d5a3240e7a275da57b32659d07",
+   "src/refute/packs/tess/exporter.py": "5f067b4a53a2957127194422f6d1551d0bbc69b2cdefb73b81ab4324f4690e75",
+   "src/refute/packs/tess/gauntlet.py": "d62a3bc29f1cc947ac0eb15f49082f32e4457c11cd8dfcfaff7e30ebd53d6089",
+   "src/refute/packs/tess/holdout.py": "9fc1a5400c56411a14c4f53561c556489a46f57291641a5d7dbfaf88ae02b4e5",
+   "src/refute/packs/tess/params.py": "939df1b99d06b604817a2c52bec7ccb445ff93ceeec975ca7baf96af7b702264",
+   "src/refute/packs/tess/pipeline.py": "63a007994349a6dd3416b0f60c63eb0babdefb82aa95b63cab545650deaba6c6",
+   "src/refute/packs/tess/prewhiten.py": "e1446326bb881bd3c03ff519ed337d8d32aa1136be571ae027f47f19a1b8ed7d",
+   "src/refute/packs/tess/rednoise.py": "a58b1adfa3d943a43915d51f19842c6f60e48ed5f026797c594d33db33591c9a",
+   "src/refute/packs/tess/report.py": "7f181033688531bdd3e6af0dcc6ebecc7f41a1f9514dc64b12c89ae69d24c37f",
+   "src/refute/packs/tess/schema.py": "790a13e00dcf3ad9e5f9c7fc03cf497518eb455c7af7e20bf9d985ebfbb716f7",
+   "src/refute/packs/tess/screen_d5.py": "f7e3553187869a1b5f7e2a0b265662b4b20d43f596fc46b738362d5d932ea227",
+   "src/refute/packs/tess/search.py": "0dcb35916a1cf05e74717dc0d0fce6a67f8162898c16dd3f8ef4ee4d70571d75",
+   "src/refute/packs/tess/synthetic.py": "c1650238af82c395caba57d0c61c26c018da60c0accdb7e3e2143c57bc1f725f",
+   "src/refute/packs/tess/timing.py": "cbc85a222fe0015f36d253e0026f85e38d6749448871e844fbca00d7aac80124",
+   "src/refute/packs/tess/types.py": "13a658fca1f87129061ecaf2bd873bc5b15d47d6cc7f0ae6cb7ede8f412adbde"
+  },
+  "python": "3.13.16 (main, Oct  3 2026, 01:04:41) [MSC v.1944 64 bit (AMD64)]",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1"
+ },
+ "check_sha256": "687532bce746ca1ef12bf1cb908b1b90beb3d2e448de2e206738ce64035ac442",
+ "derive_sha256": "0b64e7e984ee4644de78a77b97d6a859b29a94cd2be90661984d6c8115225d1b",
+ "K": 48,
+ "alpha_per_decision": 0.0010416666666666667,
+ "rows": [
+  {
+   "G": 20,
+   "cell": "white",
+   "seed": 16109593092248360711,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 19996,
+    "n1_null": 420,
+    "r1_red": 0,
+    "ideal_null": 20000,
+    "ideal_red": 20000,
+    "ideal_cov": 19996
+   },
+   "ideal_all": 0.9998,
+   "ideal_all_lower": 0.9992632129373986,
+   "n1_null": 0.021,
+   "n1_null_upper": 0.024308619592115284,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 1.0,
+   "ideal_red": 1.0,
+   "ideal_cov": 0.9998,
+   "rho": {
+    "planned_I": 0.00042210448807550614,
+    "planned_N1": 0.0010306682913487214,
+    "assessed_I": 0.00041344632662950484,
+    "assessed_N1": 0.000975338900160019
+   },
+   "design_effect": {
+    "planned_I": 1.041788344319475,
+    "planned_N1": 1.1020361608435234,
+    "assessed_I": 1.040931186336321,
+    "assessed_N1": 1.0965585511158418
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04926321293739866,
+    "0.05_minus_n1_null_upper": 0.02569138040788472,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 20,
+   "cell": "6h",
+   "seed": 7905874787046282490,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 19989,
+    "n1_null": 794,
+    "r1_red": 0,
+    "ideal_null": 19993,
+    "ideal_red": 20000,
+    "ideal_cov": 19996
+   },
+   "ideal_all": 0.99945,
+   "ideal_all_lower": 0.9987244340714245,
+   "n1_null": 0.0397,
+   "n1_null_upper": 0.04412998435836189,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 0.99965,
+   "ideal_red": 1.0,
+   "ideal_cov": 0.9998,
+   "rho": {
+    "planned_I": 0.002937225961846726,
+    "planned_N1": 0.005629850787290205,
+    "assessed_I": 0.0029469003245190697,
+    "assessed_N1": 0.0056089745284773895
+   },
+   "design_effect": {
+    "planned_I": 1.2907853702228258,
+    "planned_N1": 1.5573552279417302,
+    "assessed_I": 1.291743132127388,
+    "assessed_N1": 1.5552884783192615
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04872443407142457,
+    "0.05_minus_n1_null_upper": 0.00587001564163811,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 20,
+   "cell": "6h-S1",
+   "seed": 2179857184246902558,
+   "reps": 20000,
+   "s1": [
+    0.2989033011332353,
+    0.38538063730981853
+   ],
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 19674,
+    "n1_null": 1687,
+    "r1_red": 6,
+    "ideal_null": 19680,
+    "ideal_red": 19997,
+    "ideal_cov": 19997
+   },
+   "ideal_all": 0.9837,
+   "ideal_all_lower": 0.9807539122926087,
+   "n1_null": 0.08435,
+   "n1_null_upper": 0.0905629009041164,
+   "r1_red": 0.0003,
+   "r1_red_upper": 0.0008998536689804257,
+   "ideal_null": 0.984,
+   "ideal_red": 0.99985,
+   "ideal_cov": 0.99985,
+   "rho": {
+    "planned_I": 0.011933346706158693,
+    "planned_N1": 0.022296691273865372,
+    "assessed_I": 0.012008438209185684,
+    "assessed_N1": 0.022399195553057933
+   },
+   "design_effect": {
+    "planned_I": 2.1814013239097108,
+    "planned_N1": 3.2073724361126716,
+    "assessed_I": 2.1888353827093825,
+    "assessed_N1": 3.2175203597527355
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.03075391229260871,
+    "0.05_minus_n1_null_upper": -0.04056290090411639,
+    "0.05_minus_r1_red_upper": 0.04910014633101958
+   },
+   "holds": false
+  },
+  {
+   "G": 20,
+   "cell": "6h-S2",
+   "seed": 16092404415162718994,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.2,
+   "tally": {
+    "ideal_all": 19545,
+    "n1_null": 452,
+    "r1_red": 36,
+    "ideal_null": 19558,
+    "ideal_red": 19995,
+    "ideal_cov": 19992
+   },
+   "ideal_all": 0.97725,
+   "ideal_all_lower": 0.9738176241032138,
+   "n1_null": 0.0226,
+   "n1_null_upper": 0.026021972843908423,
+   "r1_red": 0.0018,
+   "r1_red_upper": 0.0029270067341971404,
+   "ideal_null": 0.9779,
+   "ideal_red": 0.99975,
+   "ideal_cov": 0.9996,
+   "rho": {
+    "planned_I": 0.007562854485641842,
+    "planned_N1": 0.013365291249208794,
+    "assessed_I": 0.007601196411973084,
+    "assessed_N1": 0.013391384066462364
+   },
+   "design_effect": {
+    "planned_I": 1.7487225940785422,
+    "planned_N1": 2.3231638336716705,
+    "assessed_I": 1.7525184447853355,
+    "assessed_N1": 2.3257470225797743
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.023817624103213864,
+    "0.05_minus_n1_null_upper": 0.02397802715609158,
+    "0.05_minus_r1_red_upper": 0.04707299326580286
+   },
+   "holds": true
+  },
+  {
+   "G": 20,
+   "cell": "control",
+   "seed": 16027687541999293143,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 19987,
+    "n1_null": 296,
+    "r1_red": 0,
+    "ideal_null": 19999,
+    "ideal_red": 20000,
+    "ideal_cov": 19988
+   },
+   "ideal_all": 0.99935,
+   "ideal_all_lower": 0.9985818374806632,
+   "n1_null": 0.0148,
+   "n1_null_upper": 0.01761897416327776,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 0.99995,
+   "ideal_red": 1.0,
+   "ideal_cov": 0.9994,
+   "rho": {
+    "planned_I": 1.8829808563687215e-05,
+    "planned_N1": 4.707396325811926e-05,
+    "assessed_I": 7.169170659759604e-06,
+    "assessed_N1": -1.5960522551004826e-05
+   },
+   "design_effect": {
+    "planned_I": 1.001864151047805,
+    "planned_N1": 1.0046603223625539,
+    "assessed_I": 1.0007097478953162,
+    "assessed_N1": 0.9984199082674505
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04858183748066325,
+    "0.05_minus_n1_null_upper": 0.03238102583672224,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 20,
+   "cell": "het-0.1",
+   "seed": 5419405944945579167,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.1,
+   "tally": {
+    "ideal_all": 19953,
+    "n1_null": 712,
+    "r1_red": 0,
+    "ideal_null": 19963,
+    "ideal_red": 19998,
+    "ideal_cov": 19992
+   },
+   "ideal_all": 0.99765,
+   "ideal_all_lower": 0.996393599387256,
+   "n1_null": 0.0356,
+   "n1_null_upper": 0.03981471995521745,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 0.99815,
+   "ideal_red": 0.9999,
+   "ideal_cov": 0.9996,
+   "rho": {
+    "planned_I": 0.00393097934909081,
+    "planned_N1": 0.007512368719574459,
+    "assessed_I": 0.003946900123018429,
+    "assessed_N1": 0.007502882561802038
+   },
+   "design_effect": {
+    "planned_I": 1.3891669555599901,
+    "planned_N1": 1.7437245032378714,
+    "assessed_I": 1.3907431121788245,
+    "assessed_N1": 1.7427853736184018
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04639359938725607,
+    "0.05_minus_n1_null_upper": 0.01018528004478255,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 40,
+   "cell": "white",
+   "seed": 18115812117411710890,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 19998,
+    "n1_null": 333,
+    "r1_red": 0,
+    "ideal_null": 20000,
+    "ideal_red": 19998,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 0.9999,
+   "ideal_all_lower": 0.9994411226178398,
+   "n1_null": 0.01665,
+   "n1_null_upper": 0.019624852548560064,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 1.0,
+   "ideal_red": 0.9999,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 0.0004606134674820238,
+    "planned_N1": 0.001052696745486395,
+    "assessed_I": 0.0004524490649404725,
+    "assessed_N1": 0.0009987081299739882
+   },
+   "design_effect": {
+    "planned_I": 1.0225700599066192,
+    "planned_N1": 1.0515821405288333,
+    "assessed_I": 1.0221700041820831,
+    "assessed_N1": 1.0489366983687254
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04944112261783984,
+    "0.05_minus_n1_null_upper": 0.03037514745143994,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 40,
+   "cell": "6h",
+   "seed": 17646220157949208667,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 19996,
+    "n1_null": 565,
+    "r1_red": 0,
+    "ideal_null": 19999,
+    "ideal_red": 19997,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 0.9998,
+   "ideal_all_lower": 0.9992632129373986,
+   "n1_null": 0.02825,
+   "n1_null_upper": 0.03204094827673478,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 0.99995,
+   "ideal_red": 0.99985,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 0.0030472767124599793,
+    "planned_N1": 0.005625969314052963,
+    "assessed_I": 0.0030581933745751793,
+    "assessed_N1": 0.005606368516398692
+   },
+   "design_effect": {
+    "planned_I": 1.149316558910539,
+    "planned_N1": 1.2756724963885953,
+    "assessed_I": 1.1498514753541837,
+    "assessed_N1": 1.2747120573035358
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04926321293739866,
+    "0.05_minus_n1_null_upper": 0.017959051723265222,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 40,
+   "cell": "6h-S1",
+   "seed": 4626711095432721505,
+   "reps": 20000,
+   "s1": [
+    0.293047183018272,
+    0.3890773856278157
+   ],
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 19861,
+    "n1_null": 1087,
+    "r1_red": 0,
+    "ideal_null": 19880,
+    "ideal_red": 19981,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 0.99305,
+   "ideal_all_lower": 0.9910460059204577,
+   "n1_null": 0.05435,
+   "n1_null_upper": 0.05945912701877671,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 0.994,
+   "ideal_red": 0.99905,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 0.012084244696009386,
+    "planned_N1": 0.022257166036653644,
+    "assessed_I": 0.012161616688608599,
+    "assessed_N1": 0.022362298435493422
+   },
+   "design_effect": {
+    "planned_I": 1.5921279901044598,
+    "planned_N1": 2.0906011357960286,
+    "assessed_I": 1.5959192177418213,
+    "assessed_N1": 2.0957526233391777
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04104600592045771,
+    "0.05_minus_n1_null_upper": -0.009459127018776707,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": false
+  },
+  {
+   "G": 40,
+   "cell": "6h-S2",
+   "seed": 1640347296195697160,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.2,
+   "tally": {
+    "ideal_all": 19822,
+    "n1_null": 207,
+    "r1_red": 0,
+    "ideal_null": 19827,
+    "ideal_red": 19995,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 0.9911,
+   "ideal_all_lower": 0.9888615394786755,
+   "n1_null": 0.01035,
+   "n1_null_upper": 0.012746112493926752,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 0.99135,
+   "ideal_red": 0.99975,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 0.007531949691364071,
+    "planned_N1": 0.013456383411656317,
+    "assessed_I": 0.007571276587123603,
+    "assessed_N1": 0.013485499759570434
+   },
+   "design_effect": {
+    "planned_I": 1.3690655348768395,
+    "planned_N1": 1.6593627871711596,
+    "assessed_I": 1.3709925527690565,
+    "assessed_N1": 1.6607894882189513
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.038861539478675544,
+    "0.05_minus_n1_null_upper": 0.03725388750607325,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 40,
+   "cell": "control",
+   "seed": 9925621853504213185,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 19999,
+    "n1_null": 278,
+    "r1_red": 0,
+    "ideal_null": 20000,
+    "ideal_red": 19999,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 0.99995,
+   "ideal_all_lower": 0.9995406860560504,
+   "n1_null": 0.0139,
+   "n1_null_upper": 0.016639445594888787,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 1.0,
+   "ideal_red": 0.99995,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 2.5576127172190878e-06,
+    "planned_N1": 6.503868944786391e-05,
+    "assessed_I": -8.956671117027332e-06,
+    "assessed_N1": 3.836767671811001e-06
+   },
+   "design_effect": {
+    "planned_I": 1.0001253230231437,
+    "planned_N1": 1.0031868957829453,
+    "assessed_I": 0.9995611231152657,
+    "assessed_N1": 1.0001880016159188
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04954068605605044,
+    "0.05_minus_n1_null_upper": 0.033360554405111216,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 40,
+   "cell": "het-0.1",
+   "seed": 5055326346378083057,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.1,
+   "tally": {
+    "ideal_all": 19988,
+    "n1_null": 378,
+    "r1_red": 0,
+    "ideal_null": 19992,
+    "ideal_red": 19996,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 0.9994,
+   "ideal_all_lower": 0.9986527239241734,
+   "n1_null": 0.0189,
+   "n1_null_upper": 0.02205259966909842,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 0.9996,
+   "ideal_red": 0.9998,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 0.004041752088721097,
+    "planned_N1": 0.007463959092218159,
+    "assessed_I": 0.00405886177663068,
+    "assessed_N1": 0.007455646518256658
+   },
+   "design_effect": {
+    "planned_I": 1.1980458523473339,
+    "planned_N1": 1.3657339955186898,
+    "assessed_I": 1.1988842270549034,
+    "assessed_N1": 1.3653266793945762
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04865272392417341,
+    "0.05_minus_n1_null_upper": 0.02794740033090158,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 60,
+   "cell": "white",
+   "seed": 1031744570340023837,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 20000,
+    "n1_null": 618,
+    "r1_red": 0,
+    "ideal_null": 20000,
+    "ideal_red": 20000,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 1.0,
+   "ideal_all_lower": 0.9996567122724974,
+   "n1_null": 0.0309,
+   "n1_null_upper": 0.03485008049638147,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 1.0,
+   "ideal_red": 1.0,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 0.00042844599617827416,
+    "planned_N1": 0.0010191954286016042,
+    "assessed_I": 0.00042019027781335834,
+    "assessed_N1": 0.000964873341413568
+   },
+   "design_effect": {
+    "planned_I": 1.0137102718777047,
+    "planned_N1": 1.0326142537152514,
+    "assessed_I": 1.0134460888900274,
+    "assessed_N1": 1.0308759469252342
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04965671227249746,
+    "0.05_minus_n1_null_upper": 0.015149919503618534,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 60,
+   "cell": "6h",
+   "seed": 13415284878547182141,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 20000,
+    "n1_null": 844,
+    "r1_red": 0,
+    "ideal_null": 20000,
+    "ideal_red": 20000,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 1.0,
+   "ideal_all_lower": 0.9996567122724974,
+   "n1_null": 0.0422,
+   "n1_null_upper": 0.046755094251729835,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 1.0,
+   "ideal_red": 1.0,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 0.0029505008233428887,
+    "planned_N1": 0.005493303165734683,
+    "assessed_I": 0.002962342064412713,
+    "assessed_N1": 0.005475570532029771
+   },
+   "design_effect": {
+    "planned_I": 1.0944160263469724,
+    "planned_N1": 1.1757857013035098,
+    "assessed_I": 1.0947949460612068,
+    "assessed_N1": 1.1752182570249528
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04965671227249746,
+    "0.05_minus_n1_null_upper": 0.0032449057482701674,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 60,
+   "cell": "6h-S1",
+   "seed": 8941133556392444238,
+   "reps": 20000,
+   "s1": [
+    0.2994236579668773,
+    0.38269477218021886
+   ],
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 19974,
+    "n1_null": 1348,
+    "r1_red": 0,
+    "ideal_null": 19975,
+    "ideal_red": 19999,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 0.9987,
+   "ideal_all_lower": 0.9977088049263874,
+   "n1_null": 0.0674,
+   "n1_null_upper": 0.07302692225103033,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 0.99875,
+   "ideal_red": 0.99995,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 0.011769340647010618,
+    "planned_N1": 0.02204230651819422,
+    "assessed_I": 0.011851297604789012,
+    "assessed_N1": 0.02215848333517645
+   },
+   "design_effect": {
+    "planned_I": 1.3766189007043397,
+    "planned_N1": 1.705353808582215,
+    "assessed_I": 1.3792415233532485,
+    "assessed_N1": 1.7090714667256464
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.047708804926387405,
+    "0.05_minus_n1_null_upper": -0.023026922251030327,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": false
+  },
+  {
+   "G": 60,
+   "cell": "6h-S2",
+   "seed": 15470276251172917135,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.2,
+   "tally": {
+    "ideal_all": 19947,
+    "n1_null": 197,
+    "r1_red": 0,
+    "ideal_null": 19947,
+    "ideal_red": 20000,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 0.99735,
+   "ideal_all_lower": 0.9960293233101899,
+   "n1_null": 0.00985,
+   "n1_null_upper": 0.012193113208049241,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 0.99735,
+   "ideal_red": 1.0,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 0.007528881370652717,
+    "planned_N1": 0.013355241811288509,
+    "assessed_I": 0.007572431201853363,
+    "assessed_N1": 0.013390880464515866
+   },
+   "design_effect": {
+    "planned_I": 1.240924203860887,
+    "planned_N1": 1.4273677379612324,
+    "assessed_I": 1.2423177984593077,
+    "assessed_N1": 1.4285081748645077
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04602932331018994,
+    "0.05_minus_n1_null_upper": 0.03780688679195076,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 60,
+   "cell": "control",
+   "seed": 2081892136036729437,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 20000,
+    "n1_null": 596,
+    "r1_red": 0,
+    "ideal_null": 20000,
+    "ideal_red": 20000,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 1.0,
+   "ideal_all_lower": 0.9996567122724974,
+   "n1_null": 0.0298,
+   "n1_null_upper": 0.03368497398903687,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 1.0,
+   "ideal_red": 1.0,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 1.780869444954008e-05,
+    "planned_N1": 4.989416968874193e-05,
+    "assessed_I": 6.309929519840373e-06,
+    "assessed_N1": -1.1992992008036333e-05
+   },
+   "design_effect": {
+    "planned_I": 1.0005698782223853,
+    "planned_N1": 1.0015966134300398,
+    "assessed_I": 1.0002019177446348,
+    "assessed_N1": 0.9996162242557428
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04965671227249746,
+    "0.05_minus_n1_null_upper": 0.01631502601096313,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 60,
+   "cell": "het-0.1",
+   "seed": 5806684351787623874,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.1,
+   "tally": {
+    "ideal_all": 19998,
+    "n1_null": 582,
+    "r1_red": 0,
+    "ideal_null": 19999,
+    "ideal_red": 19999,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 0.9999,
+   "ideal_all_lower": 0.9994411226178398,
+   "n1_null": 0.0291,
+   "n1_null_upper": 0.032942851558844764,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 0.99995,
+   "ideal_red": 0.99995,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 0.004002190607580685,
+    "planned_N1": 0.0074655234722653995,
+    "assessed_I": 0.004021133882062127,
+    "assessed_N1": 0.007461051940739602
+   },
+   "design_effect": {
+    "planned_I": 1.1280700994425819,
+    "planned_N1": 1.2388967511124929,
+    "assessed_I": 1.128676284225988,
+    "assessed_N1": 1.2387536621036672
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04944112261783984,
+    "0.05_minus_n1_null_upper": 0.01705714844115524,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 100,
+   "cell": "white",
+   "seed": 16703303522426639314,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 19998,
+    "n1_null": 302,
+    "r1_red": 0,
+    "ideal_null": 20000,
+    "ideal_red": 19998,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 0.9999,
+   "ideal_all_lower": 0.9994411226178398,
+   "n1_null": 0.0151,
+   "n1_null_upper": 0.01794491902235882,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 1.0,
+   "ideal_red": 0.9999,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 0.000497182104953723,
+    "planned_N1": 0.0010281284176415638,
+    "assessed_I": 0.0004884800965200241,
+    "assessed_N1": 0.0009684851276848838
+   },
+   "design_effect": {
+    "planned_I": 1.0094464599941206,
+    "planned_N1": 1.0195344399351898,
+    "assessed_I": 1.0092811218338804,
+    "assessed_N1": 1.0184012174260129
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04944112261783984,
+    "0.05_minus_n1_null_upper": 0.03205508097764118,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 100,
+   "cell": "6h",
+   "seed": 8661291949845234322,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 19997,
+    "n1_null": 385,
+    "r1_red": 0,
+    "ideal_null": 20000,
+    "ideal_red": 19997,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 0.99985,
+   "ideal_all_lower": 0.9993496391398465,
+   "n1_null": 0.01925,
+   "n1_null_upper": 0.022429221105688433,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 1.0,
+   "ideal_red": 0.99985,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 0.002682955586038304,
+    "planned_N1": 0.005318544457395414,
+    "assessed_I": 0.002691675909556578,
+    "assessed_N1": 0.005293879202138109
+   },
+   "design_effect": {
+    "planned_I": 1.0509761561347277,
+    "planned_N1": 1.101052344690513,
+    "assessed_I": 1.051141842281575,
+    "assessed_N1": 1.100583704840624
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04934963913984658,
+    "0.05_minus_n1_null_upper": 0.02757077889431157,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 100,
+   "cell": "6h-S1",
+   "seed": 9332342878655707392,
+   "reps": 20000,
+   "s1": [
+    0.3355222020656475,
+    0.35821497710902084
+   ],
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 19982,
+    "n1_null": 594,
+    "r1_red": 0,
+    "ideal_null": 19990,
+    "ideal_red": 19992,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 0.9991,
+   "ideal_all_lower": 0.9982371542208136,
+   "n1_null": 0.0297,
+   "n1_null_upper": 0.03357899004575049,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 0.9995,
+   "ideal_red": 0.9996,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 0.010834702189688353,
+    "planned_N1": 0.0211173783331092,
+    "assessed_I": 0.010908518539693116,
+    "assessed_N1": 0.021221088161772123
+   },
+   "design_effect": {
+    "planned_I": 1.2058593416040786,
+    "planned_N1": 1.4012301883290748,
+    "assessed_I": 1.2072618522541692,
+    "assessed_N1": 1.4032006750736703
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04823715422081365,
+    "0.05_minus_n1_null_upper": 0.016421009954249513,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 100,
+   "cell": "6h-S2",
+   "seed": 13088697658638132972,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.2,
+   "tally": {
+    "ideal_all": 19918,
+    "n1_null": 62,
+    "r1_red": 0,
+    "ideal_null": 19920,
+    "ideal_red": 19998,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 0.9959,
+   "ideal_all_lower": 0.9943102243003353,
+   "n1_null": 0.0031,
+   "n1_null_upper": 0.0045106708907807005,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 0.996,
+   "ideal_red": 0.9999,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 0.00727141999174529,
+    "planned_N1": 0.0131914359464469,
+    "assessed_I": 0.007311624616827269,
+    "assessed_N1": 0.01321929702455715
+   },
+   "design_effect": {
+    "planned_I": 1.1381569798431606,
+    "planned_N1": 1.250637282982491,
+    "assessed_I": 1.138920867719718,
+    "assessed_N1": 1.2511666434665858
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04431022430033538,
+    "0.05_minus_n1_null_upper": 0.0454893291092193,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 100,
+   "cell": "control",
+   "seed": 11409476611936889160,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.0,
+   "tally": {
+    "ideal_all": 19997,
+    "n1_null": 317,
+    "r1_red": 0,
+    "ideal_null": 19999,
+    "ideal_red": 19998,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 0.99985,
+   "ideal_all_lower": 0.9993496391398465,
+   "n1_null": 0.01585,
+   "n1_null_upper": 0.018758622883649673,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 0.99995,
+   "ideal_red": 0.9999,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 1.105972908774478e-05,
+    "planned_N1": 5.8074004283798664e-05,
+    "assessed_I": -1.4559589918321263e-06,
+    "assessed_N1": -9.191670353490335e-06
+   },
+   "design_effect": {
+    "planned_I": 1.000210134852667,
+    "planned_N1": 1.0011034060813921,
+    "assessed_I": 0.9999723367791552,
+    "assessed_N1": 0.9998253582632837
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04934963913984658,
+    "0.05_minus_n1_null_upper": 0.03124137711635033,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  },
+  {
+   "G": 100,
+   "cell": "het-0.1",
+   "seed": 7402997399994871112,
+   "reps": 20000,
+   "s1": null,
+   "het_sd": 0.1,
+   "tally": {
+    "ideal_all": 19991,
+    "n1_null": 250,
+    "r1_red": 0,
+    "ideal_null": 19996,
+    "ideal_red": 19995,
+    "ideal_cov": 20000
+   },
+   "ideal_all": 0.99955,
+   "ideal_all_lower": 0.9988707739119654,
+   "n1_null": 0.0125,
+   "n1_null_upper": 0.015110198523658998,
+   "r1_red": 0.0,
+   "r1_red_upper": 0.0003432877275026102,
+   "ideal_null": 0.9998,
+   "ideal_red": 0.99975,
+   "ideal_cov": 1.0,
+   "rho": {
+    "planned_I": 0.003784461142232756,
+    "planned_N1": 0.007211760964210795,
+    "assessed_I": 0.003800644817447863,
+    "assessed_N1": 0.007199710441314505
+   },
+   "design_effect": {
+    "planned_I": 1.0719047617024224,
+    "planned_N1": 1.1370234583200052,
+    "assessed_I": 1.0722122515315093,
+    "assessed_N1": 1.1367944983849756
+   },
+   "rho_basis": {
+    "planned": "rows planned (a lost row counts as a non-rejection)",
+    "assessed": "pairs of assessed rows within a star",
+    "design_effect": "1 + (m - 1) rho: an approximation (assessed cluster sizes vary)"
+   },
+   "margins": {
+    "ideal_all_lower_minus_0.95": 0.04887077391196548,
+    "0.05_minus_n1_null_upper": 0.034889801476341006,
+    "0.05_minus_r1_red_upper": 0.04965671227249739
+   },
+   "holds": true
+  }
+ ],
+ "disposition": {
+  "20": "not certified",
+  "40": "not certified",
+  "60": "not certified",
+  "100": "certified"
+ },
+ "grid_complete": true,
+ "check_ok": true,
+ "selected_G": 100,
+ "criterion_1": "met",
+ "criterion_1_reason": null,
+ "cpu_seconds_parent_plus_workers": 1114.609375
+}
