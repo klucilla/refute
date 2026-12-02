@@ -88,28 +88,9 @@ how later work is done.
 
 ## Current phase
 
-**v0.5.17 #224's real-noise gates with margin: a single sizing round.** Open since
-2026-12-02T00:13:23Z, the timestamp of the maintainer's approval
-([#218, comment 7330288692](https://github.com/klucilla/refute/issues/218#issuecomment-7330288692),
-OPEN-V0517), which cites the charter's commit `f23f1bb71cae2a4d2d72977366825fffe0db4919`.
-- **Charter:** [docs/plans/v0.5.17-charter.md](docs/plans/v0.5.17-charter.md), SHA-256
-  `9d3a5b23dafb906766d40ccb505054d27a99c9b51c4a0a57e752892842122c5e`, approved with this name
-  (OPEN-V0517, item 1). A later commit changed only its status header; the approved blob stays in
-  the history. The seed base is the SHA-256 of the charter commit's hex ID.
-- **Round count:** the 2nd of at most 3 correction rounds on #224 (v0.5.16 was the 1st), fixed by
-  OPEN-V0517, item 2.
-- **Time box:** seven calendar days, to 2026-12-09T00:13:23Z.
-- **Reviews authorized** (OPEN-V0517, item 3): a rule freeze review and a separate phase gate, each a
-  fresh read-only Fable session run by the adviser, about 300,000 tokens; the freeze review only
-  when the gate and pool rule texts are ready for adoption. Handoffs are pauses, not approvals.
-- **Post-phase plan** (OPEN-V0517, item 4): if criterion 1 is met, the planned next phase is F1
-  correction 5 (red-noise-aware), under its own charter; if sizing fails, no new sizing round, and
-  the maintainer decides between a dated, blindly reviewed reformulation of #224 and a pause.
-- **The EB catalogue** (OPEN-V0517, item 5): the pool rule may name one only with a licence
-  statement sourced under #34's rule; until then it is not used and its licence is unconfirmed.
-- **Carried labels:** v0.5.13's and v0.5.16's, literally (the charter's header).
-- **Run log:** [docs/validation/v0.5.17/run-log.jsonl](docs/validation/v0.5.17/run-log.jsonl);
-  errata: [docs/validation/v0.5.17/errata.md](docs/validation/v0.5.17/errata.md).
+**No phase is open.** v0.5.17 closed on 2026-12-02 (record below). The planned next phase is F1
+correction 5 (red-noise-aware), under its own charter and authorization (OPEN-V0517, item 4;
+CLOSE-V0517, item 5).
 
 **Not changed:** #224 stays open and unmet; Part B stays blocked: a close with declared limits does
 not satisfy a failed precondition (the v0.5.13 charter, section 2). The v0.5.14 charter draft on
@@ -121,6 +102,48 @@ items 1 and 2).
 ([PD3-HOLD](https://github.com/klucilla/refute/issues/218#issuecomment-7311276904)); commit 3 was
 not made, and `scripts/lane.py`, its tests and the `lane` job report only. Limits:
 [docs/plans/process-diet-3-impl/limits.md](docs/plans/process-diet-3-impl/limits.md).
+
+### Previous phase record: v0.5.17 #224's real-noise gates with margin: a single sizing round
+
+**Closed on 2026-12-02: 'closed; gate WEAKENED (A1 tracked in #59: the pool rule's seed
+instruction)'**, by the maintainer's decision in
+[#218, comment 7345770289](https://github.com/klucilla/refute/issues/218#issuecomment-7345770289)
+(CLOSE-V0517), under the advance rule, case (a). It had opened on 2026-12-02T00:13:23Z
+([#218, comment 7330288692](https://github.com/klucilla/refute/issues/218#issuecomment-7330288692),
+OPEN-V0517).
+- **Carried labels:** v0.5.13's and v0.5.16's, literally. #224 stays open and unmet; Part B stays
+  blocked.
+- **No rule is adopted** (CLOSE-V0517, item 4): the gate specification's proposed correction of #224
+  and the pool rule (revision 3, A1 fixed; Codex's check `CHECKED`,
+  [docs/validation/v0.5.17/codex-cv/](docs/validation/v0.5.17/codex-cv/README.md)) go, as they then
+  stand, to the confirmatory phase's rule freeze review before its lock; adoption happens only there.
+- **Charter:** [docs/plans/v0.5.17-charter.md](docs/plans/v0.5.17-charter.md) (commit
+  `f23f1bb71cae2a4d2d72977366825fffe0db4919`, SHA-256
+  `9d3a5b23dafb906766d40ccb505054d27a99c9b51c4a0a57e752892842122c5e`); the 2nd of at most 3
+  correction rounds on #224.
+- **Report:** [docs/reports/v0.5.17-report.md](docs/reports/v0.5.17-report.md), approved as
+  committed at `ba524b60dd1ac86b6ce1c993b48dd255a5bd40ea` (CLOSE-V0517, item 1), not edited;
+  [the correction of 2026-12-02](docs/reports/v0.5.17-report-correction-2026-12-02.md) records the
+  gate's minor findings B2 to B7 (CLOSE-V0517, item 4).
+- **The result:** [docs/plans/v0.5.17-gates-spec.md](docs/plans/v0.5.17-gates-spec.md): G = 100 per
+  class (m = 20, N = 2,000; c_N = 17, D = 2.00, c_R = 61, c_L = 199) the only design of the grid
+  holding all 12 decisions, under the declared synthetic model; the pool rule
+  [docs/plans/v0.5.17-pool-rule.md](docs/plans/v0.5.17-pool-rule.md).
+- **The gate:** one fresh read-only Fable session (`claude-fable-5-2`) by the adviser on a clean
+  checkout of `ba524b60dd1ac86b6ce1c993b48dd255a5bd40ea`: `WEAKENED`
+  ([docs/gates/v0.5.17-review.md](docs/gates/v0.5.17-review.md), with
+  [its record](docs/gates/v0.5.17-review-record.md)); its important finding A1 is tracked in #59
+  ([comment 7345845413](https://github.com/klucilla/refute/issues/59#issuecomment-7345845413)).
+- **Exit criteria** (the charter, section 9):
+  - [x] 1. Gate sizing: **met** at G = 100, under the declared synthetic model (the gate, criterion 1:
+    its recount of the 72 Clopper–Pearson bounds and 24 decisions from `verify.json`).
+  - [x] 2. Pool rule: **met**, with one important finding, A1 (the gate, criterion 2), fixed in the
+    pool rule's revision 3 and tracked in #59 until the confirmatory freeze review.
+- **Next:** F1 correction 5 (red-noise-aware), under its own charter and authorization (CLOSE-V0517,
+  item 5).
+- **Records:** `docs/validation/v0.5.17/` (the D1 record, the run log, the results, the Codex
+  rounds, the errata log, the Drive manifest and its re-check), `docs/plans/v0.5.17-freeze-review/`.
+  Labels: `exploratory`, `method_status: not_validated`.
 
 ### Previous phase record: v0.5.16 Sizing #224's real-noise gates by derivation
 
@@ -480,6 +503,7 @@ is the one its record gives.
 | v0.5.14 The F1 real-noise finding: research note and data record | 2026-11-30 | closed; gate `WEAKENED` (two important findings tracked in #59: the deletion guard of bz2_delete.py; CI's network-dependent setup) | [record](#previous-phase-record-v0514-the-f1-real-noise-finding-research-note-and-data-record) (in this file until it moves to the archive) | [report](docs/reports/v0.5.14-report.md) |
 | v0.5.15 `refute demo` and the v0.5.6 showcase | 2026-12-01 | closed with declared limits (gate `REFUTED`: criterion 1 not met: `refute demo` can write Python bytecode outside --out; criterion 2 met) | [record](#previous-phase-record-v0515-refute-demo-and-the-v056-showcase) (in this file until it moves to the archive) | [report](docs/reports/v0.5.15-report.md) |
 | v0.5.16 Sizing #224's real-noise gates by derivation | 2026-12-01 | closed with declared limits (gate `REFUTED`: criterion 1 not met: no gate design in V was certified under the declared model; criterion 2 not run) | [record](#previous-phase-record-v0516-sizing-224s-real-noise-gates-by-derivation) (in this file until it moves to the archive) | [report](docs/reports/v0.5.16-report.md) |
+| v0.5.17 #224's real-noise gates with margin: a single sizing round | 2026-12-02 | closed; gate WEAKENED (A1 tracked in #59: the pool rule's seed instruction) | [record](#previous-phase-record-v0517-224s-real-noise-gates-with-margin-a-single-sizing-round) (in this file until it moves to the archive) | [report](docs/reports/v0.5.17-report.md) |
 
 The engineering lane's changelog is `CHANGELOG.md`.
 
