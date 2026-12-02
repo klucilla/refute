@@ -12,3 +12,15 @@ approved, published, locked or hashed records get a separate dated correction fi
   of this phase existed; the binding cells (no detrend) are unaffected by B1; NR-R5 and R6-dt
   (AM2) would otherwise have lost rows to the false self-check. Record:
   [`docs/plans/v0.5.18-blind-review/`](../../plans/v0.5.18-blind-review/RECORD.md).
+- **2026-12-02, block CY (Codex round 4).** Source: the D1 record (revision 1) and its tools at
+  `d35787d5`. Correction, with Codex's texts: NR-R5 (a missing expected count is a Stage A gap;
+  Stage B uses Stage A's verified arrays; worker failures are gaps; the baseline column comes from
+  Stage A; a non-evaluable row's lost reason is its recorded reason); the harness (true variance per
+  arm; baseline R1 on every baseline-assessed red row with the geometry's q; the tally counts
+  invariance and identity failures); sizing (the 80 % applies to the total spend; only the timing
+  output matching its 20-worker receipt is frozen); the launcher (`timing-1` and `nrr5-1` only with
+  20 workers outside business hours; `nrr5-1` after `timing-1`; NR-R5's timeout 1,500 s; the disk
+  allowance passed to the meter; `geometry-1`'s pin on the functions it ran); the record's sign
+  wording, N1/R1 upper bounds and R6-dt texts. Impact: no run that counts existed; `seeds-1` and
+  `geometry-1` (non-binding, deterministic) used no changed code (the geometry pin is tested on
+  the current file).

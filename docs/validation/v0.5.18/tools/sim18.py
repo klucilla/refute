@@ -169,6 +169,24 @@ def inject(t, f, period, t0, depths) -> np.ndarray:
     return f * (1.0 - depth * prof)
 
 
+def arm_variances(t, q: np.ndarray, period, t0, arms: dict, scen: str) -> dict:
+    """Each arm's true contrast variance q_d' C q_d, q_d,i = q_i (1 - d_i), d the arm's injected
+    depth at cadence i, C the cell's generating raw-noise covariance (W: s0^2 I; R6 and its
+    stresses: s0^2 I + RMS^2 K, before S1's lift) (Codex round 4, item 3)."""
+    kk = np.floor((t - t0) / period + 0.5)
+    prof = (np.abs(t - (t0 + kk * period)) <= BOX / 2.0).astype(float)
+    odd = np.mod(kk, 2) == 1
+    cols = []
+    for arm in ("null", "red"):
+        d = np.where(odd, arms[arm]["odd"], arms[arm]["even"]) * prof
+        cols.append(q * (1.0 - d))
+    qd = np.stack(cols, axis=1)  # n x 2
+    var = SIGMA0**2 * np.einsum("ij,ij->j", qd, qd)
+    if scen != "W":
+        var = var + RMS**2 * np.einsum("ij,ij->j", qd, v16.k_times(t, qd.copy(), TAU))
+    return {"null": float(var[0]), "red": float(var[1])}
+
+
 def occurrence(
     t,
     geo: dict,
@@ -223,21 +241,29 @@ def occurrence(
         tm["oracle"] = tm.get("oracle", 0.0) + time.process_time() - t_c
         tm["calls"] = tm.get("calls", 0) + 2
         row |= {"var_true": sdt**2, "k": k, "null": _arm(r0, k, 1.5), "red": _arm(r1, k, 1.0)}
+        row["var_true_arm"] = arm_variances(t, geo["q"][j], p, t0, arms, scen)
         row["invariant"] = _invariant(r0, r1)
-        if mode == "none" and r1["state"] != "not_assessed":
+        if mode == "none":
+            # R1 (a = 1) by the mode-none identity c = q'F with the geometry's q, checked per
+            # version on the red arm, each version on its own assessed rows (Codex round 4)
+            gq = geo["q"][j]
             f_r1 = inject(t, flux, p, t0, arms1["red"])
-            c_id = float(parts["q"] @ f_red)
-            c_r1 = float(parts["q"] @ f_r1)
-            row["identity_ok"] = math.isclose(
-                c_id, r1["metrics"]["contrast"], rel_tol=1e-9, abs_tol=1e-13
-            )
-            v = r1["metrics"]["v"]
-            row["r1_reject"] = abs(c_r1) / math.sqrt(k * v * 2.25) > c5.THRESHOLD
-            bm = r1["baseline"]["metrics"]
-            row["r1_reject_baseline"] = (
-                abs(c_r1) / math.sqrt(k * (bm["sigma_odd"] ** 2 + bm["sigma_even"] ** 2) * 2.25)
-                > c5.THRESHOLD
-            )
+            c_id = float(gq @ f_red)
+            c_r1 = float(gq @ f_r1)
+            if r1["state"] != "not_assessed":
+                row["identity_ok"] = math.isclose(
+                    c_id, r1["metrics"]["contrast"], rel_tol=1e-9, abs_tol=1e-13
+                )
+                v = r1["metrics"]["v"]
+                row["r1_reject"] = abs(c_r1) / math.sqrt(k * v * 2.25) > c5.THRESHOLD
+            base = r1.get("baseline") or {}
+            if base.get("state") in ("pass", "fail"):
+                bm = base["metrics"]
+                row["identity_ok_baseline"] = math.isclose(
+                    c_id, bm["delta_even"] - bm["delta_odd"], rel_tol=1e-9, abs_tol=1e-13
+                )
+                vb = bm["sigma_odd"] ** 2 + bm["sigma_even"] ** 2
+                row["r1_reject_baseline"] = abs(c_r1) / math.sqrt(k * vb * 2.25) > c5.THRESHOLD
         rows.append(row)
     return {"rows": rows, "k": k, "s1_b": b_s1}
 
@@ -351,10 +377,22 @@ def tally(rep: dict) -> dict:
                     "r1_red_pass": r1 >= C_R,
                 }
             )
+        idk = "identity_ok" if version == "c5" else "identity_ok_baseline"
         out[version] = {
             "classes": classes,
             "joint_pass": all(all(c["gates"].values()) for c in classes),
+            # a failed mode-none identity makes this version's R1 bound unresolved
+            "r1_identity_failures": sum(
+                1
+                for o in rep["occurrences"]
+                for r in o["rows"]
+                if "lost" not in r and r.get(idk) is False
+            ),
         }
+    # any failed invariance makes the cell's envelope unresolved (the charter, section 4)
+    out["invariance_failures"] = sum(
+        1 for o in rep["occurrences"] for r in o["rows"] if "lost" not in r and not r["invariant"]
+    )
     return out
 
 

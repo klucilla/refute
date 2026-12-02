@@ -116,7 +116,7 @@ def projection(timing: dict, job_cpu_s: float, n: int, used_s: float) -> dict:
     case_s = _upper(timing["dt_reference"]) + per_call  # stage A's AM2 + F1, stage B's call
     nrr5_s = phi * NRR5_STARS * NRR5_CASES * case_s
     nrr5_wall = math.ceil(NRR5_STARS / WORKERS_BINDING) * NRR5_CASES * case_s
-    budget = SHARE * (CAP_S - used_s - nrr5_s)
+    budget = SHARE * CAP_S - used_s - nrr5_s  # the charter's 80 % applies to the total spend
     n_dt, k_ref = DT_REPLICATES, DT_REFERENCE_K
 
     def total(nd: int, kr: int) -> float:
@@ -139,6 +139,7 @@ def projection(timing: dict, job_cpu_s: float, n: int, used_s: float) -> dict:
         "dt_reference_cpu_s_per_realization": ref_unit,
         "dt_replicates": n_dt,
         "dt_reference_k": k_ref,
+        "dt_delivered_shift_run": k_ref >= 2,  # fewer than two reference draws: unrun
         "nrr5_cpu_s": nrr5_s,
         "nrr5_wall_s": nrr5_wall,
         "nrr5_fits_one_batch": nrr5_wall <= NRR5_WALL_MAX_S,
@@ -156,9 +157,16 @@ def freeze() -> dict:
     timing_raw = (ROOT / TIMING).read_bytes()
     timing = json.loads(timing_raw)
     log = runlog18.entries()
-    _b, after = runlog18.succeeded(log, "timing-1")
+    before, after = runlog18.succeeded(log, "timing-1")
     if after is None:
         raise SystemExit("refused: timing-1 has no single successful launch")
+    # only the committed timing output whose SHA-256 matches the 20-worker launch's receipt
+    if after.get("outputs", {}).get(TIMING) != hashlib.sha256(timing_raw).hexdigest():
+        raise SystemExit("refused: the timing output differs from its launch receipt")
+    if before.get("workers") != WORKERS_BINDING or timing.get("workers") != WORKERS_BINDING:
+        raise SystemExit("refused: timing-1 did not run with 20 workers")
+    if runlog18._git("show", f"HEAD:{TIMING}") != timing_raw:
+        raise SystemExit("refused: the timing output is not the committed blob at HEAD")
     used, unknown = runlog18.cpu_used(log)
     if unknown:
         raise SystemExit(f"refused: {unknown}")

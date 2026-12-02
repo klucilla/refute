@@ -173,7 +173,12 @@ def stage_a(args: tuple) -> dict:
                 )
     counts = {arm: _counts([r for r in rows if r["arm"] == arm]) for arm in ARMS}
     for arm in ARMS:
-        want = {k: expect[arm][k] for k in ("n", "fail", "not_assessed")}
+        # a missing expected TIC or arm count is a recorded Stage A gap (Codex round 4, item 1)
+        try:
+            want = {k: expect[arm][k] for k in ("n", "fail", "not_assessed")}
+        except (KeyError, TypeError):
+            gaps.append(f"{arm}: the result has no per-star counts for this star")
+            continue
         if counts[arm] != want:
             gaps.append(f"{arm}: per-star counts {counts[arm]} differ from the result's {want}")
     Path(out_dir, f"{name}.a.json").write_text(json.dumps({"rows": rows}) + "\n", encoding="utf-8")
@@ -187,21 +192,22 @@ def stage_a(args: tuple) -> dict:
         "batch_record_found": batch is not None,
         "oe_box_differences": oe_diffs,
         "sector": sector,
+        "arrays": (t, f, s),  # the verified arrays, handed to Stage B
         "cpu_s": time.process_time() - t_cpu,
     }
 
 
 def stage_b(args: tuple) -> dict:
-    """One star: correction 5 (AM2, the product's sector) on the inputs Stage A checked."""
+    """One star: correction 5 (AM2, the product's sector) on the arrays Stage A verified."""
     import f1c5 as c5  # noqa: PLC0415
     import s3_panel as sp  # noqa: PLC0415
 
-    index, star, bitmask, a_rows, out_dir = args
+    index, star, arrays, a_rows, out_dir = args
     t_cpu = time.process_time()
     name = f"star-{index:02d}-{star['tic']}"
     fd = os.open(Path(out_dir, f"{name}.b.started"), os.O_WRONLY | os.O_CREAT | os.O_EXCL)
     os.close(fd)
-    t, f, s = sp.star_curve(sp.lc_bytes(star["product"]["sha256"]), bitmask, star["mask"])
+    t, f, s = arrays
     if sp.input_sha256(t, f, s) != star["curve_input_sha256"]:
         return {"star": index, "gaps": ["the normalized curve differs at stage B"], "rows": []}
     sector = int(star["product"]["sector"])
@@ -223,7 +229,7 @@ def stage_b(args: tuple) -> dict:
                     | {
                         "state": "not_assessed",
                         "reason": slot["reason"],
-                        "lost_reason": "non-evaluable at sizing (recorded)",
+                        "lost_reason": slot["reason"],
                     }
                 )
                 continue
@@ -283,23 +289,27 @@ def star_bootstrap(per_star: list[tuple[int, int]], seed: int) -> list[float] | 
     return [float(np.quantile(rates, 0.025)), float(np.quantile(rates, 0.975))]
 
 
-def summarize(stars_b: list[dict], seed_of) -> dict:
+def summarize(stars_a: list[dict], stars_b: list[dict], seed_of) -> dict:
     """Per class and arm, both versions: planned, rejected, lost (by reason), star-bootstrap
-    intervals of the rejected and lost fractions over planned rows."""
+    intervals of the rejected and lost fractions over planned rows. The baseline comes from Stage
+    A's rows, independently of Stage B's completion; a star Stage B did not complete counts its
+    correction 5 rows as missing (lost) (Codex round 4, item 1)."""
+    b_by = {s["star"]: s for s in stars_b}
     out = {}
     for cls in ("quiet", "active"):
-        sb = [s for s in stars_b if s["class"] == cls]
-        out[cls] = {"stars": len(sb)}
+        sa = [s for s in stars_a if s.get("class") == cls]
+        out[cls] = {"stars": len(sa), "stars_completed_stage_b": sum(s["star"] in b_by for s in sa)}
         for arm in ARMS:
             seed = seed_of(cls, arm)
             arm_out = {}
             for version, key in (
-                ("baseline_f1_774ce6e8", "baseline_state"),
+                ("baseline_f1_774ce6e8", "state"),
                 ("correction_5", "state"),
             ):
                 per_rej, per_lost, reasons = [], [], {}
-                for s in sb:
-                    rows = [r for r in s["rows"] if r["arm"] == arm]
+                for s in sa:
+                    src = s if version == "baseline_f1_774ce6e8" else b_by.get(s["star"], {})
+                    rows = [r for r in src.get("rows", []) if r["arm"] == arm]
                     by_slot = {r["slot"]: r for r in rows}
                     rej = sum(1 for k in range(SLOTS) if by_slot.get(k, {}).get(key) == "fail")
                     lost = SLOTS - sum(
@@ -316,9 +326,9 @@ def summarize(stars_b: list[dict], seed_of) -> dict:
                         elif version == "correction_5":
                             why = r.get("lost_reason") or "unknown"
                         else:
-                            why = r.get("baseline_reason") or "unknown"
+                            why = r.get("reason") or "unknown"
                         reasons[why] = reasons.get(why, 0) + 1
-                planned = SLOTS * len(sb)
+                planned = SLOTS * len(sa)
                 rejected = sum(a for a, _ in per_rej)
                 lost = sum(a for a, _ in per_lost)
                 arm_out[version] = {
@@ -333,6 +343,29 @@ def summarize(stars_b: list[dict], seed_of) -> dict:
             arm_out["bootstrap_seed"] = seed
             out[cls][arm] = arm_out
     return out
+
+
+def _collect(ex, fn, args_list: list, stars: list) -> list[dict]:
+    """Every star's result in order; a worker's failure is a recorded gap of that star."""
+    futs = [ex.submit(fn, a) for a in args_list]
+    res = []
+    for a, fut in zip(args_list, futs, strict=True):
+        try:
+            res.append(fut.result())
+        except Exception as exc:  # noqa: BLE001
+            i = a[0]
+            res.append(
+                {
+                    "star": i,
+                    "tic": stars[i]["tic"],
+                    "class": stars[i].get("class"),
+                    "gaps": [f"worker failure: {type(exc).__name__}: {exc}"],
+                    "rows": [],
+                    "failed": True,
+                    "cpu_s": 0.0,
+                }
+            )
+    return res
 
 
 def run(out: Path) -> int:
@@ -367,7 +400,7 @@ def run(out: Path) -> int:
             (i, st, bitmask, expect.get(st["tic"]) or {a: {} for a in ARMS}, str(out_dir))
             for i, st in enumerate(stars)
         ]
-        a_res = list(ex.map(stage_a, a_args))
+        a_res = _collect(ex, stage_a, a_args, stars)
         gaps_a = [f"star {r['star']} ({r['tic']}): {g}" for r in a_res for g in r["gaps"]]
         if len(stars) != 40 or len(expect) != 40:
             gaps_a.append("manifest R or the result does not list 40 stars")
@@ -388,16 +421,19 @@ def run(out: Path) -> int:
             write(out, doc, t_cpu, t_wall)
             print(json.dumps({"stopped": doc["stopped"], "gaps": len(gaps_a)}))
             return 3
-        b_args = [(r["star"], stars[r["star"]], bitmask, r["rows"], str(out_dir)) for r in a_res]
-        b_res = list(ex.map(stage_b, b_args))
+        b_args = [
+            (r["star"], stars[r["star"]], r.pop("arrays"), r["rows"], str(out_dir)) for r in a_res
+        ]
+        b_all = _collect(ex, stage_b, b_args, stars)
     done = {p.name for p in out_dir.glob("*.b.json")}
-    gaps_b = [f"star {r['star']} ({r['tic']}): {g}" for r in b_res for g in r["gaps"]]
+    gaps_b = [f"star {r['star']} ({r['tic']}): {g}" for r in b_all for g in r["gaps"]]
+    b_res = [r for r in b_all if not r.get("failed")]
     for i, st in enumerate(stars):
         if f"star-{i:02d}-{st['tic']}.b.json" not in done:
             gaps_b.append(f"star {i}: interrupted at stage B (a recorded gap, never rescored)")
     doc["gaps"] = gaps_b
     doc["stage_b"] = {"stars": len(b_res), "cpu_s_workers": sum(r["cpu_s"] for r in b_res)}
-    doc["report"] = summarize(b_res, sd.nrr5_seed)
+    doc["report"] = summarize(a_res, b_res, sd.nrr5_seed)
     doc["rows"] = [
         {"star": r["star"], "tic": r["tic"], "class": r["class"], "rows": r["rows"]} for r in b_res
     ]

@@ -69,3 +69,22 @@ unnormalized replay of the reviewer's texts on the oracle's and the tests' old b
 output is [`applied-proof-r3.json`](../../../plans/v0.5.18-blind-review/applied-proof-r3.json)
 (`ok: true`); moving the new test's assertion out of its loop now makes it fail. No reviewer text,
 rule, threshold or case list changes, so no fourth round. Rounds used: 3 of 10.
+
+## Round 4 (block CY: D1, the same thread)
+
+| | |
+| --- | --- |
+| Reviewed | `d35787d5f1495f9619a8210b2358bd3eb441261f` (the D1 record, revision 1, its tools and tests, `seed-check.json`, `geometry.json`), the same checkout moved to that commit |
+| Prompt | [`prompt-r4.md`](prompt-r4.md), 3,460 bytes, SHA-256 `0155e541ed630fe02f83bdfee764df93d3fcd5167b1596fe569d20f11cd4c664` |
+| Answer, unchanged | [`answer-r4.md`](answer-r4.md), 3,492 bytes, SHA-256 `479aa3878e320f038b4397eb09b544c192013a4e9b8475cb5b699051f0615f4c` |
+| Thread | `01a23765-2ff2-7371-b700-5462a2baba37` (resumed) |
+| Usage, as the resumed run reports it | 4,693,841 input tokens (4,378,752 cached), 31,724 output tokens (17,782 reasoning) |
+| Verdict | `FIX_REQUIRED`: the sizing rule confirmed (135 replicates, 134 passes, joint power 0.887149, obtained independently); the injection identity and S2 confirmed; fixes to NR-R5's gaps, the harness's R1 and tally, sizing and the launcher |
+
+**Applied, with Codex's texts where it gave them** (the D1 record, the errata log's entry of
+2026-12-02, `nrr5.py`, `sim18.py`, `size18.py`, `runlog18.py`, the tests: 23 pass, JUnit XML: tests 23,
+failures 0, errors 0, skipped 0). One change is
+not Codex's text: `geometry-1`'s pin moved from the whole of `sim18.py` to the functions it ran
+(the D1 record, section 8), needed because Codex's fixes change `sim18.py` after `geometry-1`.
+The fixes touch NR-R5's coverage and the launcher's rules, so they go back to Codex (round 5).
+Rounds used: 4 of 10.

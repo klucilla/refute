@@ -1,4 +1,4 @@
-# v0.5.18 D1 record (revision 1, 2026-12-02)
+# v0.5.18 D1 record (revision 1, 2026-12-02; Codex round 4 applied the same day)
 
 Labels: `exploratory`, `method_status: not_validated`. Charter: `docs/plans/v0.5.18-charter.md` at
 2cb2b8999e03549a933309a2fb6875c0305b0f66 (OPEN-V0518), amended by AMEND-V0518-1. Specification:
@@ -36,9 +36,14 @@ records only).
   a = 1.5 or a = 1 fall outside (0, 0.20] is lost as `invalid sizing`.
 - **Multiplicative injection, stated.** In mode none, F1's contrast is c = qᵀF, with q
   supported on the box's in-transit cadences and qᵀ1 = 0. So the null arm's contrast is
-  (1 − b) qᵀn. The red arm adds D × sigma_ref times the deeper parity's in-transit mean flux
-  (1 + its mean noise). The null contrast's true SD is therefore (1 − b) sigma_true, slightly
-  below sigma_true. This is inherited from manifest R and is not corrected.
+  (1 − b) qᵀn. The signed red shift is +D sigma_ref times the deeper parity's mean flux for even,
+  and negative for odd (Codex round 4). The null contrast's true SD is therefore
+  (1 − b) sigma_true, slightly below sigma_true. This is inherited from manifest R and is not
+  corrected.
+- **True variance per arm** (Codex round 4, item 3). Each row reports, per arm, q_dᵀ C_cell q_d
+  with q_d,i = q_i (1 − d_i), d the arm's injected depth at cadence i and C_cell the generating
+  raw-noise covariance (W: s0² I; R6 and its stresses: s0² I + RMS² K, before S1's lift); the
+  pre-injection sigma_true² is kept beside it (`sim18.arm_variances`).
 - **Scoring.** The oracle runs on the null and the red arm of every scored slot, in mode none:
   `f1c5(t, F_arm, err, P, t0, 2.5 h, mode="none")`. Its embedded baseline is F1 at 774ce6e8 on
   the same input.
@@ -89,20 +94,29 @@ records only).
 ## 4. Reported, not binding
 - **N1** re-scores the null arm's contrast with V ÷ 1.5. **R1** scores the red arm at a = 1 with
   V × 2.25.
-- **How R1 is scored.** By the linear identity of mode none: c_R1 = qᵀF_R1, with q from the red
-  call's `parts`. The identity is checked on every red row against the oracle's contrast
-  (relative 1e-9, absolute 1e-13). If any row fails the check, that cell's R1 count is reported
-  `unresolved`.
+- **How R1 is scored.** By the linear identity of mode none: c_R1 = qᵀF_R1, with the geometry's
+  q (`d2_sim.q_matrix`), checked on every red row against each version's own contrast (relative
+  1e-9, absolute 1e-13). "Any failed `invariant` makes the cell `unresolved`. Any failed mode-none
+  contrast identity makes that version's R1 bound `unresolved`. Evaluate baseline R1 on every
+  baseline-assessed red row using the geometry's q, independently of correction 5's assessment."
+  (Codex round 4, item 4.) The geometry preflight's incompatible-S1 result stays `unresolved`
+  without running that cell.
+- **N1 and R1 bounds.** "Report one-sided N1/R1 Clopper–Pearson upper bounds for class 0 in each
+  cell at α = 0.05/6." (Codex round 4, item 2.) Reported, not binding (OPEN-V0518, item 3).
 - **Baseline.** F1 at 774ce6e8 is scored on the same inputs, with the same gates and bounds and
   with k applied. If both versions clear every binding decision, criterion 1 is recorded as
   `met, non-discriminating`.
-- **V / true Var(c).** Reported per case and summarized per cell (AMEND-V0518-1, item 1): V and
-  var_true = sigma_true² per row. Floor use and the spectral negative fraction are also reported.
+- **V / true Var(c).** Reported per case and summarized per cell (AMEND-V0518-1, item 1): V, the
+  true variance per arm (section 1) and sigma_true² per row. Floor use and the spectral negative
+  fraction are also reported.
 - **R6-dt** (mode am2) reuses the R6 cell's replicates 0..n_dt − 1, with the same streams, curves
   and injections. It reports per-arm counts and the delivered red shift against a reference.
   - **Reference.** An independently simulated post-detrend contrast SD per slot. Each reference
     star i in 0..19 has K R6 realizations on its own stream `v0518-dt/reference/<i>`; each
     realization gets AM2 per active slot and F1's contrast on flux/trend.
+  - "For R6-dt, report would-be clips and the delivered shift only for slots with an independent
+    SD at the same geometry. If trimming leaves fewer than two reference draws, record that shift
+    as unrun." (Codex round 4, item 2.)
   - **Sizes.** n_dt ≤ 20 and K ≤ 50; revision 2 freezes both.
   - **Criterion 1.** R6-dt is outside it.
 
@@ -123,11 +137,16 @@ downloaded.
   non-evaluable rows are preserved. Each star's null and red `fail` and `not_assessed` counts over
   its 50 slots are compared with `s3-result-r.json`.
   - **Stops.** Exactly three: a missing input, a SHA-256 mismatch, or a count mismatch. Each is a
-    gap. The run writes its record and exits 3 before the first correction 5 call.
+    gap. The run writes its record and exits 3 before the first correction 5 call. "A missing
+    expected TIC or arm count is a recorded Stage A gap. Exit 3 before any correction 5 call."
+    (Codex round 4, item 1.)
   - **Reported only.** A row's recomputed OE_box that differs from its batch record (relative
     1e-9).
 - **Stage B,** only if Stage A has no gap. The same inputs are scored once with
-  `f1c5(..., mode="am2", sector=<the product's sector>)`.
+  `f1c5(..., mode="am2", sector=<the product's sector>)`. "Stage B uses the verified Stage A
+  arrays. Record worker failures as gaps and preserve Stage A baseline counts independently of
+  Stage B completion." (Codex round 4, item 1.) The baseline column of the report comes from Stage
+  A's rows; a star Stage B did not complete counts its correction 5 rows as missing (lost).
   - **Baseline check.** The embedded baseline is compared row by row with Stage A. A difference
     is a recorded gap of that row, reported.
   - **Interruption.** A star interrupted at Stage B is a recorded gap and is never rescored. The
@@ -172,8 +191,11 @@ downloaded.
     reference cost per realization, per reference star.
   - **NR-R5.** phi × 40 × 100 × (the reference cost + the am2 per-call cost); its wall time is
     ceil(40/20) × 100 × the case cost.
-  - **The comparison.** (1 + 10 %) × (binding + R6-dt + reference) ≤ 80 % × (150 CPU-h − CPU
-    used − NR-R5).
+  - **The comparison.** (1 + 10 %) × (binding + R6-dt + reference) ≤ 80 % × 150 CPU-h − CPU
+    used − NR-R5 (`budget = SHARE * CAP_S - used_s - nrr5_s`; the charter's 80 % applies to the
+    total projected spend, Codex round 4, item 5).
+  - **The timing input.** `size18.py` freezes only the committed timing output whose SHA-256
+    matches the successful 20-worker launch receipt (Codex round 4, item 2).
   - **Trimming.** Reported work is trimmed first: K by 10 down to 0, then n_dt. If the binding
     part alone does not fit, the work stops before any binding run. If it is above the cap, the
     stop carries the projection (OPEN-V0518, item 4).
@@ -183,16 +205,27 @@ downloaded.
   - `seeds-1`: no prerequisite.
   - `geometry-1`: after `seeds-1`.
   - `timing-1`: after `seeds-1` and `geometry-1`.
-  - `nrr5-1`: after `seeds-1`, with `d1/frozen.json` committed.
-- **Refusals.** An attempt outside the chain or already in the log is refused.
+  - `nrr5-1`: after `seeds-1` and `timing-1`, with `d1/frozen.json` committed.
+- **Refusals.** An attempt outside the chain or already in the log is refused. "Refuse
+  `timing-1` and `nrr5-1` unless the worker count selected at launch is 20 and the full window is
+  outside business hours." (Codex round 4, item 5.)
 - **Prerequisites** need a single clean launch with unchanged outputs and pinned files, and the
   same environment.
+- **geometry-1's pin.** `sim18.py` changed after `geometry-1` ran (Codex round 4: the binding
+  form, the per-arm variance and the tally's flags only). Its later users therefore pin every
+  other file of the simulation whole and, in `sim18.py`, the functions `geometry-1` called
+  (`s1_parameters`, `star_slots`, `star_geometry`, `arm_depths`, `_geometry_job`,
+  `run_geometry`, `provenance`, `write_out`) with every module-level import and assignment, by
+  their source at the head where it ran (`runlog18.source_parts`; tested).
 - **Locked versions.** numpy and scipy are those of `uv.lock`; read files are their committed
   blobs.
 - **Every launch** needs a clean tree at a `HEAD` equal to `origin/main` and to `git ls-remote`.
   So each result is committed and pushed before the next launch.
 - **The meter.** The v0.5.12 job object: CPUs 8–31, BelowNormal, kill on close, a CPU allowance
-  equal to the cap remaining less 120 s, and a 30-minute timeout. `-B`.
+  equal to the cap remaining less 120 s, a write allowance equal to the 2 GB disk cap less the
+  bytes earlier launches wrote (their job count, or their outputs' sizes where the count was not
+  yet logged), and a 30-minute timeout; NR-R5's timeout is 1,500 seconds (Codex round 4,
+  item 5). `-B`.
 - **Workers.** 20 only if the launch and the next 30 minutes are outside Monday–Friday
   08:00–18:00 local time; otherwise 10.
 - **Sequence numbers** are the largest `seq` + 1 (the late entry is seq 1).

@@ -39,6 +39,7 @@ late entry, seq 1).
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import os
@@ -90,7 +91,23 @@ CHAIN = {
         "output": GEOMETRY,
         "after": ["seeds-1"],
         "reads": [V0517_CHECK],
-        "pin": SIM_PIN,
+        # sim18.py changed after geometry-1 ran (Codex round 4: the binding form only); its later
+        # users require the code geometry-1 ran to be unchanged: every other pinned file whole, and
+        # in sim18.py the functions it called and every module-level assignment, by their source
+        # at the head where it ran (the D1 record, revision 2, section 8)
+        "pin": [p for p in SIM_PIN if p != f"{T}/sim18.py"],
+        "pin_functions": {
+            f"{T}/sim18.py": [
+                "s1_parameters",
+                "star_slots",
+                "star_geometry",
+                "arm_depths",
+                "_geometry_job",
+                "run_geometry",
+                "provenance",
+                "write_out",
+            ]
+        },
     },
     "timing-1": {
         "argv": [f"{T}/sim18.py", "timing", "timing-1", "{workers}", TIMING],
@@ -98,16 +115,20 @@ CHAIN = {
         "after": ["seeds-1", "geometry-1"],
         "reads": [V0517_CHECK],
         "pin": SIM_PIN,
+        "night": True,
     },
     "nrr5-1": {
         "argv": [f"{T}/nrr5.py", "run", NRR5_OUT],
         "output": NRR5_OUT,
-        "after": ["seeds-1"],
+        "after": ["seeds-1", "timing-1"],
         "reads": [MANIFEST_R, RESULT_R, FROZEN],
         "pin": [f"{T}/seeds18.py"],
         "frozen": True,
+        "night": True,
+        "timeout_s": 1500.0,
     },
 }
+DISK_CAP_BYTES = 2 * 1024**3  # 2 GB peak disk (OPEN-V0518, item 4), metered as bytes written
 EXECUTED_EXTRA = [
     "docs/validation/v0.5.16/tools/d2_sim.py",
     "docs/validation/v0.5.16/tools/seeds.py",
@@ -232,6 +253,24 @@ def succeeded(log: list[dict], attempt: str) -> tuple[dict | None, dict | None]:
     return bs[0], a
 
 
+def source_parts(src: str, names: list[str]) -> dict:
+    """The named top-level functions' source and every module-level import and assignment."""
+    tree = ast.parse(src)
+    funcs = {
+        n.name: ast.get_source_segment(src, n)
+        for n in tree.body
+        if isinstance(n, ast.FunctionDef) and n.name in names
+    }
+    if set(funcs) != set(names):
+        raise KeyError(sorted(set(names) - set(funcs)))
+    module = [
+        ast.get_source_segment(src, n)
+        for n in tree.body
+        if isinstance(n, ast.Assign | ast.AnnAssign | ast.Import | ast.ImportFrom)
+    ]
+    return {"functions": funcs, "module": module}
+
+
 def problems_for(attempt: str, log: list[dict], executed: dict, env: dict) -> list[str]:
     spec = CHAIN[attempt]
     bad = []
@@ -250,6 +289,16 @@ def problems_for(attempt: str, log: list[dict], executed: dict, env: dict) -> li
         for path in CHAIN[prior]["pin"]:
             if b["executed_sha256"].get(path) != executed.get(path):
                 bad.append(f"prerequisite {prior}: {path} differs from when it ran")
+        for path, names in CHAIN[prior].get("pin_functions", {}).items():
+            try:
+                then = _git("show", f"{b['head']}:{path}").decode("utf-8")
+                same = source_parts(then, names) == source_parts(
+                    (ROOT / path).read_text("utf-8"), names
+                )
+            except (subprocess.CalledProcessError, KeyError, SyntaxError):
+                same = False
+            if not same:
+                bad.append(f"prerequisite {prior}: the code it ran in {path} differs")
         if b["environment"] != env:
             bad.append(f"prerequisite {prior}: it ran in another environment")
         for path, sha in a.get("outputs", {}).items():
@@ -271,9 +320,25 @@ def problems_for(attempt: str, log: list[dict], executed: dict, env: dict) -> li
             proj = {}
         if proj.get("nrr5_fits_one_batch") is not True:
             bad.append("the frozen projection does not fit NR-R5 in one batch")
-        if workers_now() != 20:
-            bad.append("NR-R5 launches only outside business hours (20 workers)")
+    if spec.get("night") and workers_now() != 20:
+        bad.append(f"{attempt} launches only with 20 workers, its window outside business hours")
     return bad
+
+
+def disk_used(log: list[dict]) -> float:
+    """Bytes written by earlier launches: the job's write count, or, for an after line recorded
+    before the count was logged, the size of its outputs."""
+    used = 0.0
+    for e in log:
+        if e.get("event") != "after":
+            continue
+        if e.get("job_write_bytes") is not None:
+            used += float(e["job_write_bytes"])
+        else:
+            used += sum(
+                (ROOT / p).stat().st_size for p in e.get("outputs", {}) if (ROOT / p).is_file()
+            )
+    return used
 
 
 def tree_problems() -> tuple[list[str], str, str | None, bytes]:
@@ -317,6 +382,10 @@ def main() -> int:
     allowance = PHASE_CAP_S - used - HEADROOM_S
     if allowance <= 0:
         problems.append("the cap is reached")
+    disk_allowance = DISK_CAP_BYTES - disk_used(log)
+    if disk_allowance <= 0:
+        problems.append("the disk cap is reached")
+    timeout = float(spec.get("timeout_s", TIMEOUT_S))
     tree_bad, head, remote, patch = tree_problems()
     problems += tree_bad
     workers = workers_now()
@@ -358,6 +427,8 @@ def main() -> int:
             "cpu_used_before_s": round(used, 3),
             "headroom_s": HEADROOM_S,
             "allowance_s": round(allowance, 3),
+            "write_allowance_bytes": round(disk_allowance),
+            "timeout_s": timeout,
         }
     )
     output = ROOT / spec["output"] if spec["output"] else None
@@ -369,7 +440,8 @@ def main() -> int:
             run_dir / "stderr.txt",
             env=env_run,
             cpu_limit_s=allowance,
-            timeout_s=TIMEOUT_S,
+            write_limit_bytes=disk_allowance,
+            timeout_s=timeout,
         )
     except BaseException as error:
         _append(
@@ -395,6 +467,7 @@ def main() -> int:
             "exit_code": rec["exit_code"],
             "wall_s": rec["wall_s"],
             "job_cpu_s": rec["cpu_s"],
+            "job_write_bytes": rec.get("write_bytes"),
             "job_processes": rec.get("processes"),
             "stopped": rec["stopped"],
             "leftover_processes_ended": rec.get("leftover_processes_ended"),

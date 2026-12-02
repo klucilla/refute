@@ -193,6 +193,9 @@ def _fake_rep(null_rej: int, red_rej: int, lost: int) -> dict:
                         "red": r,
                         "r1_reject": False,
                         "r1_reject_baseline": False,
+                        "invariant": True,
+                        "identity_ok": True,
+                        "identity_ok_baseline": True,
                     }
                 )
             occ.append({"rows": rows})
@@ -207,6 +210,30 @@ def test_tally_gates():
     assert sim18.tally(_fake_rep(0, 61, 200))["c5"]["joint_pass"] is False
     # the baseline here rejects every red row and no null row
     assert sim18.tally(_fake_rep(0, 0, 0))["baseline"]["joint_pass"] is True
+    rep = _fake_rep(0, 61, 0)
+    rep["occurrences"][0]["rows"][0]["invariant"] = False
+    rep["occurrences"][1]["rows"][0]["identity_ok_baseline"] = False
+    t2 = sim18.tally(rep)
+    assert t2["invariance_failures"] == 1
+    assert t2["baseline"]["r1_identity_failures"] == 1 and t2["c5"]["r1_identity_failures"] == 0
+
+
+def test_arm_variances_white(sector):
+    geo = sim18.star_geometry(sector, 4)
+    j = 0
+    s = geo["slots"][j]
+    arms = sim18.arm_depths(float(geo["sd"]["W"][j]), j, 1.5)
+    v = sim18.arm_variances(sector, geo["q"][j], s["period"], s["t0"], arms, "W")
+    q = geo["q"][j]
+    kk = np.floor((sector - s["t0"]) / s["period"] + 0.5)
+    prof = np.abs(sector - (s["t0"] + kk * s["period"])) <= sim18.BOX / 2.0
+    b = arms["null"]["odd"]
+    assert v["null"] == pytest.approx(sim18.SIGMA0**2 * np.sum((q * (1 - b * prof)) ** 2))
+    # the null arm's true variance is (1 - b)^2 sigma_true^2 (q lives on the box)
+    assert v["null"] == pytest.approx((1 - b) ** 2 * float(geo["sd"]["W"][j]) ** 2, rel=1e-9)
+    assert v["red"] < v["null"]
+    vr = sim18.arm_variances(sector, q, s["period"], s["t0"], arms, "R6")
+    assert vr["null"] > v["null"]
 
 
 # --- sizing --------------------------------------------------------------------------------------
@@ -280,25 +307,59 @@ def test_counts_missing_rows_are_not_assessed():
 
 
 def test_summarize_side_by_side():
-    rows = []
+    rows_a, rows_b = [], []
     for k in range(50):
         for arm in ("null", "red"):
             c5_state = "not_assessed" if k == 0 else ("fail" if arm == "red" else "pass")
-            rows.append(
+            rows_b.append(
                 {
                     "slot": k,
                     "arm": arm,
                     "state": c5_state,
                     "lost_reason": "Sigma_hat: x" if k == 0 else None,
-                    "baseline_state": "fail" if (arm == "red" or k < 3) else "pass",
-                    "baseline_reason": None,
                 }
             )
-    rep = nrr5.summarize([{"class": "quiet", "rows": rows}], lambda c, a: 7)
+            base = "fail" if (arm == "red" or k < 3) else "pass"
+            rows_a.append({"slot": k, "arm": arm, "state": base, "reason": None})
+    a = [
+        {"star": 0, "class": "quiet", "rows": rows_a},
+        {"star": 1, "class": "quiet", "rows": rows_a},
+    ]
+    rep = nrr5.summarize(a, [{"star": 0, "class": "quiet", "rows": rows_b}], lambda c, a: 7)
     q = rep["quiet"]
-    assert q["null"]["baseline_f1_774ce6e8"]["rejected"] == 3
+    assert q["stars"] == 2 and q["stars_completed_stage_b"] == 1
+    # the baseline comes from Stage A for both stars, whatever Stage B completed
+    assert q["null"]["baseline_f1_774ce6e8"]["rejected"] == 6
+    assert q["red"]["baseline_f1_774ce6e8"]["planned"] == 100
     assert q["null"]["correction_5"]["rejected"] == 0
-    assert q["null"]["correction_5"]["lost"] == 1
-    assert q["null"]["correction_5"]["lost_by_reason"] == {"Sigma_hat: x": 1}
+    # star 1 did not complete Stage B: its 50 rows are missing (lost)
+    assert q["null"]["correction_5"]["lost"] == 51
+    assert q["null"]["correction_5"]["lost_by_reason"] == {"Sigma_hat: x": 1, "missing row": 50}
     assert q["red"]["correction_5"]["rejected"] == 49
-    assert q["red"]["baseline_f1_774ce6e8"]["planned"] == 50
+
+
+def test_source_parts_pins_functions():
+    src = "A = 1\n\ndef f():\n    return A\n\ndef g():\n    return 2\n"
+    changed_g = src.replace("return 2", "return 3")
+    assert runlog18.source_parts(src, ["f"]) == runlog18.source_parts(changed_g, ["f"])
+    assert runlog18.source_parts(src, ["f"]) != runlog18.source_parts(
+        src.replace("A = 1", "A = 2"), ["f"]
+    )
+    with pytest.raises(KeyError):
+        runlog18.source_parts(src, ["h"])
+
+
+def test_geometry_pin_holds_on_the_current_sim18():
+    log = runlog18.entries()
+    b, a = runlog18.succeeded(log, "geometry-1")
+    assert a is not None
+    names = runlog18.CHAIN["geometry-1"]["pin_functions"][runlog18.T + "/sim18.py"]
+    then = runlog18._git("show", f"{b['head']}:{runlog18.T}/sim18.py").decode("utf-8")
+    now = (ROOT / runlog18.T / "sim18.py").read_text("utf-8")
+    assert runlog18.source_parts(then, names) == runlog18.source_parts(now, names)
+
+
+def test_night_attempts():
+    assert runlog18.CHAIN["timing-1"]["night"] and runlog18.CHAIN["nrr5-1"]["night"]
+    assert runlog18.CHAIN["nrr5-1"]["timeout_s"] == 1500.0
+    assert runlog18.CHAIN["nrr5-1"]["after"] == ["seeds-1", "timing-1"]
