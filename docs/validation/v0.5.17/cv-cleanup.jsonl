@@ -1,0 +1,30 @@
+{"check": ".cache/v0517gate/answer.md", "stored": "docs/gates/v0.5.17-review.md", "match": true}
+{"check": ".cache/v0517cv/prompt.md", "stored": "docs/gates/v0.5.17-review-prompt.md", "match": true}
+{"check": ".cache/v0517cv/codex-check-prompt.md", "stored": "docs/validation/v0.5.17/codex-cv/prompt.md", "match": true}
+{"check": ".cache/v0517cv/codex-check-answer.md", "stored": "docs/validation/v0.5.17/codex-cv/answer.md", "match": true}
+{"check": ".cache/v0517cv/codex-check-events.jsonl", "archived": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\codex-events\\codex-cv-events.jsonl", "match": true}
+{"path": ".cache/v0517cv/codex-check-checkout", "action": "git worktree remove", "gone": true}
+{"path": ".cache/v0517gate/answer.md", "action": "unlink", "gone": true}
+{"path": ".cache/v0517gate", "action": "rmdir", "gone": true}
+{"path": ".cache/v0517cv/c59-a1.md", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/c59-prev.json", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/close.json", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/close_comment.py", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/codex-check-answer.md", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/codex-check-events.jsonl", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/codex-check-prompt.md", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/events-copy-check.jsonl", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/gate-review-243a.md", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/gate-review-ba524b60.md", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/issue-block-cv.md", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/junit-roadmap-2.out.err.txt", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/junit-roadmap-2.out.txt", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/junit-roadmap-2.xml", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/junit-roadmap.out.err.txt", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/junit-roadmap.out.txt", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/junit-roadmap.xml", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/make_prompt.py", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/msg-1.txt", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/msg-2.txt", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv/prompt.md", "action": "unlink", "gone": true}
+{"path": ".cache/v0517cv", "action": "rmdir", "gone": true}
