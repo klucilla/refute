@@ -128,13 +128,20 @@ CHAIN = {
     },
     # block CZ (the maintainer's decision D1, #218): the artifact recount of nrr5-1's stored
     # per-star records, verification, not a rerun; nrr5-1 ended with exit 1 (gap 1), so it is not
-    # a prerequisite; the recount checks seq 5's receipt and the committed manifest itself
+    # a prerequisite. "Before appending `before`, verify the seq 5 launch and exit-1 receipt, the
+    # two original tool hashes, and the committed manifest/result link." (Codex round 9, item 3)
     "recount-1": {
         "argv": [f"{T}/nrr5_recount.py", "run", RECOUNT_OUT],
         "output": RECOUNT_OUT,
         "after": [],
         "reads": [MANIFEST_R, RESULT_R, RUN_MANIFEST_5],
         "pin": [f"{T}/nrr5.py", f"{T}/seeds18.py", f"{T}/nrr5_recount.py"],
+        "receipt": {
+            "seq": 5,
+            "attempt": "nrr5-1",
+            "exit_code": 1,
+            "files": [f"{T}/nrr5.py", f"{T}/seeds18.py"],
+        },
     },
 }
 DISK_CAP_BYTES = 2 * 1024**3  # 2 GB peak disk (OPEN-V0518, item 4), metered as bytes written
@@ -344,6 +351,35 @@ def problems_for(attempt: str, log: list[dict], executed: dict, env: dict) -> li
             proj = {}
         if proj.get("nrr5_fits_one_batch") is not True:
             bad.append("the frozen projection does not fit NR-R5 in one batch")
+    bad += receipt_problems(spec.get("receipt"), log, executed)
+    return bad
+
+
+def receipt_problems(rc: dict | None, log: list[dict], executed: dict) -> list[str]:
+    """For an attempt that reads an earlier launch's records (``recount-1``): that launch's single
+    ``before`` line, its ``after`` line's exit code, the tool hashes its receipt recorded, and the
+    committed manifest/result link, all checked before the ``before`` line (Codex round 9)."""
+    if not rc:
+        return []
+    bad = []
+    bs = [e for e in log if e.get("event") == "before" and e.get("seq") == rc["seq"]]
+    af = [e for e in log if e.get("event") == "after" and e.get("seq") == rc["seq"]]
+    same = [e for e in log if e.get("event") == "before" and e.get("attempt") == rc["attempt"]]
+    if len(bs) != 1 or bs[0].get("attempt") != rc["attempt"] or same != bs:
+        bad.append(f"seq {rc['seq']} is not the single {rc['attempt']} launch")
+    elif len(af) != 1 or af[0].get("exit_code") != rc["exit_code"]:
+        bad.append(f"seq {rc['seq']} has no single after line with exit {rc['exit_code']}")
+    else:
+        for path in rc["files"]:
+            if bs[0].get("executed_sha256", {}).get(path) != executed.get(path):
+                bad.append(f"{path} differs from seq {rc['seq']}'s receipt")
+    try:
+        result = json.loads(_git("show", f"HEAD:{RESULT_R}").decode("utf-8"))
+        manifest_sha = hashlib.sha256(_git("show", f"HEAD:{MANIFEST_R}")).hexdigest()
+    except (subprocess.CalledProcessError, ValueError):
+        result, manifest_sha = {}, None
+    if result.get("manifest_sha256") != manifest_sha:
+        bad.append("the committed result R does not name the committed manifest R")
     return bad
 
 

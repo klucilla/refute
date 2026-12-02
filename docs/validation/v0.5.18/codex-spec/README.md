@@ -148,3 +148,19 @@ entry. No rule, threshold or case list changes, so no further round. Rounds used
 
 **Applied:** Codex's three texts in `nrr5/gap-1.md`, with an errata entry. No rule, threshold or
 case list changes, so no further round. Rounds used: 8 of 10.
+
+## Round 9 (block CZ: the recount tool before it runs, the same thread)
+
+| | |
+| --- | --- |
+| Reviewed | `f72ca5bc13095e8712d9fd549174feb5a72b5885` (`tools/nrr5_recount.py`, the `recount-1` launcher entry, `tests/test_v0518_recount.py`), the same checkout moved to that commit; the per-star records' values were not read |
+| Prompt | [`prompt-r9.md`](prompt-r9.md), 2,443 bytes, SHA-256 `3cd3e11c33919c8880491c70a9e5708071f999f4d9db33a0557cab562f68c287` |
+| Answer, unchanged | [`answer-r9.md`](answer-r9.md), 2,228 bytes, SHA-256 `a988c0d0f684f2ddfa9a51f836e50fdf980856ef5b75760481ec17289ac04da0` |
+| Thread | `01a23765-2ff2-7371-b700-5462a2baba37` (resumed) |
+| Usage, as the resumed run reports it | 11,843,168 input tokens (11,428,864 cached), 53,863 output tokens (29,149 reasoning) |
+| Verdict | `FIX_REQUIRED`: the receipt checked first (tool and launcher); the eligibility rule replaced; integrity failures exit 3 with no aggregate; four tests |
+
+**Applied, with Codex's texts** (`tools/nrr5_recount.py`, `tools/runlog18.py`, the tests: 37 pass
+with the D1 tools' tests, JUnit XML: tests 37, failures 0, errors 0, skipped 0). The rule change is
+Codex's own text; the maintainer's block allots one round (9 of 10), so it is not sent back.
+Rounds used: 9 of 10.

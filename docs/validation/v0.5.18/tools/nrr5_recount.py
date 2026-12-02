@@ -6,37 +6,37 @@ Process diet 2, item 4: a read-only recount, verification, not a rerun).
 Labels: exploratory, method_status: not_validated, post hoc, NR-R5 (reported only), artifact
 recount (verification). NR-R5's gap 1 (``docs/validation/v0.5.18/nrr5/gap-1.md``) stays recorded.
 
-**What it reads, and nothing else:** the per-star records the attempt ``nrr5-1`` (run-log seq 5)
-left in ``.cache/v0518/runs/0005/``, each checked against the committed SHA-256 manifest
-``docs/validation/v0.5.18/nrr5/run-0005-manifest.json`` before it is parsed; manifest R and
-``s3-result-r.json`` (committed blobs); the run log (the receipt of seq 5). It never imports the
-oracle (``f1c5``) or Panel R's harness (``s3_panel``), so neither correction 5 nor F1 is called on
-any star; the output records that neither module was loaded.
+**What it reads, and nothing else:** the run log (seq 5's receipt), manifest R and
+``s3-result-r.json`` (committed blobs), the committed SHA-256 manifest
+``docs/validation/v0.5.18/nrr5/run-0005-manifest.json``, and the per-star records the attempt
+``nrr5-1`` left in ``.cache/v0518/runs/0005/``, each checked against that manifest before it is
+parsed. It never imports the oracle (``f1c5``) or Panel R's harness and F1 (``s3_panel``,
+``s3_screen``, ``m227_sc3_probe_v2``); the output records that none was loaded.
 
-**The receipt:** ``nrr5.py`` and ``seeds18.py`` must have the SHA-256 that seq 5's launch
-receipt recorded, so ``summarize()``, ``star_bootstrap()`` and the seeds are the ones the run would
-have used.
+**Order** (Codex round 9, items 1 and 3): "Verify seq 5's receipt before importing the aggregation
+modules or reading any per-star artifact. On mismatch, stop without calling ``summarize()``." The
+receipt is seq 5's single ``nrr5-1`` launch, its exit-1 ``after`` line, and the SHA-256 of
+``nrr5.py`` and ``seeds18.py`` it recorded; the launcher checks it, and the manifest/result link,
+before appending its ``before`` line. "After launch, record artifact integrity failures as exit 3
+with no aggregate."
 
-**Completeness, per manifest star** (``star-<index>-<tic>``): the presence and hash check of its
-``.a.json``, ``.b.started`` and ``.b.json``; Stage A's rows exactly the manifest's 50 slots x 2
-arms; Stage B's rows a duplicate-free subset of them, each missing row named by one of the star's
-Stage B gaps (``slot <s> <arm>: ...``). Stage A's per-star counts are compared again with
-``s3-result-r.json``.
+**Rows and eligibility, per manifest star** (Codex round 9, item 2): "Validate row types, states
+and unique keys. Require missing Stage B keys to equal the input SHA-256 gap keys. Embedded-baseline
+gaps require a present row. List ineligible stars and count their correction 5 rows as missing.
+Exclude incomplete or count-mismatched Stage A rows from the reconstructed baseline and report the
+discrepancy. Artifact eligibility does not establish inclusion in the original controller report."
+Here a star's Stage A rows are complete when they are exactly the manifest's 50 slots x 2 arms,
+valid and unique, and their counts equal ``s3-result-r.json``'s; a star is artifact-eligible when
+its ``.a.json``, ``.b.started`` and ``.b.json`` are present and checked, its Stage A rows are
+complete, its Stage B rows are valid, unique and among the manifest's keys, its missing Stage B keys
+equal its input SHA-256 gap keys, its embedded-baseline gaps name present rows, and it has no other
+gap. Limit (Codex round 8, item 2): the original ``run()``'s in-memory Stage B inclusion set and
+controller-side gaps cannot be recovered from file presence alone.
 
-**Inclusion in Stage B** is *established by the records* when the star's three files check and
-its Stage A and Stage B rows are complete in that sense. A star whose inclusion is not established
-is listed and its correction 5 rows enter ``summarize()`` as missing (lost, reason "missing row"),
-as ``run()`` treated a star Stage B did not complete; it is never counted silently. Limit (Codex
-round 8, item 2): the original ``run()``'s in-memory Stage B inclusion set and controller-side gaps
-cannot be recovered from file presence alone (a worker could have written its ``.b.json`` and then
-failed).
-
-**Aggregation:** ``nrr5.summarize()`` unchanged, with ``seeds18.nrr5_seed``, over every manifest
-star's Stage A rows and the established stars' Stage B rows; beside it, ``s3-result-r.json``'s
-class counts for the null and red arms (the recorded F1 baseline at the original 5 sigma_ref).
-
-**Stops:** a file missing, extra or not matching the manifest, a receipt mismatch, or a manifest
-naming another run: the output records the problems with no aggregate and the tool exits 3.
+**Aggregation:** ``nrr5.summarize()`` unchanged, with ``seeds18.nrr5_seed``: over every manifest
+star, its Stage A rows if complete (otherwise none: missing rows), and the eligible stars' Stage B
+rows; beside it, ``s3-result-r.json``'s class counts for the null and red arms (the recorded F1
+baseline at the original 5 sigma_ref).
 """
 
 from __future__ import annotations
@@ -50,11 +50,16 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-sys.path.insert(0, str(HERE))
-import nrr5  # noqa: E402  (summarize, star_bootstrap and _counts; no oracle import at module level)
-import seeds18 as sd  # noqa: E402
 
-LABELS = [*nrr5.LABELS, "artifact recount (verification)"]
+LABELS = [
+    "exploratory",
+    "method_status: not_validated",
+    "post hoc",
+    "NR-R5 (reported only)",
+    "artifact recount (verification)",
+]
+MANIFEST_R = "docs/validation/v0.5.13/manifests/s3-manifest-r.json"
+RESULT_R = "docs/validation/v0.5.13/step3/s3-result-r.json"
 RUN_DIR = ".cache/v0518/runs/0005"
 RUN_MANIFEST = "docs/validation/v0.5.18/nrr5/run-0005-manifest.json"
 RUN_LOG = "docs/validation/v0.5.18/run-log.jsonl"
@@ -65,29 +70,30 @@ RECEIPT_FILES = (
     "docs/validation/v0.5.18/tools/nrr5.py",
     "docs/validation/v0.5.18/tools/seeds18.py",
 )
-FORBIDDEN_MODULES = ("f1c5", "s3_panel")
-GAP_SLOT = re.compile(r"^slot (\d+) (null|red):")
+FORBIDDEN_MODULES = ("f1c5", "s3_panel", "s3_screen", "m227_sc3_probe_v2")
+ARMS = ("null", "red")
+SLOTS = 50
+STATES = ("pass", "fail", "not_assessed")
+GAP_SLOT = re.compile(r"^slot (\d+) (null|red): (.*)$")
+INPUT_GAP = "input SHA-256 differs at stage B"
+BASELINE_GAP = "the embedded baseline differs from A"
 
 
 def _sha(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def _blob(rel: str) -> bytes:
-    """The committed blob at HEAD, required equal to the working file."""
-    out = subprocess.run(
-        ["git", "show", f"HEAD:{rel}"], cwd=ROOT, capture_output=True, check=True
-    ).stdout
-    if (ROOT / rel).read_bytes() != out:
-        raise SystemExit(f"refused: {rel} differs from its committed blob")
-    return out
-
-
 def receipt_problems(log: list[dict], current: dict) -> list[str]:
-    """``current`` maps each receipt file to its SHA-256 now; seq 5's before line must agree."""
+    """Seq 5 must be the single ``nrr5-1`` launch, ended with exit 1, and ``current`` (each receipt
+    file's SHA-256 now) must equal what its ``before`` line recorded."""
     bs = [e for e in log if e.get("event") == "before" and e.get("seq") == SEQ]
+    af = [e for e in log if e.get("event") == "after" and e.get("seq") == SEQ]
     if len(bs) != 1 or bs[0].get("attempt") != ATTEMPT:
         return [f"run-log seq {SEQ} is not the single {ATTEMPT} launch"]
+    if [e for e in log if e.get("event") == "before" and e.get("attempt") == ATTEMPT] != bs:
+        return [f"{ATTEMPT} has more than one launch"]
+    if len(af) != 1 or af[0].get("exit_code") != 1:
+        return [f"run-log seq {SEQ} has no single after line with exit code 1"]
     rec = bs[0].get("executed_sha256", {})
     return [
         f"{path} differs from seq {SEQ}'s receipt"
@@ -133,21 +139,37 @@ def _parse(raw: bytes | None) -> dict | None:
     return doc if isinstance(doc, dict) and isinstance(doc.get("rows"), list) else None
 
 
-def _keys(rows: list) -> tuple[list[tuple[int, str]], bool]:
-    keys, ok = [], True
+def _valid_keys(rows: list) -> list[tuple[int, str]] | None:
+    """The rows' (slot, arm) keys, or None if any row has a wrong type or state or a key repeats."""
+    keys = []
     for r in rows:
-        if not isinstance(r, dict) or "slot" not in r or "arm" not in r or "state" not in r:
-            ok = False
-            continue
-        keys.append((r["slot"], r["arm"]))
-    return keys, ok
+        if not isinstance(r, dict):
+            return None
+        slot, arm, state = r.get("slot"), r.get("arm"), r.get("state")
+        if not isinstance(slot, int) or isinstance(slot, bool) or arm not in ARMS:
+            return None
+        if state not in STATES:
+            return None
+        keys.append((slot, arm))
+    return keys if len(keys) == len(set(keys)) else None
 
 
-def star_status(index: int, star: dict, files: dict) -> dict:
-    """Completeness of one manifest star's records and whether its Stage B inclusion is
-    established by them."""
+def _counts(rows: list[dict]) -> dict:
+    """nrr5._counts's rule: fail and not_assessed over the 50 planned slots (a missing row counts
+    as not_assessed)."""
+    got = {r["slot"]: r for r in rows}
+    fail = sum(1 for s in range(SLOTS) if got.get(s, {}).get("state") == "fail")
+    na = sum(
+        1 for s in range(SLOTS) if got.get(s, {}).get("state", "not_assessed") == "not_assessed"
+    )
+    return {"n": SLOTS, "fail": fail, "not_assessed": na}
+
+
+def star_status(index: int, star: dict, files: dict, want: dict | None) -> dict:
+    """Completeness of one manifest star's records, its Stage A completeness and its artifact
+    eligibility (Codex round 9, item 2)."""
     name = f"nrr5-stars/star-{index:02d}-{star['tic']}"
-    expected = {(s["slot"], arm) for s in star["slots"] for arm in nrr5.ARMS}
+    expected = {(s["slot"], arm) for s in star["slots"] for arm in ARMS}
     a_doc = _parse(files.get(f"{name}.a.json"))
     b_doc = _parse(files.get(f"{name}.b.json"))
     st = {
@@ -161,45 +183,68 @@ def star_status(index: int, star: dict, files: dict) -> dict:
         "b_parsed": b_doc is not None,
         "problems": [],
     }
+    # Stage A: exactly the manifest's keys, valid and unique, with result R's counts
     a_rows = a_doc["rows"] if a_doc else []
-    a_keys, a_ok = _keys(a_rows)
+    a_keys = _valid_keys(a_rows)
     st["a_rows"] = len(a_rows)
-    st["a_complete"] = (
-        a_doc is not None and a_ok and len(a_keys) == len(set(a_keys)) and set(a_keys) == expected
+    a_ok = a_doc is not None and a_keys is not None and set(a_keys) == expected
+    if not a_ok:
+        st["problems"].append("Stage A rows are not exactly the manifest's valid, unique keys")
+    st["a_counts"] = (
+        {arm: _counts([r for r in a_rows if r["arm"] == arm]) for arm in ARMS} if a_ok else None
     )
-    if not st["a_complete"]:
-        st["problems"].append("Stage A rows are not exactly the manifest's slots x arms")
+    ref = (
+        None
+        if want is None
+        else {arm: {k: want[arm][k] for k in ("n", "fail", "not_assessed")} for arm in ARMS}
+    )
+    st["a_counts_match_result_r"] = a_ok and st["a_counts"] == ref
+    if a_ok and not st["a_counts_match_result_r"]:
+        st["problems"].append("Stage A counts differ from s3-result-r.json")
+    st["a_complete"] = bool(a_ok and st["a_counts_match_result_r"])
+    # Stage B: valid, unique, among the manifest's keys; missing keys = input SHA-256 gap keys
     b_rows = b_doc["rows"] if b_doc else []
     b_gaps = b_doc.get("gaps", []) if b_doc else []
     if not isinstance(b_gaps, list):
-        b_gaps, b_doc = [], None
+        b_gaps = []
         st["problems"].append("Stage B gaps are not a list")
-    b_keys, b_ok = _keys(b_rows)
-    named = set()
+        b_doc = None
+    b_keys = _valid_keys(b_rows)
+    input_gaps, baseline_gaps, other_gaps = set(), set(), []
     for g in b_gaps:
         m = GAP_SLOT.match(str(g))
-        if m:
-            named.add((int(m.group(1)), m.group(2)))
-    missing = expected - set(b_keys)
+        key = (int(m.group(1)), m.group(2)) if m else None
+        if m and m.group(3) == INPUT_GAP:
+            input_gaps.add(key)
+        elif m and m.group(3) == BASELINE_GAP:
+            baseline_gaps.add(key)
+        else:
+            other_gaps.append(str(g))
     st["b_rows"] = len(b_rows)
     st["b_gaps"] = [str(g) for g in b_gaps]
-    st["b_missing_rows"] = sorted([list(k) for k in missing])
-    b_complete = (
+    present = set(b_keys or [])
+    st["b_missing_rows"] = sorted([list(k) for k in expected - present])
+    b_ok = (
         b_doc is not None
-        and b_ok
-        and len(b_keys) == len(set(b_keys))
-        and set(b_keys) <= expected
-        and missing <= named
+        and b_keys is not None
+        and present <= expected
+        and expected - present == input_gaps
+        and baseline_gaps <= present
+        and not other_gaps
     )
-    if b_doc is not None and not b_complete:
-        st["problems"].append("Stage B rows are not a complete account of the slots x arms")
-    st["stage_b_inclusion_established"] = bool(st["b_started"] and st["a_complete"] and b_complete)
-    st["_a_rows"] = a_rows if a_doc else []
-    st["_b_rows"] = b_rows
+    if b_doc is not None and not b_ok:
+        st["problems"].append(
+            "Stage B rows and gaps fail the rule (valid unique keys; missing keys = input "
+            "SHA-256 gap keys; baseline gaps on present rows; no other gap)"
+        )
+    st["artifact_eligible"] = bool(st["b_started"] and st["a_complete"] and b_ok)
+    st["_a_rows"] = a_rows if st["a_complete"] else []
+    st["_b_rows"] = b_rows if st["artifact_eligible"] else []
     return st
 
 
 def recount(run_dir: Path, run_manifest: dict, man: dict, result: dict, seed_of) -> dict:
+    """The recount after the receipt check: artifact integrity, then rows, then ``summarize()``."""
     files, problems = check_files(run_dir, run_manifest)
     doc = {
         "schema": "refute-v0518-nrr5-recount-1",
@@ -209,47 +254,46 @@ def recount(run_dir: Path, run_manifest: dict, man: dict, result: dict, seed_of)
         "run_dir": RUN_DIR,
         "run_manifest": RUN_MANIFEST,
         "file_problems": problems,
-        "limit": "The original run()'s in-memory Stage B inclusion set and controller-side gaps "
-        "cannot be recovered from file presence alone (Codex round 8, item 2).",
+        "limit": "Artifact eligibility does not establish inclusion in the original controller "
+        "report: the original run()'s in-memory Stage B inclusion set and controller-side gaps "
+        "cannot be recovered from file presence alone (Codex rounds 8 and 9).",
     }
     if problems:
         doc["stopped"] = "a run file is missing, extra or does not match the manifest; no aggregate"
         return doc
+    import nrr5  # noqa: PLC0415  (after the receipt and the integrity checks; no oracle import)
+
     expect = {
         p["tic"]: p for cls in ("quiet", "active") for p in result["classes"][cls]["per_star"]
     }
-    stars = [star_status(i, s, files) for i, s in enumerate(man["stars"])]
-    count_diffs = []
-    for st in stars:
-        want = expect.get(st["tic"])
-        for arm in nrr5.ARMS:
-            got = nrr5._counts([r for r in st["_a_rows"] if r.get("arm") == arm])
-            ref = None if want is None else {k: want[arm][k] for k in ("n", "fail", "not_assessed")}
-            if got != ref:
-                count_diffs.append({"star": st["star"], "tic": st["tic"], "arm": arm, "now": got})
+    stars = [star_status(i, s, files, expect.get(s["tic"])) for i, s in enumerate(man["stars"])]
     stars_a = [{"star": s["star"], "class": s["class"], "rows": s["_a_rows"]} for s in stars]
     stars_b = [
         {"star": s["star"], "class": s["class"], "rows": s["_b_rows"]}
         for s in stars
-        if s["stage_b_inclusion_established"]
+        if s["artifact_eligible"]
     ]
     doc["stars"] = len(stars)
     doc["completeness"] = [{k: v for k, v in s.items() if not k.startswith("_")} for s in stars]
-    doc["stage_b_inclusion_not_established"] = [
+    doc["stage_a_excluded_from_baseline"] = [
         {"star": s["star"], "tic": s["tic"], "class": s["class"], "problems": s["problems"]}
         for s in stars
-        if not s["stage_b_inclusion_established"]
+        if not s["a_complete"]
+    ]
+    doc["not_artifact_eligible"] = [
+        {"star": s["star"], "tic": s["tic"], "class": s["class"], "problems": s["problems"]}
+        for s in stars
+        if not s["artifact_eligible"]
     ]
     doc["stage_b_gaps"] = [
         f"star {s['star']} ({s['tic']}): {g}" for s in stars for g in s["b_gaps"]
     ]
-    doc["stage_a_counts_differing_from_result_r"] = count_diffs
     doc["report"] = nrr5.summarize(stars_a, stars_b, seed_of)
     doc["baseline_s3_result_r"] = {
         cls: {
             arm: {k: result["classes"][cls][arm][k] for k in ("n", "fail", "not_assessed")}
             | {"cluster_95": result["classes"][cls][f"{arm}_cluster_95"]}
-            for arm in nrr5.ARMS
+            for arm in ARMS
         }
         for cls in ("quiet", "active")
     }
@@ -260,36 +304,70 @@ def recount(run_dir: Path, run_manifest: dict, man: dict, result: dict, seed_of)
     return doc
 
 
+def guarded(log: list[dict], current: dict, load) -> dict:
+    """The receipt first (Codex round 9, item 1); only then ``load()`` reads the inputs and the
+    artifacts and returns the recount."""
+    rp = receipt_problems(log, current)
+    if rp:
+        return {
+            "schema": "refute-v0518-nrr5-recount-1",
+            "labels": LABELS,
+            "receipt_problems": rp,
+            "stopped": "the receipt of seq 5 does not match; no artifact read, no aggregate",
+        }
+    doc = load()
+    doc["receipt_problems"] = []
+    return doc
+
+
+def _blob(rel: str) -> bytes | None:
+    """The committed blob at HEAD if it equals the working file, else None."""
+    try:
+        out = subprocess.run(
+            ["git", "show", f"HEAD:{rel}"], cwd=ROOT, capture_output=True, check=True
+        ).stdout
+    except subprocess.CalledProcessError:
+        return None
+    return out if (ROOT / rel).is_file() and (ROOT / rel).read_bytes() == out else None
+
+
+def _load() -> dict:
+    blobs = {p: _blob(p) for p in (MANIFEST_R, RESULT_R, RUN_MANIFEST)}
+    bad = [f"{p} is not the committed blob at HEAD" for p, b in blobs.items() if b is None]
+    if not bad:
+        result = json.loads(blobs[RESULT_R].decode("utf-8"))
+        if result.get("manifest_sha256") != _sha(blobs[MANIFEST_R]):
+            bad.append("s3-result-r.json names another manifest")
+    if bad:
+        return {
+            "schema": "refute-v0518-nrr5-recount-1",
+            "labels": LABELS,
+            "file_problems": bad,
+            "stopped": "an input is not committed or not linked; no aggregate",
+        }
+    import seeds18 as sd  # noqa: PLC0415
+
+    doc = recount(
+        ROOT / RUN_DIR,
+        json.loads(blobs[RUN_MANIFEST].decode("utf-8")),
+        json.loads(blobs[MANIFEST_R].decode("utf-8")),
+        result,
+        sd.nrr5_seed,
+    )
+    doc["inputs_sha256"] = {p: _sha(b) for p, b in blobs.items()}
+    return doc
+
+
 def run(out: Path) -> int:
     if out.exists():
         raise SystemExit(f"refused: {out} exists")
-    man_bytes = _blob(nrr5.MANIFEST_R)
-    result = json.loads(_blob(nrr5.RESULT_R).decode("utf-8"))
-    if result["manifest_sha256"] != _sha(man_bytes):
-        raise SystemExit("refused: the result names another manifest")
-    run_manifest_bytes = _blob(RUN_MANIFEST)
     # the working log: the launcher has just appended this attempt's before line
     log_text = (ROOT / RUN_LOG).read_text(encoding="utf-8")
     log = [json.loads(x) for x in log_text.splitlines() if x.strip()]
     current = {p: _sha((ROOT / p).read_bytes()) for p in RECEIPT_FILES}
-    doc = recount(
-        ROOT / RUN_DIR,
-        json.loads(run_manifest_bytes.decode("utf-8")),
-        json.loads(man_bytes.decode("utf-8")),
-        result,
-        sd.nrr5_seed,
-    )
-    doc["inputs_sha256"] = {
-        nrr5.MANIFEST_R: _sha(man_bytes),
-        nrr5.RESULT_R: _sha(_blob(nrr5.RESULT_R)),
-        RUN_MANIFEST: _sha(run_manifest_bytes),
-        **current,
-    }
-    rp = receipt_problems(log, current)
-    doc["receipt_problems"] = rp
-    if rp:
-        doc.pop("report", None)
-        doc["stopped"] = "the receipt of seq 5 does not match; no aggregate"
+    sys.path.insert(0, str(HERE))
+    doc = guarded(log, current, _load)
+    doc["receipt_sha256_now"] = current
     doc["modules_loaded"] = {m: m in sys.modules for m in FORBIDDEN_MODULES}
     if any(doc["modules_loaded"].values()):
         doc.pop("report", None)
@@ -301,10 +379,10 @@ def run(out: Path) -> int:
         json.dumps(
             {
                 "stopped": doc.get("stopped"),
-                "file_problems": len(doc["file_problems"]),
-                "not_established": len(doc.get("stage_b_inclusion_not_established", [])),
+                "file_problems": len(doc.get("file_problems", [])),
+                "stage_a_excluded": len(doc.get("stage_a_excluded_from_baseline", [])),
+                "not_eligible": len(doc.get("not_artifact_eligible", [])),
                 "stage_b_gaps": len(doc.get("stage_b_gaps", [])),
-                "count_diffs": len(doc.get("stage_a_counts_differing_from_result_r", [])),
             }
         )
     )

@@ -54,3 +54,13 @@ approved, published, locked or hashed records get a separate dated correction fi
   the embedded F1); the proposed recount is an artifact recount that cannot recover the original
   Stage B inclusion set or controller-side gaps; it is verification, and still needs the
   maintainer's approval past the gap stop. Impact: none on any record value; nothing was run.
+- **2026-12-02, block CZ (Codex round 9).** Source: the recount tool at `f72ca5bc`, before it ran.
+  Correction, with Codex's texts: seq 5's receipt (single launch, exit 1, the two tool hashes) is
+  verified before any per-star artifact is read or the aggregation modules are imported, in the
+  launcher before its `before` line and again in the tool; the eligibility rule is replaced (valid
+  unique rows; missing Stage B keys equal the input SHA-256 gap keys; embedded-baseline gaps need a
+  present row; incomplete or count-mismatched Stage A rows excluded from the baseline and reported;
+  artifact eligibility does not establish inclusion in the original controller report); integrity
+  failures after launch are exit 3 with no aggregate; four tests added (37 pass with the D1 tools'
+  tests). Not returned to Codex: the block allots one round (9 of 10). Impact: none on any record;
+  the recount had not run.
