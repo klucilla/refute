@@ -68,6 +68,8 @@ GEOMETRY = f"{D1}/geometry.json"
 TIMING = f"{D1}/timing-1.json"
 FROZEN = f"{D1}/frozen.json"
 NRR5_OUT = "docs/validation/v0.5.18/nrr5/nrr5-result.json"
+RECOUNT_OUT = "docs/validation/v0.5.18/nrr5/nrr5-recount.json"
+RUN_MANIFEST_5 = "docs/validation/v0.5.18/nrr5/run-0005-manifest.json"
 V0517_CHECK = "docs/validation/v0.5.17/results/check.json"
 MANIFEST_R = "docs/validation/v0.5.13/manifests/s3-manifest-r.json"
 RESULT_R = "docs/validation/v0.5.13/step3/s3-result-r.json"
@@ -123,6 +125,16 @@ CHAIN = {
         "frozen": True,
         "night": True,
         "timeout_s": 1500.0,
+    },
+    # block CZ (the maintainer's decision D1, #218): the artifact recount of nrr5-1's stored
+    # per-star records, verification, not a rerun; nrr5-1 ended with exit 1 (gap 1), so it is not
+    # a prerequisite; the recount checks seq 5's receipt and the committed manifest itself
+    "recount-1": {
+        "argv": [f"{T}/nrr5_recount.py", "run", RECOUNT_OUT],
+        "output": RECOUNT_OUT,
+        "after": [],
+        "reads": [MANIFEST_R, RESULT_R, RUN_MANIFEST_5],
+        "pin": [f"{T}/nrr5.py", f"{T}/seeds18.py", f"{T}/nrr5_recount.py"],
     },
 }
 DISK_CAP_BYTES = 2 * 1024**3  # 2 GB peak disk (OPEN-V0518, item 4), metered as bytes written

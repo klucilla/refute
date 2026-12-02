@@ -54,3 +54,9 @@ proposed to the maintainer as a procedure, fixed before any value is read; it is
 - **Its class** (Codex round 8, item 3). Verification, not a rerun: it aggregates saved case values
   without rescoring them. The maintainer's approval is still needed to proceed past the recorded
   NR-R5 gap stop.
+
+## Decision (2026-12-02, block CZ)
+The maintainer's decision D1, given in chat and recorded on #218 (comment 7359425936), approves the
+recount as verification (Process diet 2, item 4), not a rerun. Its tool is `tools/nrr5_recount.py`,
+launched once as `recount-1` by `tools/runlog18.py`. Its result is labelled "artifact recount
+(verification)" and goes to `nrr5-recount.json`. This gap stays recorded.
