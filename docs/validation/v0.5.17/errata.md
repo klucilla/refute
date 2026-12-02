@@ -55,3 +55,15 @@ approved, published, locked or hashed records get a separate dated correction fi
   sin and exp in S1's enclosures are bracketed by alternating Taylor sums in IEEE arithmetic
   instead of relying on the platform's accuracy.
 - **Impact:** none on any recorded value; no run since `seeds-1`.
+
+## 2026-12-02: the gate specification, after the round's final Codex review
+
+- **Source commit:** `224bce9d1dfa8456f2ea8178827b3a8173227360` (`docs/plans/v0.5.17-gates-spec.md`,
+  a working record, not approved, published, locked or hashed).
+- **Correction:** after the final Codex review ([codex-final/](codex-final/README.md)), the
+  verification table is regenerated from `verify.json` at four decimals (several hand-rounded
+  entries were off by one in the last digit, among them the three Codex named); the d2f sentence,
+  the proposed correction's precision (slot IDs, R-a's injection, lost rows, zero coverage,
+  coverage per gated arm) and the full adoption conditions are restated.
+- **Impact:** no result, threshold, decision, disposition or selection changes; the freeze-review
+  package is rebuilt on the corrected commit.
