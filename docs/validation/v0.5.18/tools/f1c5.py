@@ -423,6 +423,9 @@ def _f1c5(t, raw, err, period, t0, duration, mode, sector, base: dict, parts: di
     k_max = lag_support(epoch_sets, seg_of, grid)
     out_win = np.zeros(n, dtype=bool)
     out_win[vi] = f1._phase_distance(t[vi], period, t0, 0.0) > duration  # noqa: SLF001
+    if mode == "am2":
+        # a cadence whose trend is a fallback keeps the slow variability: not in the sample
+        out_win &= ~(state["fallback"] | state["replaced"])
     # the slow component is the pipeline's own: AM2's trend, or the per-segment mean without one
     x = np.zeros(n)
     if mode == "am2":
@@ -438,7 +441,7 @@ def _f1c5(t, raw, err, period, t0, duration, mode, sector, base: dict, parts: di
     if not (math.isfinite(gamma[0]) and gamma[0] > 0) or not np.all(np.isfinite(gamma)):
         raise NotAssessed("Sigma_hat: gamma(0) not positive or a lag not finite")
     n_a = int(out_win.sum())
-    bandwidth = n_a + 1
+    bandwidth = n_a
     c = (1.0 - np.arange(k_max + 1) / bandwidth) * gamma
     size = circulant_size(lengths, k_max)
     lam = spectrum(c, size)

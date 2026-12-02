@@ -372,6 +372,26 @@ def test_detrend_fallback_at_an_in_transit_cadence_is_not_assessed():
     assert r["reason"] == "detrend fallback at an in-transit cadence"
 
 
+def test_out_of_window_fallback_cadences_leave_the_am2_sample():
+    """A short segment far from every window: its trend is a fallback, so its cadences are not in
+    Sigma_hat's sample, and the case is still assessed."""
+    t = sector()
+    period, t0 = 2.3, 2000.7
+    k_last = math.floor((t[-1] - t0) / period) + 3
+    centre = t0 + (k_last + 0.5) * period
+    extra = centre + (np.arange(20) - 10) * (2.0 / 1440.0)
+    tt = np.concatenate([t, extra])
+    flux, err = toy_curve(tt, seed=29)
+    parts: dict = {}
+    r = c5.f1c5(tt, flux, err, period, t0, BOX, mode="am2", parts=parts)
+    assert r["state"] in ("pass", "fail"), r["reason"]
+    tail = np.arange(t.size, tt.size)
+    assert np.all(parts["state"]["fallback"][tail] | parts["state"]["replaced"][tail])
+    k = np.floor((t - t0) / period + 0.5)
+    want = int(np.sum(np.abs(t - (t0 + k * period)) > BOX))
+    assert r["metrics"]["sample_size"] == want == parts["pairs"][0]
+
+
 def test_bad_mode_is_refused():
     with pytest.raises(ValueError):
         c5.f1c5(np.zeros(3), np.zeros(3), np.ones(3), 1.0, 0.0, 0.1, mode="dt")
