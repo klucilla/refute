@@ -1,0 +1,215 @@
+{
+ "schema": "refute-v0518-timing-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "label": "timing-1",
+ "workers": 20,
+ "plan": {
+  "per_cell": 10,
+  "dt_occurrences": 4,
+  "dt_reference": 6,
+  "jobs": 50
+ },
+ "by_cell": {
+  "W": {
+   "occurrence": {
+    "n": 10,
+    "mean": 2.4328125,
+    "sd": 0.05986185630497753,
+    "max": 2.515625,
+    "sum": 24.328125
+   },
+   "oracle": {
+    "n": 10,
+    "mean": 2.3875,
+    "sd": 0.07321368079502324,
+    "max": 2.484375,
+    "sum": 23.875
+   },
+   "noise": {
+    "n": 10,
+    "mean": 0.0,
+    "sd": 0.0,
+    "max": 0.0,
+    "sum": 0.0
+   },
+   "lift": {
+    "n": 10,
+    "mean": 0.0,
+    "sd": 0.0,
+    "max": 0.0,
+    "sum": 0.0
+   },
+   "geometry": {
+    "n": 10,
+    "mean": 0.1234375,
+    "sd": 0.018706546870904135,
+    "max": 0.140625,
+    "sum": 1.234375
+   },
+   "oracle_calls": 400
+  },
+  "R6": {
+   "occurrence": {
+    "n": 10,
+    "mean": 4.5109375,
+    "sd": 0.18252217568847778,
+    "max": 4.765625,
+    "sum": 45.109375
+   },
+   "oracle": {
+    "n": 10,
+    "mean": 2.3296875,
+    "sd": 0.09559810351588222,
+    "max": 2.515625,
+    "sum": 23.296875
+   },
+   "noise": {
+    "n": 10,
+    "mean": 0.0921875,
+    "sd": 0.01719538960335331,
+    "max": 0.109375,
+    "sum": 0.921875
+   },
+   "lift": {
+    "n": 10,
+    "mean": 0.0,
+    "sd": 0.0,
+    "max": 0.0,
+    "sum": 0.0
+   },
+   "geometry": {
+    "n": 10,
+    "mean": 0.14375,
+    "sd": 0.016137430609197572,
+    "max": 0.171875,
+    "sum": 1.4375
+   },
+   "oracle_calls": 400
+  },
+  "R6-S1": {
+   "occurrence": {
+    "n": 10,
+    "mean": 4.7671875,
+    "sd": 0.11516189163400462,
+    "max": 4.90625,
+    "sum": 47.671875
+   },
+   "oracle": {
+    "n": 10,
+    "mean": 2.384375,
+    "sd": 0.08596117098240733,
+    "max": 2.46875,
+    "sum": 23.84375
+   },
+   "noise": {
+    "n": 10,
+    "mean": 0.203125,
+    "sd": 0.03682847818679935,
+    "max": 0.234375,
+    "sum": 2.03125
+   },
+   "lift": {
+    "n": 10,
+    "mean": 0.115625,
+    "sd": 0.022341261030757516,
+    "max": 0.140625,
+    "sum": 1.15625
+   },
+   "geometry": {
+    "n": 10,
+    "mean": 0.1421875,
+    "sd": 0.015537951968933643,
+    "max": 0.15625,
+    "sum": 1.421875
+   },
+   "oracle_calls": 400
+  },
+  "R6-S2": {
+   "occurrence": {
+    "n": 10,
+    "mean": 4.1734375,
+    "sd": 0.13570682055752883,
+    "max": 4.375,
+    "sum": 41.734375
+   },
+   "oracle": {
+    "n": 10,
+    "mean": 2.1609375,
+    "sd": 0.08302351260837698,
+    "max": 2.28125,
+    "sum": 21.609375
+   },
+   "noise": {
+    "n": 10,
+    "mean": 0.09375,
+    "sd": 0.01948779888944761,
+    "max": 0.109375,
+    "sum": 0.9375
+   },
+   "lift": {
+    "n": 10,
+    "mean": 0.0,
+    "sd": 0.0,
+    "max": 0.0,
+    "sum": 0.0
+   },
+   "geometry": {
+    "n": 10,
+    "mean": 0.140625,
+    "sd": 0.020833333333333332,
+    "max": 0.15625,
+    "sum": 1.40625
+   },
+   "oracle_calls": 400
+  }
+ },
+ "dt": {
+  "occurrence": {
+   "n": 4,
+   "mean": 10.01953125,
+   "sd": 0.2543165754977773,
+   "max": 10.203125,
+   "sum": 40.078125
+  },
+  "oracle": {
+   "n": 4,
+   "mean": 8.76953125,
+   "sd": 0.27698590470680995,
+   "max": 8.984375,
+   "sum": 35.078125
+  },
+  "oracle_calls": 160
+ },
+ "dt_reference": {
+  "n": 6,
+  "mean": 0.3489583333333333,
+  "sd": 0.03784562942621865,
+  "max": 0.40625,
+  "sum": 2.09375
+ },
+ "parent_cpu_s": 0.796875,
+ "plan_cpu_s": 0.640625,
+ "wall_s": 24.089993500034325,
+ "provenance": {
+  "core": {
+   "docs/validation/v0.5.18/tools/sim18.py": "8cb45214189b4eb13e3588a1ce9f3738290b5412ccd88eff0fae3d5c6770cd0e",
+   "docs/validation/v0.5.18/tools/seeds18.py": "01fb17d20ac705648183c04910eb11951912528657d2d03b0a58c88a0fd796dc",
+   "docs/validation/v0.5.18/tools/f1c5.py": "0d465988175f546258876c3a8921685cbd9453b5bff03a42d69a6fd6edb8469c",
+   "docs/validation/v0.5.16/tools/d2_sim.py": "3ce9fabe59c5f255731d37aeb1d3d06a3883abdd48f2c29f6e0384b9080c2ada",
+   "docs/validation/v0.5.17/tools/seeds17.py": "d0abcbe351aec2e72e4d36bc1cc2e0a15732d6360b40e06b82f75b2485ff6c4c",
+   "src/refute/packs/tess/screen_d5.py": "f7e3553187869a1b5f7e2a0b265662b4b20d43f596fc46b738362d5d932ea227",
+   "src/refute/packs/tess/detrend.py": "5dc4cf517534f25a1f9bf582f2b4800c793f9039bb097758110f52eeff710d07",
+   "src/refute/packs/tess/synthetic.py": "c1650238af82c395caba57d0c61c26c018da60c0accdb7e3e2143c57bc1f725f",
+   "docs/validation/v0.5.17/results/check.json": "687532bce746ca1ef12bf1cb908b1b90beb3d2e448de2e206738ce64035ac442"
+  },
+  "python": "3.13.16 (main, Oct  3 2026, 01:04:41) [MSC v.1944 64 bit (AMD64)]",
+  "numpy": "2.5.3",
+  "s1_pi_lambda": [
+   0.3355222020656475,
+   0.35821497710902084
+  ]
+ }
+}
