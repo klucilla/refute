@@ -326,15 +326,20 @@ def f1c5(t, flux, flux_err, period, t0, duration, mode: str = "none", sector: in
     the fit state and the Sigma_hat sequence (for tests and D1's checks)."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
-    t = np.asarray(t, dtype=float)
-    raw = np.asarray(flux, dtype=float)
-    err = np.asarray(flux_err, dtype=float)
     base: dict = {}
     parts = {} if parts is None else parts
     try:
+        try:
+            t = np.asarray(t, dtype=float)
+            raw = np.asarray(flux, dtype=float)
+            err = np.asarray(flux_err, dtype=float)
+            period, t0, duration = float(period), float(t0), float(duration)
+        except (TypeError, ValueError) as exc:
+            raise NotAssessed(f"input conversion failed: {type(exc).__name__}") from exc
+        if t.ndim != 1 or raw.shape != t.shape or err.shape != t.shape:
+            raise NotAssessed("input arrays not one-dimensional of equal length")
         with np.errstate(all="ignore"):
-            return _f1c5(t, raw, err, float(period), float(t0), float(duration), mode, sector, base,
-                         parts)  # fmt: skip
+            return _f1c5(t, raw, err, period, t0, duration, mode, sector, base, parts)
     except NotAssessed as exc:
         return _na(str(exc), base.get("coverage", 0), base)
     except f1.NUMERICAL as exc:
@@ -420,12 +425,18 @@ def _f1c5(t, raw, err, period, t0, duration, mode, sector, base: dict, parts: di
             extra = [state["knots"][kn]["idx"] for i in members for kn in used_knots(state, int(i))]
             members = np.unique(np.concatenate([members, *extra])) if extra else members
         epoch_sets.append(members)
+    support = np.nonzero(h)[0]
+    if np.any(seg_of[support] < 0) or any(np.any(seg_of[mb] < 0) for mb in epoch_sets):
+        raise NotAssessed("an influence cadence outside the cadence map")
     k_max = lag_support(epoch_sets, seg_of, grid)
     out_win = np.zeros(n, dtype=bool)
     out_win[vi] = f1._phase_distance(t[vi], period, t0, 0.0) > duration  # noqa: SLF001
     if mode == "am2":
         # a cadence whose trend is a fallback keeps the slow variability: not in the sample
         out_win &= ~(state["fallback"] | state["replaced"])
+        for i in np.nonzero(out_win)[0]:
+            if any(state["knots"][kn]["rank"] < 3 for kn in used_knots(state, int(i))):
+                raise NotAssessed("rank-deficient knot fit at a sample cadence")
     # the slow component is the pipeline's own: AM2's trend, or the per-segment mean without one
     x = np.zeros(n)
     if mode == "am2":
@@ -442,7 +453,7 @@ def _f1c5(t, raw, err, period, t0, duration, mode, sector, base: dict, parts: di
         raise NotAssessed("Sigma_hat: gamma(0) not positive or a lag not finite")
     n_a = int(out_win.sum())
     bandwidth = n_a
-    c = (1.0 - np.arange(k_max + 1) / bandwidth) * gamma
+    c = np.maximum(0.0, 1.0 - np.arange(k_max + 1) / bandwidth) * gamma
     size = circulant_size(lengths, k_max)
     lam = spectrum(c, size)
     lam_plus = np.maximum(lam, 0.0)
@@ -454,6 +465,9 @@ def _f1c5(t, raw, err, period, t0, duration, mode, sector, base: dict, parts: di
                   "lengths": lengths, "epoch_sets": epoch_sets, "lam": lam})  # fmt: skip
 
     # V and the decision (§6)
+    finite = all(math.isfinite(z) for z in (v_white, v_cov, v_band, pos, neg))
+    if not (finite and pos > 0):
+        raise NotAssessed("a variance or spectral sum not finite, or no positive spectrum")
     v = max(v_white, v_cov)
     if not (math.isfinite(v) and v > 0):
         raise NotAssessed("V not finite or not positive")

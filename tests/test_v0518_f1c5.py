@@ -287,8 +287,9 @@ def test_quadratic_form_equals_the_dense_banded_toeplitz_and_the_clipped_circula
 
 
 def test_without_detrend_the_banded_form_is_the_sum_over_epochs():
-    """K is below the first cross-epoch lag, so h^T Sigma_hat h = sum_e h_e^T T h_e (Pont et al.
-    2006, Eq. 5): no cross-epoch term enters."""
+    """K is below the first cross-epoch lag, so the banded (unclipped) form is sum_e h_e^T T h_e,
+    the F1-weighted analogue of Pont et al. 2006, Eq. 5: no cross-epoch term enters it (spectral
+    clipping can restore cross-epoch terms in the clipped form)."""
     t = sector()
     flux, err = toy_curve(t, seed=21, variability=0.0)
     parts: dict = {}
@@ -390,6 +391,31 @@ def test_out_of_window_fallback_cadences_leave_the_am2_sample():
     k = np.floor((t - t0) / period + 0.5)
     want = int(np.sum(np.abs(t - (t0 + k * period)) > BOX))
     assert r["metrics"]["sample_size"] == want == parts["pairs"][0]
+
+
+@pytest.mark.parametrize("mode", ["none", "am2"])
+def test_bad_input_shapes_are_not_assessed(mode):
+    t = sector()
+    flux, err = toy_curve(t, seed=31)
+    r = c5.f1c5(t, flux[:-1], err, P, T0, BOX, mode=mode)
+    assert r["state"] == "not_assessed" and r["reason"].startswith("input arrays")
+    r = c5.f1c5(t.reshape(-1, 1), flux.reshape(-1, 1), err.reshape(-1, 1), P, T0, BOX, mode=mode)
+    assert r["state"] == "not_assessed" and r["reason"].startswith("input arrays")
+    r = c5.f1c5(t, flux, err, "x", T0, BOX, mode=mode)
+    assert r["state"] == "not_assessed" and r["reason"].startswith("input conversion")
+
+
+def test_taper_is_bartlett_at_the_sample_size():
+    """c(k) = max(0, 1 - k/N_a) gamma(k), B = N_a reported as the taper bandwidth."""
+    t = sector()
+    flux, err = toy_curve(t, seed=37, variability=2e-3)
+    parts: dict = {}
+    r = c5.f1c5(t, flux, err, P, T0, BOX, mode="am2", parts=parts)
+    m = r["metrics"]
+    assert m["taper_bandwidth"] == m["sample_size"]
+    k = np.arange(parts["c"].size)
+    want = np.maximum(0.0, 1.0 - k / m["sample_size"]) * parts["gamma"]
+    assert np.array_equal(parts["c"], want)
 
 
 def test_bad_mode_is_refused():
