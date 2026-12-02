@@ -61,7 +61,12 @@ DECISION_CELLS = ("white", "6h", "6h-S1", "6h-S2")
 # S1 (D1 revision 3, section 2)
 S1_TARGET, S1_TOL = 4.0, 0.01
 S1_SEGMENTS = 2**20  # the u-grid of the enclosure on [0, pi/2]
-S1_REL = 1e-9  # relative outward widening for rounding (cumulative sums, exp, means)
+# The floating-point error budget (D1 revision 4, section 2), each term an outward widening:
+S1_H_REL = 1e-9  # per knot, of h's two exponentials (A + B): exp, its argument, sin (<= 2e-11)
+S1_REL = 1e-9  # relative, of the cumulative sums (<= 1.2e-10 for 2^20 terms) and of the means
+#                over pairs with the division by p(1 - p) (<= 2.3e-10 for 2^21 pairs)
+S1_DELTA_R = 1e-12  # of the transformed correlation, for the knot lookup (<= 3e-15 needed)
+S1_ABS = 1e-12  # absolute, of each final ratio (its divisions and products, <= 1e-13)
 S1_SCAN = 100  # lambda = 0.01, ..., 1.00 (1 exact)
 S1_BISECT = 50
 S1_SCIPY_R = (0.1, 0.3, 0.5, 0.7, 0.9)
@@ -167,7 +172,10 @@ def tail_enclosure(t: float) -> dict:
     """Validated enclosures of q(r) = P(|X| > t, |Y| > t) - p^2 at the knots r_k = sin(u_k).
     By Plackett's identity and r = sin u, q(sin v) = (1/pi) int_0^v h(u) du with
     h(u) = exp(-t^2/(1 + sin u)) - exp(-t^2/(1 - sin u)), nondecreasing on [0, pi/2]; each
-    segment is enclosed by its end values, the sums widened outward by S1_REL. q is even in r and
+    segment is enclosed by its end values, each value widened by S1_H_REL (A + B) and each
+    cumulative sum by S1_REL (the error budget of D1 revision 4, section 2). The segments are the
+    floating-point u_k themselves (their differences exact by Sterbenz's lemma); the knots are
+    fl(sin u_k), within 2 ulp of sin u_k, which the lookup's S1_DELTA_R covers. q is even in r and
     nondecreasing in |r|. Valid only if the total encloses p - p^2 (r = 1) and scipy's bivariate
     values at S1_SCIPY_R lie inside the enclosures (within S1_SCIPY_TOL)."""
     p = 2.0 * float(stats.norm.sf(t))
@@ -175,10 +183,13 @@ def tail_enclosure(t: float) -> dict:
     s = np.sin(u)
     s[-1] = 1.0
     om = 1.0 - s
-    h = np.exp(-t * t / (1.0 + s)) - np.where(om > 0, np.exp(-t * t / np.where(om > 0, om, 1.0)), 0)
+    big = np.exp(-t * t / (1.0 + s))
+    small = np.where(om > 0, np.exp(-t * t / np.where(om > 0, om, 1.0)), 0.0)
+    h = big - small
+    err = S1_H_REL * (big + small)
     du = np.diff(u)
-    seg_lo = np.minimum(h[:-1], h[1:]) * du
-    seg_hi = np.maximum(h[:-1], h[1:]) * du
+    seg_lo = np.maximum(np.minimum(h[:-1], h[1:]) - np.maximum(err[:-1], err[1:]), 0.0) * du
+    seg_hi = (np.maximum(h[:-1], h[1:]) + np.maximum(err[:-1], err[1:])) * du
     lo = np.concatenate(([0.0], np.cumsum(seg_lo))) / math.pi * (1.0 - S1_REL)
     hi = np.concatenate(([0.0], np.cumsum(seg_hi))) / math.pi * (1.0 + S1_REL)
     total = p - p * p
@@ -202,14 +213,20 @@ def tail_enclosure(t: float) -> dict:
 
 def rho_enclosure(r: np.ndarray, lam: float, tb: dict) -> tuple[float, float, float]:
     """(lower, midpoint, upper) of the mean null-indicator correlation over the pairs r when the
-    pair's Gaussian correlation is (1 - lam) r + lam; exact 1 at lam = 1."""
+    pair's Gaussian correlation is (1 - lam) r + lam; exact 1 at lam = 1. The lower value is read
+    at the last knot at or below a - S1_DELTA_R, the upper at the first knot at or above
+    a + S1_DELTA_R (the ends of the transformed correlation's interval)."""
     if lam == 1.0:
         return 1.0, 1.0, 1.0
-    a = np.clip(np.abs((1.0 - lam) * r + lam), 0.0, 1.0)
-    j = np.clip(np.searchsorted(tb["knots"], a, side="right") - 1, 0, S1_SEGMENTS - 1)
+    a = np.abs((1.0 - lam) * r + lam)
+    knots = tb["knots"]
+    j_lo = np.searchsorted(knots, np.clip(a - S1_DELTA_R, 0.0, 1.0), side="right") - 1
+    j_hi = np.searchsorted(knots, np.clip(a + S1_DELTA_R, 0.0, 1.0), side="left")
+    j_lo = np.clip(j_lo, 0, S1_SEGMENTS)
+    j_hi = np.clip(j_hi, 0, S1_SEGMENTS)
     den = tb["p"] * (1.0 - tb["p"])
-    lo = float(np.mean(tb["lo"][j])) * (1.0 - S1_REL) / den
-    hi = float(np.mean(tb["hi"][j + 1])) * (1.0 + S1_REL) / den
+    lo = float(np.mean(tb["lo"][j_lo])) / den * (1.0 - S1_REL)
+    hi = float(np.mean(tb["hi"][j_hi])) / den * (1.0 + S1_REL)
     return lo, 0.5 * (lo + hi), hi
 
 
@@ -254,8 +271,8 @@ def _calibrate_one(r: np.ndarray, ti: dict, tn: dict) -> dict:
     if not 0.0 < pi_ <= 1.0:
         return {**row, "attained": False,
                 "reason": "attainment not established: pi outside (0, 1]"}  # fmt: skip
-    rat = {s: (1 + pi_ * (x[s][0] - 1), 1 + pi_ * (x[s][1] - 1), 1 + pi_ * (x[s][2] - 1))
-           for s in ("I", "N1")}  # fmt: skip
+    rat = {s: (1 + pi_ * (x[s][0] - 1) - S1_ABS, 1 + pi_ * (x[s][1] - 1),
+               1 + pi_ * (x[s][2] - 1) + S1_ABS) for s in ("I", "N1")}  # fmt: skip
     ok = all(S1_TARGET - S1_TOL <= rat[s][0] and rat[s][2] <= S1_TARGET + S1_TOL for s in rat)
     return {**row, "ratio_I": rat["I"], "ratio_N1": rat["N1"], "attained": ok,
             "reason": None if ok else "attainment not established by the enclosures"}  # fmt: skip

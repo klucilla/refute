@@ -1,4 +1,4 @@
-# v0.5.17 D1 record: the design, fixed before any binding run (revision 3)
+# v0.5.17 D1 record: the design, fixed before any binding run (revision 4)
 
 Labels: `exploratory`, `method_status: not_validated`; carried, literally: v0.5.13: 'closed with
 declared limits (gate REFUTED: criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null
@@ -9,9 +9,10 @@ in V was certified under the declared model; criterion 2 not run)'.
 The charter's §4, step 1. Committed and pushed before any binding run. **Chronology:** revision 1
 (`7a503017`): Codex round 1 `FIX_REQUIRED`, seven blocking items ([codex-r1/](codex-r1/README.md)).
 Revision 2 (`9a59af30`) applied them, with S1 read as a floor; Codex round 2 `FIX_REQUIRED`,
-`TARGET_CHANGE` on the floor, five blocking items ([codex-r2/](codex-r2/README.md)). This revision 3
-restores the per-state target with a two-parameter S1 law (§2) and applies the other items. Both
-revisions were written **with the toy self-test's results known** (run log seq 1, attempt
+`TARGET_CHANGE` on the floor, five blocking items ([codex-r2/](codex-r2/README.md)). Revision 3
+(`d409a230`) restored the per-state target with a two-parameter S1 law (§2); Codex round 3
+`FIX_REQUIRED`, `READING` on the law, one blocking item, the floating-point error budget of the
+enclosures ([codex-r3/](codex-r3/README.md)). This revision 4 adds it. Revisions 2 to 4 were written **with the toy self-test's results known** (run log seq 1, attempt
 `selftest-toy-1`, its own self-test streams, 12 stars: the one-factor λ 0.219 to 0.230 per G, the
 N1 ratio 4.25 to 4.36 when the I ratio is 4, base ρ_I 0.0027 to 0.0029 and ρ_N1 0.0052 to 0.0055;
 the toy thresholds on the plateau of §3). Before it, only that toy and the collision check
@@ -38,13 +39,14 @@ sets anything here; S1's law was chosen with toy-1's ratios known, as §2 states
 
 ## 2. The stresses (charter §3), the 6-hour scenario
 
-- **S1, the law (revision 3):** a two-point mixture of the common factor. Per star and replicate,
+- **S1, the law (revision 3 on):** a two-point mixture of the common factor. Per star and replicate,
   one B ~ Bernoulli(π) and one U ~ N(0, 1), both shared by the star's slots and both arms; Z =
   √(1 − λ) Z_base + √λ U if B = 1, Z = Z_base otherwise. The same law for all states (I, N1, R1 and
   the ideal). Each contrast's marginal stays N(0, 1); losses are independent of Z; pairing is
   kept; each component's covariance is valid for λ in [0, 1] (a convex combination of a
   correlation matrix and the all-ones matrix). Under S1 a star's contrasts are Gaussian given B,
-  so S1 departs from §1's joint Gaussianity within a star (a scale mixture); the base cells keep it.
+  so S1 departs from §1's joint Gaussianity within a star (a mixture of Gaussians with different
+  correlation matrices); the base cells keep it.
 - **Why this law, by a rule fixed here:** exactly two free parameters (π, λ) for the two targets
   (I and N1), so nothing is left to tune; the base law at π = 0 or λ = 0; N(0, 1) marginals,
   losses independent of Z, one stress draw shared by both arms, a valid covariance. The one-factor
@@ -56,22 +58,36 @@ sets anything here; S1's law was chosen with toy-1's ratios known, as §2 states
   correlation is (1 − π) ρ_s(0) + π ρ_s(λ) with the marginal unchanged. Both R_s = 4 iff g_I(λ) =
   g_N1(λ) = g and π = 3/(g − 1). At λ = 1, g_s = 1/ρ_s(0) exactly, and toy-1's base ρ_I (0.0027
   to 0.0029) is below ρ_N1 (0.0052 to 0.0055), so g_I(1) > g_N1(1); at toy-1's λ (0.22 to 0.23),
-  g_I = 4 < g_N1. By continuity g_I = g_N1 at some λ between, with g ≥ 4, so π ≤ 1. The binding
-  pool may differ; the check decides.
+  g_I = 4 < g_N1. If these sign inequalities hold for the exact ratios, continuity gives a
+  crossing after the point where g_I = 4; g_I is convex in λ with g_I(0) = 1, so g ≥ 4 at that
+  crossing and π ≤ 1. Toy-1's estimates are evidence of feasibility, not a proof: the finite scan
+  can miss a crossing or find an earlier one with π outside (0, 1], which is then "attainment not
+  established". The binding pool may differ; the check decides.
 - **ρ:** the null-indicator correlation of a pair with Gaussian correlation r is
   (p11(r) − p²)/(p(1 − p)), p11(r) = P(|X| > t, |Y| > t), t = 3 for I and 3/√1.5 for N1, averaged
   over the pool's within-star pairs of the first m slots, exhausted slots excluded (random losses
   are independent of Z, so the assessed pairs have this law); at λ = 1 it is exactly 1.
 - **Validated enclosures:** by Plackett's identity and r = sin u, p11(sin v) − p² =
   (1/π) ∫₀^v h(u) du with h(u) = exp(−t²/(1 + sin u)) − exp(−t²/(1 − sin u)), nondecreasing on
-  [0, π/2]. On 2²⁰ equal segments of u, each segment's integral is enclosed by its end values;
-  the cumulative sums give lower and upper values at the knots r_k = sin u_k, widened outward by a
-  relative 1e-9 (rounding of sums, exp and means). p11 is even in r and nondecreasing in |r|, so
-  a pair's value is enclosed by its neighbouring knots. The enclosure is **valid** only if the
+  [0, π/2]. On 2²⁰ segments of u (the floating-point u_k themselves, their differences exact by
+  Sterbenz's lemma), each segment's integral is enclosed by its end values; the cumulative sums
+  give lower and upper values at the knots r_k = fl(sin u_k). p11 is even in r and nondecreasing
+  in |r|, so a pair's value is enclosed by the knots around it. **Error budget** (each term an
+  outward widening, with its bound): (i) each knot's h widened by 1e-9 (A + B), A and B its two
+  exponentials, covering exp's rounding, its argument's (|x| ≤ 745 below underflow) and sin's
+  (2 ulp; for B, through 1 − sin u ≥ 0.012 where B does not underflow), at most 2e-11 relative;
+  (ii) each cumulative sum widened by a relative 1e-9, covering the sequential sum of 2²⁰ terms
+  (γ ≤ 1.2e-10), the products and the division by π; (iii) the transformed correlation
+  a = |(1 − λ) r + λ| widened by 1e-12 for the lookup (its rounding and the knots' 2 ulp, about
+  3e-15): the **lower** value is read at the last knot at or below a − 1e-12, the **upper** at the
+  first knot at or above a + 1e-12; (iv) each mean over pairs, divided by p(1 − p), widened by a
+  relative 1e-9 (pairwise summation of at most 2²¹ terms, ≤ 2.3e-10); (v) each final ratio
+  widened by 1e-12 absolute (its divisions and products, ≤ 1e-13). The enclosure is **valid** only if the
   total encloses p − p² (r = 1), the knots are sorted, every value is finite, and scipy's
   deterministic bivariate values at r = 0.1, 0.3, 0.5, 0.7, 0.9 lie inside (within 1e-12); an
   invalid enclosure, or a pair correlation outside [−1 − 1e-9, 1 + 1e-9] or not finite, leaves S1
-  unresolved. Ratios are enclosed by dividing the stressed enclosures by the base enclosures.
+  unresolved; these comparisons are cross-checks of the budget, not its basis. Ratios are enclosed
+  by dividing the stressed enclosures by the base enclosures.
 - **The solver:** with the enclosures' midpoints, the scan λ = 0.01, 0.02, …, 1.00 (λ = 1 exact)
   of d(λ) = g_I(λ) − g_N1(λ); the first upward crossing (d < 0 then d ≥ 0) brackets λ; 50
   bisection steps; λ the final midpoint; π = 3/(g − 1) with g the mean of the two midpoints.

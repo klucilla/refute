@@ -26,3 +26,13 @@ approved, published, locked or hashed records get a separate dated correction fi
   bound launcher.
 - **Impact:** none on any recorded value; no run since `seeds-1`. `seeds-2` and `selftest-toy-2`
   are still unused.
+
+## 2026-12-02: the D1 record, revision 4
+
+- **Source commit:** `d409a230713402409a22fe35c72490aaafc677d1` (revision 3, not approved,
+  published, locked or hashed; no binding run).
+- **Correction:** after Codex round 3 (`FIX_REQUIRED`, `READING` on the S1 law;
+  [codex-r3/](d1/codex-r3/README.md)), the enclosures' floating-point error budget is made explicit
+  in the record (§2) and in `sim17.py` (widenings of h, the sums, the lookup, the means and the
+  ratios); two wording points.
+- **Impact:** none on any recorded value; no run since `seeds-1`.
