@@ -4,9 +4,12 @@
 
 **The chain** (D1 record, revision 2, section 6): each attempt id is bound to one command and one
 output (``CHAIN``); an id outside it, or already in the log, is refused. Its prerequisites must have
-ended with exit 0, not stopped, with their recorded outputs unchanged and with the same executed
-files' SHA-256 as the launch now (one frozen tool set for the whole chain); the files an attempt
-reads must equal their committed blobs at ``HEAD``. A binding attempt also needs a clean tree (``git
+ended with exit 0, not stopped, no overrun and no leftover process, with their canonical outputs
+recorded and unchanged, and with the same executed files' SHA-256 and environment as the launch
+now (one frozen tool set for the whole chain); numpy and scipy must be the versions locked in
+``uv.lock``; the files an attempt reads (for ``seeds-2``, the prior seed sources) must equal their
+committed blobs at ``HEAD``; the pool file must be absent before the check and match the committed
+check's ``pool_sha256`` after it. A binding attempt also needs a clean tree (``git
 diff HEAD`` empty, no untracked file under ``docs/validation/v0.5.17``) at a ``HEAD`` that is both
 ``origin/main`` and the remote's ``refs/heads/main`` read by ``git ls-remote`` before the launch.
 
@@ -46,7 +49,9 @@ ROOT = Path(__file__).resolve().parents[4]
 LOG = ROOT / "docs/validation/v0.5.17/run-log.jsonl"
 RUNS = ROOT / ".cache/v0517/runs"
 sys.path.insert(0, str(ROOT / "docs/validation/v0.5.12/tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jobrun  # noqa: E402
+import seeds17  # noqa: E402
 
 PHASE_CAP_S = 3 * 3600.0
 PLANNING_SHARE = 0.80
@@ -65,22 +70,25 @@ SEEDS = "docs/validation/v0.5.17/tools/seeds17.py"
 RES = "docs/validation/v0.5.17/results"
 CHECK, DERIVE, VERIFY = f"{RES}/check.json", f"{RES}/derive.json", f"{RES}/verify.json"
 SEED_CHECK = "docs/validation/v0.5.17/seed-check-2.json"
+POOL = ".cache/v0517/pool.npz"
 CHAIN = {
     "seeds-2": {"argv": [SEEDS, "check", SEED_CHECK], "output": SEED_CHECK, "binding": False,
-                "after": [], "reads": []},
+                "after": [], "reads": list(seeds17.PRIOR_FILES), "pool": None},
     "selftest-toy-2": {"argv": [SIM, "selftest", "toy-2"], "output": None, "binding": False,
-                       "after": ["seeds-2"], "reads": []},
+                       "after": ["seeds-2"], "reads": [], "pool": None},
     "d17-check": {"argv": [SIM, "check", CHECK], "output": CHECK, "binding": True,
-                  "after": ["seeds-2", "selftest-toy-2"], "reads": []},
+                  "after": ["seeds-2", "selftest-toy-2"], "reads": [], "pool": "absent"},
     "selftest-timing-1": {"argv": [SIM, "timing", "timing-1", CHECK], "output": None,
-                          "binding": False, "after": ["d17-check"], "reads": [CHECK]},
+                          "binding": False, "after": ["d17-check"], "reads": [CHECK],
+                          "pool": "checked"},
     "d17-derive": {"argv": [SIM, "derive", CHECK, DERIVE], "output": DERIVE, "binding": True,
                    "after": ["d17-check", "selftest-timing-1"], "reads": [CHECK],
-                   "forecast": "selftest-timing-1"},
+                   "forecast": "selftest-timing-1", "pool": "checked"},
     "d17-verify": {"argv": [SIM, "verify", CHECK, DERIVE, VERIFY], "output": VERIFY,
                    "binding": True, "after": ["d17-check", "d17-derive"],
-                   "reads": [CHECK, DERIVE]},
+                   "reads": [CHECK, DERIVE], "pool": "checked"},
 }  # fmt: skip
+LOCKED = ("numpy", "scipy")
 
 
 def _now() -> str:
@@ -117,6 +125,14 @@ def _environment() -> dict:
             "numpy": metadata.version("numpy"), "scipy": metadata.version("scipy"),
             "uv_lock_sha256": _sha(ROOT / "uv.lock"),
             "src_tree": _git("rev-parse", "HEAD:src").decode().strip()}  # fmt: skip
+
+
+def _locked_version(name: str) -> str | None:
+    lines = (ROOT / "uv.lock").read_text(encoding="utf-8").splitlines()
+    for i, line in enumerate(lines[:-1]):
+        if line == f'name = "{name}"' and lines[i + 1].startswith("version = "):
+            return lines[i + 1].split('"')[1]
+    return None
 
 
 def _cpu_used(entries: list[dict]) -> tuple[float, str | None]:
@@ -162,7 +178,12 @@ def _succeeded(entries: list[dict], attempt: str) -> dict | None:
     if len(after) != 1:
         return None
     a = after[0]
-    if a.get("exit_code") != 0 or a.get("stopped") or a.get("overrun"):
+    if (
+        a.get("exit_code") != 0
+        or a.get("stopped")
+        or a.get("overrun")
+        or a.get("leftover_processes_ended")
+    ):
         return None
     return a
 
@@ -209,6 +230,10 @@ def main() -> int:
     if allowance <= 0:
         problems.append("the cap is reached")
     executed = _executed_shas()
+    env = _environment()
+    for name in LOCKED:
+        if env[name] != _locked_version(name):
+            problems.append(f"{name} {env[name]} is not the version locked in uv.lock")
     for prior in spec["after"]:
         rec = _succeeded(entries, prior)
         if rec is None:
@@ -217,6 +242,11 @@ def main() -> int:
         launched = [e for e in entries if e.get("event") == "before" and e.get("attempt") == prior]
         if launched[0].get("executed_sha256") != executed:
             problems.append(f"prerequisite {prior}: it ran other executed files than these")
+        if launched[0].get("environment") != env:
+            problems.append(f"prerequisite {prior}: it ran in another environment")
+        out_p = CHAIN[prior]["output"]
+        if out_p and out_p not in rec.get("outputs", {}):
+            problems.append(f"prerequisite {prior}: its output {out_p} is not in its record")
         for path, sha in rec.get("outputs", {}).items():
             if not (ROOT / path).is_file() or _sha(ROOT / path) != sha:
                 problems.append(f"prerequisite {prior}: {path} differs from its record")
@@ -228,6 +258,16 @@ def main() -> int:
             blob = None
         if blob is None or not (ROOT / path).is_file() or (ROOT / path).read_bytes() != blob:
             problems.append(f"{path} is not the committed blob at HEAD")
+    pool = ROOT / POOL
+    if spec["pool"] == "absent" and pool.exists():
+        problems.append(f"{POOL} exists before the check")
+    if spec["pool"] == "checked":
+        try:
+            want = json.loads(_git("show", f"HEAD:{CHECK}"))["pool_sha256"]
+        except (subprocess.CalledProcessError, ValueError, KeyError):
+            want = None
+        if want is None or not pool.is_file() or _sha(pool) != want:
+            problems.append(f"{POOL} does not match the committed check's pool_sha256")
     patch = _git("diff", "HEAD", "--binary")
     remote = None
     if spec["binding"]:
@@ -260,7 +300,7 @@ def main() -> int:
              "question": a.question, "argv": cmd, "output": spec["output"], "head": head,
              "remote_main": remote, "patch_sha256": hashlib.sha256(patch).hexdigest(),
              "patch_bytes": len(patch), "executed_sha256": executed,
-             "environment": _environment(), "forecast": forecast,
+             "environment": env, "forecast": forecast,
              "cpu_used_before_s": round(used, 3), "headroom_s": HEADROOM_S,
              "allowance_s": round(allowance, 3)})  # fmt: skip
     try:
@@ -275,11 +315,13 @@ def main() -> int:
     _append({"event": "after", "seq": seq, "utc": _now(), "exit_code": rec["exit_code"],
              "wall_s": rec["wall_s"], "job_cpu_s": rec["cpu_s"],
              "job_processes": rec.get("processes"), "stopped": rec["stopped"],
+             "leftover_processes_ended": rec.get("leftover_processes_ended"),
              "overrun": overrun, **_summary(run_dir), "outputs": _outputs(output)})  # fmt: skip
     print(json.dumps({"seq": seq, "exit_code": rec["exit_code"], "wall_s": rec["wall_s"],
                       "job_cpu_s": rec["cpu_s"], "stopped": rec["stopped"],
                       "overrun": overrun}))  # fmt: skip
-    ok = rec["exit_code"] == 0 and not rec["stopped"] and not overrun
+    ok = (rec["exit_code"] == 0 and not rec["stopped"] and not overrun
+          and not rec.get("leftover_processes_ended"))  # fmt: skip
     return 0 if ok else 1
 
 

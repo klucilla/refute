@@ -85,6 +85,13 @@ def labels() -> list[tuple[str, str]]:
     return out
 
 
+MANIFEST_S2 = "docs/validation/v0.5.13/manifests/s3-manifest-s2.json"
+MANIFEST_R = "docs/validation/v0.5.13/manifests/s3-manifest-r.json"
+EXPLORATIONS = [f"docs/validation/v0.5.12/step4/explore-candidate{s}.json" for s in ("", "2", "3")]
+V0516_SEEDS = "docs/validation/v0.5.16/d2/seed-check-2.json"
+PRIOR_FILES = [MANIFEST_S2, MANIFEST_R, *EXPLORATIONS, V0516_SEEDS]
+
+
 def _ints(x, key: str = "") -> list[int]:
     found = []
     if isinstance(x, dict):
@@ -103,7 +110,7 @@ def _json(rel: str):
 
 
 def prior() -> tuple[list[tuple[int, int]], set[int], dict]:
-    s2 = _json("docs/validation/v0.5.13/manifests/s3-manifest-s2.json")
+    s2 = _json(MANIFEST_S2)
     ic = s2["identity_check"]
     ranges = [tuple(r) for r in ic["seed_ranges_checked"]]
     ranges += [tuple(r) for r in ic["declared_prior_ranges"].values()]
@@ -111,14 +118,17 @@ def prior() -> tuple[list[tuple[int, int]], set[int], dict]:
     ranges.append(tuple(s2["seeds"]["range"]))
     singles: set[int] = set()
     sources = {"ranges": len(ranges)}
-    r_seeds = _ints(_json("docs/validation/v0.5.13/manifests/s3-manifest-r.json")["stars"])
+    r_seeds = _ints(_json(MANIFEST_R)["stars"])
     singles.update(r_seeds)
     sources["manifest_r_seeds"] = len(r_seeds)
-    for p in sorted((ROOT / "docs/validation/v0.5.12/step4").glob("explore-candidate*.json")):
+    found_files = sorted((ROOT / "docs/validation/v0.5.12/step4").glob("explore-candidate*.json"))
+    if [p.relative_to(ROOT).as_posix() for p in found_files] != EXPLORATIONS:
+        raise SystemExit("refused: the exploration records differ from the declared list")
+    for p in found_files:
         found = _ints(json.loads(p.read_text("utf-8")))
         singles.update(found)
         sources[p.relative_to(ROOT).as_posix()] = len(found)
-    v16 = _json("docs/validation/v0.5.16/d2/seed-check-2.json")["seeds"]
+    v16 = _json(V0516_SEEDS)["seeds"]
     singles.update(int(v) for v in v16.values())
     sources["v0516_seed_check_2"] = len(v16)
     return ranges, singles, sources

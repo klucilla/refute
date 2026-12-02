@@ -14,3 +14,15 @@ approved, published, locked or hashed records get a separate dated correction fi
   ratios known; it goes to Codex round 2 before any binding run.
 - **Impact:** none on any recorded value: only `selftest-toy-1` (self-test streams, no record)
   and `seeds-1` ran. The toy-1 label is retired; its offset seeds are listed as used.
+
+## 2026-12-02: the D1 record, revision 3
+
+- **Source commit:** `9a59af30ea29cea20468c48c631cff8b551942ae` (revision 2, not approved,
+  published, locked or hashed; no binding run).
+- **Correction:** the record rewritten in place as revision 3 with the tools, after Codex round 2
+  (`FIX_REQUIRED`, `TARGET_CHANGE` on the floor reading; [codex-r2/](d1/codex-r2/README.md)). The
+  floor reading is withdrawn; S1 becomes a two-point mixture of the common factor with the
+  per-state target, chosen with toy-1's ratios known; validated enclosures, a gating toy-2 and a
+  bound launcher.
+- **Impact:** none on any recorded value; no run since `seeds-1`. `seeds-2` and `selftest-toy-2`
+  are still unused.

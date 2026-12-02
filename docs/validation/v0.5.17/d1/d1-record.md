@@ -1,4 +1,4 @@
-# v0.5.17 D1 record: the design, fixed before any binding run (revision 2)
+# v0.5.17 D1 record: the design, fixed before any binding run (revision 3)
 
 Labels: `exploratory`, `method_status: not_validated`; carried, literally: v0.5.13: 'closed with
 declared limits (gate REFUTED: criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null
@@ -7,13 +7,16 @@ not run)'; v0.5.16: 'closed with declared limits (gate REFUTED: criterion 1 not 
 in V was certified under the declared model; criterion 2 not run)'.
 
 The charter's §4, step 1. Committed and pushed before any binding run. **Chronology:** revision 1
-(`7a503017`) was reviewed by Codex (round 1, `FIX_REQUIRED`, seven blocking items; [codex-r1/](codex-r1/README.md)).
-This revision applies them and was written **with the toy self-test's results known** (run log seq
-1, attempt `selftest-toy-1`, its own self-test streams, 12 stars: S1's λ 0.219 to 0.230 per G, with
-the N1 ratio 4.25 to 4.36 when the I ratio is 4; the toy thresholds on the plateau of §3). Before
-it, only that toy and the collision check `seeds-1` (seq 2) ran. No F1 outcome on real data, fitted
-correlation or binding result sets anything here; the S1 reading of §2 was chosen with toy-1's
-ratios known, and it goes to Codex's round 2 as a question (charter §6).
+(`7a503017`): Codex round 1 `FIX_REQUIRED`, seven blocking items ([codex-r1/](codex-r1/README.md)).
+Revision 2 (`9a59af30`) applied them, with S1 read as a floor; Codex round 2 `FIX_REQUIRED`,
+`TARGET_CHANGE` on the floor, five blocking items ([codex-r2/](codex-r2/README.md)). This revision 3
+restores the per-state target with a two-parameter S1 law (§2) and applies the other items. Both
+revisions were written **with the toy self-test's results known** (run log seq 1, attempt
+`selftest-toy-1`, its own self-test streams, 12 stars: the one-factor λ 0.219 to 0.230 per G, the
+N1 ratio 4.25 to 4.36 when the I ratio is 4, base ρ_I 0.0027 to 0.0029 and ρ_N1 0.0052 to 0.0055;
+the toy thresholds on the plateau of §3). Before it, only that toy and the collision check
+`seeds-1` (seq 2) ran. No F1 outcome on real data, fitted correlation, pass rate or binding result
+sets anything here; S1's law was chosen with toy-1's ratios known, as §2 states.
 
 ## 1. The model (the charter, §3)
 
@@ -35,41 +38,56 @@ ratios known, and it goes to Codex's round 2 as a question (charter §6).
 
 ## 2. The stresses (charter §3), the 6-hour scenario
 
-- **S1, construction:** Z = √(1 − λ_G) Z_base + √λ_G U, with U ~ N(0, 1) one per star and
-  replicate, shared by its slots and both arms: marginals, losses and pairing preserved; positive
-  semidefinite for every λ in [0, 1] (a convex combination of a correlation matrix and the all-ones
-  matrix). **One λ per G**, for all states, set in the check run (pushed before the derivation).
-- **S1, ρ:** the null-indicator correlation of a pair with Gaussian correlation r is
+- **S1, the law (revision 3):** a two-point mixture of the common factor. Per star and replicate,
+  one B ~ Bernoulli(π) and one U ~ N(0, 1), both shared by the star's slots and both arms; Z =
+  √(1 − λ) Z_base + √λ U if B = 1, Z = Z_base otherwise. The same law for all states (I, N1, R1 and
+  the ideal). Each contrast's marginal stays N(0, 1); losses are independent of Z; pairing is
+  kept; each component's covariance is valid for λ in [0, 1] (a convex combination of a
+  correlation matrix and the all-ones matrix). Under S1 a star's contrasts are Gaussian given B,
+  so S1 departs from §1's joint Gaussianity within a star (a scale mixture); the base cells keep it.
+- **Why this law, by a rule fixed here:** exactly two free parameters (π, λ) for the two targets
+  (I and N1), so nothing is left to tune; the base law at π = 0 or λ = 0; N(0, 1) marginals,
+  losses independent of Z, one stress draw shared by both arms, a valid covariance. The one-factor
+  law of revision 1 has one parameter and cannot meet both targets (toy-1: the N1 ratio 4.25 to
+  4.36 when the I ratio is 4); Codex round 2 called revision 2's floor reading a target change.
+  This law was chosen after round 2, **with toy-1's ratios known**; no pass rate was computed.
+- **Existence, from the analytic ends and toy-1's base ρ (no pass rate):** the mixture's ratio for
+  state s is R_s = 1 + π (g_s(λ) − 1), g_s(λ) = ρ_s(λ)/ρ_s(0), since the mixture's indicator
+  correlation is (1 − π) ρ_s(0) + π ρ_s(λ) with the marginal unchanged. Both R_s = 4 iff g_I(λ) =
+  g_N1(λ) = g and π = 3/(g − 1). At λ = 1, g_s = 1/ρ_s(0) exactly, and toy-1's base ρ_I (0.0027
+  to 0.0029) is below ρ_N1 (0.0052 to 0.0055), so g_I(1) > g_N1(1); at toy-1's λ (0.22 to 0.23),
+  g_I = 4 < g_N1. By continuity g_I = g_N1 at some λ between, with g ≥ 4, so π ≤ 1. The binding
+  pool may differ; the check decides.
+- **ρ:** the null-indicator correlation of a pair with Gaussian correlation r is
   (p11(r) − p²)/(p(1 − p)), p11(r) = P(|X| > t, |Y| > t), t = 3 for I and 3/√1.5 for N1, averaged
   over the pool's within-star pairs of the first m slots, exhausted slots excluded (random losses
-  are independent of Z, so the assessed pairs have this law). p11 is even in r and nondecreasing in
-  |r| (Šidák 1968). It is tabulated at n equally spaced knots of |r| ∈ [0, 1], the ends exact (p²
-  at 0, p at 1), the interior by scipy's two-dimensional `multivariate_normal.cdf`, which in the
-  pinned scipy calls Genz's deterministic bivariate algorithm (no Monte Carlo); the table's
-  monotonicity is checked (tolerance 1e-14) and the knot at 0 is also computed and its error
-  against p² recorded. Each pair's p11 is **bounded** by its two neighbouring knots (each bound
-  widened by 1e-14); the linear interpolation gives the point estimate. Ratios are bounded by
-  dividing the stressed bounds by the base bounds.
-- **S1, λ:** the scan λ = 0, 0.01, …, 0.99 on f(λ) = min of the two interpolated ratios; the first
-  scan point with f ≥ 4 brackets λ with the previous one; 40 bisection steps; λ is the bracket's
-  upper end. Whether f is monotone on the scan is recorded.
-- **S1, attainment (the floor reading, declared):** S1 is attained for a G if and only if, at its
-  λ, the **lower bounds of both ratios are at least 3.99** and the **smaller of the two upper
-  bounds is at most 4.01**: both states are stressed at least fourfold and the weaker exactly
-  fourfold, within 0.01. The table is refined, 2,001 → 8,001 → 32,001 → 128,001 knots, until the
-  bounds establish attainment; if none does, or the base ρ is not positive, or 4× is not reached
-  for λ < 1, or the table is not monotone, that G's S1 cell is **unresolved**, with its reason.
-  **Why a floor:** §3 asks a target of 4× for I and N1 under one common stressed law; one common
-  factor cannot put both ratios at 4 (toy-1: N1's ratio 4.25 to 4.36 when I's is 4), so an
-  "equal to 4 for both" reading would leave every S1 cell unresolved by construction. The floor
-  takes the target as a minimum for both states. **Direction, reported not assumed:** in toy-1
-  the N1 ratio was the larger. More within-star correlation widens the N1 null count's
-  distribution; where c_N lies below N1's mean count this raises P(N1 null pass), so decision (ii)
-  is then tested under at least the targeted stress. The check records both ratios and their
-  bounds, and the specification states which was the larger.
-- **S1 and the red gates:** the common factor acts on Z, so on the oriented red contrast it
-  alternates in sign across slots. S1 is a null-calibrated stress with no red-correlation target;
-  its effect on the red decisions is empirical (the control helps read it).
+  are independent of Z, so the assessed pairs have this law); at λ = 1 it is exactly 1.
+- **Validated enclosures:** by Plackett's identity and r = sin u, p11(sin v) − p² =
+  (1/π) ∫₀^v h(u) du with h(u) = exp(−t²/(1 + sin u)) − exp(−t²/(1 − sin u)), nondecreasing on
+  [0, π/2]. On 2²⁰ equal segments of u, each segment's integral is enclosed by its end values;
+  the cumulative sums give lower and upper values at the knots r_k = sin u_k, widened outward by a
+  relative 1e-9 (rounding of sums, exp and means). p11 is even in r and nondecreasing in |r|, so
+  a pair's value is enclosed by its neighbouring knots. The enclosure is **valid** only if the
+  total encloses p − p² (r = 1), the knots are sorted, every value is finite, and scipy's
+  deterministic bivariate values at r = 0.1, 0.3, 0.5, 0.7, 0.9 lie inside (within 1e-12); an
+  invalid enclosure, or a pair correlation outside [−1 − 1e-9, 1 + 1e-9] or not finite, leaves S1
+  unresolved. Ratios are enclosed by dividing the stressed enclosures by the base enclosures.
+- **The solver:** with the enclosures' midpoints, the scan λ = 0.01, 0.02, …, 1.00 (λ = 1 exact)
+  of d(λ) = g_I(λ) − g_N1(λ); the first upward crossing (d < 0 then d ≥ 0) brackets λ; 50
+  bisection steps; λ the final midpoint; π = 3/(g − 1) with g the mean of the two midpoints.
+- **Attainment:** S1 is attained for a G iff the base ρ enclosures are positive, a crossing is
+  found, 0 < π ≤ 1, and **each** ratio's enclosure 1 + π (g_s − 1) lies inside **[3.99, 4.01]**
+  (the charter's per-state target, tolerance 0.01). Otherwise that G's S1 cell is unresolved with
+  its reason: an invalid input or enclosure, a base ρ not established positive, or attainment not
+  established (no crossing on the scan, π outside (0, 1], or the enclosures). No reason certifies
+  impossibility.
+- **Pre-committed:** this is the one construction change. If toy-2 does not attain S1 at all four
+  G, the work stops and the maintainer chooses between the floor reading and leaving S1
+  unresolved; no third construction is tried.
+- **S1 and the red gates:** on the oriented red contrast the factor alternates in sign across
+  slots. S1 is a null-calibrated stress with no red-correlation target; its effect on the red
+  decisions is empirical (the control helps read it). The effect of S1 on the N1 null-pass
+  probability is empirical.
 - **S2:** one k per star and replicate, shared by its slots and arms, ln k ~ N(0, 0.2²); F1's
   variance × k, so every rejection cutoff (null and red, for I, N1 and R1) × √k in true-sigma units;
   the injected shift and a unchanged.
@@ -115,7 +133,7 @@ ratios known, and it goes to Codex's round 2 as a question (charter §6).
   0.05 − r1_red_upper; the null-indicator ρ for I and N1 on **two labelled bases**, planned rows (a
   lost row counts as a non-rejection; v0.5.16's diagnostic) and assessed pairs (pairs of assessed
   rows within a star, each with its own denominator; S1's basis); and the **design effect**
-  1 + (m − 1)ρ for I and N1 on each basis.
+  1 + (m − 1)ρ for I and N1 on each basis, an approximation (assessed cluster sizes vary).
 
 ## 5. The model checks (the check run, before the derivation)
 
@@ -137,27 +155,35 @@ reported.
 - **The chain** (`runlog17.py`, `CHAIN`): `seeds-2` → `selftest-toy-2` → `d17-check` (binding) →
   `selftest-timing-1` → `d17-derive` (binding) → `d17-verify` (binding). Each id is bound to one
   command and one output (`docs/validation/v0.5.17/results/{check,derive,verify}.json`) and
-  launched once. Each prerequisite must have ended with exit 0, not stopped, no overrun, with its
-  recorded output unchanged and the same executed files' SHA-256 (one frozen tool set). The files
-  an attempt reads must equal their committed blobs. A binding attempt needs a clean tree at a
+  launched once. Each prerequisite must have ended with exit 0, not stopped, no overrun, no
+  leftover process, with its canonical output recorded and unchanged, the same executed files'
+  SHA-256 and the same environment (one frozen tool set). numpy and scipy must be the versions
+  locked in `uv.lock`. The files an attempt reads must equal their committed blobs (for `seeds-2`,
+  the fixed list of prior seed sources; a stray exploration file refuses it). The pool file must
+  be absent before the check and match the committed check's `pool_sha256` after. A binding attempt needs a clean tree at a
   `HEAD` equal to `origin/main` and to the remote's main read by `git ls-remote`. `derive` and
   `verify` refuse a pool, check or derivation whose recorded hashes or core files differ; `verify`
   refuses a derivation made from another check. Any repeat that could give a recorded case a new
   value needs prior issue approval; a self-test after a fix uses a new label.
-- **toy-2** runs the check at toy size, a derive and a verify cell, and the derivation's and
-  verification's assembly on fabricated inputs (every S1 attained; G = 60's S1 unresolved), with
-  the JSON round trip. If it fails, if the toy's S1 is not attained at some G, or if the
-  fabricated unresolved case does not leave the grid incomplete and no G selected, the work stops
-  before the check.
-- **Provenance:** every output records the SHA-256 of the core files (`sim17.py`, `seeds17.py`,
+- **toy-2 is a gate** (exit 1 otherwise): the check at toy size with S1 solved at all four G, a
+  derive through `designs_from`, a verify cell with the S1 mixture and S2, and the verification's
+  assembly on fabricated inputs with deterministic tallies (G = 20 failing, the others passing):
+  (a) complete grid, valid checks: G = 40 selected; (b) G = 60's S1 unresolved: nobody selected
+  though G = 40 is certified; (c) complete grid, failed checks: nobody selected; (d) a misaligned
+  result list refused; each case's full JSON round trip compared. It passes only if the toy's
+  model checks pass, S1 is attained at every G and every assembly case is as expected; if not,
+  the work stops before the check (for S1, the maintainer's choice of §2).
+- **Provenance:** every output checks that the imported v0.5.16 tools, `seeds17` and F1's
+  modules are loaded from the checkout's files, and records the SHA-256 of the core files (`sim17.py`, `seeds17.py`,
   v0.5.16's `d2_sim.py` and `seeds.py`, F1's `screen_d5.py`, `synthetic.py`) and of every loaded
   repository module, the interpreter and the numpy and scipy versions; each `before` line records
   the executed files, the `src` tree, `uv.lock`'s SHA-256 and the same versions.
 - **CPU (cap 3 CPU-h = 10,800 s; planning stop at 80 %, 8,640 s):** used before this revision 52.8
-  job CPU-s (seqs 1 and 2). Budgets: toy-2 ≤ 200 s (toy-1 52.6 s, plus S1's finer tables); the
-  check ≤ 900 s (toy-1's per-star pool and d2f costs scaled to 400 stars and 2,000 realizations,
-  about 250 s; S1's scan about 60 s per knot level and the tables up to 128,001 knots, about 400 s;
-  worker start-up); the timing self-test ≤ 600 s; the derivation and verification at the charter's
+  job CPU-s (seqs 1 and 2). Budgets, **estimates** (the launcher grants the remaining phase
+  allowance; the job CPU is the authoritative figure): toy-2 ≤ 200 s (toy-1 52.6 s, plus S1's
+  enclosures); the check ≤ 900 s (toy-1's per-star pool and d2f costs scaled to 400 stars and
+  2,000 realizations, about 250 s; S1's enclosures and solver, about 150 s; worker start-up); the
+  timing self-test ≤ 600 s; the derivation and verification at the charter's
   planning reference, 5,320 s. Sum 7,073 s ≤ 8,640 s. Before `d17-derive` the launcher applies the
   planning stop to the CPU used plus the timing forecast: the projected worker CPU and `balance()`
   CPU of the derivation and the verification, plus two runs' fixed overhead (the timing run's job
