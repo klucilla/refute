@@ -247,7 +247,7 @@ downloaded.
 Stop and report to the maintainer on:
 - a launcher refusal that a commit cannot cure;
 - any NR-R5 gap;
-- a projection that does not fit.
+- a projection that does not fit the run about to launch. Carry §4's over-cap projection in the stop report after NR-R5 and D1's timing (AMEND-V0518-1, item 3).
 
 After NR-R5 and the timing, stop in every branch (AMEND-V0518-1, item 3). No binding run.
 

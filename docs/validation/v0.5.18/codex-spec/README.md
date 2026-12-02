@@ -120,3 +120,17 @@ Codex's text: the helper `cell_quadratic` (S1's variance) is exempt from the pin
 refused, a literal one accepted). Tests: 24 pass (JUnit XML: tests 24, failures 0, errors 0,
 skipped 0). As the prompt stated, this fix changes no binding threshold or cell list, so no further
 round. Rounds used: 6 of 10.
+
+## Round 7 (block CY: whether the binding projection stops NR-R5, the same thread)
+
+| | |
+| --- | --- |
+| Reviewed | `41f1c97ed9af9db9db11e3e80c1b22807d6871a5` (`d1/frozen.json`, the D1 record's section 10, timing-1's record), the same checkout moved to that commit |
+| Prompt | [`prompt-r7.md`](prompt-r7.md), 1,573 bytes, SHA-256 `bc2df02ea1b8cee3a0bb81a4ef20d88ec4ac733bc4dbe94f31716f91fc22327b` |
+| Answer, unchanged | [`answer-r7.md`](answer-r7.md), 1,096 bytes, SHA-256 `c52184c3f77aa066bb4b2758e6b9e061aed5cb56e35acf80afa2f464219b4d0c` |
+| Thread | `01a23765-2ff2-7371-b700-5462a2baba37` (resumed) |
+| Usage, as the resumed run reports it | 8,619,588 input tokens (8,244,864 cached), 44,902 output tokens (24,244 reasoning) |
+| Verdict | `PROCEED_NRR5`: the over-cap projection stops §4's binding run; `nrr5-1` runs once under its launch checks; section 10 matches the frozen figures; the launcher refuses before its `before` line and keys only on `nrr5_fits_one_batch` |
+
+**Applied:** Codex's replacement of the D1 record's section 9 bullet, verbatim, with an errata
+entry. No rule, threshold or case list changes, so no further round. Rounds used: 7 of 10.

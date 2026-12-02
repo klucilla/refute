@@ -42,3 +42,9 @@ approved, published, locked or hashed records get a separate dated correction fi
   one batch). Impact: no binding run; NR-R5 is not affected by the binding projection under
   OPEN-V0518 item 4, charter section 9 and AMEND-V0518-1 items 2 and 3 (to be checked by Codex
   before `nrr5-1`).
+- **2026-12-02, block CY (Codex round 7).** Source: the D1 record at `41f1c97e`. Correction: section
+  9's bullet "a projection that does not fit." replaced by Codex's text ("a projection that does
+  not fit the run about to launch. Carry §4's over-cap projection in the stop report after NR-R5 and
+  D1's timing (AMEND-V0518-1, item 3)."), a clarification written after the binding projection
+  (above the cap) was known. Codex's verdict: `PROCEED_NRR5`, governed by AMEND-V0518-1 item 3.
+  Impact: none on any threshold, case list or number; no binding run; NR-R5 runs once.
