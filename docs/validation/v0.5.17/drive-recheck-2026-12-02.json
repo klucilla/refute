@@ -1,0 +1,227 @@
+{
+ "checked_at_utc": "2026-12-02T12:46:53Z",
+ "manifest": "docs/validation/v0.5.17/drive-archive-manifest.json",
+ "manifest_sha256": "e00ac743a263f23725b554fab3c94c8745bf1d6a3a13b87870cf38a11d952ebe",
+ "entries": 26,
+ "all_sha256_match": true,
+ "bytes_mismatches": [
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\pool.npz",
+   "manifest_bytes": 63963136,
+   "read_bytes": 64040750,
+   "stat_bytes": 64040750,
+   "manifest_sha256": "8c8797ab27a420f39d9dac49e17200f833ab3a8b7bad951c2aaa6ebf7de0d3e0",
+   "sha256_matches": true
+  }
+ ],
+ "rows": [
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\pool.npz",
+   "manifest_bytes": 63963136,
+   "read_bytes": 64040750,
+   "stat_bytes": 64040750,
+   "manifest_sha256": "8c8797ab27a420f39d9dac49e17200f833ab3a8b7bad951c2aaa6ebf7de0d3e0",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0001\\stdout.txt",
+   "manifest_bytes": 2047,
+   "read_bytes": 2047,
+   "stat_bytes": 2047,
+   "manifest_sha256": "d63c342210ddbf99c3ba5ace81df42a4e8b9d02c85543b857e311bac9bb6a994",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0001\\stderr.txt",
+   "manifest_bytes": 0,
+   "read_bytes": 0,
+   "stat_bytes": 0,
+   "manifest_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0002\\stdout.txt",
+   "manifest_bytes": 120,
+   "read_bytes": 120,
+   "stat_bytes": 120,
+   "manifest_sha256": "27df160d173fe62f4e9e8d71d4f5d6deb48763d5943b14805b422bdb4f774712",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0002\\stderr.txt",
+   "manifest_bytes": 0,
+   "read_bytes": 0,
+   "stat_bytes": 0,
+   "manifest_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0003\\stdout.txt",
+   "manifest_bytes": 120,
+   "read_bytes": 120,
+   "stat_bytes": 120,
+   "manifest_sha256": "da5f6fded35dce0f62f25f39c6827456024832f25342b5d2e25c84eed0aff122",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0003\\stderr.txt",
+   "manifest_bytes": 0,
+   "read_bytes": 0,
+   "stat_bytes": 0,
+   "manifest_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0004\\stdout.txt",
+   "manifest_bytes": 8033,
+   "read_bytes": 8033,
+   "stat_bytes": 8033,
+   "manifest_sha256": "fc99dfdcad0a13cf67937d25b78e013c981cccfef6b395190382a1fdbcc867b1",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0004\\stderr.txt",
+   "manifest_bytes": 0,
+   "read_bytes": 0,
+   "stat_bytes": 0,
+   "manifest_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0005\\stdout.txt",
+   "manifest_bytes": 391,
+   "read_bytes": 391,
+   "stat_bytes": 391,
+   "manifest_sha256": "4624a953aad9a8de7eb4feae84ddfe9349aea069a229f95f95659c78d8c93fcc",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0005\\stderr.txt",
+   "manifest_bytes": 0,
+   "read_bytes": 0,
+   "stat_bytes": 0,
+   "manifest_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0006\\stdout.txt",
+   "manifest_bytes": 519,
+   "read_bytes": 519,
+   "stat_bytes": 519,
+   "manifest_sha256": "6d80fa6c6ee6aa6cd250035162cc04a4831a348bd30aa7cf67666fc5d549087a",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0006\\stderr.txt",
+   "manifest_bytes": 0,
+   "read_bytes": 0,
+   "stat_bytes": 0,
+   "manifest_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0007\\stdout.txt",
+   "manifest_bytes": 224,
+   "read_bytes": 224,
+   "stat_bytes": 224,
+   "manifest_sha256": "e952167e16ea4b6f049c85b082df6bc513f038bcb8aa861e5a85b30bc80c17d0",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0007\\stderr.txt",
+   "manifest_bytes": 0,
+   "read_bytes": 0,
+   "stat_bytes": 0,
+   "manifest_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0008\\stdout.txt",
+   "manifest_bytes": 155,
+   "read_bytes": 155,
+   "stat_bytes": 155,
+   "manifest_sha256": "dd2004b5b19703ad9aa0084706bc2b852f7b470fe70ffdf7240de80ddd08cf83",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\runs\\0008\\stderr.txt",
+   "manifest_bytes": 0,
+   "read_bytes": 0,
+   "stat_bytes": 0,
+   "manifest_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\codex-events\\codex-d1-events.jsonl",
+   "manifest_bytes": 347844,
+   "read_bytes": 347844,
+   "stat_bytes": 347844,
+   "manifest_sha256": "c8d8b3ddcce9f75b05f15975ab9d8e9fd75adc9c6b4b4ad90fa62e0782937468",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\codex-events\\codex-d1-r2-events.jsonl",
+   "manifest_bytes": 217888,
+   "read_bytes": 217888,
+   "stat_bytes": 217888,
+   "manifest_sha256": "0603f4d235cbed31535efe71780854480a7e89fd8123eff755077888b5612be3",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\codex-events\\codex-d1-r3-events.jsonl",
+   "manifest_bytes": 217095,
+   "read_bytes": 217095,
+   "stat_bytes": 217095,
+   "manifest_sha256": "d44be484ab69cb0cc472ea3f0a0a9b3841310e15b8bc254e54e162c0685bdb95",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\codex-events\\codex-d1-r4-events.jsonl",
+   "manifest_bytes": 121034,
+   "read_bytes": 121034,
+   "stat_bytes": 121034,
+   "manifest_sha256": "b466cc2c47eed54eef3829faa1b978deda6b78afc666caac07791318b265f849",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\codex-events\\codex-d1-r5-events.jsonl",
+   "manifest_bytes": 108210,
+   "read_bytes": 108210,
+   "stat_bytes": 108210,
+   "manifest_sha256": "ea3f4f8669369b439b36b2abc34f9ff7c478ff41fad0f24259c37567efc78817",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\codex-events\\codex-d1-r6-events.jsonl",
+   "manifest_bytes": 100808,
+   "read_bytes": 100808,
+   "stat_bytes": 100808,
+   "manifest_sha256": "348f09f7829a923b9807fec9487352efe0aaee0429d8487bcfee7a130c243bf7",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\codex-events\\codex-pool-events.jsonl",
+   "manifest_bytes": 92845,
+   "read_bytes": 92845,
+   "stat_bytes": 92845,
+   "manifest_sha256": "9b094e4cfc1b0f30779544c2e786752045b7fe24605faf3dd69272d36a75ecfe",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\codex-events\\codex-final-events.jsonl",
+   "manifest_bytes": 299253,
+   "read_bytes": 299253,
+   "stat_bytes": 299253,
+   "manifest_sha256": "5762cd8ac5a34d8bc452d45a23b8680db006b0e746fd3aa8db406fd7b1ec3ff4",
+   "sha256_matches": true
+  },
+  {
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0517-cache-2026-12-02\\codex-events\\codex-cu-events.jsonl",
+   "manifest_bytes": 440618,
+   "read_bytes": 440618,
+   "stat_bytes": 440618,
+   "manifest_sha256": "87448fc32233d51b0b4a3cd1e4c9aa18443aa056015308d1078ece0e496d00f2",
+   "sha256_matches": true
+  }
+ ]
+}

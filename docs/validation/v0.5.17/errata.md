@@ -91,3 +91,23 @@ approved, published, locked or hashed records get a separate dated correction fi
   round's Codex review ([codex-cu/](codex-cu/README.md)): limits, adoption, the next phase, the
   proof's scope, a note on the review's S1 interval.
 - **Impact:** no result, threshold, decision or rule text changes.
+
+## 2026-12-02: the pool rule's revision 3 and the specification's robustness sentence (CLOSE-V0517)
+
+- **Source commit:** `ba524b60dd1ac86b6ce1c993b48dd255a5bd40ea` (the dossier the gate reviewed; both
+  rules are working texts, not adopted, published or locked; the freeze review's manifest and
+  `apply-check.json` hash their `fd470aff` and `5bcbe1f0` blobs, which git keeps and which are not
+  edited).
+- **Correction:** under CLOSE-V0517 item 4 (#218, comment 7345770289),
+  `docs/plans/v0.5.17-pool-rule.md` becomes revision 3: §5's "Fix the literal seed" becomes "Fix the
+  seed derivation", and its seed sentence becomes the text of the round's Codex review (the
+  lowercase SHA-256 hex digest of the UTF-8 lowercase lock commit ID, recorded after the lock commit
+  is fixed and before any TIC is ranked), fixing the gate's finding A1 (tracked in #59, comment
+  7345845413); the header states revisions 2 and 3 (finding B1). In
+  `docs/plans/v0.5.17-gates-spec.md`, the limits sentence "is not robust to a redraw of the
+  derivation" becomes "is potentially sensitive to a redraw of the derivation; not measured", as in
+  the report (finding B3); its header names the correction. Both changes alter text the rule freeze
+  review wrote or reviewed; no review has approved them; both texts go, as they then stand, to the
+  confirmatory phase's rule freeze review before its lock. Neither rule is adopted.
+- **Impact:** no result, threshold, decision or selection changes. The literal application proved by
+  `apply-check.json` holds for `5bcbe1f0` and `ba524b60`, not for revision 3.
