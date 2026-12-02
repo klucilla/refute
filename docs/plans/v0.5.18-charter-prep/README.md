@@ -9,7 +9,23 @@ decides anything. Prepared under block CW (#218, comment 7347793536).
 [`projection.py`](projection.py) evaluates closed-form binomial and Gaussian expressions; its output
 is [`projection.json`](projection.json). Its assumptions are in its docstring: Gaussian contrasts, a
 variance ratio b = σ_F1 / σ_true common to all rows, a design effect applied as N / 1.10, no losses,
-and a cost overhead of 2 (a guess that D1's timing self-test replaces). Main values, as printed:
+and a cost overhead of 2 (a guess that D1's timing self-test replaces).
+
+**Panel-level sizing (the charter's criterion 1, after Codex's round).** Section `panel` of the
+output reads v0.5.17's recorded G = 100 rates (`docs/validation/v0.5.17/results/verify.json`; cells
+white, 6 h, 6 h + S1, 6 h + S2) as planning alternatives, at α = 0.05/12 per bound:
+
+| Quantity | Value |
+| --- | --- |
+| Zero-failure floor (all replicates pass, lower bound ≥ 0.95) | 107 replicates per cell |
+| Joint power ≥ 0.80 over the four cells, joint pass only | about 150 replicates per cell |
+| The same with the N1 bound ≤ 0.05 (6 h + S1 binds) | about 1,500 replicates per cell |
+| CPU per replicate at one curve per case (0.173 CPU-s, overhead 2), null and red at a = 1.5 | 0.77 CPU-h |
+| Total for W, R6 and R6 + S1 (S2, N1 and R1 re-score), at 150 and 1,500 replicates | 346 and 3,459 CPU-h |
+
+Shared star curves (20 slots and both arms on one curve) may cost far less; D1 times it first.
+
+**Row-level values (superseded as the criterion by Codex's round; kept as planning context):**
 
 | Quantity | Value |
 | --- | --- |
@@ -28,6 +44,8 @@ v0.5.17's D = 2.00, and an F1 within a few per cent of the true variance can fai
 
 The script's first run (planning only) was not pinned to CPUs 8 to 31: the affinity mask was
 rejected by PowerShell. Later runs were pinned; the output of the first two runs was identical.
+The script grew in four steps (power, the b window, the panel sizing); the stored output is the
+last run's.
 
 ## Candidate designs not chosen (sources: the charter, §11)
 
@@ -52,5 +70,5 @@ No code from them was read; the charter relies on the papers only.
 
 ## Codex
 
-The round on the draft, its prompt, answer, thread and usage are recorded in
-[`codex-r1/`](codex-r1/) when it has run.
+The round on the first draft (`1f24fcd5`), its prompt, answer, thread, usage and what was applied:
+[`codex-r1/`](codex-r1/README.md).

@@ -164,6 +164,68 @@ def power_table(reg: dict) -> dict:
     return table
 
 
+VERIFY = Path(__file__).resolve().parents[2] / "validation/v0.5.17/results/verify.json"
+PANEL_ALPHA = 0.05 / 12
+PANEL_GRID = (107, 150, 200, 300, 500, 750, 1000, 1500, 2000)
+CASES_PER_PANEL = 2 * 2 * N  # two classes, null and red arms at a = 1.5
+CASES_A1_ARM = 2 * N  # the red arm at a = 1, needed only if the R1 bound binds
+BINDING_CELLS = ("white", "6h", "6h-S1", "6h-S2")  # v0.5.17's certified cells
+CURVE_CELLS = 3  # W, R6, R6 + S1
+
+
+def power_lower(n: int, p: float, floor: float) -> float:
+    """P(one-sided CP lower bound >= floor) for X ~ Bin(n, p)."""
+    x_min = int_search(lambda x: cp_lower(x, n, PANEL_ALPHA) >= floor, 0, n)
+    return 1.0 - binom_cdf(x_min - 1, n, p)
+
+
+def power_upper(n: int, p: float, ceiling: float) -> float:
+    """P(one-sided CP upper bound <= ceiling) for X ~ Bin(n, p)."""
+    first_bad = int_search(lambda x: cp_upper(x, n, PANEL_ALPHA) > ceiling, 0, n)
+    return binom_cdf(first_bad - 1, n, p)
+
+
+def panel_sizing() -> dict:
+    rows = json.loads(VERIFY.read_text(encoding="utf-8"))["rows"]
+    cells = {r["cell"]: r for r in rows if r["G"] == 100 and r["cell"] in BINDING_CELLS}
+    out: dict = {
+        "alpha": PANEL_ALPHA,
+        "source": "docs/validation/v0.5.17/results/verify.json, rows G = 100 (planning rates)",
+        "zero_failure_floor": math.ceil(math.log(PANEL_ALPHA) / math.log(0.95)),
+        "rates": {
+            c: {"ideal_all": r["ideal_all"], "n1_null": r["n1_null"]} for c, r in cells.items()
+        },
+        "power": {},
+    }
+    chosen = {}
+    for n in PANEL_GRID:
+        per = {}
+        for c, r in cells.items():
+            pj = power_lower(n, r["ideal_all"], 0.95)
+            pn = power_upper(n, r["n1_null"], 0.05)
+            per[c] = {"joint": pj, "n1": pn}
+        both = math.prod(v["joint"] * v["n1"] for v in per.values())
+        only_joint = math.prod(v["joint"] for v in per.values())
+        out["power"][str(n)] = {"cells": per, "all_bounds": both, "joint_only": only_joint}
+        for key, val in (("all_bounds", both), ("joint_only", only_joint)):
+            if key not in chosen and val >= 0.80:
+                chosen[key] = n
+    out["replicates_for_0.80"] = chosen
+    per_case = CPU_NO_DETREND * OVERHEAD / 3600
+    rep = CASES_PER_PANEL * per_case
+    out["cpu_h_per_replicate_upper_planning"] = {
+        "null_and_red_a_1.5": rep,
+        "plus_red_a_1": (CASES_PER_PANEL + CASES_A1_ARM) * per_case,
+        "basis": "one curve per case at the recorded 0.173 CPU-s, overhead 2; shared star curves "
+        "may cost far less (D1 times it)",
+    }
+    # S2, N1 and R1 re-score the same curves; W, R6 and R6 + S1 each need their own curves.
+    out["cpu_h_total_upper_planning"] = {
+        k: CURVE_CELLS * n * rep for k, n in chosen.items()
+    }  # fmt: skip
+    return out
+
+
 def cost(rows: int | None) -> dict:
     out = {
         "cpu_s_per_case_no_detrend": CPU_NO_DETREND,
@@ -241,6 +303,9 @@ def main() -> int:
     rows = out["power"]["rows_for_joint_0.80_at_b_1"]
     out["cost"] = cost(rows)
     out["cost"]["panel_certification_60_replicates_cpu_h"] = 60 * 8000 * CPU_DETRENDED / 3600
+    # 6. Panel-level sizing (after Codex r1): the joint pass of all six gates and the inherited
+    # N1 and R1 bounds, on independent two-class panel replicates, at alpha 0.05/12.
+    out["panel"] = panel_sizing()
     text = json.dumps(out, indent=1, sort_keys=True) + "\n"
     sys.stdout.write(text)
     if "--out" in sys.argv:

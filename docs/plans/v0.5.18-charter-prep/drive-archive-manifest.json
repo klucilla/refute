@@ -1,0 +1,12 @@
+{
+ "drive_folder": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0518-cache-2026-12-02",
+ "files": [
+  {
+   "source": ".cache/v0518cw/codex-events.jsonl",
+   "destination": "K:\\Meu Drive\\Pessoal\\Projetos\\refute\\v0518-cache-2026-12-02\\codex-events\\codex-cw-r1-events.jsonl",
+   "bytes": 470272,
+   "sha256": "9a890c8b3f278f0cde58c47c6959d644835aee975839d4939387bea04825e41e",
+   "match": true
+  }
+ ]
+}
