@@ -1,0 +1,170 @@
+{
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "base": "60edeb47c4d7b9b633a07a51cb25fd24bb441b93",
+ "answer": "docs/plans/v0.5.18-blind-review/answer.md",
+ "answer_sha256": "4c13a54d14de9893248cdbb3a2b2801a05b94a1849b40d52bfcebf974bdaf7c2",
+ "files": {
+  "docs/plans/v0.5.18-f1-correction-5.md": {
+   "old_sha256": "d882d8c7d3be53572296c5f09ebe7202e3b1371b785257662dd8579a3334581a",
+   "new_sha256": "b15f25603c9fbb99b553d0fcfd75605b2ece7db401d8d7a3561c977a8969ab0d",
+   "expected_new_present": {
+    "B1 (specification)": true,
+    "B2 (§9)": true,
+    "revision": true,
+    "item 2 (tolerances in §7)": true,
+    "item 1 (V / true Var(c))": true,
+    "§10 clause (B1)": true
+   },
+   "old_text_gone": {
+    "B1 (specification)": true,
+    "B2 (§9)": true,
+    "revision": true,
+    "item 2 (tolerances in §7)": true,
+    "item 1 (V / true Var(c))": true,
+    "§10 clause (B1)": true
+   },
+   "hunks": 9,
+   "wrapping_only_hunks": 1,
+   "classified": [
+    {
+     "removed": "",
+     "added": "**Revised on 2026-12-02** in block CY (AMEND-V0518-1, item 1, #218): the blind review's blocking items B1 and B2 applied verbatim, its non-blocking items 1 and 2 adopted ([record](v0.5.18-blind-review/RECORD.md)).",
+     "as": [
+      "revision"
+     ]
+    },
+    {
+     "removed": "1e-15, for P_k F_k reproducing each fitted coefficient.",
+     "added": "1e-12, for P_k F_k reproducing each fitted coefficient (the flux is normalized to about 1; the pseudo-inverse and `lstsq` differ by rounding of up to about 1e-14 on a coefficient, so a smaller absolute tolerance reports a defect whenever a fitted slope or curvature is near zero).",
+     "as": [
+      "B1 (specification)"
+     ]
+    },
+    {
+     "removed": "F1),",
+     "added": "F1; the contrast to relative 1e-9 and absolute 1e-13, each parity's weight sum to relative 1e-12),",
+     "as": [
+      "item 2 (tolerances in §7)"
+     ]
+    },
+    {
+     "removed": "",
+     "added": "In the synthetic cells (charter §4) the harness also reports, per case, V / Var(c), Var(c) the contrast's true variance under the generating covariance (the blind review's non-blocking item 1): with its per-star spread, this is how D1 reports Σ̂'s uncertainty there.",
+     "as": [
+      "item 1 (V / true Var(c))"
+     ]
+    },
+    {
+     "removed": "",
+     "added": "Otherwise they differ, and the sign depends on the noise spectrum (it is not known in advance).",
+     "as": [
+      "B2 (§9)"
+     ]
+    },
+    {
+     "removed": "4. **Estimating and subtracting a segment mean changes every lag estimate** (no detrend).",
+     "added": "On the binding grid the nearest epochs have opposite parities, so for positively correlated noise the omitted sum is negative and the omission raises the variance, most at the shortest periods. 4. **Estimating and subtracting a segment mean changes every lag estimate** (no detrend). For positively correlated noise it lowers each γ̂(k) by about the variance of the segment mean, so V_cov is biased low; the bias grows with the correlation time over the segment length.",
+     "as": [
+      "B2 (§9)"
+     ]
+    },
+    {
+     "removed": "",
+     "added": "9. **Σ̂'s sampling scatter is not in the decision.** V is an estimate from one sector, and OE5 is compared with 3 as if V were the true variance: there is no small-sample (Student-type) allowance. Under correlated noise the estimate has few effective degrees of freedom (of the order of the sector's length over the correlation time), so the null rejection rate exceeds 2Φ(−3) even for an unbiased V, and the scatter acts as a per-star variance heterogeneity that adds to S2's. The gates of v0.5.17 were sized for the ideal test, which uses the true variance. M(k) ≥ 100 guards the existence of each lag estimate, not its precision. 10. **The maximum of two estimates is biased upward** where V_white and V_cov estimate the same variance (white noise, the cell W): the null arm is conservative there and the red arm loses sensitivity; `floor_used` reports how often the floor decides. 11. **Spectral clipping never lowers the variance:** V_cov ≥ `v_band_unclipped` in every case (the clipped matrix is the banded one plus a positive semi-definite term). Truncating a slowly decaying sequence at K gives negative eigenvalues routinely under red noise, not rarely, so `spectral_negative_fraction` far from 0 is expected; noise in γ̂ adds more as K grows (AM2, where K spans the fit windows). 12. **The taper is nominal.** With B = N_a it changes c(k) by at most K/N_a (below 1 % on the binding grid). The form is in effect the truncated pairwise estimator; its positive semi-definiteness comes from the clipping alone.",
+     "as": [
+      "B2 (§9)"
+     ]
+    },
+    {
+     "removed": "",
+     "added": "the pseudo-inverse self-check on a quiet curve at a short period;",
+     "as": [
+      "§10 clause (B1)"
+     ]
+    }
+   ],
+   "unclassified": [],
+   "exact_python_replay": null,
+   "hunks_per_change": {
+    "B1 (specification)": 1,
+    "B2 (§9)": 3,
+    "revision": 1,
+    "item 2 (tolerances in §7)": 1,
+    "item 1 (V / true Var(c))": 1,
+    "§10 clause (B1)": 1
+   },
+   "replay_equals_new": true,
+   "ok": true
+  },
+  "docs/validation/v0.5.18/tools/f1c5.py": {
+   "old_sha256": "0ab264abc681fa5a7601d5cb0b8212b00c08121cefd06d8e1d89edab6412f519",
+   "new_sha256": "0d465988175f546258876c3a8921685cbd9453b5bff03a42d69a6fd6edb8469c",
+   "expected_new_present": {
+    "B1 (oracle line 38)": true,
+    "B1 (oracle line 407)": true
+   },
+   "old_text_gone": {
+    "B1 (oracle line 38)": true,
+    "B1 (oracle line 407)": true
+   },
+   "hunks": 2,
+   "wrapping_only_hunks": 0,
+   "classified": [
+    {
+     "removed": "",
+     "added": "PINV_ATOL = 1e-12 # absolute: the flux is about 1; pinv and lstsq differ by about 1e-14",
+     "as": [
+      "B1 (oracle line 38)"
+     ]
+    },
+    {
+     "removed": "atol=1e-15):",
+     "added": "atol=PINV_ATOL):",
+     "as": [
+      "B1 (oracle line 407)"
+     ]
+    }
+   ],
+   "unclassified": [],
+   "exact_python_replay": true,
+   "hunks_per_change": {
+    "B1 (oracle line 38)": 1,
+    "B1 (oracle line 407)": 1
+   },
+   "replay_equals_new": true,
+   "ok": true
+  },
+  "tests/test_v0518_f1c5.py": {
+   "old_sha256": "d302c6e6ca5260dd5793762eab2fe9b0c9e3caa84dd18bb9fd9744523da68c63",
+   "new_sha256": "2c59d9705fed32d2f409b3ee044828013af48730059b1617217f1083bde06e3f",
+   "expected_new_present": {
+    "B1 (test)": true
+   },
+   "old_text_gone": {
+    "B1 (test)": true
+   },
+   "hunks": 1,
+   "wrapping_only_hunks": 0,
+   "classified": [
+    {
+     "removed": "",
+     "added": "def test_pinv_self_check_passes_on_a_quiet_curve(): \"\"\"Near-zero fitted slopes and curvatures: pinv and lstsq differ by rounding only.\"\"\" t = sector() flux = 1.0 + 6e-4 * math.sqrt(2.0 / 3.0) * ( np.cos(t * 977.0) + np.cos(t * 1733.3 + 1.0) + np.cos(t * 2531.7 + 2.0) ) err = np.full(t.size, SIGMA0) for period, t0 in ((1.0, 2000.3), (1.37, 2000.9)): r = c5.f1c5(t, flux, err, period, t0, BOX, mode=\"am2\") assert r[\"state\"] in (\"pass\", \"fail\"), r[\"reason\"]",
+     "as": [
+      "B1 (test)"
+     ]
+    }
+   ],
+   "unclassified": [],
+   "exact_python_replay": true,
+   "hunks_per_change": {
+    "B1 (test)": 1
+   },
+   "replay_equals_new": true,
+   "ok": true
+  }
+ },
+ "ok": true
+}

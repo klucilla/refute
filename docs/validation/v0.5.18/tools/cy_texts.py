@@ -176,9 +176,29 @@ def _contains(hunk: tuple[str, str], pair: tuple[str, str, str]) -> bool:
     return (h_old in old) and (h_new in new) and (h_old or h_new)
 
 
+def exact_python() -> dict[str, bool]:
+    """Codex round 3, item 3: normalizing whitespace hides Python indentation. For the oracle and
+    the tests, replaying the reviewer's texts on the old bytes, unnormalized, must give the new
+    bytes exactly (each replaced line with its line ending; the test appended after one blank
+    line, as the file's other tests are separated)."""
+    r = reviewer_texts()
+    oracle_old = _base(ORACLE)
+    old_38 = next(ln for ln in oracle_old.split("\n") if ln.startswith("PINV_RTOL = ")) + "\n"
+    old_407 = next(ln for ln in oracle_old.split("\n") if "atol=1e-15" in ln) + "\n"
+    oracle_ok = oracle_old.count(old_38) == 1 and oracle_old.count(old_407) == 1
+    oracle_new = oracle_old.replace(old_38, r["b1_oracle_38"], 1)
+    oracle_new = oracle_new.replace(old_407, r["b1_oracle_407"], 1)
+    tests_new = _base(TESTS) + "\n\n" + r["b1_test"].rstrip("\n") + "\n"
+    return {
+        ORACLE: oracle_ok and oracle_new == (ROOT / ORACLE).read_text(encoding="utf-8"),
+        TESTS: tests_new == (ROOT / TESTS).read_text(encoding="utf-8"),
+    }
+
+
 def prove() -> dict:
     report = {"labels": LABELS, "base": BASE, "answer": ANSWER, "answer_sha256": ANSWER_SHA256,
               "files": {}, "ok": True}  # fmt: skip
+    exact = exact_python()
     for rel, pairs in expected_pairs().items():
         old, new = _base(rel), (ROOT / rel).read_text(encoding="utf-8")
         # every expected new text is present, whole, in the revised file (wrapping normalized)
@@ -201,11 +221,14 @@ def prove() -> dict:
             replay = replay.replace(o, w, 1) if o else replay + " " + w
         ok = (all(present.values()) and all(absent_old.values()) and not unclassified
               and all(v >= 1 for v in uses.values()) and _norm(replay) == _norm(new))  # fmt: skip
+        ok = ok and exact.get(rel, True)
+        # Codex round 3, item 3, verbatim: the bytes equal the independently verified revision
+        ok = ok and (ROOT / rel).read_bytes() == subprocess.check_output(["git", "cat-file", "blob", f"e2a37129dce64daa789d7e17014a4d4fcdf76fbd:{rel}"], cwd=ROOT)  # noqa: E501  # fmt: skip
         report["files"][rel] = {
             "old_sha256": _sha(old.encode("utf-8")), "new_sha256": _sha(new.encode("utf-8")),
             "expected_new_present": present, "old_text_gone": absent_old,
             "hunks": len(got), "wrapping_only_hunks": wrapping, "classified": classified,
-            "unclassified": unclassified,
+            "unclassified": unclassified, "exact_python_replay": exact.get(rel),
             "hunks_per_change": uses, "replay_equals_new": _norm(replay) == _norm(new), "ok": ok,
         }  # fmt: skip
         report["ok"] = report["ok"] and ok

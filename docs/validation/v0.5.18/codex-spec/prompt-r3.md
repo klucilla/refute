@@ -1,0 +1,10 @@
+Round 3, a check only (same read-only rules). The checkout under review now sits at commit `e2a37129dce64daa789d7e17014a4d4fcdf76fbd` (detached; check with `git rev-parse HEAD` and stop if it differs). Since your round 2, a blind review of `60edeb47` (Fable, by the maintainer's adviser) returned `APPROVABLE_WITH_CHANGES`; the maintainer's amendment AMEND-V0518-1, item 1, orders its exact texts applied verbatim (B1 and B2), its non-blocking items 1 and 2 adopted, and a late run-log entry of block CX's toy look. Read `docs/plans/v0.5.18-blind-review/answer.md` (the review), `docs/validation/v0.5.18/approvals/AMEND-V0518-1.md` (the amendment), `git diff 60edeb47 e2a37129 -- docs/plans/v0.5.18-f1-correction-5.md docs/validation/v0.5.18/tools/f1c5.py tests/test_v0518_f1c5.py docs/validation/v0.5.18/run-log.jsonl`, the proof tool `docs/validation/v0.5.18/tools/cy_texts.py` and its output `docs/plans/v0.5.18-blind-review/applied-proof.json`.
+
+Check, by number:
+
+1. Are B1 (the specification's sentence, the oracle's lines 38 and 407, the test) and B2 (§9 in full) applied exactly as the review writes them, with nothing else changed in those three files beyond the amendment's mandated items (the revision date in the Status, §10's clause for the new test, §7's self-check tolerances, §8's sentence for non-blocking item 1)?
+2. Do §7's stated tolerances equal the oracle's code (contrast relative 1e-9 and absolute 1e-13; weight sums relative 1e-12), and does §8's sentence adopt non-blocking item 1 without changing an estimator, constant or threshold of the binding cells?
+3. Does the proof tool actually establish item 1 (would it fail on an extra or missing change)? Name any gap.
+4. Is the run log's late entry (seq 1) accurate and marked as late, given the specification's Status?
+
+Do not reopen the design, and do not propose changes to the reviewer's texts: a disagreement with one of them is reported as such, not rewritten. Answer in English, short. First line exactly one of `CHECKED` or `FIX_REQUIRED`. Then the four numbered answers, each at most three lines, with file and line, and for each needed fix the exact replacement text.

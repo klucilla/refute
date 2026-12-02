@@ -51,3 +51,21 @@ skipped 0).
 differ from the grid span"; §9.3 replaced; §10's taper test and untested-paths sentences replaced.
 None changes a rule, a threshold or a case list, so no third round (Process diet). Rounds used: 2
 of 10.
+
+## Round 3 (block CY: a check of the blind review's texts, the same thread)
+
+| | |
+| --- | --- |
+| Reviewed | `e2a37129dce64daa789d7e17014a4d4fcdf76fbd` (AMEND-V0518-1, item 1: B1, B2, non-blocking items 1 and 2, the late run-log entry), the same checkout moved to that commit |
+| Prompt | [`prompt-r3.md`](prompt-r3.md), 2,158 bytes, SHA-256 `2cd0580da20cc53040122d8654c0a1b6bfd369fe0e78c86d441e72ee66a22019` |
+| Answer, unchanged | [`answer-r3.md`](answer-r3.md), 1,535 bytes, SHA-256 `398a732120f90d308e3f84be0ba6a8a4d882dd848e47345eabdb6442eace0696` |
+| Thread | `01a23765-2ff2-7371-b700-5462a2baba37` (resumed) |
+| Usage, as the resumed run reports it | 2,789,332 input tokens (2,537,600 cached), 22,112 output tokens (12,117 reasoning) |
+| Verdict | `FIX_REQUIRED`, on the proof tool only: B1, B2 and the mandated items confirmed exact; §7's tolerances equal the code; §8 changes no binding estimator; the late entry is marked late |
+
+**Applied:** item 3 (normalizing whitespace hid Python indentation): Codex's line added verbatim to
+`docs/validation/v0.5.18/tools/cy_texts.py` (the file bytes equal the verified revision), and an
+unnormalized replay of the reviewer's texts on the oracle's and the tests' old bytes. The rerun
+output is [`applied-proof-r3.json`](../../../plans/v0.5.18-blind-review/applied-proof-r3.json)
+(`ok: true`); moving the new test's assertion out of its loop now makes it fail. No reviewer text,
+rule, threshold or case list changes, so no fourth round. Rounds used: 3 of 10.
