@@ -1,0 +1,100 @@
+{
+ "schema": "refute-v0519-freeze-review-manifest-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "commit": "77ab38a78595073297c3cfb8596dda42fa3168c8",
+ "review": "the charter sections 6.3 and 8, rule freeze review (OPEN-V0519 item 3(a): one fresh read-only Fable session by the adviser, at most 400,000 tokens)",
+ "prompt": {
+  "path": "prompt.md",
+  "bytes": 7407,
+  "sha256": "f9ec79ebf554c1c15c8c615c8d17a78de726a6a775a5d0618713588456c78511"
+ },
+ "files": {
+  "docs/plans/v0.5.19-charter.md": {
+   "bytes": 12438,
+   "sha256": "360f835287d6283532827a2680e2cfe609db0e9b4907e64cc93eda60e42123f1"
+  },
+  "docs/plans/consult-224/DECIDE-224.md": {
+   "bytes": 2361,
+   "sha256": "32e40e4f0d8ac8bf13523f3c47de38f928e829a2d3eaecff36bbd20ae94958e3"
+  },
+  "CLAUDE.md": {
+   "bytes": 38218,
+   "sha256": "12e46f913cdc2014f570f2bec00131d01a0973b48e0ad75bc426bba0c9619f5e"
+  },
+  "ROADMAP.md": {
+   "bytes": 50771,
+   "sha256": "3a9ec24b0837213b99ba0f777fec8b75744e790496475363c91d027f9d92eeb9"
+  },
+  "docs/plans/v0.5.17-gates-spec.md": {
+   "bytes": 10311,
+   "sha256": "1465479a8188a9f260ed05fd9941de32eea0c7adb07761c53dd62618dfddbf91"
+  },
+  "docs/plans/v0.5.17-pool-rule.md": {
+   "bytes": 7911,
+   "sha256": "68347cfea741c2ba342c3bb2c38ad1c5c05028d6d97428b62ed3feb8fe9b2f39"
+  },
+  "docs/plans/v0.5.18-f1-correction-5.md": {
+   "bytes": 17261,
+   "sha256": "b15f25603c9fbb99b553d0fcfd75605b2ece7db401d8d7a3561c977a8969ab0d"
+  },
+  "docs/validation/v0.5.18/tools/f1c5.py": {
+   "bytes": 22879,
+   "sha256": "0d465988175f546258876c3a8921685cbd9453b5bff03a42d69a6fd6edb8469c"
+  },
+  "docs/validation/v0.5.13/manifests/s3-manifest-r.json": {
+   "bytes": 3108298,
+   "sha256": "fc0affe14f512f22e4a440c0b92cfc01f0562ec26ef02b96b8f27b1baf15d391"
+  },
+  "docs/validation/v0.5.13/tools/s3_panel.py": {
+   "bytes": 66225,
+   "sha256": "baa34a50eda2764fa564e297964b590ff6a0a8f47ede6799e30ed7c32cf5b7b6"
+  },
+  "docs/validation/v0.5.13/tools/s3_screen.py": {
+   "bytes": 90490,
+   "sha256": "8b6802d7f72cd473c1700e18789eb57bd95645c39b186e89571545b5404b22dd"
+  },
+  "docs/validation/v0.5.13/tools/m227_sc3_probe_v2.py": {
+   "bytes": 21980,
+   "sha256": "bc316e1dea03fc5e265822ef1b6985c1913bcefc90704b415c73c8c535354119"
+  },
+  "src/refute/packs/tess/screen_d5.py": {
+   "bytes": 57845,
+   "sha256": "2448b8d30a0a6f4e3aa797150230fda9a9d062c7dff7e5b443e9c99c3c69cda1"
+  },
+  "tests/test_v0519_f1c5_port.py": {
+   "bytes": 18571,
+   "sha256": "622b01d6153681d570eb78b0ffb3fc56dba45159eb00b614e782577bb8ae73e4"
+  },
+  "docs/validation/v0.5.19/tools/harness19.py": {
+   "bytes": 24709,
+   "sha256": "d92471b587f4ac75e0aa24c860e48a996dfdfb597a646633fc559c438b92caf7"
+  },
+  "tests/test_v0519_harness.py": {
+   "bytes": 29585,
+   "sha256": "9131b968a5da9bb6f12168d40960ddf970e5736cd5efd8f2aa2f8cddd31655ed"
+  },
+  "docs/validation/v0.5.16/d1/d1-record.md": {
+   "bytes": 12258,
+   "sha256": "0dd2f19b7993b3305da7f792e6d8e604d41ec3946cb96f137feda75b9daf2cca"
+  },
+  "docs/validation/v0.5.17/d1/d1-record.md": {
+   "bytes": 19567,
+   "sha256": "5a9eb0e196bb5d5879e663b8880a43c448d6496983e1a99398e529e5ebc9e6fe"
+  },
+  "docs/plans/v0.5.16-charter.md": {
+   "bytes": 11118,
+   "sha256": "c2a3341f38ac1fb2dec20fd08984b1cb85d39a89568317502bae602f6ee0aad3"
+  },
+  "docs/validation/v0.5.17/tools/sim17.py": {
+   "bytes": 44122,
+   "sha256": "3cedb28f2605f1ac93db50ff7b0d6bb34b08b60569c0cb3a6bc859602695b220"
+  },
+  "docs/validation/v0.5.16/tools/d2_sim.py": {
+   "bytes": 24968,
+   "sha256": "3ce9fabe59c5f255731d37aeb1d3d06a3883abdd48f2c29f6e0384b9080c2ada"
+  }
+ }
+}
