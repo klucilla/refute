@@ -110,6 +110,11 @@ OPEN-V0519), which cites the charter's commit `ba44599e659c0cf0c4bfb3cb7fbd82b7d
 - **Caps:** the charter's §7 (10 CPU-h with the caps ledger, 6 GB of downloads, 8 GB peak disk).
   **Codex budget:** 20 rounds (§8).
 - **Time box:** seven calendar days, to 2026-12-10T12:56:37Z, unless extended under item 4.
+  **Extended** by the maintainer (LOCKPREP-V0519, item 6,
+  [#218, comment 7388615839](https://github.com/klucilla/refute/issues/218#issuecomment-7388615839),
+  2026-12-03T18:44:55Z): the registered wait for a prospective TESS sector (S110, or S111 if the
+  lock follows S110's release) cannot fit in seven days. New phase deadline:
+  **2027-02-21T00:00:00Z**. Registered waits keep their locked cutoffs.
 - **Carried labels:** v0.5.13's, v0.5.16's, v0.5.17's and v0.5.18's, literally (the charter's
   header; quoted in the next paragraph).
 - **Run log:** [docs/validation/v0.5.19/run-log.jsonl](docs/validation/v0.5.19/run-log.jsonl);
