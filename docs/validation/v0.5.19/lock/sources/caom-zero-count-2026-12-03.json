@@ -1,0 +1,348 @@
+{
+ "schema": "refute-v0519-caom-zero-count-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "authority": "LOCKPREP-V0519, item 2 (#218, comment 7388615839)",
+ "started_utc": "2026-12-03T18:53:18.085941Z",
+ "queries": [
+  {
+   "sector": 109,
+   "rights": "PUBLIC",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "dataRights",
+       "values": [
+        "PUBLIC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        109
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "requested_utc": "2026-12-03T18:53:18.086085Z",
+   "completed_utc": "2026-12-03T18:53:27.330609Z",
+   "status": 200,
+   "response_text": "{\"status\" : \"COMPLETE\",\"msg\" : \"\",\"data\":[{\"Column1\":6032}],\"fields\":[{\"name\":\"Column1\",\"type\":\"string\"}],\"paging\":{\"page\":1,\"pageSize\":1,\"pagesFiltered\":1,\"rows\":1,\"rowsFiltered\":1,\"rowsTotal\":1}}",
+   "response_sha256": "2c97a5ee14dcaf6b5455adf5a4439fbc0e63783a32c6f77652114499efaee814",
+   "count": 6032
+  },
+  {
+   "sector": 109,
+   "rights": "any",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        109
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "requested_utc": "2026-12-03T18:53:27.330780Z",
+   "completed_utc": "2026-12-03T18:53:30.072466Z",
+   "status": 200,
+   "response_text": "{\"status\" : \"COMPLETE\",\"msg\" : \"\",\"data\":[{\"Column1\":6043}],\"fields\":[{\"name\":\"Column1\",\"type\":\"string\"}],\"paging\":{\"page\":1,\"pageSize\":1,\"pagesFiltered\":1,\"rows\":1,\"rowsFiltered\":1,\"rowsTotal\":1}}",
+   "response_sha256": "944e73e5179ec9973cd381c12e4bda689e6db8525b61a3cbc28c724b32a3e475",
+   "count": 6043
+  },
+  {
+   "sector": 110,
+   "rights": "PUBLIC",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "dataRights",
+       "values": [
+        "PUBLIC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        110
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "requested_utc": "2026-12-03T18:53:30.072651Z",
+   "completed_utc": "2026-12-03T18:53:31.263671Z",
+   "status": 200,
+   "response_text": "{\"status\" : \"COMPLETE\",\"msg\" : \"\",\"data\":[{\"Column1\":0}],\"fields\":[{\"name\":\"Column1\",\"type\":\"string\"}],\"paging\":{\"page\":1,\"pageSize\":1,\"pagesFiltered\":1,\"rows\":1,\"rowsFiltered\":1,\"rowsTotal\":1}}",
+   "response_sha256": "7566b74cfe1d3620dd0925120b4ab6e2cccee80601f02221c6125e410b3b1855",
+   "count": 0
+  },
+  {
+   "sector": 110,
+   "rights": "any",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        110
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "requested_utc": "2026-12-03T18:53:31.263812Z",
+   "completed_utc": "2026-12-03T18:53:32.518692Z",
+   "status": 200,
+   "response_text": "{\"status\" : \"COMPLETE\",\"msg\" : \"\",\"data\":[{\"Column1\":0}],\"fields\":[{\"name\":\"Column1\",\"type\":\"string\"}],\"paging\":{\"page\":1,\"pageSize\":1,\"pagesFiltered\":1,\"rows\":1,\"rowsFiltered\":1,\"rowsTotal\":1}}",
+   "response_sha256": "7566b74cfe1d3620dd0925120b4ab6e2cccee80601f02221c6125e410b3b1855",
+   "count": 0
+  },
+  {
+   "sector": 111,
+   "rights": "PUBLIC",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "dataRights",
+       "values": [
+        "PUBLIC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        111
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "requested_utc": "2026-12-03T18:53:32.518857Z",
+   "completed_utc": "2026-12-03T18:53:33.091427Z",
+   "status": 200,
+   "response_text": "{\"status\" : \"COMPLETE\",\"msg\" : \"\",\"data\":[{\"Column1\":0}],\"fields\":[{\"name\":\"Column1\",\"type\":\"string\"}],\"paging\":{\"page\":1,\"pageSize\":1,\"pagesFiltered\":1,\"rows\":1,\"rowsFiltered\":1,\"rowsTotal\":1}}",
+   "response_sha256": "7566b74cfe1d3620dd0925120b4ab6e2cccee80601f02221c6125e410b3b1855",
+   "count": 0
+  },
+  {
+   "sector": 111,
+   "rights": "any",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        111
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "requested_utc": "2026-12-03T18:53:33.091604Z",
+   "completed_utc": "2026-12-03T18:53:33.655485Z",
+   "status": 200,
+   "response_text": "{\"status\" : \"COMPLETE\",\"msg\" : \"\",\"data\":[{\"Column1\":0}],\"fields\":[{\"name\":\"Column1\",\"type\":\"string\"}],\"paging\":{\"page\":1,\"pageSize\":1,\"pagesFiltered\":1,\"rows\":1,\"rowsFiltered\":1,\"rowsTotal\":1}}",
+   "response_sha256": "7566b74cfe1d3620dd0925120b4ab6e2cccee80601f02221c6125e410b3b1855",
+   "count": 0
+  }
+ ],
+ "finished_utc": "2026-12-03T18:53:33.655552Z"
+}

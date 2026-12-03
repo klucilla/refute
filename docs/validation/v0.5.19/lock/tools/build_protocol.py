@@ -1,10 +1,12 @@
-"""v0.5.19 block DF (#218, #224): writes the lock's draft protocol, ``protocol-draft.md``.
+"""v0.5.19 blocks DF and DG (#218, #224): writes the lock's draft protocol, ``protocol-draft.md``.
 
 L1 and L2 are copied from the stored freeze review (``answer.md``, section 9) and asserted equal;
-every SHA-256 is computed here from the files; the locked parameters are read from ``runner19.py``
-and Manifest R; the cutoff evidence is read from the committed sources records. Nothing is typed
-from memory. Labels: ``exploratory``, ``method_status: not_validated``. Revision 2 applies Codex
-lock round 1; revision 3 applies round 2 and lists what it leaves to the maintainer (section 10).
+the maintainer's LOCKPREP-V0519 items are copied from the stored approval record and its body's
+SHA-256 checked; every SHA-256 is computed here from the files; the locked parameters are read
+from ``runner19.py`` and Manifest R; the cutoff evidence and the pre-lock zero count are read from
+the committed sources records. Nothing is typed from memory. Labels: ``exploratory``,
+``method_status: not_validated``. Revisions 2 and 3 applied Codex lock rounds 1 and 2; revision 4
+(block DG) applies LOCKPREP-V0519 items 1 to 4 and 6.
 
     python build_protocol.py [<exposed-tics draft json>]
 """
@@ -33,6 +35,8 @@ CAOM_CHECK = f"{SRC}/caom-release-check-2026-12-03.json"
 CAOM_CHECK2 = f"{SRC}/caom-release-check-2-2026-12-03.json"
 CAOM_FIELDS = f"{SRC}/caom-fields-2026-12-03.json"
 CAOM_RIGHTS = f"{SRC}/caom-rights-case-2026-12-03.json"
+LOCKPREP = f"{SRC}/lockprep-v0519.json"
+ZERO = r.LOCKED_FILES["zero_count"]
 EXPOSED_DRAFT = ".cache/v0519df/exposed-tics-draft3.json"
 TOOLS = "docs/validation/v0.5.19/lock/tools"
 HASHED = [
@@ -40,6 +44,7 @@ HASHED = [
     *h.PINNED,
     "docs/validation/v0.5.19/tools/runner19.py",
     f"{TOOLS}/exposed_tics.py",
+    f"{TOOLS}/caom_zero_count.py",
     f"{TOOLS}/caom_fields.py",
     f"{TOOLS}/caom_rights_case.py",
     f"{TOOLS}/caom_release_check.py",
@@ -51,6 +56,8 @@ HASHED = [
     "docs/plans/v0.5.18-f1-correction-5.md",
     "docs/plans/v0.5.19-charter.md",
     ANSWER,
+    LOCKPREP,
+    ZERO,
     EVIDENCE,
     CAOM_CHECK,
     CAOM_CHECK2,
@@ -77,10 +84,29 @@ def verbatim(text: str, label: str) -> str:
     return m.group(1)
 
 
+def lockprep_items() -> tuple[dict, dict[int, str]]:
+    """The stored LOCKPREP-V0519 record and its numbered items, its body's SHA-256 checked."""
+    rec = json.loads((ROOT / LOCKPREP).read_text(encoding="utf-8"))
+    body = rec["body"]
+    if hashlib.sha256(body.encode("utf-8")).hexdigest() != rec["body_sha256"]:
+        raise SystemExit("refused: the LOCKPREP-V0519 body does not match its SHA-256")
+    if body.splitlines()[0] != rec["first_line"] or rec["created_at"] != rec["updated_at"]:
+        raise SystemExit("refused: the LOCKPREP-V0519 record is not the unedited comment")
+    items = {}
+    for ln in body.splitlines():
+        m = re.match(r"(\d+)\. (.+)$", ln)
+        if m:
+            items[int(m.group(1))] = m.group(2)
+    if sorted(items) != [1, 2, 3, 4, 5, 6]:
+        raise SystemExit("refused: LOCKPREP-V0519 does not hold items 1 to 6")
+    return rec, items
+
+
 def main() -> int:
     answer = (ROOT / ANSWER).read_text(encoding="utf-8")
     l1, l2 = verbatim(answer, "L1"), verbatim(answer, "L2")
     assert f'"{l1}"' in answer and f'"{l2}"' in answer
+    prep, items = lockprep_items()
     bitmask = r.quality_bitmask()
     if h.pinned_problems():
         raise SystemExit("refused: a pinned file differs")
@@ -88,8 +114,7 @@ def main() -> int:
     chk = json.loads((ROOT / CAOM_CHECK).read_text(encoding="utf-8"))
     chk2 = json.loads((ROOT / CAOM_CHECK2).read_text(encoding="utf-8"))
     fields = json.loads((ROOT / CAOM_FIELDS).read_text(encoding="utf-8"))
-    rights = json.loads((ROOT / CAOM_RIGHTS).read_text(encoding="utf-8"))
-    ctrl = r.control_product()
+    zero = json.loads((ROOT / ZERO).read_text(encoding="utf-8"))
     exp_path = ROOT / (sys.argv[1] if len(sys.argv) > 1 else EXPOSED_DRAFT)
     exp = json.loads(exp_path.read_text(encoding="utf-8")) if exp_path.is_file() else None
     tssc = ev["tssc_sector_table"]["rows"]
@@ -99,18 +124,24 @@ def main() -> int:
     lags = [x for x in ev["lags"] if x.get("lag_days") is not None]
     lag_max = max(x["lag_days"] for x in lags)
     lag_at = [x["sector"] for x in lags if x["lag_days"] == lag_max]
+    zq = {(q["sector"], q["rights"]): q for q in zero["queries"]}
+    for s in r.SECTOR_PRIORITY:  # the record must check for every priority sector
+        why = r.zero_count_ok(zero, s, "2026-12-03T23:59:59Z")
+        if why is not None:
+            raise SystemExit(f"refused: the zero count does not check for sector {s}: {why}")
 
     o: list[str] = []
     w = o.append
     w("# v0.5.19 lock: draft protocol (DRAFT, not a lock)")
     w("")
     w("> **Draft for the lock approval (charter §6.4); no lock hash, no seed, no ranking.** Written "
-      "in block DF (#218, #224) under ADOPT-V0519; revisions 2 and 3 apply Codex lock rounds 1 and 2. Labels: "
+      "in blocks DF and DG (#218, #224) under ADOPT-V0519; revisions 2 and 3 applied Codex lock "
+      "rounds 1 and 2; revision 4 applies the maintainer's LOCKPREP-V0519 (section 1a). Labels: "
       "`exploratory`, `method_status: not_validated` until the lock. Generated by "
-      "`lock/tools/build_protocol.py`: L1 and L2 are copied from the stored freeze review and "
-      "asserted equal, every SHA-256 is computed from the file, every parameter is read from "
-      "`runner19.py`, Manifest R or the committed sources records. What the lock still needs is "
-      "listed in section 10.")  # fmt: skip
+      "`lock/tools/build_protocol.py`: L1, L2 and the LOCKPREP-V0519 items are copied from their "
+      "stored records and checked, every SHA-256 is computed from the file, every parameter is "
+      "read from `runner19.py`, Manifest R or the committed sources records. What the lock still "
+      "needs is listed in section 10.")  # fmt: skip
     w("")
     w("## 1. The question, the scope and the success rule")
     w("")
@@ -119,6 +150,20 @@ def main() -> int:
       "of fresh TESS stars, gated by the v0.5.17 gate rule (§5; G = 100, m = 20, N = 2,000, "
       "c_N = 17, D = 2.00, c_R = 61, c_L = 199, restated and never changed). One attempt; round 3 "
       "of 3.")  # fmt: skip
+    w("")
+    w("## 1a. The maintainer's lock preparation (LOCKPREP-V0519; binding)")
+    w("")
+    w(f"[#218, comment {prep['id']}]({prep['url']}), by {prep['author']}, {prep['created_at']}, "
+      f"unedited; stored in `{LOCKPREP}` (body SHA-256 `{prep['body_sha256']}`). Items 1 to 4 and "
+      "6, verbatim:")  # fmt: skip
+    w("")
+    for n in (1, 2, 3, 4, 6):
+        w(f"> {n}. {items[n]}")
+        w(">")
+    o.pop()
+    w("")
+    w("Item 5 sets the Codex rounds of block DG (budget rounds 9 to 11) and their blocking "
+      "criterion; it is not a rule of the run.")  # fmt: skip
     w("")
     w("## 2. L1, σ_ref (binding; verbatim from the freeze review)")
     w("")
@@ -146,127 +191,133 @@ def main() -> int:
     w(f"| Sector priority (ascending numeric; sets the product only) | {list(r.SECTOR_PRIORITY)} |")
     w(f"| Release cutoff (UTC) | `{r.RELEASE_CUTOFF_UTC}` |")
     w(f"| Walk-completion cutoff (UTC) | `{r.WALK_CUTOFF_UTC}` |")
-    w(
-        f"| Proposed §9 extension deadline (UTC; walk cutoff + 7 days) | `{r.EXTENSION_PROPOSED_UTC}` |"
-    )
+    w(f"| Phase deadline (UTC; recorded by LOCKPREP-V0519 item 6) | `{r.PHASE_DEADLINE_UTC}` |")
     w(
         f"| Quality bitmask | {bitmask} (Manifest R's `read.quality_bitmask_value`, read from the file) |"
     )
-    w(f"| Capture window and retries | within {r.CAPTURE_WINDOW_S // 3600} h after the moment; "
-      f"at most {r.CAPTURE_ATTEMPTS} GETs, {r.CAPTURE_WAIT_S // 60} min apart |")  # fmt: skip
-    w(f"| Product fetch | {r.FETCH_ATTEMPTS} attempts, waits {list(r.FETCH_WAITS_S)} s; then the "
-      "control product (a diagnostic) |")  # fmt: skip
-    w(f"| Control product (exposed in v0.5.13; never scored) | `{ctrl['file']}`, "
-      f"SHA-256 `{ctrl['sha256']}` (Manifest R, `stars[0].product`) |")  # fmt: skip
-    w(f"| Lookup validation | a sector whose lookup lacks more than {r.LOOKUP_MISSING_MAX:.0%} of "
-      "its assigned TICs leaves the frame unresolved |")  # fmt: skip
-    w(f"| Failure streak (a diagnostic) | the {r.UNREADABLE_STREAK_STOP}th consecutive consumed "
-      "failure stops the walk |")  # fmt: skip
+    w(f"| Capture window and retries | an attempt starts and completes within {r.CAPTURE_WINDOW_S // 3600} h "
+      f"after the moment; at most {r.CAPTURE_ATTEMPTS} GETs, {r.CAPTURE_WAIT_S // 60} min apart |")  # fmt: skip
+    w(f"| One transfer (`runner19.get`) | one GET; kept only if HTTP 200 with a declared "
+      f"Content-Length equal to the bytes received; each socket operation at most {r.SOCKET_S:g} s; "
+      f"a total wall-clock deadline of at most {r.TRANSFER_S:g} s, checked before the request and "
+      "before every chunk |")  # fmt: skip
+    w(f"| Product fetch | {r.FETCH_ATTEMPTS} attempts, waits {list(r.FETCH_WAITS_S)} s; then a "
+      "`WalkStop` (nothing consumed) |")  # fmt: skip
+    w(f"| Retry limit (LOCKPREP item 1) | after {r.STOPS_PER_TIC} stops at one position the walk "
+      "stops for the maintainer |")  # fmt: skip
+    w(f"| Lookup validation (the control lookup) | a sector whose lookup lacks more than "
+      f"{r.LOOKUP_MISSING_MAX:.0%} of its assigned TICs, or any entry of another TIC or sector, "
+      "leaves the frame unresolved |")  # fmt: skip
+    w(f"| Failure streak (a diagnostic) | the {r.FAILURE_STREAK_STOP}th consecutive product "
+      "failure is a stop, not a consumed position |")  # fmt: skip
     w(f"| Caps (charter §7) | CPU {r.CAPS['cpu_s']:g} s, downloads {r.CAPS['download_bytes']:,} "
-      f"bytes, disk {r.CAPS['disk_bytes']:,} bytes; stop above {r.CAP_STOP_FRACTION:.0%}; "
-      f"reserved before each step: {2 * r.FETCH_ATTEMPTS} product bounds of download, one of "
-      f"disk, {r.WALK_CPU_RESERVE_S:g} CPU-s per walk position, max({r.MEASURE_CPU_RESERVE_S:g} "
-      "CPU-s, the largest star so far) per measured star |")  # fmt: skip
-    w(f"| Batch | at most {r.BATCH_SECONDS // 60} min, then a pause (never a consumed position) |")
-    w(f"| Transfer bound | each transfer's socket timeout is min({r.TRANSFER_TIMEOUT_S:g} s, the time "
-      f"left before the walk cutoff or the batch end after any wait); under {r.TRANSFER_MIN_S:g} s "
-      "left: a pause before the attempt, nothing consumed |")  # fmt: skip
+      f"bytes, disk {r.CAPS['disk_bytes']:,} bytes; the work stops before a step that could pass "
+      f"{r.CAP_STOP_FRACTION:.0%} of a cap; reserved before each step: {r.FETCH_ATTEMPTS} product "
+      f"bounds of download and {r.WALK_CPU_RESERVE_S:g} CPU-s per walk position, "
+      f"{r.SIZE_CPU_RESERVE_S:g} CPU-s per panel star, {r.MEASURE_CPU_RESERVE_S:g} CPU-s per "
+      "measured star. **No cap raise in code** (LOCKPREP item 4): reaching a cap stops the work |")  # fmt: skip
+    w(f"| Batches | a walk batch pauses after {r.BATCH_SECONDS // 60} min (never a consumed "
+      "position); the measurement is **one batch**, attended (LOCKPREP item 3: the registered "
+      "exception to the 30-minute batch rule) |")  # fmt: skip
     w(f"| Release-note index completeness | the locked capture must hold its closing `</html>` and "
-      f"list every Sector 1 to {r.DRN_COMPLETE_THROUGH} (`runner19.drn_sectors`); otherwise it is "
-      "not parsed and no sector is eligible |")  # fmt: skip
-    w(f"| Cap raise | only by a committed `{r.RUN_DOC_REL}/cap-raise.json` citing the maintainer's "
-      "issue comment (`runner19.AUTHORIZATION`), each cap at least the locked value "
-      "(`Run.caps`); it changes no locked file |")  # fmt: skip
-    w(f"| Run places | steps committed under `{r.RUN_DOC_REL}/`; journals, products and raw "
-      f"captures under `{r.RUN_DIR_REL}/` (archived with the run) |")  # fmt: skip
+      f"list every Sector 1 to {r.DRN_COMPLETE_THROUGH} (`runner19.drn_sectors`); otherwise no "
+      "sector is resolved |")  # fmt: skip
+    w(f"| The maintainer's decisions | issue comments on #{r.ISSUE} by `{r.APPROVER}`, never edited, "
+      "read through the GitHub API (`runner19.verify_approval`), whose first line is exactly "
+      "`LAUNCH-V0519 <the panel's SHA-256>` (`launch_line`) or `ABANDON-V0519 <the lock commit>` "
+      "(`abandon_line`) |")  # fmt: skip
+    w(f"| Run places | steps and both journals committed and pushed under `{r.RUN_DOC_REL}/`; "
+      f"products, raw captures and writer locks under `{r.RUN_DIR_REL}/` (archived with the run) |")  # fmt: skip
     w("")
     w("**Lock timestamp and lock record.** The lock commit carries the captures of the "
       f"release-note index ({r.DRN_INDEX_URL}) and of the target-lists index "
-      f"({r.TARGET_LISTS_INDEX_URL}), each with URL, UTC retrieval time and SHA-256, and the three "
-      "exclusion lists (section 5), at the paths of `runner19.LOCKED_FILES`. After the lock is "
-      "pushed, `runner19.py lock-record --lock-commit <sha>` writes the lock record: the "
-      f"`created_at` of the one `{r.WORKFLOW}` push run of the exact lock commit in "
-      f"`{r.REPOSITORY}` (`runner19.lock_record`, read through "
-      "`refute.selection.publication.fetch_push_runs`), the SHA-256 of each locked file, and the "
-      "seed. It is committed and pushed before any TIC is ranked.")  # fmt: skip
+      f"({r.TARGET_LISTS_INDEX_URL}), each with URL, UTC retrieval time and SHA-256, the pre-lock "
+      "zero count, and the three exclusion lists (section 5), at the paths of "
+      "`runner19.LOCKED_FILES`. After the lock is pushed, `runner19.py lock-record --lock-commit "
+      f"<sha>` writes the lock record: the `created_at` of the one `{r.WORKFLOW}` push run of the "
+      f"exact lock commit in `{r.REPOSITORY}` (`runner19.push_record`, read through "
+      "`refute.selection.publication.fetch_push_runs`), the lock commit's parent, the SHA-256 of "
+      "each locked file, the pins (`runner19.py` and `harness19.py` as committed in the lock, and "
+      "the `refute-code-1` code hash of the lock commit's tree, `runner19.lock_tree_code_hash`), "
+      "and the seed. It is committed and pushed before any TIC is ranked.")  # fmt: skip
     w("")
-    w("**Eligibility (`runner19.sector_eligibility`, `step_eligibility`; decided and committed at "
-      "the release cutoff, inside its capture window, before any TIC is extracted).** For each "
-      "sector of the priority, four MAST CAOM counts of public SPOC 2-minute timeseries "
-      "(`runner19.caom_request`: `dataRights` public, `t_exptime` 119 to 121 s, the sector's "
-      "`sequence_number`), each record binding its exact request, URL, UTC time and response "
-      "SHA-256: `t_obs_release` in [0, lock], in [lock, release cutoff], above the release cutoff, "
-      "and with no release filter (the sector's population); and a HEAD of the sector's bulk "
-      "script `tesscurl_sector_<S>_lc.sh`. The sector is **eligible** only if the lock record binds "
-      "the lock commit and precedes the cutoff, the locked release-note index parsed whole and does "
-      "not list the sector, every count record is bound to this sector and window and was received "
-      "(its URL is the request's, its completion time lies in [release cutoff, release cutoff + 24 "
-      "h], its response SHA-256 is recorded), the same holds for the bulk script's HEAD, nothing was "
-      "public at or before the lock, something was released by the cutoff, the dated counts add "
-      "up to the population (no undated row can hide an earlier release), and the bulk script "
-      "answers 200 with a Last-Modified after the lock. Listed in the locked index, public before "
-      "the lock, or nothing released by the cutoff: **not eligible**. Anything missing, ambiguous "
-      "or conflicting: **unresolved** (not eligible). No eligible sector leaves the check "
-      "`INCONCLUSIVE`.")  # fmt: skip
+    w("**Eligibility (pool rule §2 under LOCKPREP item 2; `runner19.zero_count_ok`, "
+      "`sector_eligibility`, `step_eligibility`; decided and committed at the release cutoff, "
+      "inside its capture window, before any TIC is extracted).** A sector of the priority is "
+      "**eligible** only if (a) the locked release-note index parsed whole and does not list it; "
+      "(b) the pre-lock zero count, committed before the lock, shows zero SPOC 2-minute "
+      "timeseries for it both with `dataRights` `PUBLIC` and with no rights filter, each count "
+      "re-derived from its stored response text (its SHA-256 checked), its request equal to "
+      "`runner19.caom_request`, HTTP 200, and completed before the lock timestamp; and (c) its "
+      f"bulk script `tesscurl_sector_<S>_lc.sh`, captured complete inside the release cutoff's "
+      "window, carries a Last-Modified strictly after the lock, at or before the release cutoff, "
+      "and not after its own capture (MAST lists the products publicly after the lock, by the "
+      f"cutoff). A script that answers 404 on all {r.CAPTURE_ATTEMPTS} attempts: **not eligible** "
+      "(nothing listed by the cutoff); listed in the locked index, a count that is not a checked "
+      "zero, or a Last-Modified at or before the lock or after the cutoff: **not eligible**. "
+      "Anything missing, ambiguous or conflicting (the index without a whole parse, a script not "
+      "captured for another reason, no dated Last-Modified, a date after its capture): "
+      "**unresolved** (not eligible). `t_obs_release` is not used. No eligible sector leaves the "
+      "check `INCONCLUSIVE`. The bulk script is kept by its SHA-256 and parsed only by the frame "
+      "step.")  # fmt: skip
     w("")
     fx = fields["excerpts"]
     w(f"MAST's CAOM field page ({fields['url']}, read {fields['retrieved_utc']}, SHA-256 "
-      f"`{fields['sha256']}`; `{CAOM_FIELDS}`) defines the two fields: \"{fx['t_obs_release']}\"; "
-      f"\"{fx['dataRights']}\". The filter value `PUBLIC` matches the documented `public` "
-      f"(`{CAOM_RIGHTS}`: Sector {rights['sector']} counts "
-      + ", ".join(f"{k} {v['count']}" for k, v in rights["counts"].items())
-      + "). The release-window check of two historical sectors (section 8) shows the field "
-      "separating a sector public before a date from one released after it. **Unconfirmed:** "
-      "that `t_obs_release` dates the first public availability of each SPOC 2-minute product "
-      "(MAST documents it only as the dataset release date), and that the `dataRights` filter "
-      "excludes anything (on Sectors 107 and 108 the population is the same with and without it, "
-      "section 8). Both are open items for the maintainer (section 10).")  # fmt: skip
+      f"`{fields['sha256']}`; `{CAOM_FIELDS}`) defines `dataRights`: \"{fx['dataRights']}\". The "
+      "filter discriminates: on Sector 109 the zero-count record gives "
+      f"{zq[(109, 'PUBLIC')]['count']} rows with `PUBLIC` and {zq[(109, 'any')]['count']} with no "
+      "rights filter. Item (b) requires zero in both counts, so a non-public row also makes the "
+      "sector not eligible.")  # fmt: skip
     w("")
     w("**Frame (pool rule §3; `step_frame`).** At the release cutoff, inside the capture window, "
       "after the eligibility is pushed: capture the target-lists index; for each eligible sector "
       "take the highest `v<n>` of `all_targets_S<sector>_v<n>.csv` linked (`runner19.list_versions`) "
-      "and freeze its bytes (URL, version, UTC time, SHA-256) before any product is opened; read "
+      "and freeze its bytes (URL, version, UTC times, SHA-256) before any product is opened; read "
       "only its TICID column (`runner19.list_tics`); deduplicate to each TIC's earliest eligible "
       "sector and drop the excluded TICs (`harness19.build_frame`). A list that cannot be frozen "
-      "or parsed leaves the frame unresolved and the check `INCONCLUSIVE`.")  # fmt: skip
+      "or parsed, or exclusions that do not check, leave the frame unresolved and the check "
+      "`INCONCLUSIVE`.")  # fmt: skip
     w("")
-    w("**Product lookup and version priority (`runner19.lc_lookup`, `validate_lookup`).** In the "
-      "same window, capture each eligible sector's bulk script "
-      f"(`{r.LC_SCRIPT_URL}`) with URL, UTC time and SHA-256. A TIC's product is, among the "
-      "2-minute SPOC light-curve file names (`tess<13 digits>-s<4>-<16>-<4>-s_lc.fits`) that "
-      "script lists for its TIC and its assigned sector, the greatest in ASCII order (the latest "
-      "processing timestamp, then the greatest pipeline field); no other sector's product is "
-      f"substituted. Before the walk, each sector's lookup must name at least "
-      f"{1 - r.LOOKUP_MISSING_MAX:.0%} of its assigned TICs (otherwise the frame is unresolved), "
-      "and every entry is checked whole: its TIC is assigned to that sector and its file name "
-      "carries that TIC and sector (`runner19.validate_lookup`; otherwise a `WalkStop` before any "
-      "read). A TIC with no entry is then a missing product.")  # fmt: skip
+    w("**Product lookup and version priority (`runner19.lc_lookup`, `validate_lookup`).** From the "
+      f"bulk script the eligibility kept by SHA-256 (`{r.LC_SCRIPT_URL}`): a TIC's product is, "
+      "among the 2-minute SPOC light-curve file names (`tess<13 digits>-s<4>-<16>-<4>-s_lc.fits`) "
+      "that script lists for its TIC and its assigned sector, the greatest in ASCII order (the "
+      "latest processing timestamp, then the greatest pipeline field); no other sector's product "
+      "is substituted. The control lookup, before the walk: each sector's lookup names at least "
+      f"{1 - r.LOOKUP_MISSING_MAX:.0%} of its assigned TICs, and every entry names its own TIC "
+      "and assigned sector; otherwise the frame is unresolved. A TIC with no entry in the "
+      "validated lookup is then a missing product (LOCKPREP item 1).")  # fmt: skip
     w("")
     w("## 5. The three exclusion lists (pool rule §4), frozen in the lock commit and hashed")
     w("")
-    w("1. *Exposed TICs* (`lock/exclusions/exposed.json`): the union of "
-      "`lock/tools/exposed_tics.py` run on the lock commit's parent. Rules: JSON keys whose name "
-      "contains a TIC word (`tic`, `tics`, `tic_id`, `exposed_tics`...); every integer of a list "
-      "held under a pool key (`order`, `pool`, `DEV-H`, `DEV-T`, `admitted`, `walked`...); CSV "
-      "columns named with a TIC word; whole `TIC <n>` tokens; the 16-digit TIC field of product "
-      "names. Sources: every blob of the repository's history, and the off-repository areas by "
-      "`--extra` (the Drive archive and `.cache/`). The records `exposed_tics.REQUIRED` names "
-      "(v0.5.6 `exposed_tics`, v0.5.13 `order.DEV-H` and `order.DEV-T`, Manifest R's stars) must "
-      "be read with their own fields and lie in the union, or the run fails. Every source that "
-      "does not parse, every unread content, every traversal error, every listed area with no file "
-      "and every `.fits` name without a TIC is a gap, unbounded. **Each gap carries a "
-      "`disposition` (`{kind: ruled out | bounded, record: <committed path or issue comment URL>, "
-      "exclude_tics: [...]}`), the maintainer's recorded decision; `step_frame` excludes every "
-      "TIC a bounded gap names and leaves the frame unresolved if any gap has none "
-      "(`runner19.exposure_gap_exclusions`).** Numbers under a pool key are taken whatever they "
-      "are: over-inclusion only removes stars from the frame.")  # fmt: skip
+    w("1. *Exposed TICs* (`lock/exclusions/exposed.json`, schema "
+      f"`{r.EXPOSED_SCHEMA}`): the union of `lock/tools/exposed_tics.py` run on the lock commit's "
+      "parent. Rules: JSON keys whose name contains a TIC word (`tic`, `tics`, `tic_id`, "
+      "`exposed_tics`...); every integer of a list held under a pool key (`order`, `pool`, "
+      "`DEV-H`, `DEV-T`, `admitted`, `walked`...); CSV columns named with a TIC word; whole "
+      "`TIC <n>` tokens; the 16-digit TIC field of product names. Sources: every blob of the "
+      "repository's history, and the off-repository areas by `--extra` (the Drive archive and "
+      "`.cache/`). The records `exposed_tics.REQUIRED` names (v0.5.6 `exposed_tics`, v0.5.13 "
+      "`order.DEV-H` and `order.DEV-T`, Manifest R's stars) must be read with their own fields "
+      "and lie in the union, or the run fails. Every source that does not parse, every unread "
+      "content, every traversal error, every listed area with no file and every `.fits` name "
+      "without a TIC is a gap. **LOCKPREP item 4: each gap carries a disposition `{kind: "
+      "bounded | superset, record: <a path in the lock commit>, record_sha256, exclude_tics: "
+      "[...]}`: the evidence of its bound, or a conservative superset; `step_frame` excludes every "
+      "TIC it names, and a gap without one leaves the frame unresolved. A gap is never assumed "
+      "harmless.** The runner checks the inventory's schema, that it ran on the lock commit's "
+      "parent, that every required record was read whole into the union, and each disposition's "
+      "record by its SHA-256 at the lock commit (`runner19.exposure_exclusions`); whether a bound "
+      "is adequate is judged at the lock approval. Numbers under a pool key are taken whatever "
+      "they are: over-inclusion only removes stars from the frame.")  # fmt: skip
     if exp is not None:
         req = ", ".join(f"`{x['path'].rsplit('/', 1)[-1]}` {'.'.join(x['keys'])}: {x['tics']}"
                         for x in exp["required"])  # fmt: skip
         w(f"   Draft run (exploratory, at `{exp['repository_head']}`, with `--extra` over the Drive "
           f"archive and `.cache/` by **paths only**): {exp['blobs_read']} blobs read, "
           f"{len(exp['sources'])} sources with TICs, {exp['distinct_tics']} distinct TICs; "
-          f"required records read ({req}); {exp['unbounded_gaps']} unbounded gaps:")  # fmt: skip
+          f"required records read ({req}); {exp['unbounded_gaps']} gaps, none yet with a "
+          "disposition:")  # fmt: skip
         for g in exp["gaps"]:
             scope = g["scope"]
             if scope.startswith("content not read"):
@@ -291,83 +342,93 @@ def main() -> int:
     w("Before the lock nothing of the TOI table or TESS-EBs is fetched; the inventory above is the "
       "project's own.")  # fmt: skip
     w("")
-    w("## 6. L4, the runner (`docs/validation/v0.5.19/tools/runner19.py`)")
+    w("## 6. L4, the runner (`docs/validation/v0.5.19/tools/runner19.py`, schema "
+      f"`{r.SCHEMA}`)")  # fmt: skip
     w("")
-    w("- **Consumed failures (class `None`), and only these:** no entry in the validated lookup "
-      f"(missing product); HTTP 404 on each of the {r.FETCH_ATTEMPTS} attempts while the control "
-      "product is obtainable with its recorded SHA-256 (unreadable product); bytes that are not "
-      "FITS (no `SIMPLE  =` card), or a FITS file without the light-curve table and its columns "
-      f"{', '.join(r.LC_COLUMNS)} (unreadable product, `runner19.fits_identity`); an unusable curve "
-      "or an undefined or nonfinite A (`harness19.classify_curve`).")  # fmt: skip
-    w("- **Everything else is a `WalkStop` and consumes nothing:** any other transfer outcome (a "
-      "status other than 404, a refused or oversized transfer); the control also failing (an "
-      "outage); a lookup entry of another TIC or sector; a FITS primary header whose TICID or "
-      "SECTOR is missing or differs from the assignment; any exception of `fits.open` or of the "
-      "curve read; a cache integrity failure; any other exception (a runner defect); a cap stop; "
-      "the batch time; the walk cutoff, checked before every transfer and every wait (a wait that "
-      "would pass it stops, a transfer is bounded by the time left) and again, with the same "
-      "clock reading that dates the position, before a position is committed; and the "
-      f"{r.UNREADABLE_STREAK_STOP}th consecutive consumed failure (a diagnostic). Every stop is "
-      "journaled with its attempts, bytes, CPU and the SHA-256 of any product bytes received.")  # fmt: skip
-    w("- **The walk journal** (`walk.jsonl`): hash-chained (each record carries the SHA-256 of the "
-      "previous line), one exclusive writer (a `.lock` file created exclusively), a header binding "
-      "the seed, the committed order, the assignment, the lookup, the bitmask and the cutoff. The "
-      "walk's only input is that order. A resumed walk replays journaled positions without reading "
-      "again (the cutoff is not asked during replay) and refuses a journal that is torn, unchained, "
-      "of another header, out of order, or with a position committed at or after the cutoff. The "
-      "finished walk must equal its journal and is recorded in it. Before each read a `begin` "
-      "record carries the reservation (CPU, download, disk); its outcome (`position` or `stop`) "
-      "carries the actual use, and a `begin` without an outcome stays charged at its reservation "
-      "(`runner19.journal_usage`). The journal is checked whole (`check_walk_journal`: header "
-      "first, each `begin` followed by its outcome, `finished` at most once and last) before a "
-      "resumed walk and before the panel.")  # fmt: skip
+    w("- **A position is consumed (class `None`) only on positive evidence that the product itself "
+      "is bad (LOCKPREP item 1):** no entry for the TIC in the validated lookup of its sector "
+      "(missing product); a complete HTTP 200 response (a declared Content-Length equal to the "
+      "bytes received) that starts with the FITS `SIMPLE  =` card, whose bytes are kept under "
+      "their SHA-256, and that fails the locked product validation (`runner19.product_failure`: "
+      "not a readable FITS file; a `CHECKSUM` or `DATASUM` that does not verify; no light-curve "
+      f"table with {', '.join(r.LC_COLUMNS)}; a primary header whose `TICID` and `SECTOR` are "
+      "not the assigned TIC and sector) (unreadable product); an unusable curve or an undefined "
+      "or nonfinite A (`harness19.classify_curve`).")  # fmt: skip
+    w("- **Everything else is a `WalkStop` and consumes nothing:** any status other than 200, a "
+      "timeout, a partial body or one without a declared length, a body above the bound, an "
+      "error, an HTML page or any complete 200 that does not start as FITS, on every one of the "
+      f"{r.FETCH_ATTEMPTS} attempts; a cache integrity failure; any exception of the curve read "
+      "or the classification (a runner defect); a cap; the batch end; the walk cutoff, checked "
+      "before every transfer and every wait and again after the read with the one clock reading "
+      f"that dates the position; and the {r.FAILURE_STREAK_STOP}th consecutive product failure (a "
+      "diagnostic). Every stop is journaled with its attempts, bytes, CPU and the SHA-256 of any "
+      f"bytes received. After {r.STOPS_PER_TIC} stops at one position the walk stops for the "
+      "maintainer (the locked retry limit).")  # fmt: skip
+    w(f"- **The walk journal** (`{r.RUN_DOC_REL}/{r.WALK_JOURNAL}`): hash-chained (each record "
+      "carries the SHA-256 of the previous line), one exclusive writer (a lock file created "
+      "exclusively, never recovered by code), a header binding the seed, the committed order, the "
+      "assignment, the lookup, the bitmask and the cutoff. Before each read a `begin` record "
+      "carries the reservation; its outcome (`position` or `stop`) the actual use "
+      "(`journal_usage`); the transitions are checked whole (`check_walk_journal`). A resumed "
+      "walk replays journaled positions without reading again and refuses a journal that is torn, "
+      "unchained, of another header, out of order, or with a position at or after the cutoff. "
+      "**LOCKPREP item 3:** the journal is committed and pushed after every batch (a pause, a "
+      "stop or the finished walk), and before a batch it must be absent and never committed, or "
+      "equal to its last pushed record (`Run.journal_state`); lost or rolled-back state is a "
+      "`WalkStop` for the maintainer. The finished walk is written once in the journal and as the "
+      "`walk` step, and is re-derived from the pushed journal alone before the panel "
+      "(`replay_walk`).")  # fmt: skip
     w("- **The panel** (`freeze_panel`, `step_panel`): every admitted TIC, quiet then active in walk "
       "order, with the product bytes the walk classified (by SHA-256; L5) and "
-      "`harness19.size_star`'s 20 slots; bound to the finished walk's admissions and the walk "
-      "journal's last SHA-256. It is committed before its claim, and the claim, naming the panel's "
-      "SHA-256, is committed separately before the measurement.")  # fmt: skip
-    w("- **The measurement** (`run_measurement`, `step_measure`): one exclusive writer; quiet stars "
-      "first; before each **star attempt** (all of its scorer calls) a start marker is appended "
-      "and its write verified; a started star is never scored again. A cap stop or the batch time "
-      "is a pause before a start marker; each start marker carries its CPU reservation. A harness "
-      "refusal is recorded with its TIC and reason, is terminal, and is followed only by the "
-      "closure (a crash between them is repaired on the next call by appending the closure). Any "
-      "other exception writes a `failed` record and stops. `metrics.v` of every F1 call of a "
-      "completed star is saved with its TIC, slot and arm (L7). The measurement ends with exactly "
-      "one closure record, the journal's last (`step_close`: after `done`, or at the time box for "
-      "a run never resumed); the decision requires it.")  # fmt: skip
-    w("- **\"Interrupted\" (`measurement_state`; scope: the panel, every admitted star, locked):** "
-      "`not run` if no start marker exists; `open` (no decision) if started and not closed; "
-      "`complete` if closed and every admitted star has its verified rows (the 40 distinct planned "
-      "slot and arm rows) and none was refused; `interrupted` if closed otherwise (a star started "
-      "and never finished, a harness refusal, or a star never started). A pause that later resumes "
-      "unscored stars only is not an interruption. The journal is verified before any decision: "
-      "its header binds the panel, each TIC is a panel member started at most once, rows or a "
-      "refusal only after a start; otherwise the decision refuses.")  # fmt: skip
-    w("- **The decision** (`final_decision`, `step_results`): the panel must hold exactly the "
-      "finished walk's admissions as its journal records them; every admitted TIC is passed to "
+      "`harness19.size_star`'s 20 slots; bound to the replayed walk's admissions and the walk "
+      "journal's last SHA-256; its sizing CPU budgeted first.")  # fmt: skip
+    w(f"- **The claim and the launch** (`claim_of`): `{r.RUN_DOC_REL}/claim.yaml`, committed in a "
+      "later commit than the panel and descending from it, a YAML mapping with `measurement_id` "
+      f"(`{h.MEASUREMENT_ID}`), `lock_commit`, `panel_sha256` (the committed panel's) and "
+      "`authorization`: the URL of the maintainer's launch approval, whose first line is exactly "
+      "`LAUNCH-V0519 <panel SHA-256>` (verified through the API, LOCKPREP item 4).")  # fmt: skip
+    w("- **The measurement: one attempt (LOCKPREP item 3; `step_measure`, `score_panel`).** "
+      "Preflight, writing nothing: no start record exists or was ever committed and no "
+      "measurement journal exists; the pins; the panel equals the replayed walk's admissions and "
+      "journal; the claim and the launch approval; every product in the cache by SHA-256; the "
+      "CPU of every star within the cap. Then the measurement journal's header (the panel's "
+      f"SHA-256 and the lock commit) and the start record `{r.RUN_DOC_REL}/measure-start.json` "
+      "(the lock commit, the panel's SHA-256, the claim with its verified approval, the header's "
+      "SHA-256) are committed and pushed **before the first scorer call**; the start record's "
+      "push run witnesses the start. Scoring then runs once, in one batch, attended, on the "
+      "maintainer's machine: quiet stars first; per star a cap check, the product read by "
+      "SHA-256, a `start` record, then its `rows` (with `metrics.v` of each F1 call, L7), or a "
+      "`refused` or `failed` record. The journal ends with exactly one `closed` record whose "
+      f"reason is one of {', '.join(f'`{x}`' for x in r.CLOSE_REASONS)} (LOCKPREP item 4), and "
+      "is committed and pushed. A pushed start record forbids any second start; a writer lock "
+      "is never recovered by code; no row is ever rescored.")  # fmt: skip
+    w("- **The measurement's state** (`measurement_state`; scope: the panel, every admitted star, "
+      "locked): `not run` without a start record; `complete` if the pushed journal, unchanged "
+      "locally and beginning with the started header, is verified (`verified_records`: each TIC "
+      "a panel member started at most once, rows or a refusal only after its start, the 40 "
+      "distinct planned rows, one enumerated closure, last), closed `done`, and every admitted "
+      "star has its rows; `interrupted` otherwise (the batch did not complete, another closure, "
+      "or local state lost or different from the pushed records): the check is then "
+      "`INCONCLUSIVE`.")  # fmt: skip
+    w("- **The decision** (`final_decision`, `step_results`): every admitted TIC is passed to "
       "`harness19.decide` with empty rows where it has none; no finished walk gives "
-      "`decide(None, ...)` with the upstream causes (no eligible sector, an unresolved frame, a "
-      "walk that did not finish). `step_results` runs only from a terminal state: no eligible "
-      "sector or an unresolved frame; or a closed measurement of the committed panel. A resolved "
-      "frame without a finished walk, or a walk without its panel, is refused. The result binds "
-      "the claim (commit and SHA-256) and the last SHA-256 of both journals, and once it exists "
-      "no walk, panel or measurement step runs (`Run.not_final`).")  # fmt: skip
+      "`decide(None, ...)` with the upstream causes. `step_results` runs only from a terminal "
+      "state: a start record (complete or interrupted); no eligible sector or an unresolved "
+      "frame; the release cutoff's steps not written by the end of their window; or, with no "
+      "start record, the phase deadline passed or the maintainer's `ABANDON-V0519 <lock commit>` "
+      "decision (verified through the API). It binds the claim, the start record's push run and "
+      "both journals' last SHA-256; once it exists no step runs.")  # fmt: skip
     w("- **The drivers** (`python runner19.py <step>`): `lock-record`, `eligibility`, `frame`, "
-      "`order`, `walk`, `panel`, `measure`, `close`, `results`. Each step is written once under "
-      f"`{r.RUN_DOC_REL}/`, bound by SHA-256 to its predecessor, and runs only when every "
-      "predecessor is committed, unchanged and an ancestor of `origin/main` "
+      "`order`, `walk`, `panel`, `measure`, `results`, run attended at the registered stops "
+      f"(LOCKPREP item 4). Each step is written once under `{r.RUN_DOC_REL}/`, bound by SHA-256 to "
+      "its predecessor, and committed through `scripts/commit_checked.py` with the trailer "
+      "`CI: order-proof` and pushed before the next step runs (`git_publish`); each reads only "
+      "predecessors committed, unchanged and an ancestor of `origin/main` "
       "(`runner19.git_evidence`); the locked files are read from the lock commit and checked "
-      "against the lock record; the measurement's scorer is `screen_d5.f1_c5` at the locked code "
-      "hash. Each step's commit is pushed before the next step runs, so git and the push runs "
-      "prove the order. At launch every step after the lock record checks that `runner19.py`, "
-      "`harness19.py` and the `src/` code hash are the ones the lock record pins (`Run.lock`; "
-      "otherwise `TAMPERED`).")  # fmt: skip
-    w("- **The claim** (`claim.yaml`, committed after the panel and before the measurement): a "
-      "YAML mapping with `measurement_id` (`" + h.MEASUREMENT_ID + "`), `lock_commit`, "
-      "`panel_sha256` (the committed panel's) and `authorization` (the maintainer's issue comment "
-      "URL); its commit is a descendant of the panel's commit and differs from it "
-      "(`runner19._measured_panel`).")  # fmt: skip
+      "against the lock record. At launch every step after the lock record checks that "
+      "`runner19.py` and `harness19.py` are the files pinned at the lock and that the working "
+      "tree's code hash equals the lock tree's (`Run.lock`; otherwise `TAMPERED`). The "
+      "measurement's scorer is `screen_d5.f1_c5` at the locked code hash.")  # fmt: skip
     w("")
     w("## 7. The seed (derivation only; not computed)")
     w("")
@@ -378,6 +439,17 @@ def main() -> int:
       f"SHA-256(`<seed>/{h.MEASUREMENT_ID}/<TIC>/<slot>`) (`harness19.slot_seed`).")  # fmt: skip
     w("")
     w("## 8. The cutoffs and their evidence")
+    w("")
+    w(f"**The pre-lock zero count (LOCKPREP item 2).** `{ZERO}` (SHA-256 `{sha(ZERO)}`), written by "
+      f"`lock/tools/caom_zero_count.py` ({zero['started_utc']} to {zero['finished_utc']}; one "
+      "integer per query, no identifier; the script was reformatted by ruff after the query, "
+      "format only). SPOC 2-minute timeseries, `PUBLIC` and with no rights filter: "
+      + "; ".join(f"S{s} {zq[(s, 'PUBLIC')]['count']} and {zq[(s, 'any')]['count']} (completed "
+                  f"{zq[(s, 'PUBLIC')]['completed_utc']} and {zq[(s, 'any')]['completed_utc']}, "
+                  f"HTTP {zq[(s, 'PUBLIC')]['status']} and {zq[(s, 'any')]['status']})"
+                  for s in (109, 110, 111))
+      + ". `runner19.zero_count_ok` checks the record for Sectors "
+      + " and ".join(str(s) for s in r.SECTOR_PRIORITY) + " (its re-derived counts are zero).")  # fmt: skip
     w("")
     w(f"Sources record `{EVIDENCE}` (SHA-256 `{sha(EVIDENCE)}`), read "
       f"{ev['started_utc']} to {ev['finished_utc']}, sector-level metadata only:")  # fmt: skip
@@ -400,12 +472,12 @@ def main() -> int:
                      if heads[str(s)].get("last_modified") else "")
                   + (f", CAOM {caom[str(s)]['count']}" if str(s) in caom else "")
                   for s in (107, 108, 109, 110, 111, 112)) + ".")  # fmt: skip
-    w(f"- The CAOM release-window check (`{CAOM_CHECK}`, SHA-256 `{sha(CAOM_CHECK)}`): "
+    w(f"- Historical only (revision 3's `t_obs_release` proxy, no longer used): `{CAOM_CHECK}` "
+      f"(SHA-256 `{sha(CAOM_CHECK)}`): "
       + "; ".join(f"S{c['sector']} with `t_obs_release` in [{c['mjd_min']:g}, {c['mjd_max']:g}]: "
-                  f"{c['count']}" for c in chk["counts"]) + ". It used the request before "
-      "`dataRights` was added and is kept as historical evidence.")  # fmt: skip
-    w(f"- The same check with the current request (`{CAOM_CHECK2}`, SHA-256 `{sha(CAOM_CHECK2)}`; "
-      f"lock {chk2['lock_utc']}, cutoff {chk2['cutoff_utc']}): "
+                  f"{c['count']}" for c in chk["counts"])
+      + f"; `{CAOM_CHECK2}` (SHA-256 `{sha(CAOM_CHECK2)}`; lock {chk2['lock_utc']}, cutoff "
+      f"{chk2['cutoff_utc']}): "
       + "; ".join(f"S{c['sector']} {c['query']}: {c['count']}" for c in chk2["counts"])
       + ".")  # fmt: skip
     w("")
@@ -420,29 +492,31 @@ def main() -> int:
     w("")
     stop = {s: dt.date.fromisoformat(tssc[str(s)][-1]["stop"]) for s in (110, 111)}
     rel = r.parse_utc(r.RELEASE_CUTOFF_UTC).date()
-    margin = (rel - stop[110]).days
-    alt = stop[111] + dt.timedelta(days=margin)
-    alt_walk, alt_ext = alt + dt.timedelta(days=7), alt + dt.timedelta(days=14)
-    w("**Proposal.** Sector 108 was public before the lock (ineligible). Sector 109's non-FFI "
-      "ingest is announced to start 03 Dec 2026, so it is expected public before the lock (then "
-      f"ineligible; eligible only if released after it). Sector 110 (stop {stop[110]}) is the "
-      f"realistic sector: the release cutoff `{r.RELEASE_CUTOFF_UTC}` is its stop plus {margin} "
-      f"calendar days, above the largest lag of the selected sectors ({lag_max} days). The "
-      f"walk-completion cutoff `{r.WALK_CUTOFF_UTC}` leaves 7 days for the registered capture, "
-      "frame, order and walk (about 220 usable TICs for Path 2 at DEV-T's yield); the §9 "
-      f"extension is proposed to `{r.EXTENSION_PROPOSED_UTC}` (walk cutoff + 7 days), to be "
-      "recorded before the time box expires (OPEN-V0519 + 7 days). Sector 111 (stop "
-      f"{stop[111]}) is eligible only if released by the cutoff, a lag of at most "
-      f"{(rel - stop[111]).days} days. Neither date establishes eligibility or a filled quiet "
-      "quota. **Alternative that gives Sector 111 the same "
-      f"{margin}-day window:** release cutoff `{alt}T00:00:00Z`, walk cutoff "
-      f"`{alt_walk}T00:00:00Z`, extension `{alt_ext}T00:00:00Z`.")  # fmt: skip
+    walk = r.parse_utc(r.WALK_CUTOFF_UTC).date()
+    m111, m110 = (rel - stop[111]).days, (rel - stop[110]).days
+    alt = stop[110] + dt.timedelta(days=m111)
+    alt_walk = alt + dt.timedelta(days=(walk - rel).days)
+    assert r.parse_utc(r.PHASE_DEADLINE_UTC).date() - walk == dt.timedelta(days=7)
+    w("**Proposal.** Sector 109 is not in the priority: the zero count lists "
+      f"{zq[(109, 'PUBLIC')]['count']} public SPOC 2-minute timeseries for it before the lock. "
+      f"Sectors 110 (stop {stop[110]}) and 111 (stop {stop[111]}) both count zero. The release "
+      f"cutoff `{r.RELEASE_CUTOFF_UTC}` is Sector 111's stop plus {m111} calendar days, above the "
+      f"largest lag of the selected sectors ({lag_max} days), and Sector 110's stop plus {m110} "
+      f"days; the walk-completion cutoff `{r.WALK_CUTOFF_UTC}` leaves {(walk - rel).days} days "
+      "for the registered captures, frame, order and walk; the phase deadline "
+      f"`{r.PHASE_DEADLINE_UTC}` (LOCKPREP item 6) is the walk cutoff plus 7 days. With this pair "
+      "Sector 110 is eligible if MAST lists it after the lock (the lock precedes its release), "
+      "and Sector 111 if it is listed after the lock and by the cutoff; an eligible pair enters "
+      "the frame in ascending priority. Neither date establishes eligibility or a filled quiet "
+      f"quota. **Alternative (Sector 110 alone, its stop plus {m111} days):** release cutoff "
+      f"`{alt}T00:00:00Z`, walk cutoff `{alt_walk}T00:00:00Z`; it ends sooner, but if the lock "
+      "follows Sector 110's release no sector is eligible.")  # fmt: skip
     w("")
     w("## 9. Pre-registration text (L5 to L8)")
     w("")
     w("- **L5, the scope in use.** \"Quiet\" is a finite A < 1.5 from `s3_screen.activity` on the "
       "same read of the same sector product that F1 scores, with an empty transit mask "
-      "(`freeze_panel` and `run_measurement` read the walk's bytes by SHA-256).")  # fmt: skip
+      "(`freeze_panel` and `score_panel` read the walk's bytes by SHA-256).")  # fmt: skip
     w("- **L6, the wording of a pass.** A pass is reported as \"passes the v0.5.17 gates\", never "
       "as \"null rate below 1 %\". The report gives the quiet class's null count over its "
       "**assessed** null rows (the denominator: rejected + accepted, at most 2,000, stated as "
@@ -455,48 +529,39 @@ def main() -> int:
       "of 2,000 at 2 σ_ref; sensitivity to realistic odd–even differences not established\". The "
       "report gives, descriptively, the distribution of σ_ref over sqrt(1/W_odd + 1/W_even) (no "
       "F1 output) and, after the gates are counted, of sqrt(V)/σ_ref, from `metrics.v` saved with "
-      "each F1 call and the frozen σ_ref (`runner19.v_ratios`; no rescoring); the reading of "
-      "σ_ref, and b at about twice Manifest R's as-run common depth; a < 1 as the expected "
-      "direction wherever σ_r² > 0 (then the red gate's bound against R1 does not hold); the "
-      "gates' ideal uses the true variance, correction 5 an estimate; the measured scope: "
-      "single-sector SPOC 2-minute products, 2.5-hour box, periods 1 to 6 days, AM2, bands 12.5 "
-      "and 22.5 only, stars with no TOI and not in TESS-EBs v1.0.")  # fmt: skip
+      "each F1 call and the frozen σ_ref (`runner19.v_ratios`; no rescoring). **`metrics.v` is "
+      "saved for completed stars only (a `rows` record); the F1 calls of a star refused or failed "
+      "mid-way keep no `v`, and the descriptive distribution covers completed stars only.** "
+      "Also: the reading of σ_ref, and b at about twice Manifest R's as-run common depth; a < 1 "
+      "as the expected direction wherever σ_r² > 0 (then the red gate's bound against R1 does "
+      "not hold); the gates' ideal uses the true variance, correction 5 an estimate; the measured "
+      "scope: single-sector SPOC 2-minute products, 2.5-hour box, periods 1 to 6 days, AM2, bands "
+      "12.5 and 22.5 only, stars with no TOI and not in TESS-EBs v1.0.")  # fmt: skip
     w("- **L8, the scorer.** `refute.packs.tess.screen_d5.f1_c5` at the locked code hash; rows "
       "whose reason starts with \"self-check:\" are reported apart (`runner19.self_check_rows`).")  # fmt: skip
     w("")
     w("## 10. Still open before the lock")
     w("")
-    w("Open items for the maintainer; none is decided here, and each is unconfirmed until "
-      "recorded:")  # fmt: skip
+    w("For the maintainer at the lock approval; none is decided here:")
     w("")
-    w("1. **The cutoffs and the extension.** The release cutoff and walk cutoff of section 8, or "
-      "the alternative that gives Sector 111 the same window; the §9 extension date.")  # fmt: skip
-    w("2. **Product-release evidence.** Whether CAOM `t_obs_release` dates the first public "
-      "availability of a SPOC 2-minute product (MAST documents it only as \"Dataset release "
-      "date\"), and whether the `dataRights` filter discriminates (no difference on Sectors 107 "
-      "and 108). Without that confirmation the pool rule §2 (the evidence must date the product "
-      "release itself) is met only through the maintainer's recorded acceptance of this proxy.")  # fmt: skip
-    w("3. **Product-specific absence.** Under the pool rule §5 a 404 on every attempt while the "
-      "control product is obtainable, and a body that is not FITS, consume a position as an "
-      "unreadable product. A transient outage limited to one product would then consume. Making "
-      "these a `WalkStop` instead changes which failures consume a position: a rule change, "
-      "left to the maintainer.")  # fmt: skip
-    w("4. **A witnessed attempt ledger.** The walk and measurement journals live under "
-      f"`{r.RUN_DIR_REL}/`; another checkout or a restored copy could start afresh or roll back a "
-      "prefix. A witness (for example one push of the journal's last SHA-256 per batch, or per "
-      "star) would close that; it is a procedure the charter does not yet register.")  # fmt: skip
-    w("5. **Exposure gaps.** The dispositions of the unbounded gaps of section 5 (the Drive "
-      "archive and `.cache/` read by paths only, the Zenodo records, the sources that do not "
-      "parse, binary files), or a content scan that bounds them.")  # fmt: skip
-    w("6. **L7's `metrics.v`.** Saved for completed stars only; the F1 calls of a star refused "
-      "mid-way keep no `v`.")  # fmt: skip
-    w("7. **At the lock:** the captures of section 4, the TOI table and TESS-EBs v1.0 as TIC "
+    w("1. **The cutoffs.** The pair of section 8, or its alternative.")
+    w("2. **The interval between the zero count and the lock.** The count is of "
+      f"{zq[(110, 'PUBLIC')]['completed_utc'][:10]}. A product made public between that query and "
+      "the lock is excluded by item (c) (a bulk script dated at or before the lock), unless MAST "
+      "rewrote the script after the lock. Repeating the count-only query just before the lock "
+      "commit, and locking that record instead, would narrow the interval; it changes the path in "
+      "`runner19.LOCKED_FILES` before the lock.")  # fmt: skip
+    w("3. **Exposure gaps.** A disposition (an evidenced bound or a conservative superset) for "
+      "every gap of section 5, or the frame is unresolved. The Drive archive and `.cache/` were "
+      "read by paths only; a content scan (`exposed_tics.py` without `--names-only`) could bound "
+      "them.")  # fmt: skip
+    w("4. **At the lock:** the captures of section 4, the TOI table and TESS-EBs v1.0 as TIC "
       "lists, the exposed-TIC inventory regenerated on the lock commit's parent with every gap "
-      "disposed, the code hash, and `scripts/ci_evidence.py <sha> --level full` on the exact "
-      "implementation commit.")  # fmt: skip
+      "disposed, and `scripts/ci_evidence.py <sha> --level full` on the exact implementation "
+      "commit.")  # fmt: skip
     w("")
     out = "\n".join(o)
-    assert l1 in out and l2 in out
+    assert l1 in out and l2 in out and all(items[n] in out for n in (1, 2, 3, 4, 6))
     path = LOCK / "protocol-draft.md"
     path.write_text(out, encoding="utf-8", newline="\n")
     print("protocol-draft.md", hashlib.sha256(out.encode("utf-8")).hexdigest(), len(out.encode()))
