@@ -301,24 +301,23 @@ def test_size_star_losses_exhausted_invalid_depth_and_missing_reference(monkeypa
 
 def test_a_fixed_manifest_r_geometry_and_input_hash():
     """Fixed values (computed once by `.cache/v0519dd/golden.py` against the pinned s3_panel.py and
-    pasted), so that a drift in the reused helpers cannot hide behind a test that calls them."""
+    pasted), so that a drift in the reused helpers cannot hide behind a test that calls them. The
+    period and epoch go through `log` and `exp`, so they are compared within 4 ULPs (a platform's
+    libm may differ by one); the discrete fields are exact; the hashed input uses exact arithmetic
+    only (no libm call), so its bytes are the same on every platform."""
     t = sector_times(2000.0, 2.0, 13.2)
     seed = int(hashlib.sha256(b"v0519 fixture").hexdigest()[:16], 16)
     assert seed == 7926257428808241151
-    assert h.sp.draw_geometry(t, seed) == {
-        "period_days": 1.750362482226262,
-        "t0_btjd": 2000.4011503770541,
-        "draws": 1,
-        "exhausted": False,
-        "good_epochs_odd": 8,
-        "good_epochs_even": 8,
-    }
+    geo = h.sp.draw_geometry(t, seed)
+    assert abs(geo.pop("period_days") - 1.750362482226262) <= 4 * math.ulp(1.750362482226262)
+    assert abs(geo.pop("t0_btjd") - 2000.4011503770541) <= 4 * math.ulp(2000.4011503770541)
+    assert geo == {"draws": 1, "exhausted": False, "good_epochs_odd": 8, "good_epochs_even": 8}
     tt = 2000.0 + np.arange(4000) * (2.0 / 1440.0)
-    f = 1.0 + 1e-4 * np.sin(np.arange(4000) / 7.0)
+    f = 1.0 + 1e-4 * ((np.arange(4000) % 7) - 3.0)
     s = np.full(4000, 6e-4)
     f_in = h.sp.inject(tt, f, 1.5, 2000.4, {"odd": 0.0125, "even": 0.0025})
     assert int(h.sp.in_box(tt, 1.5, 2000.4).sum()) == 300
-    want = "f3140d1151e6818d6563095636ecadaab278dbbb6acc1df4d3d4d53fa1a670a0"
+    want = "3eb8873fe6eb7d6b77a05602baa717fbc087c3f50167bb7b958bbdc1453da562"
     assert h.sp.input_sha256(tt, f_in, s) == want
 
 
@@ -549,11 +548,29 @@ def test_a_measurement_not_run_has_no_gates_and_keeps_its_counts():
     INCONCLUSIVE for an upstream cause or a short deciding quota."""
     empty = {"quiet": [{"tic": t, "rows": []} for t in range(1, 101)],
              "active": [{"tic": t, "rows": []} for t in range(10_001, 10_101)]}  # fmt: skip
+    # a pending stop: no walk yet, no cause established
+    got = h.decide(None, path=1, measurement="not run")
+    assert (got["check"], got["walk"], got["inconclusive_reasons"]) == ("not run", "none", [])
+    assert all(got["classes"][c] | {"role": None} == {"stars": None, "role": None, "counts": None,
+               "gates": None} for c in h.CLASSES)  # fmt: skip
+    # an unresolved frame before any walk
+    got = h.decide(None, path=2, measurement="not run", upstream_inconclusive=["unresolved frame"])
+    assert got["check"] == "INCONCLUSIVE" and got["inconclusive_reasons"] == ["unresolved frame"]
+    assert all(got["classes"][c]["gates"] is None for c in h.CLASSES)
+    # a finished walk that admitted no star
+    got = h.decide({}, path=1, measurement="not run")
+    assert got["check"] == "INCONCLUSIVE" and got["walk"] == "finished"
+    assert got["inconclusive_reasons"] == ["quiet: short quota (0 of 100 stars)",
+                                           "active: short quota (0 of 100 stars)"]  # fmt: skip
+    assert all(got["classes"][c]["gates"] is None for c in h.CLASSES)
     got = h.decide({}, path=1, measurement="not run", upstream_inconclusive=["no eligible sector"])
     assert got["measurement"] == "not run" and got["check"] == "INCONCLUSIVE"
     assert got["inconclusive_reasons"][0] == "no eligible sector"
     assert all(got["classes"][c]["gates"] is None for c in h.CLASSES)
     assert got["deciding_gates_not_passed"] == []
+    for measurement in ("complete", "interrupted"):
+        with pytest.raises(ValueError):
+            h.decide(None, path=1, measurement=measurement)
     short = {"quiet": empty["quiet"][:42], "active": empty["active"]}
     got = h.decide(short, path=2, measurement="not run")
     assert got["check"] == "INCONCLUSIVE"

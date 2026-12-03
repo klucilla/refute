@@ -449,29 +449,37 @@ def class_gates(null: dict, red: dict) -> dict:
 
 
 def decide(
-    results: dict[str, list[dict]],
+    results: dict[str, list[dict]] | None,
     path: int,
     measurement: str,
     upstream_inconclusive: Iterable[str] = (),
 ) -> dict:
     """The check. ``results`` maps each class to its admitted stars (``{"tic", "rows"}``, in walk
-    order); the runner passes every admitted TIC, with empty rows where it has none, so that an
-    omitted result cannot erase planned rows. ``measurement`` is ``complete``, ``interrupted`` or
-    ``not run`` (it never started); ``upstream_inconclusive`` names earlier causes (no eligible
-    sector, an unresolved frame).
+    order) once the walk has finished; the runner passes every admitted TIC, with empty rows where
+    it has none, so that an omitted result cannot erase planned rows. ``results`` is ``None`` when
+    no finished walk exists (it has not run, or stopped before its end): then nothing is inferred
+    from it. ``measurement`` is ``complete``, ``interrupted`` or ``not run`` (it never started);
+    ``upstream_inconclusive`` names earlier causes (no eligible sector, an unresolved frame).
 
     The measurement's status is kept apart from the check (the charter, section 5). The check is
-    ``INCONCLUSIVE`` for any upstream cause, a short deciding quota, zero assessed rows in a
-    deciding arm of a started measurement or an interrupted measurement; otherwise ``fail`` on any
-    deciding gate miss and ``pass`` when every deciding gate passes (Path 1: six gates; Path 2:
-    the quiet class's three). A measurement ``not run`` has no gates (``None``) and its check is
-    ``INCONCLUSIVE`` when an upstream cause or a short deciding quota explains it, ``not run``
-    otherwise; its counts (stars and planned rows) are still reported. Gates of a started
-    measurement are reported in every case; under Path 2 the active class's are descriptive."""
+    ``INCONCLUSIVE`` for any upstream cause, a short deciding quota of a finished walk, zero
+    assessed rows in a deciding arm of a started measurement or an interrupted measurement;
+    otherwise ``fail`` on any deciding gate miss and ``pass`` when every deciding gate passes
+    (Path 1: six gates; Path 2: the quiet class's three). A measurement ``not run`` has no gates
+    (``None``) and its check is ``INCONCLUSIVE`` when an upstream cause or a finished walk's short
+    deciding quota explains it, ``not run`` otherwise (no check performed, no cause established);
+    the counts of a finished walk (stars and planned rows) are still reported. A started
+    measurement needs a finished walk. Without one, ``walk`` is ``none`` and each class's stars
+    and counts are ``None``. Gates of a started measurement are reported in every case; under
+    Path 2 the active class's are descriptive."""
     _check_path(path)
     if measurement not in MEASUREMENT_STATES:
         raise ValueError(f"measurement must be one of {MEASUREMENT_STATES}")
     started = measurement != "not run"
+    walked = results is not None
+    if started and not walked:
+        raise ValueError("a started measurement needs a finished walk's results")
+    results = results if walked else {}
     if set(results) - set(CLASSES):
         raise ValueError(f"unknown class in {sorted(results)}")
     all_tics = [canonical_tic(st["tic"]) for c in CLASSES for st in results.get(c, [])]
@@ -484,12 +492,12 @@ def decide(
         stars = results.get(cls, [])
         if len(stars) > G:
             raise ValueError(f"{cls}: {len(stars)} stars, more than G = {G}")
-        counts = {arm: arm_counts(stars, arm) for arm in ARMS}
+        counts = {arm: arm_counts(stars, arm) for arm in ARMS} if walked else None
         gates = class_gates(counts["null"], counts["red"]) if started else None
-        classes[cls] = {"stars": len(stars), "role": "deciding" if cls in deciding else
-                        "descriptive", "counts": counts, "gates": gates}  # fmt: skip
+        classes[cls] = {"stars": len(stars) if walked else None, "role": "deciding" if cls in
+                        deciding else "descriptive", "counts": counts, "gates": gates}  # fmt: skip
         if cls in deciding:
-            if len(stars) < G:
+            if walked and len(stars) < G:
                 reasons.append(f"{cls}: short quota ({len(stars)} of {G} stars)")
             for arm in ARMS:
                 if started and counts[arm]["assessed"] == 0:
@@ -510,6 +518,7 @@ def decide(
     return {
         "path": path,
         "measurement": measurement,
+        "walk": "finished" if walked else "none",
         "check": check,
         "inconclusive_reasons": reasons,
         "deciding_gates_not_passed": failed,
