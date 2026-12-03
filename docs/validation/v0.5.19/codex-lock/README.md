@@ -15,12 +15,13 @@ resume round 1's thread. Round 3 is the last round the block allows for the lock
 | 1 (budget 6) | `d96e3d6c` | [`prompt-r1.md`](prompt-r1.md), 5,473 bytes, SHA-256 `ac771eb1b3f238e8e94acddb87c12bd1a33cf79aac1ca11e2309643243c479fe` | [`answer-r1.md`](answer-r1.md), 12,795 bytes, SHA-256 `338207cf6f0fe8b14378cb14a844eeacd5428eb02c859b620ebd2f95229856f0` | `NOT_APPROVABLE` (7 blocking) |
 | 2 (budget 7) | `eae10fa4bb0b31bf044ac1817f30176534fc2261` | [`prompt-r2.md`](prompt-r2.md), 6,911 bytes, SHA-256 `dece6d0df537894e9e260fe5092647676e7ff2e0b1e786d1f598ab53f4642678` | [`answer-r2.md`](answer-r2.md), 10,404 bytes, SHA-256 `f2c65a7176a619de9441b0384a03f7fbaab65bd32fa3bfe4dbcb89caa0cdbcac` | `NOT_APPROVABLE` (6 blocking) |
 | 3 (budget 8) | `4e69333898e984b3800c8c0e71868eb13ff71454` | [`prompt-r3.md`](prompt-r3.md), 6,729 bytes, SHA-256 `21d52378b0f28e83925f09060247259aa04d0c06035773cf06d9734e51045b56` | [`answer-r3.md`](answer-r3.md), 8,862 bytes, SHA-256 `b19b441242ee30d9d9610aaeb79acff6faac9c5b91020b8e44288032568d7838` | `NOT_APPROVABLE` (8 blocking) |
+| 4 (budget 9; block DG) | `a63d06343942763dd2f3fa244cb840d912333d29` | [`prompt-r4.md`](prompt-r4.md), 6,335 bytes, SHA-256 `21e4236b40f12fbdc0ef85a09402d1c0eaa3003d3aad9b99890b348765c64016` | [`answer-r4.md`](answer-r4.md), 8,367 bytes, SHA-256 `6438328ba9f16f89f39e875971d3e40831529aa2a48a3871ab1eae475b050547` | `NOT_APPROVABLE`, `Q1: NO` (7 blocking) |
 
-Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in rounds 2 and 3). Usage as
+Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in rounds 2 to 4). Usage as
 each run reports it (a resumed run reports the thread's running total): round 1, 997,420 input
 tokens (893,312 cached), 8,675 output (1,849 reasoning); round 2, 2,399,400 (2,240,256 cached),
 14,843 output (3,899 reasoning); round 3, 3,827,567 (3,622,784 cached), 20,344 output (5,584
-reasoning).
+reasoning); round 4, 5,597,537 (5,134,592 cached), 27,058 output (8,900 reasoning).
 
 The answers' file links name the review checkout or the main folder; the files are the same as in
 the commits named above.
@@ -51,3 +52,33 @@ Non-blocking: L7 (draft section 9) should say the `metrics.v` distribution uses 
 Codex also notes (R3) that section 10 should add the lock-tree and authorization checks, cap and
 evidence enforcement before execution, an authorized terminal path when an integrity stop prevents
 a finished walk or panel, and tighter wording of items 2, 4 and 5.
+
+## Round 4 (block DG): the eligibility stop
+
+Block DG applied the maintainer's LOCKPREP-V0519 (#218, comment 7388615839) in `a63d0634`
+(revision 4; the prompt lists the changes). Block DG allowed rounds 9 to 11 of the budget, with the
+blocking criterion of LOCKPREP item 5 (a finding that could change a recorded outcome, admit an
+exposed or ineligible star, allow a second attempt or lose a record).
+
+Codex answers `Q1: NO`: the pre-lock zero count plus the bulk script's Last-Modified does not
+satisfy the pool rule §2 as written. The count does not cover the interval from the query to the
+lock (a release inside it, absent from the locked index, followed by a script rewrite after the
+lock, would pass), and a Last-Modified does not by itself date the first public release by the
+cutoff. Under LOCKPREP item 2 the candidate sectors (110 and 111) are therefore unresolved and the
+block stops; rounds 10 and 11 are not used and no round-4 finding is applied. Codex names what
+would make Q1 YES: a dated MAST or TESS release record, or an archive publication log, identifying
+the matching SPOC 2-minute light curves and placing their first public availability strictly after
+the lock and by the cutoff (a bulk-script timestamp only if MAST establishes those semantics).
+
+| # | Harm | Subject |
+| --- | --- | --- |
+| 1 | admit an ineligible star | eligibility reaches `eligible` from the three proxy checks alone (Q1) |
+| 2 | change a recorded outcome | `product_failure` catches every exception of the FITS checks, so a validator error can consume a position |
+| 3 | change a recorded outcome | `get` can accept a body whose final EOF read comes after the transfer deadline; the last star's CPU is checked only before it runs |
+| 4 | change a recorded outcome | `results` tests the start record by local file name; a pushed start lost locally could give `not run` instead of `interrupted` |
+| 5 | change a recorded outcome | the panel's star list is not compared with the replayed admissions before the start record |
+| 6 | change a recorded outcome | the phase deadline does not refuse a new measurement start |
+| 7 | admit an exposed star | a gap's exclusion TICs are a separate list, not read from its authenticated record; required sources checked loosely |
+
+No non-blocking finding needs the backlog (#59): Codex's one non-blocking note confirms the zero-count
+request and the L7 wording.
