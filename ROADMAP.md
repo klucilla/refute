@@ -88,8 +88,41 @@ how later work is done.
 
 ## Current phase
 
-**No phase is open.** v0.5.18 closed on 2026-12-02 (record below). CLOSE-V0518 plans no next
-phase; the next phase is the maintainer's.
+**v0.5.19 #224's third and last round: one confirmatory measurement of F1 on fresh stars.** Open
+since 2026-12-03T12:56:37Z, the timestamp of the maintainer's approval
+([#218, comment 7379077007](https://github.com/klucilla/refute/issues/218#issuecomment-7379077007),
+OPEN-V0519), which cites the charter's commit `ba44599e659c0cf0c4bfb3cb7fbd82b7d101f6b7`.
+- **Charter:** [docs/plans/v0.5.19-charter.md](docs/plans/v0.5.19-charter.md), SHA-256
+  `360f835287d6283532827a2680e2cfe609db0e9b4907e64cc93eda60e42123f1`, 150 lines, unchanged since
+  `e0d2c350` (Codex round 3 `APPROVABLE`), approved as committed at that SHA (OPEN-V0519, item 1).
+  Its status header still reads "DRAFT, not approved"; this section records the approval, and the
+  approved blob is not edited.
+- **Round rule** (OPEN-V0519, item 2): a terminal non-success after this approval spends #224's
+  round 3 of 3; no fourth round and no second attempt run.
+- **Reviews authorized** (OPEN-V0519, item 3), each run by the adviser on a clean pushed SHA,
+  read-only, at most 400,000 tokens each (about 300,000 expected): (a) one fresh Fable freeze
+  review (`claude-fable-5-2`) of §3's texts and §4's options, which chooses the Path and option and
+  weighs §4's three points; (b) one fresh Fable gate session at the end, with the gate protocol and
+  the phase name only. A second session of either needs a new authorization.
+- **Extension** (OPEN-V0519, item 4): §9's extension, if needed, is recorded in the lock approval
+  comment, with its reason and the exact UTC deadline (the locked walk-completion cutoff plus seven
+  days).
+- **Caps:** the charter's §7 (10 CPU-h with the caps ledger, 6 GB of downloads, 8 GB peak disk).
+  **Codex budget:** 20 rounds (§8).
+- **Time box:** seven calendar days, to 2026-12-10T12:56:37Z, unless extended under item 4.
+- **Carried labels:** v0.5.13's, v0.5.16's, v0.5.17's and v0.5.18's, literally (the charter's
+  header; quoted in the next paragraph).
+- **Run log:** [docs/validation/v0.5.19/run-log.jsonl](docs/validation/v0.5.19/run-log.jsonl);
+  errata: [docs/validation/v0.5.19/errata.md](docs/validation/v0.5.19/errata.md).
+
+**v0.5.19's carried labels,** literally (the charter's header): v0.5.13: 'closed with declared
+limits (gate REFUTED: criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null gate and
+the zero not_assessed requirement; criterion 6: X8 and X2-r21 recorded late; steps 4 and 5 not
+run)'; v0.5.16: 'closed with declared limits (gate REFUTED: criterion 1 not met: no gate design in
+V was certified under the declared model; criterion 2 not run)'; v0.5.17: 'closed; gate WEAKENED
+(A1 tracked in #59: the pool rule's seed instruction)'; v0.5.18: 'closed with declared limits (gate
+REFUTED: criterion 1 not run by the maintainer's decision; criterion 2 met; correction round 2 of
+3 on #224)'.
 
 **Not changed:** #224 stays open and unmet; Part B stays blocked: a close with declared limits does
 not satisfy a failed precondition (the v0.5.13 charter, section 2). The v0.5.14 charter draft on
