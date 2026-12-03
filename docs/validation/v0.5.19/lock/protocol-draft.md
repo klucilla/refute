@@ -18,7 +18,7 @@ The charter (`docs/plans/v0.5.19-charter.md`) §1 and §5, unchanged: one confir
 | `docs/validation/v0.5.13/tools/m227_sc3_probe_v2.py` | `bc316e1dea03fc5e265822ef1b6985c1913bcefc90704b415c73c8c535354119` |
 | `docs/validation/v0.5.19/tools/runner19.py` | `9c826a7cf2933833c6dd91aaeae4117e5c0838382542fb56c774384315ebdc72` |
 | `docs/validation/v0.5.19/lock/tools/exposed_tics.py` | `c4ae3b227edcb996a7b40243927156e80c9ccd7b81e29e6f7c7b43fc93735664` |
-| `docs/validation/v0.5.19/lock/tools/build_protocol.py` | `b232c15ddaaa5c4c3ec315cfc6087ee9d4c5cf76d29ba3394fd9776f271ddc05` |
+| `docs/validation/v0.5.19/lock/tools/build_protocol.py` | `38ecf8e223e24f4ac00d3eaf76d314c9ae2902e5f65539659f708b388653925e` |
 | `docs/validation/v0.5.13/manifests/s3-manifest-r.json` | `fc0affe14f512f22e4a440c0b92cfc01f0562ec26ef02b96b8f27b1baf15d391` |
 | `docs/plans/v0.5.17-gates-spec.md` | `1465479a8188a9f260ed05fd9941de32eea0c7adb07761c53dd62618dfddbf91` |
 | `docs/plans/v0.5.17-pool-rule.md` | `68347cfea741c2ba342c3bb2c38ad1c5c05028d6d97428b62ed3feb8fe9b2f39` |
