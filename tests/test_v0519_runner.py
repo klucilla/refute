@@ -261,9 +261,20 @@ A2 = "2027-01-05T10:00:00Z"
 CUT = r.RELEASE_CUTOFF_UTC
 
 
-def failed_round(step, t):
-    q = query(110, "PUBLIC", 0, t) | {"status": 503, "response_text": None, "count": None}
-    return {"step": step, "push_utc": t, "queries": [q, query(110, None, 0, t)]}
+FAILED = {"status": 503, "response_text": None, "count": None}
+
+
+def failed_round(step, t, pub=0, anyn=0, failed="PUBLIC"):
+    """A round with one failed query (``failed``: its rights) and one checked count."""
+    qp, qa = query(110, "PUBLIC", pub, t), query(110, None, anyn, t)
+    qp, qa = (qp | FAILED, qa) if failed == "PUBLIC" else (qp, qa | FAILED)
+    return {"step": step, "push_utc": t, "queries": [qp, qa]}
+
+
+def backwards(step, t0, t1):
+    """A zero round whose queries were completed before they were requested."""
+    return {"step": step, "push_utc": t0,
+            "queries": [query(110, "PUBLIC", 0, t0, t1), query(110, None, 0, t0, t1)]}  # fmt: skip
 
 
 @pytest.mark.parametrize(
@@ -290,6 +301,38 @@ def failed_round(step, t):
         ),  # fmt: skip
         (set(), None, [rnd("c1", A1, 0), rnd("c2", A2, 5) | {"push_utc": None}], "unresolved"),
         (set(), None, [rnd("c1", A1, 0), rnd("c2", A2, 5, sector=111)], "unresolved"),
+        # round 5, finding 1: a checked public count is never forgotten
+        (
+            set(),
+            None,
+            [failed_round("c1", A1, pub=5, failed="any"), rnd("c2", A1, 0), rnd("c3", A2, 5)],
+            "unresolved",
+        ),  # fmt: skip
+        (
+            set(),
+            None,
+            [rnd("c1", A1, 0), failed_round("c2", A2, pub=5, failed="any")],
+            "unresolved",
+        ),  # fmt: skip
+        (set(), None, [rnd("c1", A1, 0), rnd("c2", A2, 5, 0)], "unresolved"),  # not consistent
+        (set(), None, [rnd("c1", A1, 0, 9), rnd("c2", A2, 0), rnd("c3", A2, 5)], "unresolved"),
+        (
+            set(),
+            None,
+            [rnd("c1", A1, 0), failed_round("c2", A2, anyn=9), rnd("c3", A2, 5)],
+            "eligible",
+        ),  # listed, not public, after the zero  # fmt: skip
+        # round 5, finding 2: the chronology of the zero, the public count and their pushes
+        (set(), None, [rnd("c1", A1, 0) | {"push_utc": None}, rnd("c2", A2, 5)], "unresolved"),
+        (set(), None, [rnd("c1", A1, 0, push=A2), rnd("c2", A2, 5)], "unresolved"),
+        (
+            set(),
+            None,
+            [rnd("c1", A1, 0), rnd("c2", A2, 5, push="2027-01-05T09:00:00Z")],
+            "unresolved",
+        ),  # the push precedes its observation  # fmt: skip
+        (set(), None, [rnd("c1", "2026-12-08T12:00:30Z", 0), rnd("c2", A2, 5)], "unresolved"),
+        (set(), None, [backwards("c1", A2, A1), rnd("c2", A2, 5)], "unresolved"),
     ],
 )
 def test_sector_eligibility(drn, zero_why, rounds, state):
@@ -300,7 +343,7 @@ def test_sector_eligibility(drn, zero_why, rounds, state):
 
 
 def test_caom_query_records_the_response_and_never_raises():
-    times = iter([r.parse_utc(A1), r.parse_utc(A1) + dt.timedelta(seconds=1)] * 3)
+    times = iter([r.parse_utc(A1), r.parse_utc(A1) + dt.timedelta(seconds=1)] * 4)
     seen = []
 
     def poster(url, body, timeout):
@@ -313,10 +356,16 @@ def test_caom_query_records_the_response_and_never_raises():
     assert q["requested_utc"] < q["completed_utc"] and r.count_of_query(q, 110, None) is None
 
     def fail(url, body, timeout):
-        raise urllib.error.HTTPError(url, 503, "busy", {}, None)
+        raise urllib.error.HTTPError(url, 503, "busy", {}, io.BytesIO(b"busy page"))
 
     q = r.caom_query(110, None, lambda: next(times), fail)
     assert q["status"] == 503 and q["count"] is None and r.count_of_query(q, 110, None) is None
+    assert q["response_text"] == "busy page"  # round 5, finding 3: the error body is kept
+    assert q["response_sha256"] == hashlib.sha256(b"busy page").hexdigest()
+
+    q = r.caom_query(110, None, lambda: next(times), lambda u, b, t: (200, b"\xff\xfe"))
+    assert q["response_text"] is None and q["response_base64"] == "//4=" and q["count"] is None
+    assert q["response_sha256"] == hashlib.sha256(b"\xff\xfe").hexdigest()
 
     def boom(url, body, timeout):
         raise TimeoutError("slow")
@@ -1090,10 +1139,14 @@ class RunWorld:
             p = root / r.LOCKED_FILES[name]
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_bytes(data)
-        for name, rel in r.PINNED.items():
+        for name, rel in r.PINNED.items():  # the exposure tool is imported by the frame: real
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
-            (root / rel).write_bytes(f"pinned {name}".encode())
+            real = name == "exposed_tics.py"
+            (root / rel).write_bytes(
+                (ROOT / rel).read_bytes() if real else f"pinned {name}".encode()
+            )
         self.pushed_at = {LC: LOCK_TS}  # a commit's push run created_at
+        self.local_only: set[str] = set()  # committed, never pushed
         self.run = self.make()
 
     def make(self, **over) -> r.Run:
@@ -1101,8 +1154,13 @@ class RunWorld:
               "now": lambda: self.clock[0], "code_hash": lambda: "c" * 64,
               "tree_hash": lambda c: "c" * 64, "parent": lambda c: PARENT,
               "committed": lambda rel: any(rel in p for p in self.published),
-              "ancestor": lambda a, b: True, "blob": self.blob}  # fmt: skip
+              "pushed": self.pushed, "ancestor": lambda a, b: True, "blob": self.blob}  # fmt: skip
         return r.Run(self.root, **(kw | over))
+
+    def pushed(self, rel):
+        if rel in self.local_only or not any(rel in p for p in self.published):
+            return None
+        return hashlib.sha1(rel.encode()).hexdigest()
 
     def blob(self, commit, rel):  # the lock parent's files are the repository's own
         return ((ROOT if commit == PARENT else self.root) / rel).read_bytes()
@@ -1137,8 +1195,11 @@ class RunWorld:
         """One post-lock count round at each time."""
         for t in times:
             self.clock[0] = r.parse_utc(t)
-            r.step_count(self.run, poster=self.poster)
+            r.step_count(self.run, poster=self.poster, sleep=self.sleep)
         self.clock[0] = IN_WINDOW
+
+    def sleep(self, s):
+        self.clock[0] += dt.timedelta(seconds=s)
 
     def getter(self, url, deadline):
         if url == r.LC_SCRIPT_URL.format(sector=110):
@@ -1282,16 +1343,21 @@ def test_an_interrupted_or_lost_measurement_is_inconclusive_and_never_rescored(t
 
 def test_the_measurement_refuses_a_panel_that_is_not_the_walks_or_after_the_deadline(
         tmp_path, fake_read, quota3):  # fmt: skip
-    w = RunWorld(tmp_path / "a")  # round 4, finding 5: a star dropped from the panel
-    w.through_claim()
+    w = RunWorld(tmp_path / "a")  # round 4, finding 5: any one star dropped from the panel
+    w.through_order()  # a walk that admits active stars too
+    r.step_walk(w.run, **w.walk_kw(World({t: "quiet" if t > 1007 else "active" for t in KINDS})))
+    r.step_panel(w.run, cpu=lambda: 0.0)
     prel = tmp_path / "a" / w.run.rel("panel")
-    art = json.loads(prel.read_text())
-    assert len(art["panel"]["stars"]) > 1
-    art["panel"]["stars"] = art["panel"]["stars"][:-1]
-    prel.write_bytes((json.dumps(art, sort_keys=True, indent=1) + "\n").encode("ascii"))
-    w.claim()
-    with pytest.raises(r.StepRefused, match="not the replayed walk's"):
-        r.step_measure(w.run, scorer=Scorer())
+    orig = prel.read_bytes()
+    stars = json.loads(orig)["panel"]["stars"]
+    assert {s["class"] for s in stars} == {"quiet", "active"}  # an active star is covered
+    for i in range(len(stars)):
+        art = json.loads(orig)
+        del art["panel"]["stars"][i]
+        prel.write_bytes((json.dumps(art, sort_keys=True, indent=1) + "\n").encode("ascii"))
+        w.claim()
+        with pytest.raises(r.StepRefused, match="not the replayed walk's"):
+            r.step_measure(w.run, scorer=Scorer())
     assert not w.run.exists("measure-start")
     w = RunWorld(tmp_path / "b")  # round 4, finding 6
     w.through_claim()
@@ -1299,6 +1365,92 @@ def test_the_measurement_refuses_a_panel_that_is_not_the_walks_or_after_the_dead
     with pytest.raises(r.StepRefused, match="phase deadline"):
         r.step_measure(w.run, scorer=Scorer())
     assert not w.run.exists("measure-start")
+
+
+def test_a_start_witnessed_late_is_never_scored_and_a_local_start_is_a_stop(tmp_path, fake_read,
+                                                                            quota3):  # fmt: skip
+    w = RunWorld(tmp_path / "a")  # round 5, finding 5: the start's push run after the deadline
+    w.through_claim()
+    srel = w.run.rel("measure-start")
+    w.pushed_at[hashlib.sha1(srel.encode()).hexdigest()] = r.PHASE_DEADLINE_UTC
+    real_publish = w.publish
+
+    def publish(paths, msg):  # the push run's created_at is GitHub's: keep the late one
+        late = {p: w.pushed_at.get(hashlib.sha1(p.encode()).hexdigest()) for p in paths}
+        out = real_publish(paths, msg)
+        for p, t in late.items():
+            if p == srel and t:
+                w.pushed_at[hashlib.sha1(p.encode()).hexdigest()] = t
+        return out
+
+    scorer = Scorer()
+    got = r.step_measure(w.make(publish=publish), scorer=scorer, cpu=lambda: 0.0)
+    assert got["state"] == "not scored" and scorer.n == 0
+    res = r.step_results(w.run)
+    assert res["decision"]["measurement"] == "interrupted" and res["start_commit"]
+    w = RunWorld(tmp_path / "b")  # the witness never readable
+    w.through_claim()
+    sleeps = []
+    scorer = Scorer()
+
+    def runs_down(url):
+        if "/actions/runs?" in url:
+            raise OSError("down")
+        return w.get_json(url)
+
+    got = r.step_measure(w.make(get_json=runs_down), scorer=scorer, cpu=lambda: 0.0,
+                         sleep=sleeps.append)  # fmt: skip
+    assert got["state"] == "not scored" and scorer.n == 0
+    assert sleeps == [r.WITNESS_WAIT_S] * (r.WITNESS_ATTEMPTS - 1)
+    w = RunWorld(tmp_path / "c")  # round 5, finding 4: a start committed, never pushed
+    w.through_claim()
+    r.step_measure(w.run, scorer=Scorer(), cpu=lambda: 0.0)
+    w.local_only.add(w.run.rel("measure-start"))
+    w.clock[0] = r.parse_utc(r.PHASE_DEADLINE_UTC)
+    with pytest.raises(r.StepRefused, match="not pushed: stop"):
+        r.step_results(w.run)
+    (tmp_path / "c" / w.run.rel("measure-start")).unlink()
+    w.published = [p for p in w.published if w.run.rel("measure-start") not in p]
+    with pytest.raises(r.StepRefused, match="no second start"):  # the journal file stands
+        r.step_measure(w.run, scorer=Scorer())
+
+
+def test_a_sizing_cap_stop_is_recorded_and_terminal(tmp_path, fake_read, quota3):
+    w = RunWorld(tmp_path)  # round 5, finding 7
+    w.through_order()
+    r.step_walk(w.run, **w.walk_kw())
+    ticks = iter([0.0, 0.0, 10.0, 10.0, 28_790.0, 28_790.0, 28_800.0])
+    p = r.step_panel(w.run, cpu=lambda: next(ticks))
+    assert p["panel"] is None and "cap reached" in p["stop"] and p["cpu_s"] > 0
+    assert [w.run.rel("panel")] in w.published
+    w.claim()
+    with pytest.raises(r.StepRefused, match="sizing stopped"):
+        r.step_measure(w.run, scorer=Scorer())
+    res = r.step_results(w.run)
+    assert res["decision"]["check"] == "INCONCLUSIVE"
+    assert any("sizing stopped" in x for x in res["decision"]["inconclusive_reasons"])
+
+
+def test_the_pinned_exposure_tool_and_the_count_chain_are_checked(tmp_path, fake_read, quota3):
+    w = RunWorld(tmp_path / "a")  # round 5, finding 6
+    r.step_lock_record(w.run, LC)
+    w.counts(A1, A2)
+    r.step_eligibility(w.run)
+    tool = tmp_path / "a" / r.EXPOSED_TOOL
+    tool.write_bytes(tool.read_bytes() + b"\n# edited\n")
+    with pytest.raises(r.StepRefused, match="TAMPERED"):
+        r.step_frame(w.run, getter=w.getter, sleep=noop)
+    w = RunWorld(tmp_path / "b")  # round 5, finding 2: a count not committed after its predecessor
+    r.step_lock_record(w.run, LC)
+    w.counts(A1, A2)
+    with pytest.raises(r.StepRefused, match="not committed after its predecessor"):
+        r.step_eligibility(w.make(ancestor=lambda a, b: False))
+    lock_ts = r.parse_utc(LOCK_TS)  # the first count waits out the clock tolerance
+    w = RunWorld(tmp_path / "c")
+    r.step_lock_record(w.run, LC)
+    w.counts(LOCK_TS)
+    q = w.run.load("count-001")["queries"][0]
+    assert r.parse_utc(q["requested_utc"]) > lock_ts + dt.timedelta(seconds=r.CLOCK_TOLERANCE_S)
 
 
 def test_the_counts_run_after_the_lock_until_the_cutoff_and_stop_once_public(tmp_path):

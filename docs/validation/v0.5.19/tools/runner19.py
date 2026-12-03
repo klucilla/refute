@@ -34,6 +34,7 @@ no longer eligibility evidence (it is only the product lookup); the CPU check be
 
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import hashlib
 import html
@@ -81,6 +82,9 @@ PUBLICLY_AVAILABLE = (  # ELIG-V0519 item 1: the definition the lock declares
     "rights filter are both zero."
 )
 UA = {"User-Agent": "refute-capture"}
+CLOCK_TOLERANCE_S = 60  # this machine's UTC against GitHub's created_at (whole seconds)
+WITNESS_ATTEMPTS = 10  # reads of a measurement start's push run, WITNESS_WAIT_S apart
+WITNESS_WAIT_S = 60
 CAPTURE_WINDOW_S = 24 * 3600  # a capture starts and completes within 24 h after its moment
 CAPTURE_ATTEMPTS = 6
 CAPTURE_WAIT_S = 3600
@@ -121,8 +125,11 @@ COMMENT_URL = re.compile(r"^https://github\.com/klucilla/refute/issues/218#issue
 EXPOSED_SCHEMA = "refute-v0519-exposed-tics-3"
 EXPOSED_TOOL = "docs/validation/v0.5.19/lock/tools/exposed_tics.py"  # its REQUIRED, required_check
 GAP_SCHEMA = "refute-v0519-gap-disposition-1"  # a gap's evidence record names its own TICs
-PINNED = {"runner19.py": "docs/validation/v0.5.19/tools/runner19.py",
-          "harness19.py": "docs/validation/v0.5.19/tools/harness19.py"}  # fmt: skip
+PINNED = {
+    "runner19.py": "docs/validation/v0.5.19/tools/runner19.py",
+    "harness19.py": "docs/validation/v0.5.19/tools/harness19.py",
+    "exposed_tics.py": EXPOSED_TOOL,
+}  # fmt: skip  (the frame imports it: pinned at launch)
 LOCKED_FILES = {  # in the lock commit's tree; their SHA-256 go into the lock record
     "drn": f"{LOCK_DIR_REL}/captures/tess_drn.html",
     "target_lists_index": f"{LOCK_DIR_REL}/captures/target-lists-index.html",
@@ -331,24 +338,33 @@ def caom_post(url: str, body: bytes, timeout: float) -> tuple[int, bytes]:
 def caom_query(sector: int, rights: str | None, now: Callable[[], dt.datetime] = utc_now,
                poster=caom_post) -> dict:  # fmt: skip
     """One count-only query (``caom_request``), recorded whole: the request, the URL, the UTC
-    times before the request and after the body (full precision), the status, the response text
-    and its SHA-256, and the count re-derived from it (None when it does not parse). Never raises
-    for a transfer problem: ``why`` names it."""
+    times before the request and after the body (full precision), the status, every response
+    byte received (as text, or base64 when it is not UTF-8, an HTTP error's body included) and its
+    SHA-256, and the count re-derived from it (None when it does not parse). Never raises for a
+    transfer problem: ``why`` names it."""
     req = caom_request(sector, rights)
     body = urllib.parse.urlencode({"request": json.dumps(req, sort_keys=True)}).encode()
     out = {"sector": int(sector), "rights": rights or "any", "request": req, "url": CAOM_URL,
            "requested_utc": utc_text(now()), "status": None, "response_text": None,
            "response_sha256": None, "count": None, "why": None}  # fmt: skip
+    raw = None
     try:
-        status, raw = poster(CAOM_URL, body, SOCKET_S)
-        out["status"] = status
-        out["response_text"] = raw.decode("utf-8")
-        out["response_sha256"] = sha_bytes(raw)
-        out["count"] = caom_count_of(raw)
+        out["status"], raw = poster(CAOM_URL, body, SOCKET_S)
     except urllib.error.HTTPError as exc:
         out["status"], out["why"] = int(exc.code), f"HTTP {exc.code}"
+        try:
+            raw = exc.read()
+        except Exception:  # noqa: BLE001 (no body to keep)
+            raw = None
     except Exception as exc:  # noqa: BLE001 (a failed query is recorded; it is not evidence)
         out["why"] = f"{type(exc).__name__}: {exc}"[:200]
+    if raw is not None:
+        out["response_sha256"] = sha_bytes(raw)
+        try:
+            out["response_text"] = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            out["response_base64"] = base64.b64encode(raw).decode("ascii")
+        out["count"] = caom_count_of(raw)
     out["completed_utc"] = utc_text(now())
     return out
 
@@ -368,25 +384,31 @@ def count_of_query(q: dict, sector: int, rights: str | None) -> int | None:
     return n if n is not None and n == q.get("count") else None
 
 
-def observation(queries: list[dict], sector: int) -> dict | None:
-    """One observation of a sector: its PUBLIC and its unfiltered count, each checked
-    (``count_of_query``), with the earliest request and the latest completion time; None if
-    either count is missing or does not check (a failed query is no evidence)."""
+def checked_counts(queries: list[dict], sector: int) -> dict[str, tuple]:
+    """A round's checked counts for ``sector`` by rights (``PUBLIC``, ``any``): each one query,
+    its count checked (``count_of_query``) and its request time not after its completion time,
+    as ``(count, requested, completed)``; a query that does not check is left out."""
     got = {}
     for rights in ("PUBLIC", None):
-        q = [
-            x for x in queries if x.get("sector") == sector and x.get("rights") == (rights or "any")
-        ]
-        if len(q) != 1:
-            return None
-        n = count_of_query(q[0], sector, rights)
-        if n is None:
-            return None
+        key = rights or "any"
+        q = [x for x in queries if x.get("sector") == sector and x.get("rights") == key]
+        n = count_of_query(q[0], sector, rights) if len(q) == 1 else None
         try:
             t0, t1 = parse_utc(q[0]["requested_utc"]), parse_utc(q[0]["completed_utc"])
-        except (KeyError, ValueError, TypeError):
-            return None
-        got[rights or "any"] = (n, t0, t1)
+        except (IndexError, KeyError, ValueError, TypeError):
+            continue
+        if n is not None and t0 <= t1:
+            got[key] = (n, t0, t1)
+    return got
+
+
+def observation(queries: list[dict], sector: int) -> dict | None:
+    """One observation of a sector: its PUBLIC and its unfiltered count, both checked
+    (``checked_counts``), with the earliest request and the latest completion time; None if
+    either count does not check (a failed query is no evidence)."""
+    got = checked_counts(queries, sector)
+    if set(got) != {"PUBLIC", "any"}:
+        return None
     return {"public": got["PUBLIC"][0], "any": got["any"][0],
             "requested": min(got["PUBLIC"][1], got["any"][1]),
             "completed": max(got["PUBLIC"][2], got["any"][2])}  # fmt: skip
@@ -411,48 +433,61 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
                        cutoff_utc: str = RELEASE_CUTOFF_UTC) -> dict:  # fmt: skip
     """The pool rule, section 2, under ELIG-V0519 item 1. ``rounds`` are the post-lock count
     steps in their committed order, each ``{"step", "push_utc", "queries"}`` (``push_utc``: the
-    created_at of the step commit's push run). Eligible only if the locked release-note index
-    parsed whole and does not list the sector, the pre-lock count is zero (``zero_count_ok``), and
-    the sector's first public observation (a PUBLIC count above zero, ``PUBLICLY_AVAILABLE``),
-    completed and pushed at or before the release cutoff, follows a zero observation (both counts
-    zero) requested after the lock timestamp, with no public observation before it. Listed in the
-    index or no pre-lock zero: not eligible. Anything else missing or ambiguous: unresolved."""
+    created_at of the step commit's push run, or None). Eligible only if the locked release-note
+    index parsed whole and does not list the sector, the pre-lock count is zero
+    (``zero_count_ok``), and the round of the sector's first checked PUBLIC count above zero is a
+    public observation (``PUBLICLY_AVAILABLE``: both counts checked, the unfiltered one not below
+    the PUBLIC one), completed and pushed at or before the release cutoff, its push not before
+    its completion, preceded by a zero observation (both counts checked and zero) requested after
+    the lock timestamp and pushed, not before its completion, before the public observation was
+    requested. Times of this machine and GitHub's are compared with CLOCK_TOLERANCE_S, against
+    eligibility. Listed in the index or no pre-lock zero: not eligible. A first public count
+    without such a pair or witnesses, a zero after a positive count (not monotonic), and anything
+    else missing or ambiguous: unresolved."""
     out = {"sector": int(sector), "eligible": False}
+
+    def unresolved(why: str) -> dict:
+        return out | {"state": "unresolved", "why": why}
+
     if locked_drn is None:
-        return out | {"state": "unresolved", "why": "the locked release-note index has no parse"}
+        return unresolved("the locked release-note index has no parse")
     if sector in locked_drn:
         return out | {"state": "not eligible", "why": "listed in the locked release-note index"}
     if zero_why is not None:
         return out | {"state": "not eligible", "why": f"no pre-lock zero count: {zero_why}"}
+    tol = dt.timedelta(seconds=CLOCK_TOLERANCE_S)
     lock_t, cut = parse_utc(lock_utc), parse_utc(cutoff_utc)
-    last_zero = None
+    zero, positive = None, None  # zero: (step, push); positive: a listed, non-public count's step
     for r in rounds:
+        got = checked_counts(r.get("queries") or [], sector)
         ob = observation(r.get("queries") or [], sector)
-        if ob is None:
-            continue  # a failed or unchecked query: no evidence either way
-        if ob["public"] > 0:
-            try:
-                pushed = parse_utc(r.get("push_utc"))
-            except (ValueError, TypeError):
-                return out | {"state": "unresolved", "why": f"{r.get('step')}: no push witness"}
+        try:
+            pushed = parse_utc(r.get("push_utc"))
+        except (ValueError, TypeError):
+            pushed = None
+        step = r.get("step")
+        if got.get("PUBLIC", (0,))[0] > 0:  # the first checked public count decides
+            if ob is None or ob["any"] < ob["public"]:
+                return unresolved(f"{step}: the first public count is not a consistent pair")
+            if pushed is None or pushed + tol < ob["completed"]:
+                return unresolved(f"{step}: no push witness of the first public count")
             if not (ob["completed"] <= cut and pushed <= cut):
-                return out | {
-                    "state": "unresolved",
-                    "why": "the first public count is not witnessed by the cutoff",
-                }
-            if last_zero is None:
-                return out | {
-                    "state": "unresolved",
-                    "why": "no zero count after the lock precedes the first public one",
-                }
-            bracket = {"last_zero": last_zero, "first_public": r.get("step")}
+                return unresolved("the first public count is not witnessed by the cutoff")
+            if zero is None:
+                return unresolved("no zero count after the lock precedes the first public one")
+            if not zero[1] + tol <= ob["requested"]:
+                return unresolved(f"{zero[0]} was not pushed before {step} began")
+            bracket = {"last_zero": zero[0], "first_public": step}
             why = "zero after the lock; first public count by the cutoff"
             return out | {"eligible": True, "state": "eligible", "bracket": bracket, "why": why}
-        if ob["any"] == 0 and ob["requested"] > lock_t:
-            last_zero = r.get("step")
-        elif ob["any"] == 0:
-            return out | {"state": "unresolved", "why": f"{r.get('step')} precedes the lock"}
-    return out | {"state": "unresolved", "why": "no public count witnessed by the cutoff"}
+        if got.get("any", (0,))[0] > 0:
+            positive = positive or step  # listed but not public: no later zero can bracket
+        elif ob is not None and positive is not None:
+            return unresolved(f"{step}: a zero count after the positive count of {positive}")
+        elif ob is not None and ob["requested"] > lock_t + tol and pushed is not None and (
+                pushed + tol >= ob["completed"]):  # fmt: skip
+            zero = (step, pushed)
+    return unresolved("no public count witnessed by the cutoff")
 
 
 # --- the frame and the lookup (the pool rule, sections 3 to 5) --------------------------------
@@ -1358,12 +1393,12 @@ class Run:
     """The run's fixed places: committed steps and journals under RUN_DOC_REL; products, raw
     captures and writer locks under RUN_DIR_REL. Injectable for tests: ``evidence`` (a file
     committed and pushed), ``publish`` (commit and push), ``get_json`` (the GitHub API),
-    ``code_hash`` (the working tree's), ``tree_hash`` (a commit's) and ``blob`` (a file's bytes
-    at a commit)."""
+    ``code_hash`` (the working tree's), ``tree_hash`` (a commit's), ``blob`` (a file's bytes
+    at a commit) and ``pushed`` (the last commit of ``origin/main`` touching a file, or None)."""
 
     def __init__(self, root: Path = ROOT, *, evidence=None, publish=None, get_json=github_json,
                  now: Callable[[], dt.datetime] = utc_now, code_hash=None, tree_hash=None,
-                 committed=None, parent=None, ancestor=None, blob=None):  # fmt: skip
+                 committed=None, parent=None, ancestor=None, blob=None, pushed=None):  # fmt: skip
         self.root = Path(root)
         self.cache = self.root / RUN_DIR_REL
         self.evidence = evidence or (lambda rel, at=None: git_evidence(self.root, rel, at))
@@ -1379,6 +1414,8 @@ class Run:
         self.blob = blob or (lambda c, rel: subprocess.run(  # noqa: S603, S607
             ["git", "cat-file", "blob", f"{c}:{rel}"], cwd=self.root, capture_output=True,
             check=True).stdout)  # fmt: skip
+        self.pushed = pushed or (lambda rel: git_out(  # the last pushed commit touching rel
+            self.root, "log", "-1", "--format=%H", "origin/main", "--", rel) or None)  # fmt: skip
 
     def path(self, rel: str) -> Path:
         return self.root / rel
@@ -1514,20 +1551,24 @@ def count_steps(run: Run) -> list[dict]:
     return out
 
 
-def step_count(run: Run, poster=caom_post) -> dict:
+def step_count(run: Run, poster=caom_post, sleep=time.sleep) -> dict:
     """ELIG-V0519 item 1 (b) and (c): one round of count-only queries (``caom_query``, PUBLIC
-    and with no rights filter) for each priority sector without a public observation yet,
-    committed and pushed as the next ``count-NNN`` step. Refused once the eligibility is written
-    or at or after the release cutoff (a later count is no evidence)."""
+    and with no rights filter) for each priority sector without a checked public count yet,
+    committed and pushed as the next ``count-NNN`` step; it first waits until CLOCK_TOLERANCE_S
+    after the lock timestamp. Refused once the eligibility is written or at or after the release
+    cutoff (a later count is no evidence)."""
     run.final()
     if run.exists("eligibility") or run.committed(run.rel("eligibility")):
         raise StepRefused("the eligibility is written: no more counts")
-    run.lock()
+    lock = run.lock()
+    wait = parse_utc(lock["timestamp_utc"]) + dt.timedelta(seconds=CLOCK_TOLERANCE_S) - run.now()
+    if wait.total_seconds() > 0:
+        sleep(wait.total_seconds() + 1)
     if run.now() >= parse_utc(RELEASE_CUTOFF_UTC):
         raise StepRefused("the release cutoff passed: no more counts")
     done = count_steps(run)
     public = {s for c in done for s in SECTOR_PRIORITY
-              if (observation(c["queries"], s) or {}).get("public", 0) > 0}  # fmt: skip
+              if checked_counts(c["queries"], s).get("PUBLIC", (0,))[0] > 0}  # fmt: skip
     sectors = [s for s in SECTOR_PRIORITY if s not in public]
     if not sectors:
         raise StepRefused("every priority sector has a public count: no more counts")
@@ -1540,7 +1581,9 @@ def step_count(run: Run, poster=caom_post) -> dict:
 def step_eligibility(run: Run) -> dict:
     """At the release cutoff, inside its window, before any TIC is extracted: each priority
     sector's state (``sector_eligibility``) from the locked index, the locked pre-lock count and
-    the committed post-lock counts, each with its push run's time; bound to the last count."""
+    the committed post-lock counts, each with its push run's time (None when there is not exactly
+    one), each count's commit a descendant of, and not, its predecessor's (from the lock
+    record's); bound to the last count."""
     from refute.selection.publication import fetch_push_runs  # noqa: PLC0415
 
     run.final()
@@ -1548,11 +1591,17 @@ def step_eligibility(run: Run) -> dict:
     _in_window(run)
     drn = drn_sectors(run.locked(lock, "drn"))
     zero = json.loads(run.locked(lock, "zero_count"))
-    rounds = []
+    rounds, before = [], run.load("lock-record")["_commit"]
     for c in count_steps(run):
-        push = push_record(c["_commit"], fetch_push_runs(REPOSITORY, c["_commit"], run.get_json))
-        rounds.append({"step": c["step"], "push_utc": push["timestamp_utc"],
-                       "queries": c["queries"]})  # fmt: skip
+        if c["_commit"] == before or not run.ancestor(before, c["_commit"]):
+            raise StepRefused(f"{c['step']} is not committed after its predecessor")
+        before = c["_commit"]
+        runs = fetch_push_runs(REPOSITORY, c["_commit"], run.get_json)
+        try:
+            push = push_record(c["_commit"], runs)["timestamp_utc"]
+        except StepRefused:
+            push = None
+        rounds.append({"step": c["step"], "push_utc": push, "queries": c["queries"]})
     out = []
     for s in SECTOR_PRIORITY:
         zwhy = zero_count_ok(zero, s, lock["timestamp_utc"])
@@ -1616,7 +1665,8 @@ def step_frame(run: Run, getter=None, sleep=time.sleep) -> dict:
             return run.blob(lock["lock_parent"], rel)
 
         excluded |= exposure_exclusions(json.loads(run.locked(lock, "exposed")),
-                                        lock["lock_parent"], record, parent_file)  # fmt: skip
+                                        lock["lock_parent"], record, parent_file,
+                                        exposed_tool(run.root))  # pinned (Run.lock)  # fmt: skip
     except (ValueError, KeyError, TypeError, OSError, StepRefused,
             subprocess.CalledProcessError) as exc:  # fmt: skip
         return unresolved(f"the exclusions do not check: {exc}")
@@ -1706,7 +1756,8 @@ def finished_walk(run: Run) -> tuple[dict, dict, list[dict], str]:
 
 def step_panel(run: Run, cpu=time.process_time) -> dict:
     """After the walk is pushed: the frozen panel of the replayed walk's admissions (each star's
-    sizing CPU checked before it runs, ELIG-V0519 item 3; the total recorded)."""
+    sizing CPU checked before it runs, ELIG-V0519 item 3; the total recorded). A cap stop is
+    written as the panel step with no panel, its reason and the CPU spent: a terminal stop."""
     run.final()
     lock = run.lock()
     _w, res, recs, last = finished_walk(run)
@@ -1717,7 +1768,8 @@ def step_panel(run: Run, cpu=time.process_time) -> dict:
                              run.cache / "lc", quality_bitmask(run.root),
                              journal_usage(recs)["cpu_s"], cpu)  # fmt: skip
     except CapReached as exc:
-        raise StepRefused(str(exc)) from exc
+        return run.write("panel", {"panel": None, "stop": str(exc),
+                                   "cpu_s": round(cpu() - c0, 6)})  # fmt: skip
     return run.write("panel", {"panel": panel, "cpu_s": round(cpu() - c0, 6)})
 
 
@@ -1747,24 +1799,29 @@ def claim_of(run: Run, lock: dict, p: dict) -> tuple[dict, dict]:
     return claim, {"commit": ev["commit"], "sha256": sha_bytes(raw), "approval": approval}
 
 
-def step_measure(run: Run, scorer=None, cpu=time.process_time) -> dict:
-    """The one attempt. Preflight (nothing written if it fails): no start record exists; before
-    the phase deadline; the lock pins; the panel's stars, in order, are the replayed walk's
-    admissions with their position records (``panel_identity``) and the panel is bound to that
-    walk and its journal; the claim and the launch approval; every product in the cache by
-    SHA-256. Then the start record and the header-only measurement journal are committed and
-    pushed (``measure-start``), and only then is the panel scored, once, in one batch (each star's
-    CPU checked before it, ELIG-V0519 item 3). The journal is then committed and pushed."""
+def step_measure(run: Run, scorer=None, cpu=time.process_time, sleep=time.sleep) -> dict:
+    """The one attempt. Preflight (nothing written if it fails): no start record exists, locally
+    or pushed; the lock pins; a panel; its stars, in order, are the replayed walk's admissions
+    with their position records (``panel_identity``) and the panel is bound to that walk and its
+    journal; the claim and the launch approval; every product in the cache by SHA-256; then,
+    last, before the phase deadline. Then the start record and the header-only measurement
+    journal are committed and pushed (``measure-start``); the panel is scored, once, in one batch
+    (each star's CPU checked before it, ELIG-V0519 item 3), only if the start's push run is read
+    and is before the phase deadline (otherwise the start stands unscored: interrupted). The
+    journal is then committed and pushed."""
+    from refute.selection.publication import fetch_push_runs  # noqa: PLC0415
+
     run.final()
     jrel = f"{RUN_DOC_REL}/{MEASURE_JOURNAL}"
-    if run.exists("measure-start") or run.committed(run.rel("measure-start")) or run.path(
-            jrel).exists():  # fmt: skip
+    srel = run.rel("measure-start")
+    if (run.exists("measure-start") or run.committed(srel) or run.pushed(srel)
+            or run.path(jrel).exists()):  # fmt: skip
         raise StepRefused("a measurement start exists: no second start (the run is interrupted)")
-    if run.now() >= parse_utc(PHASE_DEADLINE_UTC):
-        raise StepRefused("the phase deadline passed: no measurement starts")
     lock, p = run.lock(), run.load("panel")
     _w, res, recs, last = finished_walk(run)
     panel = p["panel"]
+    if panel is None:
+        raise StepRefused(f"the panel's sizing stopped ({p.get('stop')}): no measurement")
     positions = [r for r in recs if r.get("kind") == "position"]
     stars = [[s["class"], s["tic"], s["sector"], s["file"], s["product_sha256"], s["A"]]
              for s in panel["stars"]]  # fmt: skip
@@ -1779,12 +1836,27 @@ def step_measure(run: Run, scorer=None, cpu=time.process_time) -> dict:
             raise StepRefused(f"TIC {s['tic']}: product not in the cache ({exc})") from exc
     used = journal_usage(recs)
     used["cpu_s"] += float(p.get("cpu_s", 0.0))
+    deadline = parse_utc(PHASE_DEADLINE_UTC)
+    if run.now() >= deadline:
+        raise StepRefused("the phase deadline passed: no measurement starts")
     header = measure_header(panel, lock["lock_commit"])
     Journal(run.path(jrel), header, run.cache / "measure.lock").close()
     hsha = read_chain(run.path(jrel))[1]
     run.write("measure-start", {"lock_commit": lock["lock_commit"], "panel_sha256": p["_sha256"],
                                 "claim": claim, "journal_header_sha256": hsha,
                                 "utc": utc_text(run.now())}, also=(jrel,))  # fmt: skip
+    witness = None
+    for k in range(WITNESS_ATTEMPTS):
+        try:
+            commit = run.load("measure-start")["_commit"]
+            witness = push_record(commit, fetch_push_runs(REPOSITORY, commit, run.get_json))
+            break
+        except Exception:  # noqa: BLE001 (not read yet: no witness)
+            if k + 1 < WITNESS_ATTEMPTS:
+                sleep(WITNESS_WAIT_S)
+    if witness is None or parse_utc(witness["timestamp_utc"]) >= deadline:
+        why = "no push witness of the start before the phase deadline: it stands, unscored"
+        return {"state": "not scored", "reason": why}
     if scorer is None:
         from refute.packs.tess.screen_d5 import f1_c5 as scorer  # noqa: PLC0415
     reason = score_panel(panel, run.path(jrel), run.cache / "measure.lock", run.cache / "lc",
@@ -1797,10 +1869,11 @@ def step_measure(run: Run, scorer=None, cpu=time.process_time) -> dict:
 def step_results(run: Run, abandon: str | None = None) -> dict:
     """The decision (``harness19.decide`` under Path 2), written once, only from a terminal
     state: no eligible sector, an unresolved frame, or the release cutoff's captures not made in
-    their window (after it ended); a measurement start (complete or interrupted); or, with no
-    measurement start, the phase deadline passed or the maintainer's ``abandon_line`` decision
-    (verified through the API). Bound to the claim, both journals and the start record's push
-    run."""
+    their window (after it ended); a pushed measurement start (complete or interrupted; a start
+    committed but not pushed is a stop for the maintainer); the panel's sizing stopped on a cap;
+    or, with no measurement start, the phase deadline passed or the maintainer's
+    ``abandon_line`` decision (verified through the API). Bound to the claim, both journals and
+    the start record's push run."""
     run.final()
     lock = run.lock()
     upstream: list[str] = []
@@ -1820,11 +1893,16 @@ def step_results(run: Run, abandon: str | None = None) -> dict:
                               "is open")  # fmt: skip
         upstream.append("the release cutoff's captures were not made in their window")
     body: dict = {}
-    if run.committed(run.rel("measure-start")):  # the pushed history decides, not the local file
+    srel = run.rel("measure-start")
+    start_commit = run.pushed(srel)  # the pushed history decides, not the local file
+    if start_commit is None and (run.committed(srel) or run.exists("measure-start")):
+        raise StepRefused("a start record exists but is not pushed: stop for the maintainer")
+    if start_commit is not None:
         from refute.selection.publication import fetch_push_runs  # noqa: PLC0415
 
         p = run.load("panel")
         recs, mlast, st = [], None, None
+        body["start_commit"] = start_commit
         try:
             st = run.load("measure-start")
             body["start_push"] = push_record(st["_commit"], fetch_push_runs(
@@ -1843,6 +1921,8 @@ def step_results(run: Run, abandon: str | None = None) -> dict:
                  "measure_journal_sha256": mlast,
                  "walk_journal_sha256": p["panel"]["walk_journal_sha256"]}  # fmt: skip
         return run.write("results", body, prev="measure-start" if st else "panel")
+    if run.exists("panel") and run.load("panel")["panel"] is None:
+        upstream.append(f"the panel's sizing stopped: {run.load('panel')['stop']}")
     if not upstream:
         past = run.now() >= parse_utc(PHASE_DEADLINE_UTC)
         if not past and abandon is None:

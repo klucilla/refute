@@ -16,12 +16,14 @@ resume round 1's thread. Round 3 is the last round the block allows for the lock
 | 2 (budget 7) | `eae10fa4bb0b31bf044ac1817f30176534fc2261` | [`prompt-r2.md`](prompt-r2.md), 6,911 bytes, SHA-256 `dece6d0df537894e9e260fe5092647676e7ff2e0b1e786d1f598ab53f4642678` | [`answer-r2.md`](answer-r2.md), 10,404 bytes, SHA-256 `f2c65a7176a619de9441b0384a03f7fbaab65bd32fa3bfe4dbcb89caa0cdbcac` | `NOT_APPROVABLE` (6 blocking) |
 | 3 (budget 8) | `4e69333898e984b3800c8c0e71868eb13ff71454` | [`prompt-r3.md`](prompt-r3.md), 6,729 bytes, SHA-256 `21d52378b0f28e83925f09060247259aa04d0c06035773cf06d9734e51045b56` | [`answer-r3.md`](answer-r3.md), 8,862 bytes, SHA-256 `b19b441242ee30d9d9610aaeb79acff6faac9c5b91020b8e44288032568d7838` | `NOT_APPROVABLE` (8 blocking) |
 | 4 (budget 9; block DG) | `a63d06343942763dd2f3fa244cb840d912333d29` | [`prompt-r4.md`](prompt-r4.md), 6,335 bytes, SHA-256 `21e4236b40f12fbdc0ef85a09402d1c0eaa3003d3aad9b99890b348765c64016` | [`answer-r4.md`](answer-r4.md), 8,367 bytes, SHA-256 `6438328ba9f16f89f39e875971d3e40831529aa2a48a3871ab1eae475b050547` | `NOT_APPROVABLE`, `Q1: NO` (7 blocking) |
+| 5 (budget 10; block DH) | `d7f3e2a3ccb1843c842a6fdfeb35409cffbd5afd` | [`prompt-r5.md`](prompt-r5.md), 5,775 bytes, SHA-256 `5e66e5280d728d1d6ed952796eaf13031d2c8449c998657dbde10cbdbbd90d9d` | [`answer-r5.md`](answer-r5.md), 8,341 bytes, SHA-256 `f3f85cca32b035e51db2f95d054fb9cffa4ad3f88e8f3cc5d5411ac04b988d8c` | `NOT_APPROVABLE`, `Q1: NO` (7 blocking) |
 
-Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in rounds 2 to 4). Usage as
+Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in rounds 2 to 5). Usage as
 each run reports it (a resumed run reports the thread's running total): round 1, 997,420 input
 tokens (893,312 cached), 8,675 output (1,849 reasoning); round 2, 2,399,400 (2,240,256 cached),
 14,843 output (3,899 reasoning); round 3, 3,827,567 (3,622,784 cached), 20,344 output (5,584
-reasoning); round 4, 5,597,537 (5,134,592 cached), 27,058 output (8,900 reasoning).
+reasoning); round 4, 5,597,537 (5,134,592 cached), 27,058 output (8,900 reasoning); round 5,
+7,403,801 (6,637,056 cached), 33,076 output (11,410 reasoning).
 
 The answers' file links name the review checkout or the main folder; the files are the same as in
 the commits named above.
@@ -82,3 +84,26 @@ the lock and by the cutoff (a bulk-script timestamp only if MAST establishes tho
 
 No non-blocking finding needs the backlog (#59): Codex's one non-blocking note confirms the zero-count
 request and the L7 wording.
+
+## Round 5 (block DH): ELIG-V0519 applied, findings applied
+
+Block DH applied the maintainer's ELIG-V0519 (#218, comment 7390566088) and round 4's findings in
+`d7f3e2a3` (revision 5; the prompt lists the changes). Block DH allows rounds 10 to 12 of the
+budget, with the same blocking criterion. Codex answers `Q1: NO`: the implementation could forget
+a verified positive count, accept a later zero and leave the chronology unchecked; separately, a
+*first* public availability under the pool rule §2 needs evidence that visibility in the anonymous
+API is monotonic (MAST confirmation or dated API history). The seven blocking findings are applied
+in the next commit (revision 6); the monotonic-visibility point is listed in protocol section 10,
+item 1, for the maintainer.
+
+| # | Harm | Subject |
+| --- | --- | --- |
+| 1 | admit an ineligible star | a positive count is discarded when its companion query fails; `PUBLIC=5`, unfiltered `0` accepted |
+| 2 | admit an ineligible star | the count commits' order and the zero's and public count's chronology and push witnesses not checked |
+| 3 | lose a record | `caom_query` drops HTTP error bodies and non-UTF-8 bytes |
+| 4 | change a recorded outcome | `results` decides a start from local history, not pushed history |
+| 5 | change a recorded outcome | the deadline is checked before preflight; no push witness of the start before scoring |
+| 6 | admit an exposed star | `exposed_tics.py` is loaded without a runtime pin |
+| 7 | lose a record | a sizing stop on the CPU cap is not recorded |
+
+Non-blocking (to #59): check the release cutoff before each count POST, not once per round.
