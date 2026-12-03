@@ -356,8 +356,9 @@ def caom_query(sector: int, rights: str | None, now: Callable[[], dt.datetime] =
         out["status"], out["why"] = int(exc.code), f"HTTP {exc.code}"
         try:
             raw = exc.read()
-        except Exception:  # noqa: BLE001 (no body to keep)
-            raw = None
+        except Exception as exc2:  # noqa: BLE001 (keep a truncated read's bytes, if any)
+            partial = getattr(exc2, "partial", None)
+            raw = partial if isinstance(partial, bytes) else None
     except Exception as exc:  # noqa: BLE001 (a failed query is recorded; it is not evidence)
         out["why"] = f"{type(exc).__name__}: {exc}"[:200]
         partial = getattr(exc, "partial", None)  # a truncated read's bytes (IncompleteRead)
@@ -1274,6 +1275,10 @@ class StepRefused(Exception):  # noqa: N818 (a refusal, not a bug)
     """A step's precondition does not hold; nothing was written."""
 
 
+class NotPushed(StepRefused):
+    """A file's last commit is not in ``origin/main`` (committed locally, never pushed)."""
+
+
 def git_out(root: Path, *args: str) -> str:
     r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)  # noqa: S603, S607
     if r.returncode != 0:
@@ -1294,7 +1299,7 @@ def git_evidence(root: Path, rel: str, at: str | None = None) -> dict:
         raise StepRefused(f"{rel} differs from its committed blob")
     if subprocess.run(["git", "merge-base", "--is-ancestor", commit, "origin/main"], cwd=root,  # noqa: S603, S607
                       capture_output=True, check=False).returncode != 0:  # fmt: skip
-        raise StepRefused(f"{rel}: commit {commit} is not pushed")
+        raise NotPushed(f"{rel}: commit {commit} is not pushed")
     return {"path": rel, "commit": commit}
 
 
@@ -1936,6 +1941,8 @@ def step_results(run: Run, abandon: str | None = None) -> dict:
             recs, mlast = read_chain(run.path(jrel))
             if sha_bytes(raw.split(b"\n", 1)[0]) != st["journal_header_sha256"]:
                 raise JournalError("the journal does not begin with the started header")
+        except NotPushed as exc:  # e.g. a closure whose push failed: never pushed with results
+            raise StepRefused(f"committed but not pushed ({exc}): stop for the maintainer") from exc
         except (StepRefused, OSError, JournalError, ValueError) as exc:
             recs, mlast = [], None  # lost or differing state: interrupted, never rescored
             body["start_problem"] = str(exc)[:300]

@@ -389,10 +389,20 @@ def test_caom_query_records_the_response_and_never_raises():
     def truncated(url, body, timeout):  # round 6, finding 2: a truncated read keeps its bytes
         raise http.client.IncompleteRead(b'{"status"', 40)
 
-    times = iter([r.parse_utc(A1)] * 2)
+    times = iter([r.parse_utc(A1)] * 4)
     q = r.caom_query(110, None, lambda: next(times), truncated)
     assert q["why"].startswith("IncompleteRead") and q["response_text"] == '{"status"'
     assert q["response_sha256"] == hashlib.sha256(b'{"status"').hexdigest() and q["count"] is None
+
+    class Cut(io.BytesIO):
+        def read(self, *a):
+            raise http.client.IncompleteRead(b"bus", 9)
+
+    def cut_error(url, body, timeout):
+        raise urllib.error.HTTPError(url, 503, "busy", {}, Cut())
+
+    q = r.caom_query(110, None, lambda: next(times), cut_error)
+    assert q["status"] == 503 and q["response_text"] == "bus" and q["count"] is None
 
 
 @pytest.mark.parametrize(
@@ -1209,8 +1219,10 @@ class RunWorld:
         return ((ROOT if commit == PARENT else self.root) / rel).read_bytes()
 
     def evidence(self, rel, at=None):
-        if rel in self.unpushed or not (self.root / rel).exists():
-            raise r.StepRefused(f"{rel}: not pushed")
+        if rel in self.unpushed:
+            raise r.NotPushed(f"{rel}: not pushed")
+        if not (self.root / rel).exists():
+            raise r.StepRefused(f"{rel}: never committed")
         return {"path": rel, "commit": at or hashlib.sha1(rel.encode()).hexdigest()}
 
     def publish(self, paths, msg):
@@ -1449,6 +1461,10 @@ def test_a_start_witnessed_late_is_never_scored_and_a_local_start_is_a_stop(tmp_
     assert got == {"state": "closed", "reason": "start witness unavailable"} and scorer.n == 0
     assert sleeps == [r.WITNESS_WAIT_S] * (r.WITNESS_ATTEMPTS - 1)
     w.clock[0] = r.parse_utc(r.PHASE_DEADLINE_UTC)
+    w.unpushed.add(jrel)  # the closure committed, its push failed: a stop, never a guess
+    with pytest.raises(r.StepRefused, match="committed but not pushed"):
+        r.step_results(w.run)
+    w.unpushed.clear()
     res = r.step_results(w.run)  # the API is back: the reason is still the recorded one
     assert res["closure"] == "start witness unavailable"
     assert res["decision"]["measurement"] == "interrupted"
