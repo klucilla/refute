@@ -108,7 +108,7 @@ def test_pool_seed_is_the_sha256_of_the_lowercase_commit():
     assert h.pool_seed(commit) == want == h.pool_seed(commit.lower())
     text = flat(POOL_RULE.read_text(encoding="utf-8"))
     assert "lowercase SHA-256 hex digest of the UTF-8 lowercase lock commit ID" in text
-    for bad in ("", "abc", commit[:-1], commit + "0", "g" * 40, None):
+    for bad in ("", "abc", commit[:-1], commit + "0", "g" * 40, None, commit + "\n", " " + commit):
         with pytest.raises(ValueError):
             h.pool_seed(bad)
 
@@ -131,6 +131,10 @@ def test_walk_order_refuses_a_duplicate_or_a_bad_seed():
         h.walk_order(SEED, [5, "TIC 0005"])
     with pytest.raises(ValueError):
         h.walk_order(SEED.upper(), [5])
+    with pytest.raises(ValueError):
+        h.walk_order(SEED + "\n", [5])  # a trailing newline would change every digest
+    # a TIC is stripped and canonicalized to an integer, so surrounding space never reaches a digest
+    assert h.walk_order(SEED, ["TIC 5\n", 7]) == h.walk_order(SEED, [5, 7])
 
 
 def test_the_frame_takes_each_tic_once_at_its_earliest_sector():
@@ -197,6 +201,24 @@ def test_walk_stops_at_the_cutoff_or_the_frame_and_reports_the_shortfall():
     assert got["deciding_short"] == ["active", "quiet"]
     got = h.walk([1, 2, 3], _reader(classes), path=2, cutoff_reached=lambda: False, quota=3)
     assert got["stop"] == "frame exhausted" and got["deciding_short"] == ["quiet"]
+
+
+def test_a_walk_stop_from_the_reader_or_the_cutoff_propagates():
+    """A deadline, cap or integrity stop is never consumed as a failed read."""
+
+    def read(tic):
+        if tic == 2:
+            raise h.WalkStop("cap reached")
+        return {"class": "quiet", "A": None, "reason": None}
+
+    with pytest.raises(h.WalkStop, match="cap reached"):
+        h.walk([1, 2, 3], read, path=1, cutoff_reached=lambda: False, quota=5)
+
+    def cutoff():
+        raise h.WalkStop("integrity")
+
+    with pytest.raises(h.WalkStop, match="integrity"):
+        h.walk([1], _reader({1: "quiet"}), path=1, cutoff_reached=cutoff)
 
 
 def test_walk_requires_a_path_and_refuses_a_repeated_tic_or_an_unknown_class():
@@ -275,6 +297,54 @@ def test_size_star_losses_exhausted_invalid_depth_and_missing_reference(monkeypa
     monkeypatch.setattr(h.sp, "reference_terms", lambda *a: dict(nan_ref))
     missing = h.size_star(t, f, s, SEED, 7)
     assert {r["loss"] for r in missing["slots"]} == {"missing sizing reference"}
+
+
+def test_a_fixed_manifest_r_geometry_and_input_hash():
+    """Fixed values (computed once by `.cache/v0519dd/golden.py` against the pinned s3_panel.py and
+    pasted), so that a drift in the reused helpers cannot hide behind a test that calls them."""
+    t = sector_times(2000.0, 2.0, 13.2)
+    seed = int(hashlib.sha256(b"v0519 fixture").hexdigest()[:16], 16)
+    assert seed == 7926257428808241151
+    assert h.sp.draw_geometry(t, seed) == {
+        "period_days": 1.750362482226262,
+        "t0_btjd": 2000.4011503770541,
+        "draws": 1,
+        "exhausted": False,
+        "good_epochs_odd": 8,
+        "good_epochs_even": 8,
+    }
+    tt = 2000.0 + np.arange(4000) * (2.0 / 1440.0)
+    f = 1.0 + 1e-4 * np.sin(np.arange(4000) / 7.0)
+    s = np.full(4000, 6e-4)
+    f_in = h.sp.inject(tt, f, 1.5, 2000.4, {"odd": 0.0125, "even": 0.0025})
+    assert int(h.sp.in_box(tt, 1.5, 2000.4).sum()) == 300
+    want = "f3140d1151e6818d6563095636ecadaab278dbbb6acc1df4d3d4d53fa1a670a0"
+    assert h.sp.input_sha256(tt, f_in, s) == want
+
+
+def _at_ceiling(target):
+    """The largest sigma_ref whose red depth, as the harness computes it, is exactly 0.20, and the
+    next float above it."""
+    x = 0.2 / (target + 2.0)
+    for _ in range(64):
+        red = target * x + 2.0 * x
+        if red == 0.2:
+            break
+        x = np.nextafter(x, np.inf if red < 0.2 else -np.inf)
+    else:
+        pytest.fail("no float gives exactly 0.20")
+    y = np.nextafter(x, np.inf)
+    while target * y + 2.0 * y == 0.2:
+        x, y = y, np.nextafter(y, np.inf)
+    return float(x), float(y)
+
+
+@pytest.mark.parametrize(("target", "deeper"), [(12.5, "odd"), (22.5, "even")])
+def test_the_depth_ceiling_is_inclusive_at_exactly_0_20(target, deeper):
+    x, y = _at_ceiling(target)
+    got = h.slot_arms(x, target, deeper)
+    assert got["evaluable"] and got["arms"]["red"][deeper] == 0.2
+    assert h.slot_arms(y, target, deeper)["loss"] == "invalid depth"
 
 
 def test_slot_arms_valid_depth_boundary():
@@ -471,7 +541,53 @@ def test_an_interrupted_measurement_or_an_upstream_cause_is_inconclusive():
     got = h.decide(_panel(), path=1, measurement="complete", upstream_inconclusive=["no sector"])
     assert got["check"] == "INCONCLUSIVE" and got["inconclusive_reasons"] == ["no sector"]
     with pytest.raises(ValueError):
-        h.decide(_panel(), path=1, measurement="not run")
+        h.decide(_panel(), path=1, measurement="never")
+
+
+def test_a_measurement_not_run_has_no_gates_and_keeps_its_counts():
+    """Charter section 5: measurement `not run` is recorded apart from the check; the check is
+    INCONCLUSIVE for an upstream cause or a short deciding quota."""
+    empty = {"quiet": [{"tic": t, "rows": []} for t in range(1, 101)],
+             "active": [{"tic": t, "rows": []} for t in range(10_001, 10_101)]}  # fmt: skip
+    got = h.decide({}, path=1, measurement="not run", upstream_inconclusive=["no eligible sector"])
+    assert got["measurement"] == "not run" and got["check"] == "INCONCLUSIVE"
+    assert got["inconclusive_reasons"][0] == "no eligible sector"
+    assert all(got["classes"][c]["gates"] is None for c in h.CLASSES)
+    assert got["deciding_gates_not_passed"] == []
+    short = {"quiet": empty["quiet"][:42], "active": empty["active"]}
+    got = h.decide(short, path=2, measurement="not run")
+    assert got["check"] == "INCONCLUSIVE"
+    assert got["inconclusive_reasons"] == ["quiet: short quota (42 of 100 stars)"]
+    assert got["classes"]["quiet"]["counts"]["null"]["planned"] == 42 * 20
+    assert got["classes"]["active"]["stars"] == 100
+    got = h.decide(empty, path=1, measurement="not run")
+    assert got["check"] == "not run" and got["inconclusive_reasons"] == []
+    assert got["classes"]["quiet"]["counts"]["red"]["planned"] == 2000
+    assert got["classes"]["quiet"]["counts"]["red"]["lost_missing"] == 2000
+    assert all(got["classes"][c]["gates"] is None for c in h.CLASSES)
+
+
+def _red_panel(rej):
+    return _panel(quiet=_stars(100, 1, red=(rej, 0)))
+
+
+RED_CASES = [(1, 61, "pass"), (1, 60, "fail"), (2, 61, "pass"), (2, 60, "fail")]
+COVERAGE_CASES = [(1, 199, "pass"), (1, 200, "fail"), (2, 199, "pass"), (2, 200, "fail")]
+
+
+@pytest.mark.parametrize(("path", "rej", "check"), RED_CASES)
+def test_the_aggregate_check_at_the_red_boundary(path, rej, check):
+    got = h.decide(_red_panel(rej), path=path, measurement="complete")
+    assert got["check"] == check
+    assert got["deciding_gates_not_passed"] == ([] if check == "pass" else ["quiet red"])
+
+
+@pytest.mark.parametrize(("path", "lost", "check"), COVERAGE_CASES)
+def test_the_aggregate_check_at_the_coverage_boundary(path, lost, check):
+    stars = _stars(100, 1, null=(0, lost), red=(61, lost))
+    got = h.decide(_panel(quiet=stars), path=path, measurement="complete")
+    assert got["check"] == check
+    assert got["deciding_gates_not_passed"] == ([] if check == "pass" else ["quiet coverage"])
 
 
 def test_a_missing_row_is_lost_and_a_harness_loss_is_counted_apart():

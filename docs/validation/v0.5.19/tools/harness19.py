@@ -102,19 +102,26 @@ C_L = 199  # coverage: pass iff at most 199 lost rows in each gated arm
 ARMS = ("null", "red")
 CLASSES = ("quiet", "active")
 PATHS = (1, 2)
+MEASUREMENT_STATES = ("complete", "interrupted", "not run")
 QUIET_BELOW = sc.QUIET_BELOW  # 1.5 (the pool rule, section 5)
 ACTIVE_FROM = sc.ACTIVE_FROM  # 3.0
 BOX_DAYS = sp.BOX_DAYS  # 2.5 hours
 DEPTH_MAX = sp.DEPTH_MAX  # 0.20
 MODE = "am2"  # the product's own pipeline: AM2 inside correction 5
 
-HEX40 = re.compile(r"^[0-9a-fA-F]{40}$")
-HEX64 = re.compile(r"^[0-9a-f]{64}$")
-TIC_TEXT = re.compile(r"^(?:TIC)?\s*(\d+)$")
+HEX40 = re.compile(r"[0-9a-fA-F]{40}")  # always with fullmatch: no trailing newline passes
+HEX64 = re.compile(r"[0-9a-f]{64}")
+TIC_TEXT = re.compile(r"(?:TIC)?[ ]*([0-9]+)")
 
 
 class HarnessRefused(Exception):  # noqa: N818 (a refusal, not a bug)
     """A check before a scorer call failed: nothing is scored."""
+
+
+class WalkStop(Exception):  # noqa: N818 (a stop, not a bug)
+    """Raised by the runner's ``read_class`` or ``cutoff_reached`` for a stop that must end the
+    walk (a deadline, a cap, an integrity failure): ``walk`` re-raises it instead of logging it as
+    a read failure that consumes the position."""
 
 
 # --- the pool (the pool rule, sections 3 and 5) -------------------------------------------------
@@ -128,7 +135,7 @@ def canonical_tic(raw: str | int) -> int:
     if isinstance(raw, int | np.integer):
         tic = int(raw)
     else:
-        m = TIC_TEXT.match(str(raw).strip())
+        m = TIC_TEXT.fullmatch(str(raw).strip())
         if not m:
             raise ValueError(f"not a TIC: {raw!r}")
         tic = int(m.group(1))
@@ -139,13 +146,13 @@ def canonical_tic(raw: str | int) -> int:
 
 def pool_seed(lock_commit: str) -> str:
     """The lowercase SHA-256 hex digest of the UTF-8 lowercase lock commit ID."""
-    if not isinstance(lock_commit, str) or not HEX40.match(lock_commit):
+    if not isinstance(lock_commit, str) or not HEX40.fullmatch(lock_commit):
         raise ValueError("the lock commit ID must be 40 hexadecimal digits")
     return hashlib.sha256(lock_commit.lower().encode("utf-8")).hexdigest()
 
 
 def _check_seed(seed: str) -> None:
-    if not isinstance(seed, str) or not HEX64.match(seed):
+    if not isinstance(seed, str) or not HEX64.fullmatch(seed):
         raise ValueError("the seed must be 64 lowercase hexadecimal digits")
 
 
@@ -226,7 +233,8 @@ def walk(
 ) -> dict:
     """Walk each TIC once in order. ``read_class(tic)`` reads the TIC's assigned product and
     returns ``classify_curve``'s record (a class of ``None`` with its reason for a missing,
-    unreadable or unusable product); an exception it raises is logged and consumes the position.
+    unreadable or unusable product); an exception it raises is logged and consumes the position,
+    except ``WalkStop``, which ends the walk and propagates (as from ``cutoff_reached``).
     ``cutoff_reached()`` is asked before each position. Path 1 stops when both quotas are full,
     Path 2 when the quiet quota is full; both stop at frame exhaustion or the cutoff."""
     _check_path(path)
@@ -251,6 +259,8 @@ def walk(
         seen.add(tic)
         try:
             got = read_class(tic)
+        except WalkStop:
+            raise
         except Exception as exc:  # any read failure is logged and consumes the position
             got = {"class": None, "A": None, "reason": f"read failed: {type(exc).__name__}"}
         cls = got.get("class")
@@ -445,15 +455,23 @@ def decide(
     upstream_inconclusive: Iterable[str] = (),
 ) -> dict:
     """The check. ``results`` maps each class to its admitted stars (``{"tic", "rows"}``, in walk
-    order); ``measurement`` is ``complete`` or ``interrupted``; ``upstream_inconclusive`` names
-    earlier causes (no eligible sector, an unresolved frame). The check is ``INCONCLUSIVE`` for
-    any upstream cause, a short deciding quota, zero assessed rows in a deciding arm or an
-    interrupted measurement; otherwise ``fail`` on any deciding gate miss and ``pass`` when every
-    deciding gate passes (Path 1: six gates; Path 2: the quiet class's three). Gates are reported
-    in every case; under Path 2 the active class's are descriptive."""
+    order); the runner passes every admitted TIC, with empty rows where it has none, so that an
+    omitted result cannot erase planned rows. ``measurement`` is ``complete``, ``interrupted`` or
+    ``not run`` (it never started); ``upstream_inconclusive`` names earlier causes (no eligible
+    sector, an unresolved frame).
+
+    The measurement's status is kept apart from the check (the charter, section 5). The check is
+    ``INCONCLUSIVE`` for any upstream cause, a short deciding quota, zero assessed rows in a
+    deciding arm of a started measurement or an interrupted measurement; otherwise ``fail`` on any
+    deciding gate miss and ``pass`` when every deciding gate passes (Path 1: six gates; Path 2:
+    the quiet class's three). A measurement ``not run`` has no gates (``None``) and its check is
+    ``INCONCLUSIVE`` when an upstream cause or a short deciding quota explains it, ``not run``
+    otherwise; its counts (stars and planned rows) are still reported. Gates of a started
+    measurement are reported in every case; under Path 2 the active class's are descriptive."""
     _check_path(path)
-    if measurement not in ("complete", "interrupted"):
-        raise ValueError("measurement must be 'complete' or 'interrupted'")
+    if measurement not in MEASUREMENT_STATES:
+        raise ValueError(f"measurement must be one of {MEASUREMENT_STATES}")
+    started = measurement != "not run"
     if set(results) - set(CLASSES):
         raise ValueError(f"unknown class in {sorted(results)}")
     all_tics = [canonical_tic(st["tic"]) for c in CLASSES for st in results.get(c, [])]
@@ -467,20 +485,24 @@ def decide(
         if len(stars) > G:
             raise ValueError(f"{cls}: {len(stars)} stars, more than G = {G}")
         counts = {arm: arm_counts(stars, arm) for arm in ARMS}
-        gates = class_gates(counts["null"], counts["red"])
+        gates = class_gates(counts["null"], counts["red"]) if started else None
         classes[cls] = {"stars": len(stars), "role": "deciding" if cls in deciding else
                         "descriptive", "counts": counts, "gates": gates}  # fmt: skip
         if cls in deciding:
             if len(stars) < G:
                 reasons.append(f"{cls}: short quota ({len(stars)} of {G} stars)")
             for arm in ARMS:
-                if counts[arm]["assessed"] == 0:
+                if started and counts[arm]["assessed"] == 0:
                     reasons.append(f"{cls} {arm}: zero assessed rows")
     if measurement == "interrupted":
         reasons.append("interrupted measurement")
-    failed = [f"{c} {g}" for c in deciding for g, v in classes[c]["gates"].items() if v != "pass"]
+    failed = [
+        f"{c} {g}" for c in deciding for g, v in (classes[c]["gates"] or {}).items() if v != "pass"
+    ]
     if reasons:
         check = "INCONCLUSIVE"
+    elif not started:
+        check = "not run"
     elif failed:
         check = "fail"
     else:
