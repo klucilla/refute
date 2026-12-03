@@ -1,12 +1,14 @@
-"""v0.5.19 blocks DF and DG (#218, #224): writes the lock's draft protocol, ``protocol-draft.md``.
+"""v0.5.19 blocks DF, DG and DH (#218, #224): writes the lock's draft protocol,
+``protocol-draft.md``.
 
 L1 and L2 are copied from the stored freeze review (``answer.md``, section 9) and asserted equal;
-the maintainer's LOCKPREP-V0519 items are copied from the stored approval record and its body's
-SHA-256 checked; every SHA-256 is computed here from the files; the locked parameters are read
-from ``runner19.py`` and Manifest R; the cutoff evidence and the pre-lock zero count are read from
-the committed sources records. Nothing is typed from memory. Labels: ``exploratory``,
-``method_status: not_validated``. Revisions 2 and 3 applied Codex lock rounds 1 and 2; revision 4
-(block DG) applies LOCKPREP-V0519 items 1 to 4 and 6.
+the maintainer's LOCKPREP-V0519 and ELIG-V0519 items are copied from the stored approval records
+and their bodies' SHA-256 checked; every SHA-256 is computed here from the files; the locked
+parameters are read from ``runner19.py`` and Manifest R; the cutoff evidence and the pre-lock zero
+count are read from the committed sources records. Nothing is typed from memory. Labels:
+``exploratory``, ``method_status: not_validated``. Revisions 2 and 3 applied Codex lock rounds 1
+and 2; revision 4 (block DG) applies LOCKPREP-V0519 items 1 to 4 and 6; revision 5 (block DH)
+applies ELIG-V0519 items 1 to 4.
 
     python build_protocol.py [<exposed-tics draft json>]
 """
@@ -36,6 +38,7 @@ CAOM_CHECK2 = f"{SRC}/caom-release-check-2-2026-12-03.json"
 CAOM_FIELDS = f"{SRC}/caom-fields-2026-12-03.json"
 CAOM_RIGHTS = f"{SRC}/caom-rights-case-2026-12-03.json"
 LOCKPREP = f"{SRC}/lockprep-v0519.json"
+ELIG = f"{SRC}/elig-v0519.json"
 ZERO = r.LOCKED_FILES["zero_count"]
 EXPOSED_DRAFT = ".cache/v0519df/exposed-tics-draft3.json"
 TOOLS = "docs/validation/v0.5.19/lock/tools"
@@ -57,6 +60,7 @@ HASHED = [
     "docs/plans/v0.5.19-charter.md",
     ANSWER,
     LOCKPREP,
+    ELIG,
     ZERO,
     EVIDENCE,
     CAOM_CHECK,
@@ -84,21 +88,23 @@ def verbatim(text: str, label: str) -> str:
     return m.group(1)
 
 
-def lockprep_items() -> tuple[dict, dict[int, str]]:
-    """The stored LOCKPREP-V0519 record and its numbered items, its body's SHA-256 checked."""
-    rec = json.loads((ROOT / LOCKPREP).read_text(encoding="utf-8"))
+def approval_items(rel: str, first_line: str, n: int) -> tuple[dict, dict[int, str]]:
+    """A stored approval record (its body's SHA-256 checked, unedited, by the approver, with the
+    expected first line) and its numbered items 1 to ``n``."""
+    rec = json.loads((ROOT / rel).read_text(encoding="utf-8"))
     body = rec["body"]
     if hashlib.sha256(body.encode("utf-8")).hexdigest() != rec["body_sha256"]:
-        raise SystemExit("refused: the LOCKPREP-V0519 body does not match its SHA-256")
-    if body.splitlines()[0] != rec["first_line"] or rec["created_at"] != rec["updated_at"]:
-        raise SystemExit("refused: the LOCKPREP-V0519 record is not the unedited comment")
+        raise SystemExit(f"refused: the {rel} body does not match its SHA-256")
+    if (body.splitlines()[0] != rec["first_line"] or rec["first_line"] != first_line
+            or rec["created_at"] != rec["updated_at"] or rec["author"] != r.APPROVER):  # fmt: skip
+        raise SystemExit(f"refused: {rel} is not the maintainer's unedited comment")
     items = {}
     for ln in body.splitlines():
         m = re.match(r"(\d+)\. (.+)$", ln)
         if m:
             items[int(m.group(1))] = m.group(2)
-    if sorted(items) != [1, 2, 3, 4, 5, 6]:
-        raise SystemExit("refused: LOCKPREP-V0519 does not hold items 1 to 6")
+    if sorted(items) != list(range(1, n + 1)):
+        raise SystemExit(f"refused: {rel} does not hold items 1 to {n}")
     return rec, items
 
 
@@ -106,7 +112,8 @@ def main() -> int:
     answer = (ROOT / ANSWER).read_text(encoding="utf-8")
     l1, l2 = verbatim(answer, "L1"), verbatim(answer, "L2")
     assert f'"{l1}"' in answer and f'"{l2}"' in answer
-    prep, items = lockprep_items()
+    prep, items = approval_items(LOCKPREP, "LOCKPREP-V0519 cfbbc81b", 6)
+    elig, eitems = approval_items(ELIG, "ELIG-V0519 2a142b97", 4)
     bitmask = r.quality_bitmask()
     if h.pinned_problems():
         raise SystemExit("refused: a pinned file differs")
@@ -135,10 +142,12 @@ def main() -> int:
     w("# v0.5.19 lock: draft protocol (DRAFT, not a lock)")
     w("")
     w("> **Draft for the lock approval (charter §6.4); no lock hash, no seed, no ranking.** Written "
-      "in blocks DF and DG (#218, #224) under ADOPT-V0519; revisions 2 and 3 applied Codex lock "
-      "rounds 1 and 2; revision 4 applies the maintainer's LOCKPREP-V0519 (section 1a). Labels: "
+      "in blocks DF, DG and DH (#218, #224) under ADOPT-V0519; revisions 2 and 3 applied Codex "
+      "lock rounds 1 and 2; revision 4 applies the maintainer's LOCKPREP-V0519 (section 1a); "
+      "revision 5 applies the maintainer's ELIG-V0519 (section 1b). Labels: "
       "`exploratory`, `method_status: not_validated` until the lock. Generated by "
-      "`lock/tools/build_protocol.py`: L1, L2 and the LOCKPREP-V0519 items are copied from their "
+      "`lock/tools/build_protocol.py`: L1, L2 and the LOCKPREP-V0519 and ELIG-V0519 items are "
+      "copied from their "
       "stored records and checked, every SHA-256 is computed from the file, every parameter is "
       "read from `runner19.py`, Manifest R or the committed sources records. What the lock still "
       "needs is listed in section 10.")  # fmt: skip
@@ -163,7 +172,30 @@ def main() -> int:
     o.pop()
     w("")
     w("Item 5 sets the Codex rounds of block DG (budget rounds 9 to 11) and their blocking "
-      "criterion; it is not a rule of the run.")  # fmt: skip
+      "criterion; it is not a rule of the run. Item 2's eligibility evidence (the release-note "
+      "index or the bulk script as the upper bound) is replaced by ELIG-V0519 item 1 (section "
+      "1b); its pre-lock zero count stays.")  # fmt: skip
+    w("")
+    w("## 1b. The maintainer's eligibility decision (ELIG-V0519; binding)")
+    w("")
+    w(f"[#218, comment {elig['id']}]({elig['url']}), by {elig['author']}, {elig['created_at']}, "
+      f"unedited; stored in `{ELIG}` (body SHA-256 `{elig['body_sha256']}`). Items 1 to 4, "
+      "verbatim:")  # fmt: skip
+    w("")
+    for n in (1, 2, 3, 4):
+        w(f"> {n}. {eitems[n]}")
+        w(">")
+    o.pop()
+    w("")
+    w("Item 4's Codex rounds (budget rounds 10 to 12) are not a rule of the run. The findings it "
+      "names are applied in `runner19.py` (schema `refute-v0519-runner-5`): 2, a product "
+      "validator's unexpected error is a runner defect, never a consumed position; 3, the "
+      "transfer deadline is also checked after the body is read; 4, the results decide a started "
+      "measurement from the committed history, and a lost start record or journal makes it "
+      "interrupted; 5, the panel's stars must equal the replayed walk's admissions with their "
+      "position records; 6, no measurement starts at or after the phase deadline; 7, each "
+      "exposure gap's excluded TICs are read from its authenticated record, and the required "
+      "records are recomputed by `exposed_tics.required_check` on the lock parent's files.")  # fmt: skip
     w("")
     w("## 2. L1, σ_ref (binding; verbatim from the freeze review)")
     w("")
@@ -193,6 +225,22 @@ def main() -> int:
     w(f"| Walk-completion cutoff (UTC) | `{r.WALK_CUTOFF_UTC}` |")
     w(f"| Phase deadline (UTC; recorded by LOCKPREP-V0519 item 6) | `{r.PHASE_DEADLINE_UTC}` |")
     w(
+        f'| "Publicly available" (ELIG-V0519 item 1; declared by the lock) | {r.PUBLICLY_AVAILABLE} |'
+    )
+    w(f"| Count queries (`runner19.caom_query`) | an anonymous POST to `{r.CAOM_URL}` (no token) of "
+      "`runner19.caom_request` (CAOM `COUNT_BIG(*)` of TESS SPOC timeseries of the sector with "
+      "`t_exptime` 119 to 121 s), once with `dataRights` `PUBLIC` and once with no rights filter; "
+      "each stored whole: the request, the URL, the UTC times before the request and after the "
+      f"body, the HTTP status, the response text and its SHA-256; one socket operation at most "
+      f"{r.SOCKET_S:g} s. A count is evidence only if HTTP 200, its request is the locked one and "
+      "it re-derives from the stored text (`count_of_query`) |")  # fmt: skip
+    w(f"| Per-star CPU check (ELIG-V0519 item 3) | before each panel star is sized and each star is "
+      "scored: the CPU used so far plus the largest per-star cost measured in this run (before the "
+      f"first star, the locked bound: {r.SIZE_CPU_RESERVE_S:g} CPU-s for sizing, "
+      f"{r.MEASURE_CPU_RESERVE_S:g} CPU-s for scoring) must stay within {r.CAP_STOP_FRACTION:.0%} "
+      "of the CPU cap (`runner19.star_cpu_check`); otherwise the work stops (sizing: no panel; "
+      "scoring: the journal closes `cap reached`). No launcher-level control |")  # fmt: skip
+    w(
         f"| Quality bitmask | {bitmask} (Manifest R's `read.quality_bitmask_value`, read from the file) |"
     )
     w(f"| Capture window and retries | an attempt starts and completes within {r.CAPTURE_WINDOW_S // 3600} h "
@@ -214,8 +262,8 @@ def main() -> int:
       f"bytes, disk {r.CAPS['disk_bytes']:,} bytes; the work stops before a step that could pass "
       f"{r.CAP_STOP_FRACTION:.0%} of a cap; reserved before each step: {r.FETCH_ATTEMPTS} product "
       f"bounds of download and {r.WALK_CPU_RESERVE_S:g} CPU-s per walk position, "
-      f"{r.SIZE_CPU_RESERVE_S:g} CPU-s per panel star, {r.MEASURE_CPU_RESERVE_S:g} CPU-s per "
-      "measured star. **No cap raise in code** (LOCKPREP item 4): reaching a cap stops the work |")  # fmt: skip
+      "and the per-star CPU check above for each panel star and measured star. **No cap raise in "
+      "code** (LOCKPREP item 4): reaching a cap stops the work |")  # fmt: skip
     w(f"| Batches | a walk batch pauses after {r.BATCH_SECONDS // 60} min (never a consumed "
       "position); the measurement is **one batch**, attended (LOCKPREP item 3: the registered "
       "exception to the 30-minute batch rule) |")  # fmt: skip
@@ -239,27 +287,41 @@ def main() -> int:
       "`refute.selection.publication.fetch_push_runs`), the lock commit's parent, the SHA-256 of "
       "each locked file, the pins (`runner19.py` and `harness19.py` as committed in the lock, and "
       "the `refute-code-1` code hash of the lock commit's tree, `runner19.lock_tree_code_hash`), "
-      "and the seed. It is committed and pushed before any TIC is ranked.")  # fmt: skip
+      "and the seed. It is committed and pushed before any TIC is ranked, and the driver then "
+      "runs the first post-lock count at once (`lock-record` writes both, before anything "
+      "else).")  # fmt: skip
     w("")
-    w("**Eligibility (pool rule §2 under LOCKPREP item 2; `runner19.zero_count_ok`, "
-      "`sector_eligibility`, `step_eligibility`; decided and committed at the release cutoff, "
-      "inside its capture window, before any TIC is extracted).** A sector of the priority is "
-      "**eligible** only if (a) the locked release-note index parsed whole and does not list it; "
-      "(b) the pre-lock zero count, committed before the lock, shows zero SPOC 2-minute "
-      "timeseries for it both with `dataRights` `PUBLIC` and with no rights filter, each count "
-      "re-derived from its stored response text (its SHA-256 checked), its request equal to "
-      "`runner19.caom_request`, HTTP 200, and completed before the lock timestamp; and (c) its "
-      f"bulk script `tesscurl_sector_<S>_lc.sh`, captured complete inside the release cutoff's "
-      "window, carries a Last-Modified strictly after the lock, at or before the release cutoff, "
-      "and not after its own capture (MAST lists the products publicly after the lock, by the "
-      f"cutoff). A script that answers 404 on all {r.CAPTURE_ATTEMPTS} attempts: **not eligible** "
-      "(nothing listed by the cutoff); listed in the locked index, a count that is not a checked "
-      "zero, or a Last-Modified at or before the lock or after the cutoff: **not eligible**. "
-      "Anything missing, ambiguous or conflicting (the index without a whole parse, a script not "
-      "captured for another reason, no dated Last-Modified, a date after its capture): "
-      "**unresolved** (not eligible). `t_obs_release` is not used. No eligible sector leaves the "
-      "check `INCONCLUSIVE`. The bulk script is kept by its SHA-256 and parsed only by the frame "
-      "step.")  # fmt: skip
+    w("**Post-lock counts (ELIG-V0519 item 1 (b) and (c); `runner19.step_count`).** The first "
+      "count runs right after the lock record; later ones are run by `runner19.py count` until "
+      "each priority sector has a public count, never at or after the release cutoff and never "
+      "after the eligibility is written. Each is one round of the two count queries for each "
+      "priority sector without a public observation yet, written once as the step "
+      f"`{r.RUN_DOC_REL}/count-NNN.json` (`count-001`, `count-002`, ...; the first bound to the "
+      "lock record, each later one to the one before), with the declared definition, and "
+      "committed and pushed like every step: its push run's `created_at` witnesses its time. A "
+      "count committed but missing locally is a stop for the maintainer.")  # fmt: skip
+    w("")
+    w("**Eligibility (pool rule §2 under ELIG-V0519 item 1; `runner19.zero_count_ok`, "
+      "`observation`, `sector_eligibility`, `step_eligibility`; decided and committed at the "
+      "release cutoff, inside its capture window, before any TIC is extracted).** An observation "
+      "of a sector is one count round's two queries for it, both checked (`count_of_query`); a "
+      "failed or unchecked query is no evidence either way. It is a **zero** observation when "
+      "both counts are zero and **public** when the `PUBLIC` count is above zero. A sector of the "
+      "priority is **eligible** only if (a) the locked release-note index parsed whole and does "
+      "not list it; (b) the pre-lock zero count, committed before the lock, is a zero observation "
+      "completed before the lock timestamp; and (c) among the post-lock count steps, in their "
+      "committed order, its first public observation was completed at or before the release "
+      "cutoff, its step's push run is at or before the release cutoff, and it is preceded by a "
+      "zero observation requested after the lock timestamp (the lock commit's push run). Listed "
+      "in the locked index, or no checked pre-lock zero: **not eligible**. A zero observation "
+      "requested at or before the lock, a first public observation with no post-lock zero before "
+      "it, or one not witnessed by the cutoff, no public observation by the cutoff, and anything "
+      "else missing or ambiguous: **unresolved** (not eligible). The eligibility step records "
+      "each sector's state, the bracket (the last zero step and the first public step) and each "
+      "count step's push time. No eligible sector leaves the check `INCONCLUSIVE`. "
+      "`t_obs_release`, the release notes' dates and the bulk script's Last-Modified are not "
+      "eligibility evidence; the bulk script is captured by the frame step for the product "
+      "lookup only.")  # fmt: skip
     w("")
     fx = fields["excerpts"]
     w(f"MAST's CAOM field page ({fields['url']}, read {fields['retrieved_utc']}, SHA-256 "
@@ -274,12 +336,12 @@ def main() -> int:
       "take the highest `v<n>` of `all_targets_S<sector>_v<n>.csv` linked (`runner19.list_versions`) "
       "and freeze its bytes (URL, version, UTC times, SHA-256) before any product is opened; read "
       "only its TICID column (`runner19.list_tics`); deduplicate to each TIC's earliest eligible "
-      "sector and drop the excluded TICs (`harness19.build_frame`). A list that cannot be frozen "
-      "or parsed, or exclusions that do not check, leave the frame unresolved and the check "
-      "`INCONCLUSIVE`.")  # fmt: skip
+      "sector and drop the excluded TICs (`harness19.build_frame`); then capture each eligible "
+      "sector's bulk script. A list or a script that cannot be frozen or parsed, or exclusions "
+      "that do not check, leave the frame unresolved and the check `INCONCLUSIVE`.")  # fmt: skip
     w("")
     w("**Product lookup and version priority (`runner19.lc_lookup`, `validate_lookup`).** From the "
-      f"bulk script the eligibility kept by SHA-256 (`{r.LC_SCRIPT_URL}`): a TIC's product is, "
+      f"bulk script the frame step captures and keeps by SHA-256 (`{r.LC_SCRIPT_URL}`): a TIC's product is, "
       "among the 2-minute SPOC light-curve file names (`tess<13 digits>-s<4>-<16>-<4>-s_lc.fits`) "
       "that script lists for its TIC and its assigned sector, the greatest in ASCII order (the "
       "latest processing timestamp, then the greatest pipeline field); no other sector's product "
@@ -301,15 +363,19 @@ def main() -> int:
       "`order.DEV-H` and `order.DEV-T`, Manifest R's stars) must be read with their own fields "
       "and lie in the union, or the run fails. Every source that does not parse, every unread "
       "content, every traversal error, every listed area with no file and every `.fits` name "
-      "without a TIC is a gap. **LOCKPREP item 4: each gap carries a disposition `{kind: "
-      "bounded | superset, record: <a path in the lock commit>, record_sha256, exclude_tics: "
-      "[...]}`: the evidence of its bound, or a conservative superset; `step_frame` excludes every "
-      "TIC it names, and a gap without one leaves the frame unresolved. A gap is never assumed "
-      "harmless.** The runner checks the inventory's schema, that it ran on the lock commit's "
-      "parent, that every required record was read whole into the union, and each disposition's "
-      "record by its SHA-256 at the lock commit (`runner19.exposure_exclusions`); whether a bound "
-      "is adequate is judged at the lock approval. Numbers under a pool key are taken whatever "
-      "they are: over-inclusion only removes stars from the frame.")  # fmt: skip
+      "without a TIC is a gap. **LOCKPREP item 4: each gap carries a disposition `{record: <a "
+      "path in the lock commit>, record_sha256}` whose record is the gap's evidence: a JSON "
+      f"object of schema `{r.GAP_SCHEMA}` naming the gap (`gap`, equal to the gap's `source`), "
+      "its `kind` (`bounded`, the evidence of its bound, or `superset`, a conservative "
+      "superset) and the TICs it excludes (`tics`). `step_frame` reads the record at the lock "
+      "commit, checks its SHA-256 and excludes the TICs it names (round 4, finding 7: read from "
+      "the authenticated record itself); a gap without such a record leaves the frame "
+      "unresolved. A gap is never assumed harmless.** The runner checks the inventory's schema, "
+      "that it ran on the lock commit's parent, and that its required records equal "
+      "`exposed_tics.required_check` recomputed on the lock parent's files against the "
+      "inventory's union, all read whole into it (`runner19.exposure_exclusions`); whether a "
+      "bound is adequate is judged at the lock approval. Numbers under a pool key are taken "
+      "whatever they are: over-inclusion only removes stars from the frame.")  # fmt: skip
     if exp is not None:
         req = ", ".join(f"`{x['path'].rsplit('/', 1)[-1]}` {'.'.join(x['keys'])}: {x['tics']}"
                         for x in exp["required"])  # fmt: skip
@@ -353,7 +419,9 @@ def main() -> int:
       "not a readable FITS file; a `CHECKSUM` or `DATASUM` that does not verify; no light-curve "
       f"table with {', '.join(r.LC_COLUMNS)}; a primary header whose `TICID` and `SECTOR` are "
       "not the assigned TIC and sector) (unreadable product); an unusable curve or an undefined "
-      "or nonfinite A (`harness19.classify_curve`).")  # fmt: skip
+      "or nonfinite A (`harness19.classify_curve`). Only the FITS reader's `OSError` and "
+      "`VerifyError` name a product defect; any other exception of the validator is a runner "
+      "defect (round 4, finding 2).")  # fmt: skip
     w("- **Everything else is a `WalkStop` and consumes nothing:** any status other than 200, a "
       "timeout, a partial body or one without a declared length, a body above the bound, an "
       "error, an HTML page or any complete 200 that does not start as FITS, on every one of the "
@@ -381,7 +449,8 @@ def main() -> int:
     w("- **The panel** (`freeze_panel`, `step_panel`): every admitted TIC, quiet then active in walk "
       "order, with the product bytes the walk classified (by SHA-256; L5) and "
       "`harness19.size_star`'s 20 slots; bound to the replayed walk's admissions and the walk "
-      "journal's last SHA-256; its sizing CPU budgeted first.")  # fmt: skip
+      "journal's last SHA-256; each star's sizing CPU checked before it (ELIG-V0519 item 3) and "
+      "the total recorded.")  # fmt: skip
     w(f"- **The claim and the launch** (`claim_of`): `{r.RUN_DOC_REL}/claim.yaml`, committed in a "
       "later commit than the panel and descending from it, a YAML mapping with `measurement_id` "
       f"(`{h.MEASUREMENT_ID}`), `lock_commit`, `panel_sha256` (the committed panel's) and "
@@ -389,26 +458,31 @@ def main() -> int:
       "`LAUNCH-V0519 <panel SHA-256>` (verified through the API, LOCKPREP item 4).")  # fmt: skip
     w("- **The measurement: one attempt (LOCKPREP item 3; `step_measure`, `score_panel`).** "
       "Preflight, writing nothing: no start record exists or was ever committed and no "
-      "measurement journal exists; the pins; the panel equals the replayed walk's admissions and "
-      "journal; the claim and the launch approval; every product in the cache by SHA-256; the "
-      "CPU of every star within the cap. Then the measurement journal's header (the panel's "
+      "measurement journal exists; before the phase deadline (round 4, finding 6); the pins; "
+      "the panel's stars, in order, are the replayed walk's admissions with their position "
+      "records' class, TIC, sector, file, product SHA-256 and A (`panel_identity`), and the "
+      "panel is bound to that walk and its journal (round 4, finding 5); the claim and the "
+      "launch approval; every product in the cache by SHA-256. Then the measurement journal's header (the panel's "
       f"SHA-256 and the lock commit) and the start record `{r.RUN_DOC_REL}/measure-start.json` "
       "(the lock commit, the panel's SHA-256, the claim with its verified approval, the header's "
       "SHA-256) are committed and pushed **before the first scorer call**; the start record's "
       "push run witnesses the start. Scoring then runs once, in one batch, attended, on the "
-      "maintainer's machine: quiet stars first; per star a cap check, the product read by "
+      "maintainer's machine: quiet stars first; per star the CPU check (ELIG-V0519 item 3), the "
+      "product read by "
       "SHA-256, a `start` record, then its `rows` (with `metrics.v` of each F1 call, L7), or a "
       "`refused` or `failed` record. The journal ends with exactly one `closed` record whose "
       f"reason is one of {', '.join(f'`{x}`' for x in r.CLOSE_REASONS)} (LOCKPREP item 4), and "
       "is committed and pushed. A pushed start record forbids any second start; a writer lock "
       "is never recovered by code; no row is ever rescored.")  # fmt: skip
     w("- **The measurement's state** (`measurement_state`; scope: the panel, every admitted star, "
-      "locked): `not run` without a start record; `complete` if the pushed journal, unchanged "
+      "locked): `not run` if the start record was never committed (the committed history "
+      "decides, not the local file; round 4, finding 4); `complete` if the pushed journal, unchanged "
       "locally and beginning with the started header, is verified (`verified_records`: each TIC "
       "a panel member started at most once, rows or a refusal only after its start, the 40 "
       "distinct planned rows, one enumerated closure, last), closed `done`, and every admitted "
       "star has its rows; `interrupted` otherwise (the batch did not complete, another closure, "
-      "or local state lost or different from the pushed records): the check is then "
+      "or local state lost or different from the pushed records, the start record or the journal "
+      "included; the results then record the problem): the check is then "
       "`INCONCLUSIVE`.")  # fmt: skip
     w("- **The decision** (`final_decision`, `step_results`): every admitted TIC is passed to "
       "`harness19.decide` with empty rows where it has none; no finished walk gives "
@@ -418,8 +492,9 @@ def main() -> int:
       "start record, the phase deadline passed or the maintainer's `ABANDON-V0519 <lock commit>` "
       "decision (verified through the API). It binds the claim, the start record's push run and "
       "both journals' last SHA-256; once it exists no step runs.")  # fmt: skip
-    w("- **The drivers** (`python runner19.py <step>`): `lock-record`, `eligibility`, `frame`, "
-      "`order`, `walk`, `panel`, `measure`, `results`, run attended at the registered stops "
+    w("- **The drivers** (`python runner19.py <step>`): `lock-record` (with the first count), "
+      "`count`, `eligibility`, `frame`, `order`, `walk`, `panel`, `measure`, `results`, run "
+      "attended at the registered stops "
       f"(LOCKPREP item 4). Each step is written once under `{r.RUN_DOC_REL}/`, bound by SHA-256 to "
       "its predecessor, and committed through `scripts/commit_checked.py` with the trailer "
       "`CI: order-proof` and pushed before the next step runs (`git_publish`); each reads only "
@@ -440,7 +515,7 @@ def main() -> int:
     w("")
     w("## 8. The cutoffs and their evidence")
     w("")
-    w(f"**The pre-lock zero count (LOCKPREP item 2).** `{ZERO}` (SHA-256 `{sha(ZERO)}`), written by "
+    w(f"**The pre-lock zero count (LOCKPREP item 2; ELIG-V0519 item 1 (a)).** `{ZERO}` (SHA-256 `{sha(ZERO)}`), written by "
       f"`lock/tools/caom_zero_count.py` ({zero['started_utc']} to {zero['finished_utc']}; one "
       "integer per query, no identifier; the script was reformatted by ruff after the query, "
       "format only). SPOC 2-minute timeseries, `PUBLIC` and with no rights filter: "
@@ -466,7 +541,8 @@ def main() -> int:
       f"`{ev['tssc_sector_table']['sha256']}`; the TSSC's schedule, not MAST's ingest): "
       + "; ".join(f"S{s} {tssc[str(s)][-1]['start']} to {tssc[str(s)][-1]['stop']}"
                   for s in (108, 109, 110, 111, 112) if str(s) in tssc) + ".")  # fmt: skip
-    w("- Bulk scripts by HEAD and CAOM counts of public SPOC 2-minute timeseries: "
+    w("- Bulk scripts by HEAD and CAOM counts of public SPOC 2-minute timeseries (context for the "
+      "cutoffs only; no eligibility evidence): "
       + "; ".join(f"S{s}: HTTP {heads[str(s)]['status']}"
                   + (f", Last-Modified {heads[str(s)]['last_modified']}"
                      if heads[str(s)].get("last_modified") else "")
@@ -494,23 +570,20 @@ def main() -> int:
     rel = r.parse_utc(r.RELEASE_CUTOFF_UTC).date()
     walk = r.parse_utc(r.WALK_CUTOFF_UTC).date()
     m111, m110 = (rel - stop[111]).days, (rel - stop[110]).days
-    alt = stop[110] + dt.timedelta(days=m111)
-    alt_walk = alt + dt.timedelta(days=(walk - rel).days)
     assert r.parse_utc(r.PHASE_DEADLINE_UTC).date() - walk == dt.timedelta(days=7)
-    w("**Proposal.** Sector 109 is not in the priority: the zero count lists "
-      f"{zq[(109, 'PUBLIC')]['count']} public SPOC 2-minute timeseries for it before the lock. "
-      f"Sectors 110 (stop {stop[110]}) and 111 (stop {stop[111]}) both count zero. The release "
-      f"cutoff `{r.RELEASE_CUTOFF_UTC}` is Sector 111's stop plus {m111} calendar days, above the "
-      f"largest lag of the selected sectors ({lag_max} days), and Sector 110's stop plus {m110} "
-      f"days; the walk-completion cutoff `{r.WALK_CUTOFF_UTC}` leaves {(walk - rel).days} days "
-      "for the registered captures, frame, order and walk; the phase deadline "
-      f"`{r.PHASE_DEADLINE_UTC}` (LOCKPREP item 6) is the walk cutoff plus 7 days. With this pair "
-      "Sector 110 is eligible if MAST lists it after the lock (the lock precedes its release), "
-      "and Sector 111 if it is listed after the lock and by the cutoff; an eligible pair enters "
-      "the frame in ascending priority. Neither date establishes eligibility or a filled quiet "
-      f"quota. **Alternative (Sector 110 alone, its stop plus {m111} days):** release cutoff "
-      f"`{alt}T00:00:00Z`, walk cutoff `{alt_walk}T00:00:00Z`; it ends sooner, but if the lock "
-      "follows Sector 110's release no sector is eligible.")  # fmt: skip
+    assert all(x in eitems[2] for x in (r.RELEASE_CUTOFF_UTC, r.WALK_CUTOFF_UTC,
+                                        r.PHASE_DEADLINE_UTC, "S110", "S111"))  # fmt: skip
+    w("**The sectors and cutoffs (ELIG-V0519 item 2).** Sector 109 is not in the priority: the "
+      f"zero count lists {zq[(109, 'PUBLIC')]['count']} public SPOC 2-minute timeseries for it "
+      f"before the lock. Sectors 110 (stop {stop[110]}) and 111 (stop {stop[111]}) both count "
+      f"zero. The release cutoff `{r.RELEASE_CUTOFF_UTC}` is Sector 111's stop plus {m111} "
+      f"calendar days, above the largest lag of the selected sectors ({lag_max} days), and Sector "
+      f"110's stop plus {m110} days; the walk-completion cutoff `{r.WALK_CUTOFF_UTC}` leaves "
+      f"{(walk - rel).days} days for the registered captures, frame, order and walk; the phase "
+      f"deadline `{r.PHASE_DEADLINE_UTC}` (LOCKPREP item 6) is the walk cutoff plus 7 days. A "
+      "sector is eligible only by the post-lock counts (section 4); eligible sectors enter the "
+      "frame in ascending priority. Neither date establishes eligibility or a filled quiet "
+      "quota.")  # fmt: skip
     w("")
     w("## 9. Pre-registration text (L5 to L8)")
     w("")
@@ -544,24 +617,24 @@ def main() -> int:
     w("")
     w("For the maintainer at the lock approval; none is decided here:")
     w("")
-    w("1. **The cutoffs.** The pair of section 8, or its alternative.")
-    w("2. **The interval between the zero count and the lock.** The count is of "
-      f"{zq[(110, 'PUBLIC')]['completed_utc'][:10]}. A product made public between that query and "
-      "the lock is excluded by item (c) (a bulk script dated at or before the lock), unless MAST "
-      "rewrote the script after the lock. Repeating the count-only query just before the lock "
-      "commit, and locking that record instead, would narrow the interval; it changes the path in "
-      "`runner19.LOCKED_FILES` before the lock.")  # fmt: skip
-    w("3. **Exposure gaps.** A disposition (an evidenced bound or a conservative superset) for "
-      "every gap of section 5, or the frame is unresolved. The Drive archive and `.cache/` were "
-      "read by paths only; a content scan (`exposed_tics.py` without `--names-only`) could bound "
-      "them.")  # fmt: skip
-    w("4. **At the lock:** the captures of section 4, the TOI table and TESS-EBs v1.0 as TIC "
+    w("The sectors and cutoffs are set by ELIG-V0519 item 2, and the interval between the "
+      "pre-lock zero count and the lock is covered by the first post-lock count (section 4).")  # fmt: skip
+    w("")
+    w("1. **Exposure gaps.** A disposition record (an evidenced bound or a conservative superset, "
+      f"schema `{r.GAP_SCHEMA}`) for every gap of section 5, or the frame is unresolved. The Drive "
+      "archive and `.cache/` were read by paths only; a content scan (`exposed_tics.py` without "
+      "`--names-only`) could bound them.")  # fmt: skip
+    w("2. **At the lock:** the captures of section 4, the TOI table and TESS-EBs v1.0 as TIC "
       "lists, the exposed-TIC inventory regenerated on the lock commit's parent with every gap "
       "disposed, and `scripts/ci_evidence.py <sha> --level full` on the exact implementation "
       "commit.")  # fmt: skip
+    w("3. **Right after the lock push:** `runner19.py lock-record --lock-commit <sha>` writes the "
+      "lock record and the first post-lock count (`count-001`), each committed and pushed, before "
+      "anything else.")  # fmt: skip
     w("")
     out = "\n".join(o)
     assert l1 in out and l2 in out and all(items[n] in out for n in (1, 2, 3, 4, 6))
+    assert all(eitems[n] in out for n in (1, 2, 3, 4))
     path = LOCK / "protocol-draft.md"
     path.write_text(out, encoding="utf-8", newline="\n")
     print("protocol-draft.md", hashlib.sha256(out.encode("utf-8")).hexdigest(), len(out.encode()))

@@ -1,0 +1,14 @@
+{
+ "schema": "refute-v0519-approval-record-1",
+ "url": "https://github.com/klucilla/refute/issues/218#issuecomment-7390566088",
+ "api_url": "https://api.github.com/repos/klucilla/refute/issues/comments/7390566088",
+ "id": 7390566088,
+ "author": "klucilla",
+ "created_at": "2026-12-03T20:00:18Z",
+ "updated_at": "2026-12-03T20:00:18Z",
+ "issue_url": "https://api.github.com/repos/klucilla/refute/issues/218",
+ "retrieved_utc": "2026-12-03T20:00:52Z",
+ "body": "ELIG-V0519 2a142b97\n\n1. Eligibility evidence for pool rule §2 (replaces LOCKPREP-V0519 item 2's \"DRN or bulk script\" upper bound). Refute witnesses first public availability itself, with count-only queries to MAST's anonymous public API (with and without the dataRights filter; raw responses stored with UTC times and SHA-256; no light curve, target list or product read): (a) the pre-lock zero counts already committed; (b) a zero count for each candidate sector run after the lock commit is pushed, committed and pushed; (c) later count queries, each committed and pushed, until the first non-zero count. A candidate sector is eligible only if its last zero count is after the lock push and its first non-zero count is at or before the release cutoff. \"Publicly available\" means visible to that anonymous public API; this definition is declared in the lock. Missing or ambiguous evidence leaves the sector unresolved.\n2. Candidate sectors S110 and S111, earliest eligible first. Cutoffs (UTC): release 2027-02-07T00:00:00Z, walk completion 2027-02-14T00:00:00Z; phase deadline 2027-02-21T00:00:00Z as already recorded.\n3. CPU cap (finding 3): before each star is scored or sized, the runner checks that the usage so far plus the largest per-star cost measured in this run (or a locked conservative bound for the first star) stays within the cap; otherwise it stops. No launcher-level control.\n4. The other blocking findings of Codex lock round 4 (2, 3's deadline half, 4, 5, 6, 7) are applied as the agent assessed them. Codex: up to three more rounds (budget rounds 10 to 12 of 20), same blocking criterion as LOCKPREP-V0519 item 5.",
+ "body_sha256": "9dcabb45f34350f5cc25dcc9bbfef59c27a67831763893b72d553a5a9380d2a3",
+ "first_line": "ELIG-V0519 2a142b97"
+}

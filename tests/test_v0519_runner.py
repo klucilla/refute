@@ -1,8 +1,9 @@
-"""v0.5.19 (#218, #224, block DG): the runner of the lock's L3 and L4
-(``docs/validation/v0.5.19/tools/runner19.py``, schema ``refute-v0519-runner-4``), on synthetic
-data only: no network (every transfer, capture and GitHub call is a fake), no real light curve,
-no target list, no F1 call (the scorer is a fake). The one real input read is the committed
-pre-lock zero-count record (sector-level counts, no identifier)."""
+"""v0.5.19 (#218, #224, blocks DG and DH): the runner of the lock's L3 and L4
+(``docs/validation/v0.5.19/tools/runner19.py``, schema ``refute-v0519-runner-5``), on synthetic
+data only: no network (every transfer, capture, count query and GitHub call is a fake), no real
+light curve, no target list, no F1 call (the scorer is a fake). The real inputs read are the
+committed pre-lock zero-count record (sector-level counts, no identifier) and the committed
+exposure records that ``exposed_tics.REQUIRED`` names."""
 
 from __future__ import annotations
 
@@ -86,6 +87,8 @@ def test_the_locked_parameters_are_consistent():
     assert r.launch_line("a" * 64) == "LAUNCH-V0519 " + "a" * 64
     assert r.abandon_line(LC) == "ABANDON-V0519 " + LC
     assert not hasattr(r, "control_product") and not hasattr(r, "step_close")  # removed (item 4)
+    assert "anonymous public API" in r.PUBLICLY_AVAILABLE and "PUBLIC" in r.PUBLICLY_AVAILABLE
+    assert r.SCHEMA == "refute-v0519-runner-5"
 
 
 # --- transfers ----------------------------------------------------------------------------------
@@ -157,6 +160,9 @@ def test_get_checks_the_total_deadline_before_the_request_and_each_chunk():
     got = r.get(U, 100.0, bound=10**6, opener=opener_of(Resp(body)), clock=lambda: next(ticks))
     assert got["data"] is None and got["why"].startswith("TimeoutError")
     assert got["inbound"] == r.CHUNK
+    ticks = itertools.chain([0.0, 0.0, 0.0], itertools.repeat(200.0))  # EOF read after it
+    got = r.get(U, 100.0, bound=10**6, opener=opener_of(Resp(b"abc")), clock=lambda: next(ticks))
+    assert got["data"] is None and got["why"].startswith("TimeoutError") and got["inbound"] == 3
 
 
 def test_capture_counts_an_attempt_only_inside_its_window():
@@ -205,65 +211,117 @@ def test_the_committed_zero_count_record_checks_for_110_and_111_only():
     rec = _zero()
     assert r.zero_count_ok(rec, 110, LOCK_TS) is None
     assert r.zero_count_ok(rec, 111, LOCK_TS) is None
-    assert "6032, not zero" in r.zero_count_ok(rec, 109, LOCK_TS)
+    assert "6032 public, 6043 in all, not zero" in r.zero_count_ok(rec, 109, LOCK_TS)
     assert "not completed before the lock" in r.zero_count_ok(rec, 110, "2026-12-03T18:53:31Z")
 
 
 @pytest.mark.parametrize(
-    ("edit", "why"),
+    "edit",
     [
-        (lambda q: q.update(response_text=q["response_text"] + " "), "does not check"),
-        (lambda q: q.update(status=500), "does not check"),
-        (lambda q: q["request"]["params"]["filters"].pop(), "not the locked request"),
-        (lambda q: q.update(url="https://elsewhere"), "not the locked request"),
-        (lambda q: q.update(count=1), "count is 0, not zero"),
-        (lambda q: q.update(completed_utc="2026-12-03 18:53"), "no completion time"),
-        (lambda q: q.update(sector=112), "no single PUBLIC count"),
+        lambda q: q.update(response_text=q["response_text"] + " "),
+        lambda q: q.update(status=500),
+        lambda q: q["request"]["params"]["filters"].pop(),
+        lambda q: q.update(url="https://elsewhere"),
+        lambda q: q.update(count=1),
+        lambda q: q.update(completed_utc="2026-12-03 18:53"),
+        lambda q: q.update(sector=112),
     ],
 )
-def test_a_changed_zero_count_record_refuses(edit, why):
+def test_a_changed_zero_count_record_refuses(edit):
     rec = _zero()
     q = next(x for x in rec["queries"] if x["sector"] == 110 and x["rights"] == "PUBLIC")
     edit(q)
-    assert why in r.zero_count_ok(rec, 110, LOCK_TS)
+    assert "no checked pre-lock count" in r.zero_count_ok(rec, 110, LOCK_TS)
 
 
-def script_ok(lm=LM_OK, got="2027-02-07T00:10:00.000000Z"):
-    return {"url": "u", "attempts": [{}], "sha256": "a" * 64, "last_modified": lm,
-            "retrieved_utc": got}  # fmt: skip
+def caom_text(n: int) -> str:
+    return json.dumps({"status": "COMPLETE", "data": [{"Column1": n}]})
 
 
-def script_failed(statuses):
-    return {"url": "u", "attempts": [{"status": s} for s in statuses]}
+def query(sector, rights, n, t0, t1=None):
+    text = caom_text(n)
+    return {"sector": sector, "rights": rights or "any", "request": r.caom_request(sector, rights),
+            "url": r.CAOM_URL, "requested_utc": t0, "completed_utc": t1 or t0, "status": 200,
+            "response_text": text, "response_sha256": hashlib.sha256(text.encode()).hexdigest(),
+            "count": n, "why": None}  # fmt: skip
+
+
+def rnd(step, t, pub, anyn=None, push=None, sector=110):
+    """A post-lock count round of one sector: (PUBLIC, any) counts at UTC ``t``."""
+    anyn = pub if anyn is None else anyn
+    return {
+        "step": step,
+        "push_utc": push or t,
+        "queries": [query(sector, "PUBLIC", pub, t), query(sector, None, anyn, t)],
+    }
+
+
+A1 = "2026-12-08T13:00:00Z"  # an hour after the lock
+A2 = "2027-01-05T10:00:00Z"
+CUT = r.RELEASE_CUTOFF_UTC
+
+
+def failed_round(step, t):
+    q = query(110, "PUBLIC", 0, t) | {"status": 503, "response_text": None, "count": None}
+    return {"step": step, "push_utc": t, "queries": [q, query(110, None, 0, t)]}
 
 
 @pytest.mark.parametrize(
-    ("drn", "zero_why", "script", "state"),
+    ("drn", "zero_why", "rounds", "state"),
     [
-        (set(), None, script_ok(), "eligible"),
-        (set(), None, script_ok(lm="Sun, 07 Feb 2027 00:00:00 GMT"), "eligible"),  # at the cutoff
-        (None, None, script_ok(), "unresolved"),
-        ({110}, None, script_ok(), "not eligible"),
-        (set(), "no single PUBLIC count", script_ok(), "not eligible"),
-        (set(), None, script_failed([404] * r.CAPTURE_ATTEMPTS), "not eligible"),
-        (set(), None, script_failed([404] * (r.CAPTURE_ATTEMPTS - 1) + [503]), "unresolved"),
-        (set(), None, script_failed([404] * (r.CAPTURE_ATTEMPTS - 1)), "unresolved"),
-        (set(), None, script_ok(lm=None), "unresolved"),
-        (set(), None, script_ok(lm="soon"), "unresolved"),
-        (set(), None, script_ok(lm="Mon, 08 Feb 2027 10:00:00 GMT"), "unresolved"),  # after capture
-        (set(), None, script_ok(lm="Tue, 08 Dec 2026 12:00:00 GMT"), "not eligible"),  # at the lock
-        (set(), None, script_ok(lm="Mon, 07 Dec 2026 12:00:00 GMT"), "not eligible"),
+        (set(), None, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "eligible"),
+        (set(), None, [rnd("c1", A1, 0), rnd("c2", CUT, 5)], "eligible"),  # at the cutoff
+        (set(), None, [rnd("c1", A1, 0), failed_round("c2", A2), rnd("c3", A2, 5)], "eligible"),
+        (set(), None, [rnd("c1", A1, 0), rnd("c2", A2, 0, 9), rnd("c3", A2, 5)], "eligible"),
+        (None, None, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "unresolved"),
+        ({110}, None, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "not eligible"),
+        (set(), "no checked pre-lock count", [rnd("c1", A1, 0), rnd("c2", A2, 5)], "not eligible"),
+        (set(), None, [], "unresolved"),  # the post-lock count never ran
+        (set(), None, [rnd("c1", A1, 5)], "unresolved"),  # public already at the first count
+        (set(), None, [rnd("c1", A1, 0, 9), rnd("c2", A2, 5)], "unresolved"),  # no zero after lock
+        (set(), None, [rnd("c1", A1, 0), rnd("c2", A2, 0)], "unresolved"),  # never public
+        (set(), None, [rnd("c1", LOCK_TS, 0), rnd("c2", A2, 5)], "unresolved"),  # not after it
+        (set(), None, [rnd("c1", A1, 0), rnd("c2", "2027-02-07T00:00:01Z", 5)], "unresolved"),
         (
             set(),
             None,
-            script_ok(lm="Sun, 07 Feb 2027 00:05:00 GMT"),
-            "not eligible",
-        ),  # after cutoff
+            [rnd("c1", A1, 0), rnd("c2", A2, 5, push="2027-02-07T00:00:01Z")],
+            "unresolved",
+        ),  # fmt: skip
+        (set(), None, [rnd("c1", A1, 0), rnd("c2", A2, 5) | {"push_utc": None}], "unresolved"),
+        (set(), None, [rnd("c1", A1, 0), rnd("c2", A2, 5, sector=111)], "unresolved"),
     ],
 )
-def test_sector_eligibility(drn, zero_why, script, state):
-    got = r.sector_eligibility(110, LOCK_TS, drn, zero_why, script)
-    assert got["state"] == state and got["eligible"] is (state == "eligible")
+def test_sector_eligibility(drn, zero_why, rounds, state):
+    got = r.sector_eligibility(110, LOCK_TS, drn, zero_why, rounds)
+    assert got["state"] == state and got["eligible"] is (state == "eligible"), got
+    if state == "eligible":
+        assert got["bracket"]["first_public"] == rounds[-1]["step"]
+
+
+def test_caom_query_records_the_response_and_never_raises():
+    times = iter([r.parse_utc(A1), r.parse_utc(A1) + dt.timedelta(seconds=1)] * 3)
+    seen = []
+
+    def poster(url, body, timeout):
+        seen.append((url, urllib.parse.parse_qs(body.decode())["request"][0], timeout))
+        return 200, caom_text(0).encode()
+
+    q = r.caom_query(110, "PUBLIC", lambda: next(times), poster)
+    assert json.loads(seen[0][1]) == r.caom_request(110, "PUBLIC") and seen[0][2] == r.SOCKET_S
+    assert q["count"] == 0 and r.count_of_query(q, 110, "PUBLIC") == 0
+    assert q["requested_utc"] < q["completed_utc"] and r.count_of_query(q, 110, None) is None
+
+    def fail(url, body, timeout):
+        raise urllib.error.HTTPError(url, 503, "busy", {}, None)
+
+    q = r.caom_query(110, None, lambda: next(times), fail)
+    assert q["status"] == 503 and q["count"] is None and r.count_of_query(q, 110, None) is None
+
+    def boom(url, body, timeout):
+        raise TimeoutError("slow")
+
+    assert r.caom_query(110, None, lambda: next(times), boom)["why"].startswith("TimeoutError")
 
 
 DRN_FULL = ("<html>" + "".join(f"<td>DRN {s + 38} Sector {s}</td>" for s in range(1, 108))
@@ -321,55 +379,91 @@ def test_validate_lookup_refuses_a_missing_or_thin_sector_index():
 # --- the exposure inventory (LOCKPREP-V0519, item 4) --------------------------------------------
 
 
-def inventory(**over):
-    base = {"schema": r.EXPOSED_SCHEMA, "repository_head": PARENT,
-            "required": [{"path": "docs/a.md", "ok": True, "missing_from_union": 0}],
-            "tics": [5, 6],
-            "gaps": [{"source": "drive", "disposition": {
-                "kind": "bounded", "record": "docs/x.md", "record_sha256": "s" * 64,
-                "exclude_tics": [9]}}]}  # fmt: skip
-    return base | over
+TOOL = r.exposed_tool()
 
 
-def record_sha(rel):
-    return "s" * 64 if rel == "docs/x.md" else None
+def real_required() -> tuple[set[int], list[dict]]:
+    """The union of the committed records ``exposed_tics.REQUIRED`` names, and the tool's own
+    ``required_check`` of them against it."""
+    files = {p: (ROOT / p).read_bytes() for p, _k in TOOL.REQUIRED}
+    union: set[int] = set()
+    for p, keys in TOOL.REQUIRED:
+        node = json.loads(files[p])
+        for k in keys:
+            node = node[k]
+        union |= TOOL.from_json({"order": node})
+    return union, TOOL.required_check(files, union)
 
 
-def _gap(**d):
-    base = {"kind": "superset", "record": "docs/x.md", "record_sha256": "s" * 64,
-            "exclude_tics": [9, 10]}  # fmt: skip
-    return [{"source": "drive", "disposition": base | d}]
+REQ_UNION, REQ_CHECK = real_required()
+
+
+def gap_record(gap="drive", kind="bounded", tics=(9,), schema=r.GAP_SCHEMA) -> bytes:
+    return json.dumps({"schema": schema, "gap": gap, "kind": kind, "tics": list(tics)}).encode()
+
+
+def inventory(gaps=None, records=None, **over):
+    records = records if records is not None else {"docs/x.json": gap_record()}
+    gaps = gaps if gaps is not None else [{"source": "drive", "disposition": {
+        "record": "docs/x.json",
+        "record_sha256": hashlib.sha256(records["docs/x.json"]).hexdigest()}}]  # fmt: skip
+    base = {"schema": r.EXPOSED_SCHEMA, "repository_head": PARENT, "required": REQ_CHECK,
+            "tics": sorted(REQ_UNION | {5, 6}), "gaps": gaps}  # fmt: skip
+    return base | over, records
+
+
+def exclusions(inv, records):
+    def record(rel):
+        if rel not in records:
+            raise OSError(f"{rel} is not in the lock commit")
+        return records[rel]
+
+    return r.exposure_exclusions(inv, PARENT, record, lambda p: (ROOT / p).read_bytes())
 
 
 def test_exposure_exclusions_take_the_union_and_every_evidenced_gap():
-    assert r.exposure_exclusions(inventory(), PARENT, record_sha) == {5, 6, 9}
-    assert r.exposure_exclusions(inventory(gaps=_gap()), PARENT, record_sha) == {5, 6, 9, 10}
-    assert r.exposure_exclusions(inventory(gaps=[]), PARENT, record_sha) == {5, 6}
+    assert exclusions(*inventory()) == REQ_UNION | {5, 6, 9}
+    recs = {"docs/x.json": gap_record(kind="superset", tics=(9, 10))}
+    assert exclusions(*inventory(records=recs)) == REQ_UNION | {5, 6, 9, 10}
+    assert exclusions(*inventory(gaps=[])) == REQ_UNION | {5, 6}
+    assert {p for p, _k in TOOL.REQUIRED} <= {x["path"] for x in REQ_CHECK}
+
+
+def _gapped(**d):
+    rec = gap_record(**d)
+    return inventory(records={"docs/x.json": rec})
+
+
+def _dispo(**d):
+    base = {"record": "docs/x.json", "record_sha256": hashlib.sha256(gap_record()).hexdigest()}
+    return inventory(gaps=[{"source": "drive", "disposition": base | d}])
 
 
 @pytest.mark.parametrize(
-    "inv",
+    "case",
     [
         inventory(schema="refute-v0519-exposed-tics-2"),
         inventory(repository_head="3" * 40),
         inventory(required=[]),
-        inventory(required=[{"path": "a", "ok": False, "missing_from_union": 0}]),
-        inventory(required=[{"path": "a", "ok": True, "missing_from_union": 1}]),
+        inventory(required=REQ_CHECK[1:]),
+        inventory(required=[x | {"tics": 1} for x in REQ_CHECK]),
+        inventory(tics=sorted(REQ_UNION)[1:] + [5]),  # a required TIC not in the union
         inventory(tics=["5"]),
         inventory(tics=[True]),
-        inventory(gaps=None),
         inventory(gaps=[{"source": "drive"}]),
-        inventory(gaps=_gap(kind="maybe")),
-        inventory(gaps=_gap(kind="harmless")),
-        inventory(gaps=_gap(record_sha256="t" * 64)),  # the record is not the cited one
-        inventory(gaps=_gap(record="docs/other.md", record_sha256=None)),
-        inventory(gaps=_gap(exclude_tics=["9"])),
-        inventory(gaps=_gap(exclude_tics=None)),
+        _dispo(record_sha256="t" * 64),  # the record is not the cited one
+        _dispo(record="docs/other.json"),
+        _gapped(kind="harmless"),
+        _gapped(gap="another gap"),  # evidence of another gap
+        _gapped(tics=("9",)),
+        _gapped(schema="refute-v0519-gap-disposition-0"),
+        inventory(records={"docs/x.json": b"[9]"}),
     ],
 )
-def test_an_unevidenced_exposure_inventory_or_gap_refuses(inv):
-    with pytest.raises(ValueError):
-        r.exposure_exclusions(inv, PARENT, record_sha)
+def test_an_unevidenced_exposure_inventory_or_gap_refuses(case):
+    inv, records = case
+    with pytest.raises((ValueError, OSError)):
+        exclusions(inv, records)
 
 
 # --- journals and caps --------------------------------------------------------------------------
@@ -475,6 +569,17 @@ def test_product_failure_names_only_a_positive_product_defect():
         "light-curve table without PDCSAP_FLUX_ERR")  # fmt: skip
     assert r.product_failure(r.FITS_MAGIC + b" garbage", 7, 110).startswith(
         "not a readable FITS file")  # fmt: skip
+
+
+def test_an_unexpected_validator_error_propagates(monkeypatch):
+    from astropy.io import fits
+
+    def broken(*_a, **_k):
+        raise TypeError("a validator defect")
+
+    monkeypatch.setattr(fits, "open", broken)
+    with pytest.raises(TypeError):  # the reader makes it a WalkStop: nothing consumed
+        r.product_failure(make_fits(), 7, 110)
 
 
 # --- L4: the walk -------------------------------------------------------------------------------
@@ -800,6 +905,21 @@ def test_a_refusal_a_missing_product_or_a_cap_closes_with_its_reason(tmp_path, p
     assert r.measurement_state(p, r.read_chain(j)[0], True) == "interrupted"
 
 
+def test_the_cpu_check_uses_the_largest_measured_star_cost(tmp_path, panel):
+    ticks = itertools.chain.from_iterable((500.0 * i, 500.0 * (i + 1)) for i in itertools.count())
+    p = {k: v for k, v in panel.items() if k != "_curves"}
+    j = tmp_path / "m.jsonl"
+    reason = r.score_panel(p, j, tmp_path / "m.lock", tmp_path / "lc", Scorer(), lock_commit=LC,
+                           used_before={"cpu_s": 28_000.0}, cpu=lambda: next(ticks),
+                           now=lambda: T0)  # fmt: skip
+    # star 1: 28000 + 120 (the locked bound) fits; it took 500; star 2: 28500 + 500 > 28800
+    assert reason == "cap reached" and _kinds(j) == ["header", "start", "rows", "closed"]
+    assert "before TIC 12" in r.read_chain(j)[0][-1]["detail"]
+    assert r.star_cpu_check(0.0, [], r.MEASURE_CPU_RESERVE_S) is None
+    assert r.star_cpu_check(28_700.0, [], 120.0).startswith("cap reached")
+    assert r.star_cpu_check(28_700.0, [50.0, 90.0], 120.0) is None
+
+
 def test_verified_records_refuses_a_malformed_measurement_journal(panel):
     p = {k: v for k, v in panel.items() if k != "_curves"}
     hdr = {"kind": "header", "panel_sha256": r.sha_json(p)}
@@ -843,6 +963,9 @@ def test_self_check_rows_and_freeze_panel(tmp_path, monkeypatch):
     pos = [{"tic": 21, "sector": 110, "file": fname(21), "sha256": sha, "A": 1.0}]
     p = r.freeze_panel(walk_res, pos, SEED, tmp_path, 17087)
     assert p["stars"][0]["manifest"]["curve_input_sha256"] == h.sp.input_sha256(t, f, s)
+    assert r.panel_identity(walk_res, pos) == [["quiet", 21, 110, fname(21), sha, 1.0]]
+    with pytest.raises(r.CapReached, match="before TIC 21"):
+        r.freeze_panel(walk_res, pos, SEED, tmp_path, 17087, used_cpu=28_780.0)
     (tmp_path / f"{sha}.fits").write_bytes(b"changed")
     with pytest.raises(h.HarnessRefused):
         r.freeze_panel(walk_res, pos, SEED, tmp_path, 17087)
@@ -934,12 +1057,16 @@ CSV = b"# S110\nTICID,Camera\n" + b"".join(b"%d,1\n" % t for t in KINDS)
 LIST_URL = "https://tess.mit.edu/observations/all_targets_S110_v2.csv"
 
 
+RELEASED = {110: r.parse_utc(A2), 111: None}  # when the fake MAST lists each sector publicly
+
+
 class RunWorld:
     """A synthetic project root with the lock's committed files, and fakes for git (evidence,
-    publish, ever committed), the GitHub API and the clock."""
+    publish, ever committed, a file at a commit), the GitHub API, MAST's count API and the clock.
+    """
 
-    def __init__(self, root: Path, script_lm: str = LM_OK) -> None:
-        self.root, self.script_lm = root, script_lm
+    def __init__(self, root: Path, released: dict | None = None) -> None:
+        self.root, self.released = root, dict(RELEASED if released is None else released)
         self.clock = [IN_WINDOW]
         self.published: list[list[str]] = []
         self.comments: dict[int, dict] = {}
@@ -947,15 +1074,14 @@ class RunWorld:
         man = root / r.MANIFEST_R
         man.parent.mkdir(parents=True)
         man.write_text(json.dumps({"read": {"quality_bitmask_value": 17087}}))
-        x = b"the bound of the Drive archives"
+        x = gap_record(gap="the Drive archives", tics=(1009,))
         (root / "docs").mkdir(exist_ok=True)
-        (root / "docs" / "x.md").write_bytes(x)
-        exposed = {"schema": r.EXPOSED_SCHEMA, "repository_head": PARENT,
-                   "required": [{"path": "docs/a.md", "ok": True, "missing_from_union": 0}],
-                   "tics": [1005], "gaps": [{"source": "the Drive archives", "disposition": {
-                       "kind": "bounded", "record": "docs/x.md",
-                       "record_sha256": hashlib.sha256(x).hexdigest(),
-                       "exclude_tics": [1009]}}]}  # fmt: skip
+        (root / "docs" / "x.json").write_bytes(x)
+        exposed = {"schema": r.EXPOSED_SCHEMA, "repository_head": PARENT, "required": REQ_CHECK,
+                   "tics": sorted(REQ_UNION | {1005}), "gaps": [{
+                       "source": "the Drive archives", "disposition": {
+                           "record": "docs/x.json",
+                           "record_sha256": hashlib.sha256(x).hexdigest()}}]}  # fmt: skip
         files = {"drn": DRN_FULL, "target_lists_index": b"<html></html>",
                  "zero_count": (ROOT / ZERO_REL).read_bytes(),
                  "exposed": json.dumps(exposed).encode(), "toi": b'{"tics": []}',
@@ -967,6 +1093,7 @@ class RunWorld:
         for name, rel in r.PINNED.items():
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             (root / rel).write_bytes(f"pinned {name}".encode())
+        self.pushed_at = {LC: LOCK_TS}  # a commit's push run created_at
         self.run = self.make()
 
     def make(self, **over) -> r.Run:
@@ -974,8 +1101,11 @@ class RunWorld:
               "now": lambda: self.clock[0], "code_hash": lambda: "c" * 64,
               "tree_hash": lambda c: "c" * 64, "parent": lambda c: PARENT,
               "committed": lambda rel: any(rel in p for p in self.published),
-              "ancestor": lambda a, b: True}  # fmt: skip
+              "ancestor": lambda a, b: True, "blob": self.blob}  # fmt: skip
         return r.Run(self.root, **(kw | over))
+
+    def blob(self, commit, rel):  # the lock parent's files are the repository's own
+        return ((ROOT if commit == PARENT else self.root) / rel).read_bytes()
 
     def evidence(self, rel, at=None):
         if rel in self.unpushed or not (self.root / rel).exists():
@@ -984,19 +1114,35 @@ class RunWorld:
 
     def publish(self, paths, msg):
         self.published.append(list(paths))
+        for p in paths:
+            self.pushed_at[hashlib.sha1(p.encode()).hexdigest()] = r.utc_text(self.clock[0])
         return "f" * 40
 
     def get_json(self, url):
         if "/actions/runs?" in url:
             sha = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)["head_sha"][0]
-            return {"total_count": 1, "workflow_runs": [_run_payload(head_sha=sha)]}
+            return {"total_count": 1, "workflow_runs": [_run_payload(
+                head_sha=sha, created_at=self.pushed_at[sha])]}  # fmt: skip
         return self.comments[int(url.rsplit("/", 1)[-1])]
+
+    def poster(self, url, body, timeout):
+        """MAST's count API: a sector is listed (PUBLIC and in all) from its release time on."""
+        req = json.loads(urllib.parse.parse_qs(body.decode())["request"][0])
+        f = {x["paramName"]: x["values"][0] for x in req["params"]["filters"]}
+        released = self.released.get(f["sequence_number"])
+        n = 7 if released is not None and self.clock[0] >= released else 0
+        return 200, caom_text(n).encode()
+
+    def counts(self, *times):
+        """One post-lock count round at each time."""
+        for t in times:
+            self.clock[0] = r.parse_utc(t)
+            r.step_count(self.run, poster=self.poster)
+        self.clock[0] = IN_WINDOW
 
     def getter(self, url, deadline):
         if url == r.LC_SCRIPT_URL.format(sector=110):
-            return ok_get(SCRIPT, self.script_lm)
-        if url == r.LC_SCRIPT_URL.format(sector=111):
-            return F404
+            return ok_get(SCRIPT)
         if url == r.TARGET_LISTS_INDEX_URL:
             return ok_get(b'<a href="all_targets_S110_v2.csv">S110</a>')
         if url == LIST_URL:
@@ -1005,7 +1151,8 @@ class RunWorld:
 
     def through_order(self):
         r.step_lock_record(self.run, LC)
-        r.step_eligibility(self.run, getter=self.getter, sleep=noop)
+        self.counts(A1, A2)
+        r.step_eligibility(self.run)
         r.step_frame(self.run, getter=self.getter, sleep=noop)
         return r.step_order(self.run)
 
@@ -1035,17 +1182,29 @@ def test_the_registered_sequence_end_to_end(tmp_path, fake_read, quota3):
     w = RunWorld(tmp_path)
     run = w.run
     with pytest.raises(r.StepRefused, match="does not exist"):
-        r.step_eligibility(run, getter=w.getter, sleep=noop)
+        r.step_eligibility(run)
+    with pytest.raises(r.StepRefused, match="does not exist"):
+        r.step_count(run, poster=w.poster)
     lock = r.step_lock_record(run, LC)
     assert lock["seed"] == h.pool_seed(LC) and lock["timestamp_utc"] == LOCK_TS
     assert lock["lock_parent"] == PARENT and lock["pins"]["code_hash"] == "c" * 64
     assert set(lock["locked_files"]) == set(r.LOCKED_FILES)
-    el = r.step_eligibility(run, getter=w.getter, sleep=noop)
-    assert el["eligible"] == [110] and el["prev"]["step"] == "lock-record"
+    w.counts(A1, A2)
+    c1, c2 = run.load("count-001"), run.load("count-002")
+    assert c1["prev"]["step"] == "lock-record" and c2["prev"]["step"] == "count-001"
+    assert c1["sectors"] == [110, 111] and c2["sectors"] == [110, 111]
+    assert c1["definition"] == r.PUBLICLY_AVAILABLE and len(c2["queries"]) == 4
+    el = r.step_eligibility(run)
+    assert el["eligible"] == [110] and el["prev"]["step"] == "count-002"
     states = {x["sector"]: x["state"] for x in el["sectors"]}
-    assert states == {110: "eligible", 111: "not eligible"}
+    assert states == {110: "eligible", 111: "unresolved"}
+    assert el["sectors"][0]["bracket"] == {"last_zero": "count-001", "first_public": "count-002"}
+    assert el["counts"] == [{"step": f"count-00{k}", "push_utc": r.utc_text(r.parse_utc(t))}
+                            for k, t in ((1, A1), (2, A2))]  # fmt: skip
+    with pytest.raises(r.StepRefused, match="eligibility is written"):
+        r.step_count(run, poster=w.poster)
     fr = r.step_frame(run, getter=w.getter, sleep=noop)
-    assert fr["state"] == "resolved" and fr["counts"]["excluded"] == 3
+    assert fr.get("why") is None and fr["state"] == "resolved" and fr["counts"]["excluded"] == 3
     assert {t for t, _s in fr["assigned"]} == set(KINDS) - {1005, 1006, 1009}  # 1009: a gap
     o = r.step_order(run)
     assert o["order"] == h.walk_order(lock["seed"], [t for t, _s in fr["assigned"]])
@@ -1109,37 +1268,100 @@ def test_an_interrupted_or_lost_measurement_is_inconclusive_and_never_rescored(t
     with pytest.raises(r.StepRefused, match="no second start"):
         r.step_measure(w.run, scorer=Scorer())
     res = r.step_results(w.run)
-    assert res["decision"]["measurement"] == "interrupted" and res["journal_problem"]
-    assert res["measure_journal_sha256"] is None
+    assert res["decision"]["measurement"] == "interrupted" and res["start_problem"]
+    assert res["measure_journal_sha256"] is None and res["prev"]["step"] == "measure-start"
+    w = RunWorld(tmp_path / "c")  # the pushed start record lost locally (round 4, finding 4)
+    w.through_claim()
+    r.step_measure(w.run, scorer=Scorer(), cpu=lambda: 0.0)
+    (tmp_path / "c" / w.run.rel("measure-start")).unlink()
+    res = r.step_results(w.run)
+    assert res["decision"]["measurement"] == "interrupted" and "does not exist" in (
+        res["start_problem"])  # fmt: skip
+    assert res["prev"]["step"] == "panel" and res["claim"] is None
+
+
+def test_the_measurement_refuses_a_panel_that_is_not_the_walks_or_after_the_deadline(
+        tmp_path, fake_read, quota3):  # fmt: skip
+    w = RunWorld(tmp_path / "a")  # round 4, finding 5: a star dropped from the panel
+    w.through_claim()
+    prel = tmp_path / "a" / w.run.rel("panel")
+    art = json.loads(prel.read_text())
+    assert len(art["panel"]["stars"]) > 1
+    art["panel"]["stars"] = art["panel"]["stars"][:-1]
+    prel.write_bytes((json.dumps(art, sort_keys=True, indent=1) + "\n").encode("ascii"))
+    w.claim()
+    with pytest.raises(r.StepRefused, match="not the replayed walk's"):
+        r.step_measure(w.run, scorer=Scorer())
+    assert not w.run.exists("measure-start")
+    w = RunWorld(tmp_path / "b")  # round 4, finding 6
+    w.through_claim()
+    w.clock[0] = r.parse_utc(r.PHASE_DEADLINE_UTC)
+    with pytest.raises(r.StepRefused, match="phase deadline"):
+        r.step_measure(w.run, scorer=Scorer())
+    assert not w.run.exists("measure-start")
+
+
+def test_the_counts_run_after_the_lock_until_the_cutoff_and_stop_once_public(tmp_path):
+    w = RunWorld(tmp_path, released={110: r.parse_utc(A1), 111: r.parse_utc(A2)})
+    run = w.run
+    r.step_lock_record(run, LC)
+    w.counts(A1)  # 110 is already public at the first post-lock count
+    assert run.load("count-001")["sectors"] == [110, 111]
+    w.counts(A2)
+    assert run.load("count-002")["sectors"] == [111]  # 110 has its public count
+    with pytest.raises(r.StepRefused, match="every priority sector"):
+        w.counts("2027-01-06T00:00:00Z")
+    w.clock[0] = IN_WINDOW
+    el = r.step_eligibility(run)
+    assert el["eligible"] == [111]
+    states = {x["sector"]: (x["state"], x["why"]) for x in el["sectors"]}
+    assert states[110] == (
+        "unresolved",
+        "no zero count after the lock precedes the first public one",
+    )
+    w = RunWorld(tmp_path / "late")
+    r.step_lock_record(w.run, LC)
+    with pytest.raises(r.StepRefused, match="release cutoff passed"):
+        w.counts(r.RELEASE_CUTOFF_UTC)
+    w.counts(A1)
+    (tmp_path / "late" / w.run.rel("count-001")).unlink()  # pushed, then lost locally
+    with pytest.raises(r.StepRefused, match="committed but is missing"):
+        w.counts(A2)
+    w = RunWorld(tmp_path / "tampered")
+    r.step_lock_record(w.run, LC)
+    with pytest.raises(r.StepRefused, match="TAMPERED"):
+        r.step_count(w.make(code_hash=lambda: "d" * 64), poster=w.poster)
 
 
 def test_the_launch_checks_the_pins_the_window_and_pushed_predecessors(tmp_path):
     w = RunWorld(tmp_path)
     run = w.run
     r.step_lock_record(run, LC)
+    w.counts(A1, A2)
     pinned = tmp_path / r.PINNED["runner19.py"]
     pinned.write_bytes(b"edited")
     with pytest.raises(r.StepRefused, match="TAMPERED"):
-        r.step_eligibility(run, getter=w.getter, sleep=noop)
+        r.step_eligibility(run)
     pinned.write_bytes(b"pinned runner19.py")
     with pytest.raises(r.StepRefused, match="TAMPERED"):
-        r.step_eligibility(w.make(code_hash=lambda: "d" * 64), getter=w.getter, sleep=noop)
+        r.step_eligibility(w.make(code_hash=lambda: "d" * 64))
     w.clock[0] = M0 - dt.timedelta(seconds=1)
     with pytest.raises(r.StepRefused, match="capture window"):
-        r.step_eligibility(run, getter=w.getter, sleep=noop)
+        r.step_eligibility(run)
     w.clock[0] = IN_WINDOW
-    w.unpushed.add(run.rel("lock-record"))
+    w.unpushed.add(run.rel("count-002"))
     with pytest.raises(r.StepRefused, match="not pushed"):
-        r.step_eligibility(run, getter=w.getter, sleep=noop)
+        r.step_eligibility(run)
     w.unpushed.clear()
-    assert r.step_eligibility(run, getter=w.getter, sleep=noop)["eligible"] == [110]
+    assert r.step_eligibility(run)["eligible"] == [110]
 
 
 def test_no_eligible_sector_leaves_the_check_inconclusive(tmp_path):
-    w = RunWorld(tmp_path, script_lm="Mon, 07 Dec 2026 10:00:00 GMT")  # dated before the lock
+    w = RunWorld(tmp_path, released={110: r.parse_utc(A1), 111: None})  # public at once
     run = w.run
     r.step_lock_record(run, LC)
-    assert r.step_eligibility(run, getter=w.getter, sleep=noop)["eligible"] == []
+    w.counts(A1, A2)
+    assert r.step_eligibility(run)["eligible"] == []
     fr = r.step_frame(run, getter=w.getter, sleep=noop)
     assert fr["state"] == "unresolved" and fr["why"] == "no eligible sector"
     with pytest.raises(r.StepRefused, match="nothing to order"):
