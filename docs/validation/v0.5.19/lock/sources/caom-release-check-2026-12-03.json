@@ -1,0 +1,39 @@
+{
+ "schema": "refute-v0519-caom-release-check-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "started_utc": "2026-12-03T15:54:57Z",
+ "counts": [
+  {
+   "sector": 107,
+   "mjd_min": 0.0,
+   "mjd_max": 61350.0,
+   "count": 13000,
+   "response_sha256": "54c55b887c946f2546379b4fc7d85a36e2aabbcaaf9ba6c808310d78097a2914"
+  },
+  {
+   "sector": 107,
+   "mjd_min": 61350.0,
+   "mjd_max": 61400.0,
+   "count": 0,
+   "response_sha256": "7566b74cfe1d3620dd0925120b4ab6e2cccee80601f02221c6125e410b3b1855"
+  },
+  {
+   "sector": 108,
+   "mjd_min": 0.0,
+   "mjd_max": 61350.0,
+   "count": 0,
+   "response_sha256": "7566b74cfe1d3620dd0925120b4ab6e2cccee80601f02221c6125e410b3b1855"
+  },
+  {
+   "sector": 108,
+   "mjd_min": 61350.0,
+   "mjd_max": 61400.0,
+   "count": 10802,
+   "response_sha256": "5f241f8e8bab06434ac0d93e0b6e3a7e0a2f7764b1483d660d1cb5d1a5e08a06"
+  }
+ ],
+ "finished_utc": "2026-12-03T15:55:14Z"
+}

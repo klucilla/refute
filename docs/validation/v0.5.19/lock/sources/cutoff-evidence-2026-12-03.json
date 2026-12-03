@@ -1,0 +1,1969 @@
+{
+ "schema": "refute-v0519-cutoff-evidence-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "scope": "sector-level metadata only; no light curve, target list or product index opened (ADOPT-V0519 item 4; the pool rule, section 2)",
+ "started_utc": "2026-12-03T15:40:42+00:00",
+ "tssc_sector_table": {
+  "url": "https://heasarc.gsfc.nasa.gov/docs/tess/sector.html",
+  "retrieved_utc": "2026-12-03T15:40:42+00:00",
+  "status": 200,
+  "bytes": 92657,
+  "sha256": "bf57c2bec2bad332807e776e8b72aa1671818b79fd8ffa3da7fa185d3efa1e9c",
+  "rows": {
+   "1": [
+    {
+     "start": "2018-07-25",
+     "stop": "2018-08-22"
+    }
+   ],
+   "2": [
+    {
+     "start": "2018-08-23",
+     "stop": "2018-09-20"
+    }
+   ],
+   "3": [
+    {
+     "start": "2018-09-21",
+     "stop": "2018-10-17"
+    }
+   ],
+   "4": [
+    {
+     "start": "2018-10-19",
+     "stop": "2018-11-14"
+    }
+   ],
+   "5": [
+    {
+     "start": "2018-11-15",
+     "stop": "2018-12-11"
+    }
+   ],
+   "6": [
+    {
+     "start": "2018-12-12",
+     "stop": "2019-01-06"
+    }
+   ],
+   "7": [
+    {
+     "start": "2019-01-08",
+     "stop": "2019-02-01"
+    }
+   ],
+   "8": [
+    {
+     "start": "2019-02-02",
+     "stop": "2019-02-27"
+    }
+   ],
+   "9": [
+    {
+     "start": "2019-02-28",
+     "stop": "2019-03-25"
+    }
+   ],
+   "10": [
+    {
+     "start": "2019-03-26",
+     "stop": "2019-04-22"
+    }
+   ],
+   "11": [
+    {
+     "start": "2019-04-23",
+     "stop": "2019-05-20"
+    }
+   ],
+   "12": [
+    {
+     "start": "2019-05-21",
+     "stop": "2019-06-18"
+    }
+   ],
+   "13": [
+    {
+     "start": "2019-06-19",
+     "stop": "2019-07-17"
+    }
+   ],
+   "14": [
+    {
+     "start": "2019-07-18",
+     "stop": "2019-08-14"
+    }
+   ],
+   "15": [
+    {
+     "start": "2019-08-15",
+     "stop": "2019-09-10"
+    }
+   ],
+   "16": [
+    {
+     "start": "2019-09-12",
+     "stop": "2019-10-06"
+    }
+   ],
+   "17": [
+    {
+     "start": "2019-10-08",
+     "stop": "2019-11-02"
+    }
+   ],
+   "18": [
+    {
+     "start": "2019-11-03",
+     "stop": "2019-11-27"
+    }
+   ],
+   "19": [
+    {
+     "start": "2019-11-28",
+     "stop": "2019-12-23"
+    }
+   ],
+   "20": [
+    {
+     "start": "2019-12-24",
+     "stop": "2020-01-20"
+    }
+   ],
+   "21": [
+    {
+     "start": "2020-01-21",
+     "stop": "2020-02-18"
+    }
+   ],
+   "22": [
+    {
+     "start": "2020-02-19",
+     "stop": "2020-03-17"
+    }
+   ],
+   "23": [
+    {
+     "start": "2020-03-19",
+     "stop": "2020-04-15"
+    }
+   ],
+   "24": [
+    {
+     "start": "2020-04-16",
+     "stop": "2020-05-12"
+    }
+   ],
+   "25": [
+    {
+     "start": "2020-05-14",
+     "stop": "2020-06-08"
+    }
+   ],
+   "26": [
+    {
+     "start": "2020-06-09",
+     "stop": "2020-07-04"
+    }
+   ],
+   "27": [
+    {
+     "start": "2020-07-05",
+     "stop": "2020-07-30"
+    }
+   ],
+   "28": [
+    {
+     "start": "2020-07-31",
+     "stop": "2020-08-25"
+    }
+   ],
+   "29": [
+    {
+     "start": "2020-08-26",
+     "stop": "2020-09-21"
+    }
+   ],
+   "30": [
+    {
+     "start": "2020-09-23",
+     "stop": "2020-10-20"
+    }
+   ],
+   "31": [
+    {
+     "start": "2020-10-22",
+     "stop": "2020-11-18"
+    }
+   ],
+   "32": [
+    {
+     "start": "2020-11-19",
+     "stop": "2020-12-16"
+    }
+   ],
+   "33": [
+    {
+     "start": "2020-12-18",
+     "stop": "2021-01-13"
+    }
+   ],
+   "34": [
+    {
+     "start": "2021-01-14",
+     "stop": "2021-02-08"
+    }
+   ],
+   "35": [
+    {
+     "start": "2021-02-09",
+     "stop": "2021-03-06"
+    }
+   ],
+   "36": [
+    {
+     "start": "2021-03-07",
+     "stop": "2021-04-01"
+    }
+   ],
+   "37": [
+    {
+     "start": "2021-04-02",
+     "stop": "2021-04-28"
+    }
+   ],
+   "38": [
+    {
+     "start": "2021-04-29",
+     "stop": "2021-05-26"
+    }
+   ],
+   "39": [
+    {
+     "start": "2021-05-27",
+     "stop": "2021-06-24"
+    }
+   ],
+   "40": [
+    {
+     "start": "2021-06-24",
+     "stop": "2021-07-23"
+    }
+   ],
+   "41": [
+    {
+     "start": "2021-07-23",
+     "stop": "2021-08-20"
+    }
+   ],
+   "42": [
+    {
+     "start": "2021-08-20",
+     "stop": "2021-09-16"
+    }
+   ],
+   "43": [
+    {
+     "start": "2021-09-16",
+     "stop": "2021-10-12"
+    }
+   ],
+   "44": [
+    {
+     "start": "2021-10-12",
+     "stop": "2021-11-06"
+    }
+   ],
+   "45": [
+    {
+     "start": "2021-11-06",
+     "stop": "2021-12-02"
+    }
+   ],
+   "46": [
+    {
+     "start": "2021-12-02",
+     "stop": "2022-12-30"
+    }
+   ],
+   "47": [
+    {
+     "start": "2021-12-30",
+     "stop": "2022-01-28"
+    }
+   ],
+   "48": [
+    {
+     "start": "2022-01-28",
+     "stop": "2022-02-26"
+    }
+   ],
+   "49": [
+    {
+     "start": "2022-02-26",
+     "stop": "2022-03-26"
+    }
+   ],
+   "50": [
+    {
+     "start": "2022-03-26",
+     "stop": "2022-04-22"
+    }
+   ],
+   "51": [
+    {
+     "start": "2022-04-22",
+     "stop": "2022-05-18"
+    }
+   ],
+   "52": [
+    {
+     "start": "2022-05-18",
+     "stop": "2022-06-13"
+    }
+   ],
+   "53": [
+    {
+     "start": "2022-06-13",
+     "stop": "2022-07-09"
+    }
+   ],
+   "54": [
+    {
+     "start": "2022-07-09",
+     "stop": "2022-08-05"
+    }
+   ],
+   "55": [
+    {
+     "start": "2022-08-05",
+     "stop": "2022-09-01"
+    }
+   ],
+   "56": [
+    {
+     "start": "2022-09-01",
+     "stop": "2022-09-30"
+    }
+   ],
+   "57": [
+    {
+     "start": "2022-09-30",
+     "stop": "2022-10-29"
+    }
+   ],
+   "58": [
+    {
+     "start": "2022-10-29",
+     "stop": "2022-11-26"
+    }
+   ],
+   "59": [
+    {
+     "start": "2022-11-26",
+     "stop": "2022-12-23"
+    }
+   ],
+   "60": [
+    {
+     "start": "2022-12-23",
+     "stop": "2023-01-18"
+    }
+   ],
+   "61": [
+    {
+     "start": "2023-01-18",
+     "stop": "2023-02-12"
+    }
+   ],
+   "62": [
+    {
+     "start": "2023-02-12",
+     "stop": "2023-03-10"
+    }
+   ],
+   "63": [
+    {
+     "start": "2023-03-10",
+     "stop": "2023-04-06"
+    }
+   ],
+   "64": [
+    {
+     "start": "2023-04-06",
+     "stop": "2023-05-04"
+    }
+   ],
+   "65": [
+    {
+     "start": "2023-05-04",
+     "stop": "2023-06-02"
+    }
+   ],
+   "66": [
+    {
+     "start": "2023-06-02",
+     "stop": "2023-07-01"
+    }
+   ],
+   "67": [
+    {
+     "start": "2023-07-01",
+     "stop": "2023-07-29"
+    }
+   ],
+   "68": [
+    {
+     "start": "2023-07-29",
+     "stop": "2023-08-25"
+    }
+   ],
+   "69": [
+    {
+     "start": "2023-08-25",
+     "stop": "2023-09-20"
+    }
+   ],
+   "70": [
+    {
+     "start": "2023-09-20",
+     "stop": "2023-10-16"
+    }
+   ],
+   "71": [
+    {
+     "start": "2023-10-16",
+     "stop": "2023-11-11"
+    }
+   ],
+   "72": [
+    {
+     "start": "2023-11-11",
+     "stop": "2023-12-07"
+    }
+   ],
+   "73": [
+    {
+     "start": "2023-12-07",
+     "stop": "2024-01-03"
+    }
+   ],
+   "74": [
+    {
+     "start": "2024-01-03",
+     "stop": "2024-01-30"
+    }
+   ],
+   "75": [
+    {
+     "start": "2024-01-30",
+     "stop": "2024-02-26"
+    }
+   ],
+   "76": [
+    {
+     "start": "2024-02-26",
+     "stop": "2024-03-26"
+    }
+   ],
+   "77": [
+    {
+     "start": "2024-03-26",
+     "stop": "2024-04-23"
+    }
+   ],
+   "78": [
+    {
+     "start": "2024-04-23",
+     "stop": "2024-05-21"
+    }
+   ],
+   "79": [
+    {
+     "start": "2024-05-21",
+     "stop": "2024-06-18"
+    }
+   ],
+   "80": [
+    {
+     "start": "2024-06-18",
+     "stop": "2024-07-15"
+    }
+   ],
+   "81": [
+    {
+     "start": "2024-07-15",
+     "stop": "2024-08-10"
+    }
+   ],
+   "82": [
+    {
+     "start": "2024-08-10",
+     "stop": "2024-09-05"
+    }
+   ],
+   "83": [
+    {
+     "start": "2024-09-05",
+     "stop": "2024-10-01"
+    }
+   ],
+   "84": [
+    {
+     "start": "2024-10-01",
+     "stop": "2024-10-26"
+    }
+   ],
+   "85": [
+    {
+     "start": "2024-10-26",
+     "stop": "2024-11-21"
+    }
+   ],
+   "86": [
+    {
+     "start": "2024-11-21",
+     "stop": "2024-12-18"
+    }
+   ],
+   "87": [
+    {
+     "start": "2024-12-18",
+     "stop": "2025-01-14"
+    }
+   ],
+   "88": [
+    {
+     "start": "2025-01-14",
+     "stop": "2025-02-11"
+    }
+   ],
+   "89": [
+    {
+     "start": "2025-02-11",
+     "stop": "2025-03-12"
+    }
+   ],
+   "90": [
+    {
+     "start": "2025-03-12",
+     "stop": "2025-04-09"
+    }
+   ],
+   "91": [
+    {
+     "start": "2025-04-09",
+     "stop": "2025-05-07"
+    }
+   ],
+   "92": [
+    {
+     "start": "2025-05-07",
+     "stop": "2025-06-03"
+    }
+   ],
+   "93": [
+    {
+     "start": "2025-06-03",
+     "stop": "2025-06-29"
+    }
+   ],
+   "94": [
+    {
+     "start": "2025-06-29",
+     "stop": "2025-07-25"
+    }
+   ],
+   "95": [
+    {
+     "start": "2025-07-25",
+     "stop": "2025-08-20"
+    }
+   ],
+   "96": [
+    {
+     "start": "2025-08-20",
+     "stop": "2025-09-15"
+    }
+   ],
+   "97": [
+    {
+     "start": "2025-09-15",
+     "stop": "2025-11-09"
+    }
+   ],
+   "98": [
+    {
+     "start": "2025-11-09",
+     "stop": "2026-01-05"
+    }
+   ],
+   "99": [
+    {
+     "start": "2026-01-22",
+     "stop": "2026-02-02"
+    },
+    {
+     "start": "2026-01-05",
+     "stop": "2026-01-15"
+    }
+   ],
+   "100": [
+    {
+     "start": "2026-02-02",
+     "stop": "2026-03-01"
+    }
+   ],
+   "101": [
+    {
+     "start": "2026-03-01",
+     "stop": "2026-03-27"
+    }
+   ],
+   "102": [
+    {
+     "start": "2026-03-27",
+     "stop": "2026-04-21"
+    }
+   ],
+   "103": [
+    {
+     "start": "2026-04-21",
+     "stop": "2026-05-17"
+    }
+   ],
+   "104": [
+    {
+     "start": "2026-05-17",
+     "stop": "2026-06-13"
+    }
+   ],
+   "105": [
+    {
+     "start": "2026-06-13",
+     "stop": "2026-07-11"
+    }
+   ],
+   "106": [
+    {
+     "start": "2026-07-11",
+     "stop": "2026-08-09"
+    }
+   ],
+   "107": [
+    {
+     "start": "2026-08-09",
+     "stop": "2026-09-07"
+    }
+   ],
+   "108": [
+    {
+     "start": "2026-09-07",
+     "stop": "2026-10-05"
+    }
+   ],
+   "109": [
+    {
+     "start": "2026-10-05",
+     "stop": "2026-10-31"
+    }
+   ],
+   "110": [
+    {
+     "start": "2026-10-31",
+     "stop": "2026-11-26"
+    }
+   ],
+   "111": [
+    {
+     "start": "2026-11-26",
+     "stop": "2026-12-22"
+    }
+   ],
+   "112": [
+    {
+     "start": "2026-12-22",
+     "stop": "2027-01-17"
+    }
+   ],
+   "113": [
+    {
+     "start": "2027-01-17",
+     "stop": "2027-02-13"
+    }
+   ],
+   "114": [
+    {
+     "start": "2027-02-13",
+     "stop": "2027-03-14"
+    }
+   ],
+   "115": [
+    {
+     "start": "2027-03-14",
+     "stop": "2027-04-12"
+    }
+   ],
+   "116": [
+    {
+     "start": "2027-04-12",
+     "stop": "2027-05-10"
+    }
+   ],
+   "117": [
+    {
+     "start": "2027-05-10",
+     "stop": "2027-06-07"
+    }
+   ],
+   "118": [
+    {
+     "start": "2027-06-07",
+     "stop": "2027-07-03"
+    }
+   ],
+   "119": [
+    {
+     "start": "2027-07-03",
+     "stop": "2027-07-29"
+    }
+   ],
+   "120": [
+    {
+     "start": "2027-07-29",
+     "stop": "2027-08-23"
+    }
+   ],
+   "121": [
+    {
+     "start": "2027-08-23",
+     "stop": "2027-09-19"
+    }
+   ],
+   "122": [
+    {
+     "start": "2027-09-19",
+     "stop": "2027-10-17"
+    }
+   ],
+   "123": [
+    {
+     "start": "2027-10-17",
+     "stop": "2027-11-15"
+    }
+   ],
+   "124": [
+    {
+     "start": "2027-11-15",
+     "stop": "2027-12-14"
+    }
+   ],
+   "125": [
+    {
+     "start": "2027-12-14",
+     "stop": "2028-01-11"
+    }
+   ],
+   "126": [
+    {
+     "start": "2028-01-11",
+     "stop": "2028-02-07"
+    }
+   ],
+   "127": [
+    {
+     "start": "2028-02-07",
+     "stop": "2028-03-04"
+    }
+   ],
+   "128": [
+    {
+     "start": "2028-03-04",
+     "stop": "2028-03-30"
+    }
+   ],
+   "129": [
+    {
+     "start": "2028-03-30",
+     "stop": "2028-04-25"
+    }
+   ],
+   "130": [
+    {
+     "start": "2028-04-25",
+     "stop": "2028-05-22"
+    }
+   ],
+   "131": [
+    {
+     "start": "2028-05-22",
+     "stop": "2028-06-19"
+    }
+   ],
+   "132": [
+    {
+     "start": "2028-06-19",
+     "stop": "2028-07-18"
+    }
+   ],
+   "133": [
+    {
+     "start": "2028-07-18",
+     "stop": "2028-08-16"
+    }
+   ],
+   "134": [
+    {
+     "start": "2028-08-16",
+     "stop": "2028-09-13"
+    }
+   ],
+   "1751": [
+    {
+     "start": "2026-01-15",
+     "stop": "2026-01-22"
+    }
+   ]
+  }
+ },
+ "mast_holdings_page": {
+  "url": "https://outerspace.stsci.edu/spaces/TESS/pages/35094700/TESS+Holdings+Available+by+MAST+Service",
+  "retrieved_utc": "2026-12-03T15:40:43+00:00",
+  "status": 200,
+  "bytes": 360829,
+  "sha256": "bec32085ad6edefbe490800dffbfde7bd8faef1d563eb523862ad184ba101e8e",
+  "statements": [
+   "Next TESS Data Expected: Sector 109 Data Ingest for non-FFI files Likely Date to Start Ingest: 03 Dec 2026",
+   "Next TESS Early Release of Mission Calibrated FFIs: Sector 110 - Orbit 2, Part b Likely Date of Early Release: 01 Dec 2026",
+   "Next TESS \"Quick-Look, Early Release\" of TICA Calibrated FFIs : Sector 110 - Orbit 2, Part b Likely Date of Early Release: 01 Dec 2026"
+  ]
+ },
+ "mast_release_note_index": {
+  "url": "https://archive.stsci.edu/tess/tess_drn.html",
+  "retrieved_utc": "2026-12-03T15:40:46+00:00",
+  "status": 200,
+  "bytes": 68159,
+  "sha256": "ba8eccc5b63454f5e44a67971804fe8fccd925ce77174a8caaa39e5a1556630f",
+  "rows": [
+   {
+    "drn": 145,
+    "sector": 107
+   },
+   {
+    "drn": 144,
+    "sector": 106
+   },
+   {
+    "drn": 143,
+    "sector": 105
+   },
+   {
+    "drn": 142,
+    "sector": 104
+   },
+   {
+    "drn": 141,
+    "sector": 103
+   },
+   {
+    "drn": 140,
+    "sector": 102
+   },
+   {
+    "drn": 138,
+    "sector": 101
+   },
+   {
+    "drn": 137,
+    "sector": 100
+   },
+   {
+    "drn": 136,
+    "sector": 1751
+   },
+   {
+    "drn": 135,
+    "sector": 99
+   },
+   {
+    "drn": 134,
+    "sector": 98
+   },
+   {
+    "drn": 132,
+    "sector": 97
+   },
+   {
+    "drn": 131,
+    "sector": 96
+   },
+   {
+    "drn": 130,
+    "sector": 95
+   },
+   {
+    "drn": 129,
+    "sector": 94
+   },
+   {
+    "drn": 127,
+    "sector": 93
+   },
+   {
+    "drn": 126,
+    "sector": 92
+   },
+   {
+    "drn": 125,
+    "sector": 91
+   },
+   {
+    "drn": 124,
+    "sector": 90
+   },
+   {
+    "drn": 123,
+    "sector": 89
+   },
+   {
+    "drn": 121,
+    "sector": 88
+   },
+   {
+    "drn": 120,
+    "sector": 87
+   },
+   {
+    "drn": 119,
+    "sector": 86
+   },
+   {
+    "drn": 118,
+    "sector": 85
+   },
+   {
+    "drn": 117,
+    "sector": 84
+   },
+   {
+    "drn": 116,
+    "sector": 83
+   },
+   {
+    "drn": 115,
+    "sector": 82
+   },
+   {
+    "drn": 114,
+    "sector": 81
+   },
+   {
+    "drn": 112,
+    "sector": 80
+   },
+   {
+    "drn": 111,
+    "sector": 79
+   },
+   {
+    "drn": 110,
+    "sector": 78
+   },
+   {
+    "drn": 108,
+    "sector": 77
+   },
+   {
+    "drn": 107,
+    "sector": 76
+   },
+   {
+    "drn": 106,
+    "sector": 75
+   },
+   {
+    "drn": 105,
+    "sector": 74
+   },
+   {
+    "drn": 103,
+    "sector": 73
+   },
+   {
+    "drn": 102,
+    "sector": 72
+   },
+   {
+    "drn": 100,
+    "sector": 71
+   },
+   {
+    "drn": 99,
+    "sector": 70
+   },
+   {
+    "drn": 96,
+    "sector": 69
+   },
+   {
+    "drn": 95,
+    "sector": 68
+   },
+   {
+    "drn": 94,
+    "sector": 67
+   },
+   {
+    "drn": 92,
+    "sector": 66
+   },
+   {
+    "drn": 91,
+    "sector": 65
+   },
+   {
+    "drn": 90,
+    "sector": 64
+   },
+   {
+    "drn": 89,
+    "sector": 63
+   },
+   {
+    "drn": 88,
+    "sector": 62
+   },
+   {
+    "drn": 86,
+    "sector": 61
+   },
+   {
+    "drn": 85,
+    "sector": 60
+   },
+   {
+    "drn": 84,
+    "sector": 59
+   },
+   {
+    "drn": 83,
+    "sector": 58
+   },
+   {
+    "drn": 82,
+    "sector": 57
+   },
+   {
+    "drn": 80,
+    "sector": 56
+   },
+   {
+    "drn": 79,
+    "sector": 55
+   },
+   {
+    "drn": 78,
+    "sector": 54
+   },
+   {
+    "drn": 77,
+    "sector": 53
+   },
+   {
+    "drn": 76,
+    "sector": 52
+   },
+   {
+    "drn": 74,
+    "sector": 51
+   },
+   {
+    "drn": 72,
+    "sector": 50
+   },
+   {
+    "drn": 71,
+    "sector": 49
+   },
+   {
+    "drn": 70,
+    "sector": 48
+   },
+   {
+    "drn": 67,
+    "sector": 47
+   },
+   {
+    "drn": 66,
+    "sector": 46
+   },
+   {
+    "drn": 65,
+    "sector": 45
+   },
+   {
+    "drn": 64,
+    "sector": 44
+   },
+   {
+    "drn": 62,
+    "sector": 43
+   },
+   {
+    "drn": 60,
+    "sector": 42
+   },
+   {
+    "drn": 59,
+    "sector": 41
+   },
+   {
+    "drn": 57,
+    "sector": 40
+   },
+   {
+    "drn": 56,
+    "sector": 39
+   },
+   {
+    "drn": 55,
+    "sector": 38
+   },
+   {
+    "drn": 54,
+    "sector": 37
+   },
+   {
+    "drn": 52,
+    "sector": 36
+   },
+   {
+    "drn": 51,
+    "sector": 35
+   },
+   {
+    "drn": 50,
+    "sector": 34
+   },
+   {
+    "drn": 49,
+    "sector": 33
+   },
+   {
+    "drn": 48,
+    "sector": 32
+   },
+   {
+    "drn": 47,
+    "sector": 31
+   },
+   {
+    "drn": 45,
+    "sector": 30
+   },
+   {
+    "drn": 43,
+    "sector": 29
+   },
+   {
+    "drn": 41,
+    "sector": 28
+   },
+   {
+    "drn": 38,
+    "sector": 27
+   },
+   {
+    "drn": 37,
+    "sector": 26
+   },
+   {
+    "drn": 36,
+    "sector": 25
+   },
+   {
+    "drn": 35,
+    "sector": 24
+   },
+   {
+    "drn": 32,
+    "sector": 23
+   },
+   {
+    "drn": 31,
+    "sector": 22
+   },
+   {
+    "drn": 29,
+    "sector": 21
+   },
+   {
+    "drn": 27,
+    "sector": 20
+   },
+   {
+    "drn": 26,
+    "sector": 19
+   },
+   {
+    "drn": 25,
+    "sector": 18
+   },
+   {
+    "drn": 24,
+    "sector": 17
+   },
+   {
+    "drn": 22,
+    "sector": 16
+   },
+   {
+    "drn": 21,
+    "sector": 15
+   },
+   {
+    "drn": 19,
+    "sector": 14
+   },
+   {
+    "drn": 18,
+    "sector": 13
+   },
+   {
+    "drn": 17,
+    "sector": 12
+   },
+   {
+    "drn": 16,
+    "sector": 11
+   },
+   {
+    "drn": 14,
+    "sector": 10
+   },
+   {
+    "drn": 11,
+    "sector": 9
+   },
+   {
+    "drn": 10,
+    "sector": 8
+   },
+   {
+    "drn": 9,
+    "sector": 7
+   },
+   {
+    "drn": 8,
+    "sector": 6
+   },
+   {
+    "drn": 7,
+    "sector": 5
+   },
+   {
+    "drn": 5,
+    "sector": 4
+   },
+   {
+    "drn": 4,
+    "sector": 3
+   },
+   {
+    "drn": 2,
+    "sector": 2
+   },
+   {
+    "drn": 1,
+    "sector": 1
+   }
+  ],
+  "last_modified_line": "Last Modified: Nov 12, 2026 14:39"
+ },
+ "bulk_lc_scripts_head": {
+  "70": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_70_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:46+00:00",
+   "status": 200,
+   "last_modified": "Tue, 28 Nov 2023 22:47:30 GMT",
+   "content_length": "2521019",
+   "headers_sha256": "ec0868f3e18d51e06f308fa171a93caa91c1b0e00668f39da22247c2c3e3c658"
+  },
+  "71": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_71_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:47+00:00",
+   "status": 200,
+   "last_modified": "Mon, 04 Dec 2023 22:39:59 GMT",
+   "content_length": "2554115",
+   "headers_sha256": "478ac774cf2947c6e939d5a6d7702e4e48cf43a3daf0191fabf88fb7b062b909"
+  },
+  "72": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_72_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:47+00:00",
+   "status": 200,
+   "last_modified": "Tue, 19 Dec 2023 18:05:09 GMT",
+   "content_length": "2383316",
+   "headers_sha256": "6ef71e6f9e98ec33249a9373bad27544be0053e9bc051844baec79fc282d87a9"
+  },
+  "73": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_73_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:48+00:00",
+   "status": 200,
+   "last_modified": "Mon, 22 Jan 2024 17:18:53 GMT",
+   "content_length": "2097666",
+   "headers_sha256": "4b1e8e2c14ab769fc68ff2963a0e21b5980d20c6290d1421e829eb39fa17940a"
+  },
+  "74": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_74_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:48+00:00",
+   "status": 200,
+   "last_modified": "Wed, 14 Feb 2024 15:03:22 GMT",
+   "content_length": "2319488",
+   "headers_sha256": "a7a4e50f609fcfdec59ce0515761081d3990341186686e9a129450d45afb3496"
+  },
+  "75": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_75_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:48+00:00",
+   "status": 200,
+   "last_modified": "Wed, 20 Mar 2024 19:37:41 GMT",
+   "content_length": "2333475",
+   "headers_sha256": "10c9002154e1c31bea43c232d04a9a332ee96ded347d80f32ae00df7b5005408"
+  },
+  "84": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_84_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:49+00:00",
+   "status": 200,
+   "last_modified": "Tue, 10 Dec 2024 21:12:12 GMT",
+   "content_length": "2560419",
+   "headers_sha256": "428780a262911eb3867d96c8d747ec58f9c6c4aaab58e77b16682ce2f1af3c0e"
+  },
+  "85": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_85_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:49+00:00",
+   "status": 200,
+   "last_modified": "Wed, 18 Dec 2024 06:32:21 GMT",
+   "content_length": "2559631",
+   "headers_sha256": "5f65a48c121e91cbe252b1b4c8d4b4ed0c5601f5d31ea290e63863fa526081c6"
+  },
+  "86": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_86_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:50+00:00",
+   "status": 200,
+   "last_modified": "Wed, 22 Jan 2025 16:58:37 GMT",
+   "content_length": "2560419",
+   "headers_sha256": "786e59ead03f7cf094e129a85fc05d02760113cb622646ca08653cb5142ade2d"
+  },
+  "87": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_87_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:50+00:00",
+   "status": 200,
+   "last_modified": "Thu, 13 Feb 2025 19:48:50 GMT",
+   "content_length": "2559828",
+   "headers_sha256": "1a29749b03eff1712a7180f4975ebb3a7607eb480ad029c28528e63a61ad8c9a"
+  },
+  "88": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_88_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:51+00:00",
+   "status": 200,
+   "last_modified": "Mon, 03 Mar 2025 20:21:05 GMT",
+   "content_length": "2559631",
+   "headers_sha256": "26df1e6a5b6d459af833d036ca1ba15d23ab729f3440e9185cfa67c9f2a16bc5"
+  },
+  "89": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_89_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:51+00:00",
+   "status": 200,
+   "last_modified": "Thu, 27 Mar 2025 17:36:45 GMT",
+   "content_length": "2560025",
+   "headers_sha256": "8302f0c59db8d4ff5a73a52348f30e30efc444fac6b876812cabf65d5eb9475e"
+  },
+  "96": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_96_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:52+00:00",
+   "status": 200,
+   "last_modified": "Sat, 04 Oct 2025 00:38:26 GMT",
+   "content_length": "2559828",
+   "headers_sha256": "9ac2c6cc0920982e566ee266d3eb638d272118ce30c1c3ec3cc0a1d9a16f1811"
+  },
+  "97": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_97_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:52+00:00",
+   "status": 200,
+   "last_modified": "Mon, 08 Dec 2025 22:12:23 GMT",
+   "content_length": "2561010",
+   "headers_sha256": "b810e5b8a4f9c86b2b2b94b183bae5c7635e81a7df760653eb85ddbb72f9b588"
+  },
+  "98": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_98_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:52+00:00",
+   "status": 200,
+   "last_modified": "Sat, 07 Feb 2026 00:08:32 GMT",
+   "content_length": "2559434",
+   "headers_sha256": "1151b8065c32c5c7a64b946d55dd9d9d30a1735a2da2f8e25fa4e26804e92625"
+  },
+  "99": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_99_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:53+00:00",
+   "status": 200,
+   "last_modified": "Fri, 27 Feb 2026 03:29:27 GMT",
+   "content_length": "2559237",
+   "headers_sha256": "e8f0f0067f9d5425e8b2a21157f601078220874fba587df600e863342d4f210c"
+  },
+  "100": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_100_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:53+00:00",
+   "status": 200,
+   "last_modified": "Mon, 30 Mar 2026 12:38:31 GMT",
+   "content_length": "2558646",
+   "headers_sha256": "012f82e5165b402b782fdeb5bb056eb1db32e4b609dafdca3b751c4ad91d943d"
+  },
+  "101": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_101_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:54+00:00",
+   "status": 200,
+   "last_modified": "Thu, 23 Apr 2026 17:45:33 GMT",
+   "content_length": "2559040",
+   "headers_sha256": "b8b53c038e84dabf102b915406776cf4966d6b0b06dda7b93815fe67fb1f8630"
+  },
+  "102": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_102_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:54+00:00",
+   "status": 200,
+   "last_modified": "Sat, 23 May 2026 14:50:45 GMT",
+   "content_length": "2559040",
+   "headers_sha256": "11597284379f879c7d21a352b16ad5e027199b83073f234becc91f06badc5083"
+  },
+  "103": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_103_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:55+00:00",
+   "status": 200,
+   "last_modified": "Thu, 25 Jun 2026 19:03:49 GMT",
+   "content_length": "2560025",
+   "headers_sha256": "09bf04bd1fe8cc2069156198b83129dcf290e76a0b61634659f9509fd44887f0"
+  },
+  "104": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_104_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:55+00:00",
+   "status": 200,
+   "last_modified": "Mon, 13 Jul 2026 19:07:02 GMT",
+   "content_length": "2560222",
+   "headers_sha256": "15a8be4848b115dc1ec62dd47490c7f474f12ed1ddd50f45568eb4d5836f53e2"
+  },
+  "105": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_105_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:56+00:00",
+   "status": 200,
+   "last_modified": "Tue, 18 Aug 2026 15:22:00 GMT",
+   "content_length": "2560222",
+   "headers_sha256": "7416f289cc65d9b886ddacf0b1a0e84767d1960ab449d759902635f840404e73"
+  },
+  "106": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_106_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:56+00:00",
+   "status": 200,
+   "last_modified": "Thu, 10 Sep 2026 18:08:16 GMT",
+   "content_length": "2560222",
+   "headers_sha256": "d034d756a8338bb1c1dea4d06c04a3130f2a065ddb06aa96220de48e12a438f3"
+  },
+  "107": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_107_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:56+00:00",
+   "status": 200,
+   "last_modified": "Fri, 02 Oct 2026 00:27:40 GMT",
+   "content_length": "2560616",
+   "headers_sha256": "cc8dc24536ed95489b441cf871b9aca533bea040bea3a6b9f95321de26cb2fd3"
+  },
+  "108": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_108_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:57+00:00",
+   "status": 200,
+   "last_modified": "Thu, 12 Nov 2026 22:45:32 GMT",
+   "content_length": "2127216",
+   "headers_sha256": "8fbe454a3de4bd943756a48c80aff4e840835359ed0a4e4b5c6ae7d16b0fc8bc"
+  },
+  "109": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_109_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:57+00:00",
+   "status": 404,
+   "last_modified": null,
+   "content_length": null,
+   "headers_sha256": "2b24991272054b5502b15f464537d050bf2d6715dcae4bf1deb2a95563404c9e"
+  },
+  "110": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_110_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:58+00:00",
+   "status": 404,
+   "last_modified": null,
+   "content_length": null,
+   "headers_sha256": "2b24991272054b5502b15f464537d050bf2d6715dcae4bf1deb2a95563404c9e"
+  },
+  "111": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_111_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:58+00:00",
+   "status": 404,
+   "last_modified": null,
+   "content_length": null,
+   "headers_sha256": "e51c42edcfd7133cd17af90f0385ed3f552ebd836cf193a409bc628b4f99afc8"
+  },
+  "112": {
+   "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_112_lc.sh",
+   "retrieved_utc": "2026-12-03T15:40:59+00:00",
+   "status": 404,
+   "last_modified": null,
+   "content_length": null,
+   "headers_sha256": "e51c42edcfd7133cd17af90f0385ed3f552ebd836cf193a409bc628b4f99afc8"
+  }
+ },
+ "caom_spoc_2min_counts": {
+  "107": {
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        107
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T15:40:59+00:00",
+   "status": "COMPLETE",
+   "count": 13000,
+   "sha256": "54c55b887c946f2546379b4fc7d85a36e2aabbcaaf9ba6c808310d78097a2914"
+  },
+  "108": {
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        108
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T15:41:02+00:00",
+   "status": "COMPLETE",
+   "count": 10802,
+   "sha256": "5f241f8e8bab06434ac0d93e0b6e3a7e0a2f7764b1483d660d1cb5d1a5e08a06"
+  },
+  "109": {
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        109
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T15:41:10+00:00",
+   "status": "COMPLETE",
+   "count": 0,
+   "sha256": "7566b74cfe1d3620dd0925120b4ab6e2cccee80601f02221c6125e410b3b1855"
+  },
+  "110": {
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        110
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T15:41:12+00:00",
+   "status": "COMPLETE",
+   "count": 0,
+   "sha256": "7566b74cfe1d3620dd0925120b4ab6e2cccee80601f02221c6125e410b3b1855"
+  },
+  "111": {
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        111
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T15:41:14+00:00",
+   "status": "COMPLETE",
+   "count": 0,
+   "sha256": "7566b74cfe1d3620dd0925120b4ab6e2cccee80601f02221c6125e410b3b1855"
+  },
+  "112": {
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        112
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T15:41:14+00:00",
+   "status": "COMPLETE",
+   "count": 0,
+   "sha256": "7566b74cfe1d3620dd0925120b4ab6e2cccee80601f02221c6125e410b3b1855"
+  }
+ },
+ "lags": [
+  {
+   "sector": 70,
+   "stop": "2023-10-16",
+   "lc_script_last_modified": "Tue, 28 Nov 2023 22:47:30 GMT",
+   "lag_days": 43
+  },
+  {
+   "sector": 71,
+   "stop": "2023-11-11",
+   "lc_script_last_modified": "Mon, 04 Dec 2023 22:39:59 GMT",
+   "lag_days": 23
+  },
+  {
+   "sector": 72,
+   "stop": "2023-12-07",
+   "lc_script_last_modified": "Tue, 19 Dec 2023 18:05:09 GMT",
+   "lag_days": 12
+  },
+  {
+   "sector": 73,
+   "stop": "2024-01-03",
+   "lc_script_last_modified": "Mon, 22 Jan 2024 17:18:53 GMT",
+   "lag_days": 19
+  },
+  {
+   "sector": 74,
+   "stop": "2024-01-30",
+   "lc_script_last_modified": "Wed, 14 Feb 2024 15:03:22 GMT",
+   "lag_days": 15
+  },
+  {
+   "sector": 75,
+   "stop": "2024-02-26",
+   "lc_script_last_modified": "Wed, 20 Mar 2024 19:37:41 GMT",
+   "lag_days": 23
+  },
+  {
+   "sector": 84,
+   "stop": "2024-10-26",
+   "lc_script_last_modified": "Tue, 10 Dec 2024 21:12:12 GMT",
+   "lag_days": 45
+  },
+  {
+   "sector": 85,
+   "stop": "2024-11-21",
+   "lc_script_last_modified": "Wed, 18 Dec 2024 06:32:21 GMT",
+   "lag_days": 27
+  },
+  {
+   "sector": 86,
+   "stop": "2024-12-18",
+   "lc_script_last_modified": "Wed, 22 Jan 2025 16:58:37 GMT",
+   "lag_days": 35
+  },
+  {
+   "sector": 87,
+   "stop": "2025-01-14",
+   "lc_script_last_modified": "Thu, 13 Feb 2025 19:48:50 GMT",
+   "lag_days": 30
+  },
+  {
+   "sector": 88,
+   "stop": "2025-02-11",
+   "lc_script_last_modified": "Mon, 03 Mar 2025 20:21:05 GMT",
+   "lag_days": 20
+  },
+  {
+   "sector": 89,
+   "stop": "2025-03-12",
+   "lc_script_last_modified": "Thu, 27 Mar 2025 17:36:45 GMT",
+   "lag_days": 15
+  },
+  {
+   "sector": 96,
+   "stop": "2025-09-15",
+   "lc_script_last_modified": "Sat, 04 Oct 2025 00:38:26 GMT",
+   "lag_days": 19
+  },
+  {
+   "sector": 97,
+   "stop": "2025-11-09",
+   "lc_script_last_modified": "Mon, 08 Dec 2025 22:12:23 GMT",
+   "lag_days": 29
+  },
+  {
+   "sector": 98,
+   "stop": "2026-01-05",
+   "lc_script_last_modified": "Sat, 07 Feb 2026 00:08:32 GMT",
+   "lag_days": 33
+  },
+  {
+   "sector": 99,
+   "stop": "2026-02-02",
+   "lc_script_last_modified": "Fri, 27 Feb 2026 03:29:27 GMT",
+   "lag_days": 25
+  },
+  {
+   "sector": 100,
+   "stop": "2026-03-01",
+   "lc_script_last_modified": "Mon, 30 Mar 2026 12:38:31 GMT",
+   "lag_days": 29
+  },
+  {
+   "sector": 101,
+   "stop": "2026-03-27",
+   "lc_script_last_modified": "Thu, 23 Apr 2026 17:45:33 GMT",
+   "lag_days": 27
+  },
+  {
+   "sector": 102,
+   "stop": "2026-04-21",
+   "lc_script_last_modified": "Sat, 23 May 2026 14:50:45 GMT",
+   "lag_days": 32
+  },
+  {
+   "sector": 103,
+   "stop": "2026-05-17",
+   "lc_script_last_modified": "Thu, 25 Jun 2026 19:03:49 GMT",
+   "lag_days": 39
+  },
+  {
+   "sector": 104,
+   "stop": "2026-06-13",
+   "lc_script_last_modified": "Mon, 13 Jul 2026 19:07:02 GMT",
+   "lag_days": 30
+  },
+  {
+   "sector": 105,
+   "stop": "2026-07-11",
+   "lc_script_last_modified": "Tue, 18 Aug 2026 15:22:00 GMT",
+   "lag_days": 38
+  },
+  {
+   "sector": 106,
+   "stop": "2026-08-09",
+   "lc_script_last_modified": "Thu, 10 Sep 2026 18:08:16 GMT",
+   "lag_days": 32
+  },
+  {
+   "sector": 107,
+   "stop": "2026-09-07",
+   "lc_script_last_modified": "Fri, 02 Oct 2026 00:27:40 GMT",
+   "lag_days": 25
+  },
+  {
+   "sector": 108,
+   "stop": "2026-10-05",
+   "lc_script_last_modified": "Thu, 12 Nov 2026 22:45:32 GMT",
+   "lag_days": 38
+  }
+ ],
+ "finished_utc": "2026-12-03T15:41:15+00:00"
+}
