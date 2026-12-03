@@ -1,0 +1,843 @@
+{
+ "schema": "refute-consult224-diagnostic-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated",
+  "post hoc",
+  "NR-R5 (reported only)",
+  "diagnostic (Process diet 2, item 4; not a rerun)"
+ ],
+ "decision": "DECIDE-224, item 3 (#218, comment 7366993321)",
+ "plan": "docs/validation/consult-224/diagnostic/plan.md",
+ "head_at_run": "b1a4f7acc5684b9e18a116d609e47093c57e910c",
+ "diagnostic_folder_clean_at_run": false,
+ "script_sha256": "d5c46e0185c192c42f32be7e5ff1c863be908da24c3d7775af9aa288bfd2fb89",
+ "recount_sha256": "fa295497b9cedb8985cd1993039236d0fe9ad8c61858e2c3102d228c1a75f0ac",
+ "provenance": {
+  "run_manifest_sha256": "093c974e5ec89723a4c67c4cf134417955b2aa49a2710da662905c16046b837d",
+  "manifest_r_sha256": "fc0affe14f512f22e4a440c0b92cfc01f0562ec26ef02b96b8f27b1baf15d391",
+  "records_read": 80,
+  "records_sha256": {
+   "nrr5-stars/star-00-88096786.a.json": "3f8cd01efcb9ccbfea0f3b7f6dd819af829e2637300877415eaf138cc52dd154",
+   "nrr5-stars/star-00-88096786.b.json": "634614d3582423f9299946862e16318f134c25cf91df266a7fc4f52b49cc65aa",
+   "nrr5-stars/star-01-80029842.a.json": "2feda41f945a99836f25eac87eac52d35dcdc93fcf298e358988cf107d171e60",
+   "nrr5-stars/star-01-80029842.b.json": "ff4dada6012d798b63f8a75b057688cf867eb10aebddf8ed1772c6208c784879",
+   "nrr5-stars/star-02-328502522.a.json": "1ed1f639debb6f6eab3d43690e5e4f671f9bb954adf03f197d56b43fde2124e3",
+   "nrr5-stars/star-02-328502522.b.json": "8cfe9335deaee5692b2055da0099af088950ae9ad220ec8f78f09449217148a0",
+   "nrr5-stars/star-03-196286587.a.json": "02f2b07c68fd74f0e2b08bd05628a50da2cad6d68ee5b8bab3b6afc385ae5a68",
+   "nrr5-stars/star-03-196286587.b.json": "371415db33009ee287c372f9a8ab7e07a9ce8cd9a1612fcba07f79469b199a79",
+   "nrr5-stars/star-04-219239945.a.json": "c21bb8ccb46a03c7ffb291f6082fbb045ff58cbb8a8114ceed195c2c5fbd86fc",
+   "nrr5-stars/star-04-219239945.b.json": "222695f95d80de32b95d973e9f0411b6fe9538a1dc915124a40d7465ca4ea686",
+   "nrr5-stars/star-05-387690507.a.json": "d95dc5511620483f7b9d64b9c5c8c69221cbb848b183a1bf4ad1074c1c35bd29",
+   "nrr5-stars/star-05-387690507.b.json": "61b8461db177cb2b782ae0f73d1f2f687642a38dc49511b577d22d60078a6e00",
+   "nrr5-stars/star-06-374778982.a.json": "8556838d941d8bcf722e46c02c1821060104a16dc3c9737756ce57d339d423e5",
+   "nrr5-stars/star-06-374778982.b.json": "421f43ef973307f400b9cc897f712f576b83054290b480d1787bc290d8d389a2",
+   "nrr5-stars/star-07-293567206.a.json": "68552fe89d8ae5f81f9bb665a23fbd574679935c80ca0fa6df15b06c3ee4275c",
+   "nrr5-stars/star-07-293567206.b.json": "f98af11b415f206e9347aa836e63805c07faaaa52e856840a3f4642a9700c14f",
+   "nrr5-stars/star-08-134315574.a.json": "91aa0deb03f5d5171531cae8703bfbbb32f4638309a9b67582d976e9fa97534f",
+   "nrr5-stars/star-08-134315574.b.json": "497601189dd52e1518dbdbf76a01211bcc78054f82f4a010d34e59a79c28e696",
+   "nrr5-stars/star-09-138820713.a.json": "c7b5f68a7e555299a51d8538e5915aca7a96f3bd61b28e22f24b87db24c4f382",
+   "nrr5-stars/star-09-138820713.b.json": "036a6a9a5a1e684cf44ea7e6aa9acc08069e5af4fe78033439319df0b1b10bf3",
+   "nrr5-stars/star-10-67512645.a.json": "822e6f057f1b549b35b15efd4cec2164a6f5f01887e68670704254eb593e102d",
+   "nrr5-stars/star-10-67512645.b.json": "118f5ffc492f1a5a2366ad0bf52eb2fef706324fb39849dfa29788357fd1893a",
+   "nrr5-stars/star-11-415741431.a.json": "704b3f529d338b4e0822fc7d1279ea9c98e855d6c838b61160fd88487ea00570",
+   "nrr5-stars/star-11-415741431.b.json": "a08eda7dd035779dd9b162f7d889cf99f4bc6b98fd483bc99aea2dd5ffe4d222",
+   "nrr5-stars/star-12-58824746.a.json": "3de4e4066d66c19003d02678233404d1ec11d01ac53e25b4109e5f4d2f865494",
+   "nrr5-stars/star-12-58824746.b.json": "2169160234343f08d08150e047776d874f55bf7d6f02c95a67151fe8fae41649",
+   "nrr5-stars/star-13-13023738.a.json": "ead4e628d098c9e7865f1f37c27e72a6917f1eff70a695a12298b0479707180b",
+   "nrr5-stars/star-13-13023738.b.json": "b3db91cb05db590f059970ca7d51d8e962f3e3652c8f2f2f1d6e3b4f2898d7b8",
+   "nrr5-stars/star-14-29336129.a.json": "a6daf0b0bc2156f1552e4912ce1aca1eb54494f286f8a12554ee6a96b0e3a4bf",
+   "nrr5-stars/star-14-29336129.b.json": "77fc14cf19b7d34bcc7b63217ed9aaf33571d90136edf14a385032a1d77f4cfc",
+   "nrr5-stars/star-15-64836837.a.json": "87945b61c2c939826b4efd27cc4120f3e9b5d6cfa9728e3649db99bcca794707",
+   "nrr5-stars/star-15-64836837.b.json": "39b39059ad26e3787c121d24caf755b737405c62c2353cf69265508d561ed457",
+   "nrr5-stars/star-16-13574905.a.json": "e29aa61151aedb1d8f2c5fd9a506a96c3e4c68d21ad6829d0b12dd4486e6cf2d",
+   "nrr5-stars/star-16-13574905.b.json": "8680699e7bea223ec6a134b8833c720379c746690481ad3b55e3ded62ba5c205",
+   "nrr5-stars/star-17-440801822.a.json": "d6feb581d04f3f800bdbdc7acdbd3031aaee107d2dd2a8c59f2c55c365729df6",
+   "nrr5-stars/star-17-440801822.b.json": "8e33ad7a376a0ed7fd0ffd90916f18be695ecec2901b9e74d13e36b110c36671",
+   "nrr5-stars/star-18-259168516.a.json": "9dfac84772b41dc3fcc05c3a64406b40d3310d7ccb15bec54b546ebaa3f4a9a2",
+   "nrr5-stars/star-18-259168516.b.json": "67c1583fc372197a43c645edbe6ed6925f840456a9bac41093b333f468a188a2",
+   "nrr5-stars/star-19-355636844.a.json": "8d71526e74c98bda61cf66872a30466ada37eb01d9f2a98485694ca430b3f503",
+   "nrr5-stars/star-19-355636844.b.json": "80a3b61e717ebbd490f856808c067a71037fcbf5213eee937c0ce2afe840a599",
+   "nrr5-stars/star-20-146613141.a.json": "48fc59216fe8af01b5242b95596e75d8a7603dbefe1322275ac0502ba907e308",
+   "nrr5-stars/star-20-146613141.b.json": "9c4b50c27d36643ce2351f0fa8940add7cac7b72e844aa1b01cf270194e1c1c1",
+   "nrr5-stars/star-21-100610422.a.json": "350c6f1e7714dca7b002328a638ba48d66626b77c8e0b82efa97f094b5af496c",
+   "nrr5-stars/star-21-100610422.b.json": "ff817e121edf90eff5ddb6d9f82fda9987c6c38f1f051a1c6f9cf432ea535858",
+   "nrr5-stars/star-22-348054109.a.json": "36f83c8e9741485a30f77f1a7f5ccc027eb335ee7b872630f8fd0f28fa63ed54",
+   "nrr5-stars/star-22-348054109.b.json": "74c54320a608f08cc6e370ffd4f84662ef598a48a01218c240ee79d48f63603b",
+   "nrr5-stars/star-23-400515645.a.json": "67eb5438ca7b487b3466fce45271ae4bb3ea7d2a47e2b13b6689f7734d393fa6",
+   "nrr5-stars/star-23-400515645.b.json": "2b9cba8cabda3049b65ce55b36ae55d9d40c01ae7df066038a25a69697b3b1af",
+   "nrr5-stars/star-24-464646604.a.json": "de2272a78c340cde38c12efe00d61b476ea71dcc9a22688ded1bc11ee4a4ea9a",
+   "nrr5-stars/star-24-464646604.b.json": "2161280bf2843ab7ff95bd4cac736af3a25406314fa24fef57c7f66e0e9efb64",
+   "nrr5-stars/star-25-303317324.a.json": "59e19bdb6cf7ce8f34c19279e6fff6b6977e98b5025b6b1d13aa6439404abc68",
+   "nrr5-stars/star-25-303317324.b.json": "46a81a967060055ccbd2979a112356ee9d80e6d33b130016951cfe82781fded6",
+   "nrr5-stars/star-26-37749396.a.json": "4a9fde967c423b2bfef50beff56ab5ead9ac1f571f435c6bb2b756054d78bea7",
+   "nrr5-stars/star-26-37749396.b.json": "297901eef095ffae1f0ebe21aa8d77dc51483b066543db3987b2b67c48382cfc",
+   "nrr5-stars/star-27-352413427.a.json": "15fe765b16028b0a5edc0ef2003904b1d92934db6933735a34b509ddf4be253c",
+   "nrr5-stars/star-27-352413427.b.json": "4fcc2126f63398ec5803ae0beee1ae2e29d00df58f445bb7dd194dfa2e864972",
+   "nrr5-stars/star-28-262530407.a.json": "cf71a9e84d45fa273552fe6c780db33590429aa5aa30b8d24ec8db1830845628",
+   "nrr5-stars/star-28-262530407.b.json": "d1fdf3c2f8eed1c6c1da6c5b2916a01203fca316567ae03fe80da06003cb38dd",
+   "nrr5-stars/star-29-9348006.a.json": "d7f7f0e99484c8665ef815da5c06c8f69a59911f74b3cdc7bff2ceb18e9a942f",
+   "nrr5-stars/star-29-9348006.b.json": "c8990cc67e2985d047567059876f1f4ef1e470359d99acfd34707976991d5206",
+   "nrr5-stars/star-30-417931300.a.json": "51455deb8edbc40e0d1efa0eb0edf425d52f274ed38c2b3b3cdd6327bac88218",
+   "nrr5-stars/star-30-417931300.b.json": "bb73ccb963c199fb4542c5a8df785d66e9cec8a7304c2c8ad9c9b767934ba229",
+   "nrr5-stars/star-31-360286627.a.json": "97545cea4f68ba96d7d3431eafef8057f1460bff6f546b5ec2a08ffe8615faf2",
+   "nrr5-stars/star-31-360286627.b.json": "72d9caa6d94f48dde90a8ebc75a2b55807c4f92b5620e1b7d56b6e9203620629",
+   "nrr5-stars/star-32-359271092.a.json": "32d738c070d16bc9dd1d6d1f6b409261ff4a5e0f520afbbc7784da1d31b25be7",
+   "nrr5-stars/star-32-359271092.b.json": "7d292258adfa3bc5e4f9498dfc68bf68209e246b4d18dfff009ac7d678241782",
+   "nrr5-stars/star-33-50618703.a.json": "a5799923b066a02dc7b1fdfeeae882320ff07cd5c6f60395bc0f1e9cf3bf8cfd",
+   "nrr5-stars/star-33-50618703.b.json": "17f88a0edf021a57a964a9991c23d4d506460f24c1bc8b844ba0bf9f1773fdd6",
+   "nrr5-stars/star-34-259129875.a.json": "ba3580addeb1c8276ddbeea32dcd0d410aa4072401afea426aa234369ad51b4a",
+   "nrr5-stars/star-34-259129875.b.json": "6238db683220dfd1e798f54fdff387fef1be6c981042ed45849315f13dbe9c11",
+   "nrr5-stars/star-35-230086768.a.json": "d56ad4fe7dc24a7a8ba5f1945cb3116644e8307d734279be57605234cca6ac71",
+   "nrr5-stars/star-35-230086768.b.json": "2d01622070392b5b5430e639e34387a50137ba81ed3eeb2df988faae171c550a",
+   "nrr5-stars/star-36-100267480.a.json": "a8ca7748125227f8deb84ab5c2d67e40684e0473ab65a9545902a81414798999",
+   "nrr5-stars/star-36-100267480.b.json": "7d85a300f32e2f5ea00316405709689615644899b340248fa247214365542a63",
+   "nrr5-stars/star-37-137543637.a.json": "f940dbdf05fd692f99cfdb0a384661b85dcdb64f5dce6d3f9339b9c60fec89a6",
+   "nrr5-stars/star-37-137543637.b.json": "52702e0081e6a9aed5c2c94e280aeda4eab8afc63b9b6e5c11dc798238ae047c",
+   "nrr5-stars/star-38-349576261.a.json": "38cf0dc4ba37df120b5c2bceb2ae3d40f635e303ded68e1fcff49d1b1f6df7f0",
+   "nrr5-stars/star-38-349576261.b.json": "fea36e224d6db1ecac6591502f2be81d67d2211fd682057caeea0e2c20567f8f",
+   "nrr5-stars/star-39-459970307.a.json": "ffef00f21da3ab60cb597e88c61f3a8489aaad103b107fc155a7cdca0f2d8a70",
+   "nrr5-stars/star-39-459970307.b.json": "075e790087942c7b0322b4b2d79f42d61cddebc578209a7cfaaa9ac68dfffbe8"
+  },
+  "classes": {
+   "quiet": 20,
+   "active": 20
+  }
+ },
+ "problems": [],
+ "reading_1_quiet_null_oe5_tails": {
+  "population": "quiet stars, null arm, correction 5 rows (.b.json)",
+  "planned": 1000,
+  "assessed": 996,
+  "assessed_with_finite_oe5": 996,
+  "assessed_without_finite_oe5": 0,
+  "negative_oe5": 0,
+  "median_oe5": 0.6348928473060376,
+  "above_2": 55,
+  "above_3": 4,
+  "frac_above_2_percent": {
+   "primary_assessed_finite": 5.522088353413655,
+   "secondary_planned": 5.5
+  },
+  "frac_above_3_percent": {
+   "primary_assessed_finite": 0.40160642570281124,
+   "secondary_planned": 0.4
+  },
+  "half_normal_reference": {
+   "median": 0.6744897501960817,
+   "above_2_percent": 4.5500263896358435,
+   "above_3_percent": 0.2699796063260192
+  },
+  "claims": {
+   "median_oe5": {
+    "printed": "0.635",
+    "decimals": 3
+   },
+   "frac_above_2_percent": {
+    "printed": "5.5",
+    "decimals": 1
+   },
+   "frac_above_3_percent": {
+    "printed": "0.40",
+    "decimals": 2
+   }
+  },
+  "checks": {
+   "median_oe5": true,
+   "frac_above_2_percent": true,
+   "frac_above_3_percent": true
+  },
+  "secondary_denominator_reproduces": {
+   "frac_above_2_percent_secondary": true,
+   "frac_above_3_percent_secondary": true
+  },
+  "confirmed": true
+ },
+ "reading_2_active_null_rejections_by_star": {
+  "population": "active stars, null arm, correction 5 rows (.b.json)",
+  "stars": 20,
+  "total_fails": 27,
+  "stars_with_fails": 9,
+  "zero_fail_stars": 11,
+  "top4_rule": "fails descending, then TIC ascending",
+  "top4": [
+   [
+    400515645,
+    6
+   ],
+   [
+    464646604,
+    5
+   ],
+   [
+    230086768,
+    4
+   ],
+   [
+    348054109,
+    4
+   ]
+  ],
+  "top4_sum": 19,
+  "per_star": [
+   {
+    "star": 23,
+    "tic": 400515645,
+    "fails": 6,
+    "assessed": 47,
+    "lost": 3,
+    "median_oe5_assessed": 0.17136888329358696,
+    "fail_oe5_min": 9.928293273806533,
+    "fail_oe5_max": 40.21645351294396
+   },
+   {
+    "star": 24,
+    "tic": 464646604,
+    "fails": 5,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 1.1762102120867794,
+    "fail_oe5_min": 3.2211673177581166,
+    "fail_oe5_max": 6.648923764340589
+   },
+   {
+    "star": 35,
+    "tic": 230086768,
+    "fails": 4,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.2406747985030755,
+    "fail_oe5_min": 4.781347178688598,
+    "fail_oe5_max": 9.157295362113075
+   },
+   {
+    "star": 22,
+    "tic": 348054109,
+    "fails": 4,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.4140905065436237,
+    "fail_oe5_min": 3.278707041646862,
+    "fail_oe5_max": 5.127707027209223
+   },
+   {
+    "star": 31,
+    "tic": 360286627,
+    "fails": 3,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.8540667301889182,
+    "fail_oe5_min": 3.068266651016331,
+    "fail_oe5_max": 4.37451493841086
+   },
+   {
+    "star": 20,
+    "tic": 146613141,
+    "fails": 2,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.7247213063702092,
+    "fail_oe5_min": 3.709881077493448,
+    "fail_oe5_max": 4.214576063171712
+   },
+   {
+    "star": 29,
+    "tic": 9348006,
+    "fails": 1,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.5167917748429386,
+    "fail_oe5_min": 3.2683002645672516,
+    "fail_oe5_max": 3.2683002645672516
+   },
+   {
+    "star": 36,
+    "tic": 100267480,
+    "fails": 1,
+    "assessed": 29,
+    "lost": 21,
+    "median_oe5_assessed": 0.4830603963476792,
+    "fail_oe5_min": 3.419009604220214,
+    "fail_oe5_max": 3.419009604220214
+   },
+   {
+    "star": 37,
+    "tic": 137543637,
+    "fails": 1,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.6475305774659572,
+    "fail_oe5_min": 10.786814126469372,
+    "fail_oe5_max": 10.786814126469372
+   },
+   {
+    "star": 26,
+    "tic": 37749396,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.7805734760252405,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 33,
+    "tic": 50618703,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.633682009851541,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 21,
+    "tic": 100610422,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.5503905206901223,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 34,
+    "tic": 259129875,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.416432102829736,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 28,
+    "tic": 262530407,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.6479513424047373,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 25,
+    "tic": 303317324,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.681129559490549,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 38,
+    "tic": 349576261,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.6060370487398129,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 27,
+    "tic": 352413427,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.6589925399250299,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 32,
+    "tic": 359271092,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.6787889732823129,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 30,
+    "tic": 417931300,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.6950929361323899,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 39,
+    "tic": 459970307,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.7293051871731867,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   }
+  ],
+  "quiet_per_star_context": [
+   {
+    "star": 10,
+    "tic": 67512645,
+    "fails": 1,
+    "assessed": 48,
+    "lost": 2,
+    "median_oe5_assessed": 0.6103536292964777,
+    "fail_oe5_min": 3.446683926736762,
+    "fail_oe5_max": 3.446683926736762
+   },
+   {
+    "star": 1,
+    "tic": 80029842,
+    "fails": 1,
+    "assessed": 48,
+    "lost": 2,
+    "median_oe5_assessed": 0.5710448130254016,
+    "fail_oe5_min": 3.4706098673468264,
+    "fail_oe5_max": 3.4706098673468264
+   },
+   {
+    "star": 7,
+    "tic": 293567206,
+    "fails": 1,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.7040294866413708,
+    "fail_oe5_min": 3.420879726011919,
+    "fail_oe5_max": 3.420879726011919
+   },
+   {
+    "star": 2,
+    "tic": 328502522,
+    "fails": 1,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.4733839539298601,
+    "fail_oe5_min": 3.0488839128273364,
+    "fail_oe5_max": 3.0488839128273364
+   },
+   {
+    "star": 13,
+    "tic": 13023738,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.6305753524560274,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 16,
+    "tic": 13574905,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.6955165134365082,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 14,
+    "tic": 29336129,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.6242071027378555,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 12,
+    "tic": 58824746,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.7973903793557314,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 15,
+    "tic": 64836837,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.667883880098651,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 0,
+    "tic": 88096786,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.5292883418783395,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 8,
+    "tic": 134315574,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.7380031077382776,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 9,
+    "tic": 138820713,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.659221205137134,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 3,
+    "tic": 196286587,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.48022685510900703,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 4,
+    "tic": 219239945,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.6090563202167326,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 18,
+    "tic": 259168516,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.6207698815065287,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 19,
+    "tic": 355636844,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.7025722444236935,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 6,
+    "tic": 374778982,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.5338232095834576,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 5,
+    "tic": 387690507,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.4589473541017485,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 11,
+    "tic": 415741431,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.6804871078234415,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   },
+   {
+    "star": 17,
+    "tic": 440801822,
+    "fails": 0,
+    "assessed": 50,
+    "lost": 0,
+    "median_oe5_assessed": 0.7820361391287682,
+    "fail_oe5_min": null,
+    "fail_oe5_max": null
+   }
+  ],
+  "claims": {
+   "total_fails": 27,
+   "top4_sum": 19,
+   "top4": [
+    [
+     400515645,
+     6
+    ],
+    [
+     464646604,
+     5
+    ],
+    [
+     348054109,
+     4
+    ],
+    [
+     230086768,
+     4
+    ]
+   ],
+   "zero_fail_stars": 11,
+   "star_400515645_fail_oe5_range": [
+    10.0,
+    40.0
+   ],
+   "star_400515645_median_oe5": {
+    "printed": "0.17",
+    "decimals": 2
+   }
+  },
+  "checks": {
+   "total_fails": true,
+   "top4_sum": true,
+   "top4": false,
+   "zero_fail_stars": true,
+   "star_400515645_fail_oe5_range": false,
+   "star_400515645_median_oe5": true
+  },
+  "confirmed": false
+ },
+ "reading_3_not_assessed_by_star_and_reason": {
+  "table": {
+   "quiet": {
+    "null": {
+     "correction_5": {
+      "lost": 4,
+      "by_reason": {
+       "a depth outside (0, 0.20]": 2,
+       "detrend fallback at an in-transit cadence": 2
+      },
+      "by_star": [
+       {
+        "star": 1,
+        "tic": 80029842,
+        "reasons": {
+         "detrend fallback at an in-transit cadence": 2
+        }
+       },
+       {
+        "star": 10,
+        "tic": 67512645,
+        "reasons": {
+         "a depth outside (0, 0.20]": 2
+        }
+       }
+      ]
+     },
+     "baseline_f1_774ce6e8": {
+      "lost": 2,
+      "by_reason": {
+       "a depth outside (0, 0.20]": 2
+      },
+      "by_star": [
+       {
+        "star": 10,
+        "tic": 67512645,
+        "reasons": {
+         "a depth outside (0, 0.20]": 2
+        }
+       }
+      ]
+     }
+    },
+    "red": {
+     "correction_5": {
+      "lost": 4,
+      "by_reason": {
+       "a depth outside (0, 0.20]": 2,
+       "detrend fallback at an in-transit cadence": 2
+      },
+      "by_star": [
+       {
+        "star": 1,
+        "tic": 80029842,
+        "reasons": {
+         "detrend fallback at an in-transit cadence": 2
+        }
+       },
+       {
+        "star": 10,
+        "tic": 67512645,
+        "reasons": {
+         "a depth outside (0, 0.20]": 2
+        }
+       }
+      ]
+     },
+     "baseline_f1_774ce6e8": {
+      "lost": 2,
+      "by_reason": {
+       "a depth outside (0, 0.20]": 2
+      },
+      "by_star": [
+       {
+        "star": 10,
+        "tic": 67512645,
+        "reasons": {
+         "a depth outside (0, 0.20]": 2
+        }
+       }
+      ]
+     }
+    }
+   },
+   "active": {
+    "null": {
+     "correction_5": {
+      "lost": 24,
+      "by_reason": {
+       "a depth outside (0, 0.20]": 21,
+       "detrend fallback at an in-transit cadence": 3
+      },
+      "by_star": [
+       {
+        "star": 23,
+        "tic": 400515645,
+        "reasons": {
+         "detrend fallback at an in-transit cadence": 3
+        }
+       },
+       {
+        "star": 36,
+        "tic": 100267480,
+        "reasons": {
+         "a depth outside (0, 0.20]": 21
+        }
+       }
+      ]
+     },
+     "baseline_f1_774ce6e8": {
+      "lost": 21,
+      "by_reason": {
+       "a depth outside (0, 0.20]": 21
+      },
+      "by_star": [
+       {
+        "star": 36,
+        "tic": 100267480,
+        "reasons": {
+         "a depth outside (0, 0.20]": 21
+        }
+       }
+      ]
+     }
+    },
+    "red": {
+     "correction_5": {
+      "lost": 24,
+      "by_reason": {
+       "a depth outside (0, 0.20]": 21,
+       "detrend fallback at an in-transit cadence": 3
+      },
+      "by_star": [
+       {
+        "star": 23,
+        "tic": 400515645,
+        "reasons": {
+         "detrend fallback at an in-transit cadence": 3
+        }
+       },
+       {
+        "star": 36,
+        "tic": 100267480,
+        "reasons": {
+         "a depth outside (0, 0.20]": 21
+        }
+       }
+      ]
+     },
+     "baseline_f1_774ce6e8": {
+      "lost": 21,
+      "by_reason": {
+       "a depth outside (0, 0.20]": 21
+      },
+      "by_star": [
+       {
+        "star": 36,
+        "tic": 100267480,
+        "reasons": {
+         "a depth outside (0, 0.20]": 21
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  "harness_rows_correction_5": 46,
+  "harness_stars": {
+   "quiet": {
+    "null": [
+     67512645
+    ],
+    "red": [
+     67512645
+    ]
+   },
+   "active": {
+    "null": [
+     100267480
+    ],
+    "red": [
+     100267480
+    ]
+   }
+  },
+  "claims": {
+   "active_lost_per_arm": 24,
+   "active_harness_per_arm": 21,
+   "quiet_lost_per_arm": 4,
+   "quiet_harness_per_arm": 2,
+   "harness_stars_per_class": 1,
+   "harness_rows_not_evaluable_in_a": true
+  },
+  "checks": {
+   "active_lost_per_arm": true,
+   "active_harness_per_arm": true,
+   "quiet_lost_per_arm": true,
+   "quiet_harness_per_arm": true,
+   "harness_stars_per_class": true,
+   "harness_rows_not_evaluable_in_a": true
+  },
+  "confirmed": true
+ },
+ "reconciliation": {
+  "matches_nrr5_recount": true,
+  "differences": []
+ },
+ "all_three_confirmed": false,
+ "modules_loaded": {
+  "nrr5": false,
+  "f1c5": false,
+  "s3_panel": false,
+  "s3_screen": false,
+  "m227_sc3_probe_v2": false
+ }
+}
