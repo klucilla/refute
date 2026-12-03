@@ -8,17 +8,13 @@
  "review": "the charter sections 6.3 and 8, rule freeze review (OPEN-V0519 item 3(a): one fresh read-only Fable session by the adviser, at most 400,000 tokens)",
  "prompt": {
   "path": "prompt.md",
-  "bytes": 7407,
-  "sha256": "f9ec79ebf554c1c15c8c615c8d17a78de726a6a775a5d0618713588456c78511"
+  "bytes": 7770,
+  "sha256": "3def770e4b9a471633182def9ecf458a2975e78414180c0c9a4c93a5da397cbe"
  },
  "files": {
   "docs/plans/v0.5.19-charter.md": {
    "bytes": 12438,
    "sha256": "360f835287d6283532827a2680e2cfe609db0e9b4907e64cc93eda60e42123f1"
-  },
-  "docs/plans/consult-224/DECIDE-224.md": {
-   "bytes": 2361,
-   "sha256": "32e40e4f0d8ac8bf13523f3c47de38f928e829a2d3eaecff36bbd20ae94958e3"
   },
   "CLAUDE.md": {
    "bytes": 38218,
@@ -67,6 +63,22 @@
   "tests/test_v0519_f1c5_port.py": {
    "bytes": 18571,
    "sha256": "622b01d6153681d570eb78b0ffb3fc56dba45159eb00b614e782577bb8ae73e4"
+  },
+  "src/refute/packs/tess/detrend.py": {
+   "bytes": 5940,
+   "sha256": "5dc4cf517534f25a1f9bf582f2b4800c793f9039bb097758110f52eeff710d07"
+  },
+  "src/refute/packs/tess/params.py": {
+   "bytes": 30843,
+   "sha256": "939df1b99d06b604817a2c52bec7ccb445ff93ceeec975ca7baf96af7b702264"
+  },
+  "src/refute/packs/tess/types.py": {
+   "bytes": 7751,
+   "sha256": "13a658fca1f87129061ecaf2bd873bc5b15d47d6cc7f0ae6cb7ede8f412adbde"
+  },
+  "src/refute/packs/tess/synthetic.py": {
+   "bytes": 37585,
+   "sha256": "c1650238af82c395caba57d0c61c26c018da60c0accdb7e3e2143c57bc1f725f"
   },
   "docs/validation/v0.5.19/tools/harness19.py": {
    "bytes": 24709,

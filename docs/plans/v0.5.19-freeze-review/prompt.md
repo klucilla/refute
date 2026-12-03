@@ -6,18 +6,19 @@ The files under review are as at commit `77ab38a78595073297c3cfb8596dda42fa3168c
 the port; no listed file changes after it. Do not create, edit or delete files in the checkout, run
 nothing that writes to it, fetch no light curve, target list, index or other data, and read only the
 files listed in `MANIFEST.json` (next to this prompt; it gives each file's SHA-256: check them first
-and stop if one differs). Of `docs/validation/v0.5.13/manifests/s3-manifest-r.json` read only the
-top-level fields other than `stars` (the rules: `geometry`, `sizing`, `bands`, `arms`,
-`red_control_approximation`, `seeds`, `rule` and the rest); `stars` holds an earlier phase's per-star
-records and is not needed. You have seen neither the deliberations that produced these texts nor any
-reserved data; do not read review rounds, Codex answers, consults or run outputs beyond the listed
-files. Running the listed tests is allowed (synthetic data only; send any cache or output outside
-the checkout). Answer in English. Budget: at most 400,000 tokens.
+and stop if one differs). Hash all bytes of `docs/validation/v0.5.13/manifests/s3-manifest-r.json`
+without displaying them; for inspection, emit only lines 1 to 182 of the verified file. These hold
+its top-level rule fields (`geometry`, `sizing`, `bands`, `arms`, `red_control_approximation`,
+`seeds`, `rule` and the rest); its last field, `stars`, begins at line 183 and holds an earlier
+phase's per-star records, not needed here. You have seen neither the deliberations that produced
+these texts nor any reserved data; do not read review rounds, Codex answers, consults or run outputs
+beyond the listed files. Inspect the listed tests as source. Keep the review static. Answer in
+English. Budget: at most 400,000 tokens.
 
 ## Context
 
 Issue #224 asks for real-noise gates of F1, the TESS pack's odd-even check, before F1 may run on
-real data. Two earlier correction rounds failed. The v0.5.19 charter (`docs/plans/v0.5.19-charter.md`,
+real data. The two earlier rounds left #224 unmet. The v0.5.19 charter (`docs/plans/v0.5.19-charter.md`,
 approved as committed) is #224's third and last round: one confirmatory measurement of F1 with
 correction 5 on fresh stars, under the gate rule of `docs/plans/v0.5.17-gates-spec.md` §5 and the
 pool rule `docs/plans/v0.5.17-pool-rule.md` revision 3. Measuring #224 by these gates is a declared
@@ -60,34 +61,38 @@ light curve for v0.5.19; no lock, seed or panel exists yet.
    σ_ref is Manifest R's sizing reference, computed with no F1 output". Manifest R's code
    (`s3_panel.reference_terms`, `slot_depths`) has two candidate quantities:
    - **the contrast scale:** sqrt(1/W_odd + 1/W_even + σ_r² (1/N_eff,odd + 1/N_eff,even)), the
-     reference standard deviation of the odd-even contrast (the term Manifest R's red control
-     multiplies by 5), which the harness's `sigma_ref` takes;
+     reference standard deviation of the odd-even contrast, the scale multiplied by 5 in Manifest
+     R's red control;
    - **`se_common`:** sqrt(1/(W_odd + W_even) + σ_r²/N_eff), the standard error of the common depth,
      by which Manifest R sized its common depth (mean depth = target × SE).
 
-   Settle which one σ_ref is from the v0.5.17 derivation's own definition: the model and the red
-   control of the D1 records (`docs/validation/v0.5.16/d1/d1-record.md` §§1 to 2 and
-   `docs/validation/v0.5.17/d1/d1-record.md`), the v0.5.16 charter §3, and the simulations that
-   certified the gates (`docs/validation/v0.5.17/tools/sim17.py`, `docs/validation/v0.5.16/tools/d2_sim.py`):
-   what quantity is σ_ref there, in what units are a = σ_real/σ_ref and the shift D/a? Decide by
-   that definition only, never by which reading would let a gate pass or fail; the reading you settle
-   binds the lock whatever it implies for the red gate. The harness's docstring states a reading and
-   cites files outside this package; treat it as a proposal, not as evidence. If the definition does
-   not settle it, say so and say what the lock must state.
+   Before opening the harness or its tests, trace the definition through the v0.5.17 D1 record §1
+   (`docs/validation/v0.5.17/d1/d1-record.md`), the v0.5.16 D1 record §§1–2
+   (`docs/validation/v0.5.16/d1/d1-record.md`) and charter §3 (`docs/plans/v0.5.16-charter.md`), and
+   the listed `docs/validation/v0.5.17/tools/sim17.py` and `docs/validation/v0.5.16/tools/d2_sim.py`.
+   Explain what the derivation establishes about σ_ref, a = σ_real/σ_ref and D/a, and which
+   Manifest R quantity that evidence supports. Base the choice solely on those sources and the
+   Manifest R definitions. Leave predicted gate outcomes out of the choice. Your supported choice
+   binds the lock. If the evidence cannot establish either mapping, return `NOT_APPROVABLE` and
+   identify the missing definition. Then assess the harness and its tests against that finding.
 
 ## The inputs (all in MANIFEST.json)
 
 The charter and the project rules (`CLAUDE.md`, `ROADMAP.md` "Current phase" and "How phases
-work"); the decision the charter implements (`docs/plans/consult-224/DECIDE-224.md`); the §3 texts;
-correction 5's specification and oracle; Manifest R's manifest and code, with `s3_screen.py` (the
-activity statistic A and its classes) and `m227_sc3_probe_v2.py` (imported by `s3_panel.py`); the
-port and its tests; the harness and its tests; the σ_ref sources named in question 6.
+work"); the §3 texts; correction 5's specification and oracle; Manifest R's manifest and code, with
+`s3_screen.py` (the activity statistic A and its classes) and `m227_sc3_probe_v2.py` (imported by
+`s3_panel.py`); the port and its tests, with the modules they depend on (`detrend.py`, `params.py`,
+`types.py`, `synthetic.py` in `src/refute/packs/tess/`); the harness and its tests; the σ_ref
+sources named in question 6.
 
 ## Your answer
 
-A first line with one verdict, `APPROVABLE`, `APPROVABLE_WITH_CHANGES` or `NOT_APPROVABLE`, on the
-package as a whole; then, in this order: the Path (1 or 2) and, for Path 1, the option (I-a or
-I-b), with reasons; σ_ref (the contrast scale or `se_common`), with the lines of the derivation that
-settle it; the three points of §4; then each blocking item with the exact replacement text (file and
-lines, the old text and the new text, word for word); then non-blocking items, briefly; then the
-files you read and the SHA-256 you checked.
+Begin with one verdict on the whole package: `APPROVABLE`, `APPROVABLE_WITH_CHANGES` or
+`NOT_APPROVABLE`. Then give the Path and, for Path 1, the intermediate-class option, with reasons;
+the σ_ref determination or unresolved definition, with source lines; and your weighing of each of
+§4's three points. Report your conclusions on the frozen texts, the port and its equivalence tests,
+and the harness, including the three untested refusal paths, §5's terminal outcomes and §11's
+limits. Keep the rule's numbers fixed and limit rule choices to the Path, the applicable option and
+σ_ref. If a number is unacceptable, return `NOT_APPROVABLE`. For each requested change, give the
+file and lines and the exact old and replacement text. Mark blocking findings, then list the files
+read and the SHA-256 values checked.
