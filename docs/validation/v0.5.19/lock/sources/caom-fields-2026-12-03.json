@@ -1,0 +1,17 @@
+{
+ "schema": "refute-v0519-source-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "url": "https://mast.stsci.edu/api/v0/_c_a_o_mfields.html",
+ "retrieved_utc": "2026-12-03T16:26:10Z",
+ "status": 200,
+ "bytes": 18626,
+ "sha256": "18bca08d3b5c7513310967f1a0e39f0a6fefae1d9530998d1de56a38b838ed80",
+ "excerpts": {
+  "t_obs_release": "t_obs_release | Release Date | Dataset release date | May be displayed in the Portal as YYY-MM-DD HH:MM, but should be searched as MJD | float | MJD",
+  "dataRights": "dataRights | Data Rights | Data Rights | valid values: public,exclusive_access,restricted | string | "
+ },
+ "use": "the eligibility rule counts public SPOC 2-minute timeseries by t_obs_release windows (runner19.caom_request)"
+}

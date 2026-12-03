@@ -1,14 +1,16 @@
 """v0.5.19 (#218, #224, block DF): the runner of the lock's L3 and L4
 (``docs/validation/v0.5.19/tools/runner19.py``), on synthetic data only: no network (every
-fetch, capture and CAOM call is a fake), no light curve, no target list, no F1 call (the scorer
-is a fake)."""
+fetch, capture, HEAD, CAOM and GitHub call is a fake), no light curve, no target list, no F1 call
+(the scorer is a fake)."""
 
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import hashlib
 import json
 import sys
+import urllib.parse
 from pathlib import Path
 
 import numpy as np
@@ -23,9 +25,12 @@ import runner19 as r  # noqa: E402
 from refute.packs.tess.synthetic import sector_times  # noqa: E402
 
 SEED = hashlib.sha256(b"a synthetic runner seed, not a lock").hexdigest()
-T0 = dt.datetime(2027, 1, 13, tzinfo=dt.UTC)
+T0 = dt.datetime(2027, 1, 12, 1, tzinfo=dt.UTC)
 CTRL = {"file": "tess2021310001228-s0045-0000000000000001-0216-s_lc.fits",
         "sha256": hashlib.sha256(b"control").hexdigest()}  # fmt: skip
+LC = "1" * 40
+LOCK = {"timestamp_utc": "2026-12-08T12:00:00Z", "run_id": 5, "head_sha": LC, "lock_commit": LC}
+CUT = r.RELEASE_CUTOFF_UTC
 
 
 def white(seed: int = 5):
@@ -52,42 +57,56 @@ def test_the_locked_parameters_are_consistent():
     assert r.sp and h.sc.product_tic_sector(ctrl["file"]) is not None and len(ctrl["sha256"]) == 64
 
 
-def _ev(through=0, window=10, status=200, lm="Mon, 04 Jan 2027 10:00:00 GMT"):
-    return {"caom_through_lock": through, "caom_in_window": window,
-            "lc_script": {"status": status, "last_modified": lm}}  # fmt: skip
-
-
-LOCK, CUT = "2026-12-08T12:00:00Z", r.RELEASE_CUTOFF_UTC
+def _ev(sector=110, lock=LOCK, counts=None, status=200, lm="Mon, 04 Jan 2027 10:00:00 GMT",
+        other=None):  # fmt: skip
+    counts = {"through_lock": 0, "in_window": 10, "after_cutoff": 2, "population": 12} | (
+        counts or {})  # fmt: skip
+    ev = {}
+    for name, (lo, hi) in r.eligibility_queries(sector, lock["timestamp_utc"], CUT).items():
+        ev[name] = {"request": r.caom_request(other or sector, lo, hi), "count": counts[name]}
+    ev["lc_script"] = {"status": status, "last_modified": lm}
+    return ev
 
 
 @pytest.mark.parametrize(
-    ("drn", "ev", "state"),
+    ("drn", "lock", "ev", "state"),
     [
-        (set(), _ev(), "eligible"),
-        ({110}, _ev(), "not eligible"),
-        (set(), _ev(through=3), "not eligible"),
-        (set(), _ev(window=0), "not eligible"),
-        (set(), _ev(window=None), "unresolved"),
-        (set(), _ev(through=True), "unresolved"),
-        (set(), _ev(lm="Mon, 07 Dec 2026 10:00:00 GMT"), "unresolved"),
-        (set(), _ev(status=404, lm=None), "unresolved"),
+        (set(), LOCK, _ev(), "eligible"),
+        ({110}, LOCK, _ev(), "not eligible"),
+        (set(), LOCK, _ev(counts={"through_lock": 3, "population": 15}), "not eligible"),
+        (set(), LOCK, _ev(counts={"in_window": 0, "population": 2}), "not eligible"),
+        (set(), LOCK, _ev(counts={"in_window": None}), "unresolved"),
+        (set(), LOCK, _ev(counts={"in_window": True}), "unresolved"),
+        (set(), LOCK, _ev(counts={"population": 13}), "unresolved"),  # an undated row
+        (set(), LOCK, _ev(other=111), "unresolved"),  # counts of another sector
+        (set(), LOCK, _ev(lm="Mon, 07 Dec 2026 10:00:00 GMT"), "unresolved"),
+        (set(), LOCK, _ev(status=404, lm=None), "unresolved"),
+        (None, LOCK, _ev(), "unresolved"),  # the locked index parsed no row
+        (set(), LOCK | {"timestamp_utc": "2027-01-13T00:00:00Z"}, _ev(), "unresolved"),
+        (set(), LOCK | {"head_sha": "2" * 40}, _ev(), "unresolved"),
     ],
 )
-def test_sector_eligibility(drn, ev, state):
-    got = r.sector_eligibility(110, LOCK, CUT, drn, ev)
+def test_sector_eligibility(drn, lock, ev, state):
+    got = r.sector_eligibility(110, lock, CUT, drn, ev)
     assert got["state"] == state and got["eligible"] is (state == "eligible")
 
 
-def test_caom_count_reads_one_integer_or_none():
+def test_caom_count_binds_its_request_and_reads_one_integer_or_none():
     ok = json.dumps({"status": "COMPLETE", "data": [{"Column1": 42}]}).encode()
-    n, rec = r.caom_count(110, 61000.0, 61400.0, post=lambda b: ok)
-    assert n == 42 and rec["count"] == 42 and rec["request"]["params"]["columns"] == "COUNT_BIG(*)"
+    rec = r.caom_count(110, 61000.0, 61400.0, post=lambda b: ok, now=lambda: T0)
+    assert rec["count"] == 42 and rec["request"]["params"]["columns"] == "COUNT_BIG(*)"
+    assert rec["request"] == r.caom_request(110, 61000.0, 61400.0)
+    assert {"paramName": "dataRights", "values": ["PUBLIC"]} in rec["request"]["params"]["filters"]
+    assert rec["response_sha256"] == hashlib.sha256(ok).hexdigest()
     bad = json.dumps({"status": "ERROR", "data": None}).encode()
-    assert r.caom_count(110, 0.0, 1.0, post=lambda b: bad)[0] is None
+    assert r.caom_count(110, 0.0, 1.0, post=lambda b: bad)["count"] is None
+    pop = r.caom_request(110, None, None)["params"]["filters"]
+    assert not any(f["paramName"] == "t_obs_release" for f in pop)
 
 
 def test_drn_sectors_and_list_versions():
     assert r.drn_sectors(b"<td>DRN 145 Sector 107</td><td>DRN 144 Sector 106</td>") == {106, 107}
+    assert r.drn_sectors(b"<html>maintenance</html>") is None
     idx = (b'<a href="/wp-content/uploads/all_targets_S110_v1.csv">a</a>'
            b'<a href="https://tess.mit.edu/x/all_targets_S110_v2.csv">b</a>'
            b"<a href='all_targets_S109_v1.csv'>c</a>")  # fmt: skip
@@ -112,6 +131,18 @@ def test_lc_lookup_takes_the_greatest_name_of_the_sector_only():
         fname(8, sector=109), fname(9).replace("-s_lc", "-a_fast-lc"))).encode()  # fmt: skip
     assert r.lc_lookup(script, 110) == {7: fname(7, ts="2026360000000")}
     assert r.lc_lookup(script, 109) == {8: fname(8, sector=109)}
+
+
+def test_validate_lookup_refuses_a_missing_or_thin_sector_index():
+    assigned = {t: 110 for t in range(1, 21)} | {99: 111}
+    full = {110: {t: fname(t) for t in range(1, 21)}, 111: {99: fname(99, 111)}}
+    assert r.validate_lookup(assigned, full)["110"] == {"assigned": 20, "missing": 0}
+    two_missing = full | {110: {t: fname(t) for t in range(3, 21)}}
+    assert r.validate_lookup(assigned, two_missing)["110"]["missing"] == 2  # 10 %: allowed
+    with pytest.raises(h.WalkStop, match="sector 110"):
+        r.validate_lookup(assigned, full | {110: {t: fname(t) for t in range(4, 21)}})
+    with pytest.raises(h.WalkStop, match="sector 111"):
+        r.validate_lookup(assigned, {110: full[110]})
 
 
 class _Resp:
@@ -152,43 +183,87 @@ def test_check_caps_stops_above_80_percent():
     assert r.check_caps({"cpu_s": 28_800.0}, {"cpu_s": 1.0}).startswith("cap stop: cpu_s")
 
 
+# --- the journal --------------------------------------------------------------------------------
+
+
+def test_the_journal_is_chained_exclusive_and_refuses_edits(tmp_path):
+    p = tmp_path / "j.jsonl"
+    j = r.Journal(p, {"kind": "header", "x": 1})
+    j.append({"kind": "a", "n": 1})
+    with pytest.raises(r.JournalError, match="another writer"):
+        r.Journal(p, {"kind": "header", "x": 1})
+    j.close()
+    recs, last = r.read_chain(p)
+    assert [x["kind"] for x in recs] == ["header", "a"] and recs[0]["prev"] is None
+    assert recs[1]["prev"] == hashlib.sha256(p.read_bytes().splitlines()[0]).hexdigest()
+    with pytest.raises(r.JournalError, match="header"):
+        r.Journal(p, {"kind": "header", "x": 2})
+    assert not p.with_name("j.jsonl.lock").exists()  # a refused open releases its lock
+    lines = p.read_bytes().splitlines()
+    p.write_bytes(lines[0] + b"\n" + lines[1].replace(b'"n": 1', b'"n": 2') + b"\n")
+    r.read_chain(p)  # the edited last line is still chained to its predecessor
+    p.write_bytes(lines[0].replace(b'"x": 1', b'"x": 3') + b"\n" + lines[1] + b"\n")
+    with pytest.raises(r.JournalError, match="breaks the chain"):
+        r.read_chain(p)
+    p.write_bytes(lines[0] + b"\n" + lines[1])
+    with pytest.raises(r.JournalError, match="torn"):
+        r.read_chain(p)
+
+
 # --- L4: the walk -------------------------------------------------------------------------------
 
 
 class World:
-    """Fake MAST: product bytes name the class; failures and the control are scripted."""
+    """Fake MAST: product bytes name the class; failures (with their HTTP status) and the control
+    are scripted; every response's status goes into ``chain`` as ``s3_screen.fetch`` does."""
 
-    def __init__(self, classes: dict[int, str], fail: dict[int, int] | None = None,
+    def __init__(self, classes: dict[int, str], fail: dict[int, list[int]] | None = None,
                  control_up: bool = True) -> None:  # fmt: skip
-        self.classes, self.fail, self.control_up = classes, dict(fail or {}), control_up
+        self.classes, self.control_up = classes, control_up
+        self.fail = {k: list(v) for k, v in (fail or {}).items()}
         self.fetches: list[str] = []
 
     def fetch(self, url, chain=None):
+        chain = chain if chain is not None else []
         name = url.rsplit("/", 1)[-1]
         self.fetches.append(name)
         if name == CTRL["file"]:
+            chain.append({"host": "mast", "status": 200 if self.control_up else 503})
             return (b"control", None, 7) if self.control_up else (None, "transfer failed: X", 0)
         tic = h.sc.product_tic_sector(name)[0]
-        if self.fail.get(tic, 0) > 0:
-            self.fail[tic] -= 1
+        if self.fail.get(tic):
+            chain.append({"host": "mast", "status": self.fail[tic].pop(0)})
             return None, "transfer failed: HTTPError", 0
+        chain.append({"host": "mast", "status": 200})
         data = f"TIC:{tic}:{self.classes[tic]}".encode()
         return data, None, len(data)
 
 
+def fake_identify(data: bytes):
+    _t, tic, kind = data.decode().split(":")
+    if kind == "garbled":
+        return "not a FITS file", None
+    if kind == "noschema":
+        return "no light-curve table", (int(tic), 110)
+    if kind == "othertic":
+        return None, (999, 110)
+    return None, (int(tic), 110)
+
+
 @pytest.fixture
 def fake_read(monkeypatch):
+    state = {}
+
     def curve(data, bitmask):
         assert bitmask == 17087
-        tic, kind = data.decode().split(":")[1:]
-        if kind == "garbled":
-            raise ValueError("not FITS")
+        _t, tic, kind = data.decode().split(":")
         if kind == "boom":
             raise RuntimeError("a defect")
-        return np.array([float(tic)]), np.array([0.0]), np.array([kind])
+        state["kind"] = kind
+        return white(seed=int(tic))
 
     def classify(t, f, s):
-        kind = str(s[0])
+        kind = state["kind"]
         if kind == "unusable":
             return {"class": None, "A": None, "bins": 0, "reason": "unusable curve"}
         a = {"quiet": 1.0, "active": 5.0, "intermediate": 2.0}[kind]
@@ -212,7 +287,7 @@ def _setup(tmp_path, classes, missing=(), **kw):
                             journal=tmp_path / "walk.jsonl", lc_dir=tmp_path / "lc", bitmask=17087,
                             walk_cutoff_utc=r.WALK_CUTOFF_UTC, now=now, fetcher=world.fetch,
                             sleep=sleeps.append, control=CTRL, clock=clock,
-                            **(kw | more))  # fmt: skip
+                            identify=fake_identify, **(kw | more))  # fmt: skip
 
     return order, world, sleeps, make
 
@@ -229,79 +304,129 @@ def _classes(n_quiet=100, extra=None):
     return c
 
 
+def _kinds(path):
+    return [x["kind"] for x in r.read_chain(path)[0]]
+
+
 def test_a_walk_admits_100_quiet_and_journals_every_position(tmp_path, fake_read):
-    classes = _classes(extra=["active", "intermediate", "unusable", "garbled"])
+    classes = _classes(extra=["active", "intermediate", "unusable", "garbled", "noschema"])
     order, world, _s, make = _setup(tmp_path, classes, missing=(1001,))
-    rd = make()
-    res = r.run_walk(rd, order)
+    res = r.run_walk(make())
     assert res["stop"] == "quotas full" and len(res["admitted"]["quiet"]) == 100
     assert res["admitted"]["active"] == [1000]
     log = {e["tic"]: e for e in res["log"]}
     assert log[1001]["reason"].startswith("missing product") and log[1001]["class"] is None
-    assert log[1003]["reason"] == "unreadable product: ValueError"
     assert log[1002]["reason"] == "unusable curve"
-    recs = r.read_jsonl(tmp_path / "walk.jsonl")
-    assert [x["position"] for x in recs if x["kind"] == "position"] == list(range(1, 105))
-    cached = list((tmp_path / "lc").glob("*.fits"))
-    assert len(cached) == 103  # every fetched product, by its SHA-256
+    assert log[1003]["reason"] == "unreadable product: not a FITS file"
+    assert log[1004]["reason"] == "unreadable product: no light-curve table"
+    recs, last = r.read_chain(tmp_path / "walk.jsonl")
+    assert [x["position"] for x in recs if x["kind"] == "position"] == list(range(1, 106))
+    assert recs[-1]["kind"] == "finished" and res["journal_sha256"] == last
+    assert len(list((tmp_path / "lc").glob("*.fits"))) == 104  # every product, by its SHA-256
+    assert not (tmp_path / "walk.jsonl.lock").exists()
 
 
-def test_unobtainable_after_the_retries_with_the_control_up_is_unreadable(tmp_path, fake_read):
+def test_404_on_every_attempt_with_the_control_up_is_unreadable(tmp_path, fake_read):
     classes = _classes()
     first = next(iter(classes))
-    order, world, sleeps, make = _setup(tmp_path, classes, fail={first: 3})
-    res = r.run_walk(make(), order)
+    order, world, sleeps, make = _setup(tmp_path, classes, fail={first: [404, 404, 404]})
+    res = r.run_walk(make())
     e = res["log"][0]
-    assert e["class"] is None and e["reason"] == "unreadable product: transfer failed: HTTPError"
+    assert e["class"] is None and e["reason"] == "unreadable product: HTTP 404 on every attempt"
     assert sleeps == list(r.FETCH_WAITS_S) and CTRL["file"] in world.fetches
     assert len(res["admitted"]["quiet"]) == 99 and res["stop"] == "frame exhausted"
+    pos = r.read_chain(tmp_path / "walk.jsonl")[0][1]
+    assert [a["status"] for a in pos["attempts"]] == [404, 404, 404, 200]
+
+
+@pytest.mark.parametrize("statuses", [[503], [404, 500], [None]])
+def test_an_ambiguous_transfer_stops_without_consuming(tmp_path, fake_read, statuses):
+    classes = _classes()
+    first = next(iter(classes))
+    order, world, _s, make = _setup(tmp_path, classes, fail={first: statuses})
+    with pytest.raises(h.WalkStop, match="ambiguous"):
+        r.run_walk(make())
+    stop = r.read_chain(tmp_path / "walk.jsonl")[0][-1]
+    assert stop["kind"] == "stop" and stop["tic"] == first and stop["attempts"]
+    res = r.run_walk(make())  # the resume reads the same TIC again
+    assert res["log"][0]["tic"] == first and res["log"][0]["class"] == "quiet"
 
 
 def test_an_outage_stops_without_consuming_and_a_resume_reads_the_position(tmp_path, fake_read):
     classes = _classes()
     first = next(iter(classes))
-    world = World(classes, fail={first: 3}, control_up=False)
+    world = World(classes, fail={first: [404, 404, 404]}, control_up=False)
     order, _w, _s, make = _setup(tmp_path, classes, world=world)
     with pytest.raises(h.WalkStop, match="outage"):
-        r.run_walk(make(), order)
-    recs = r.read_jsonl(tmp_path / "walk.jsonl")
-    assert [x["kind"] for x in recs] == ["header", "stop"]
+        r.run_walk(make())
+    assert _kinds(tmp_path / "walk.jsonl") == ["header", "stop"]
     world.control_up = True
-    res = r.run_walk(make(), order)
+    res = r.run_walk(make())
     assert res["log"][0]["tic"] == first and res["log"][0]["class"] == "quiet"
     assert res["stop"] == "quotas full"
 
 
-def test_any_other_exception_is_a_walk_stop_never_a_consumed_position(tmp_path, fake_read):
-    classes = _classes(extra=["boom"])
+@pytest.mark.parametrize(("kind", "match"), [("boom", "runner defect: RuntimeError"),
+                                             ("othertic", "names TIC 999")])  # fmt: skip
+def test_a_defect_or_another_products_bytes_stop_never_consume(tmp_path, fake_read, kind, match):
+    classes = _classes(extra=[kind])
     order, _w, _s, make = _setup(tmp_path, classes)
-    with pytest.raises(h.WalkStop, match="runner defect: RuntimeError"):
-        r.run_walk(make(), order)
-    assert [x["kind"] for x in r.read_jsonl(tmp_path / "walk.jsonl")] == ["header"]
+    with pytest.raises(h.WalkStop, match=match):
+        r.run_walk(make())
+    assert _kinds(tmp_path / "walk.jsonl") == ["header", "stop"]
 
 
-def test_a_lookup_defect_or_a_product_above_the_bound_stops(tmp_path, fake_read):
+def test_a_lookup_defect_a_thin_lookup_or_a_product_above_the_bound_stops(tmp_path, fake_read):
     classes = _classes()
     order, world, _s, make = _setup(tmp_path, classes)
     rd = make()
     rd.lookup = {110: {order[0]: fname(order[1])}}
     with pytest.raises(h.WalkStop, match="lookup defect"):
-        r.run_walk(rd, order)
+        r.run_walk(rd)
+    b = tmp_path / "b"
+    b.mkdir()
+    with pytest.raises(h.WalkStop, match="lookup lacks"):
+        _setup(b, classes, missing=tuple(order[:11]))[3]()
     world2 = World(classes)
-    world2.fetch = lambda url, chain=None: (None, "transfer refused: above the declared bound", 9)
-    order2, _w, _s2, make2 = _setup(tmp_path / "b", classes, world=world2)
-    (tmp_path / "b").mkdir()
-    with pytest.raises(h.WalkStop, match="byte bound"):
-        r.run_walk(make2(), order2)
+
+    def above(url, chain=None):
+        chain.append({"host": "mast", "status": 200})
+        return None, "transfer refused: above the declared bound", 9
+
+    world2.fetch = above
+    c = tmp_path / "c"
+    c.mkdir()
+    with pytest.raises(h.WalkStop, match="ambiguous"):
+        r.run_walk(_setup(c, classes, world=world2)[3]())
 
 
-def test_the_fifth_consecutive_unreadable_product_stops_unjournaled(tmp_path, fake_read):
+def test_the_fifth_consecutive_consumed_failure_stops(tmp_path, fake_read):
     classes = _classes(extra=["garbled"] * 5)
     order, _w, _s, make = _setup(tmp_path, classes)
-    with pytest.raises(h.WalkStop, match="consecutive unreadable"):
-        r.run_walk(make(), order)
-    recs = r.read_jsonl(tmp_path / "walk.jsonl")
+    with pytest.raises(h.WalkStop, match="consecutive consumed failures"):
+        r.run_walk(make())
+    recs = r.read_chain(tmp_path / "walk.jsonl")[0]
     assert sum(x["kind"] == "position" for x in recs) == 4 and recs[-1]["kind"] == "stop"
+
+
+def test_a_retry_that_would_cross_the_cutoff_stops_without_consuming(tmp_path, fake_read):
+    classes = _classes()
+    first = next(iter(classes))
+    near = r.parse_utc(r.WALK_CUTOFF_UTC) - dt.timedelta(seconds=200)
+    order, _w, sleeps, make = _setup(tmp_path, classes, fail={first: [404, 404, 404]})
+    with pytest.raises(h.WalkStop, match="cutoff would pass"):
+        r.run_walk(make(now=lambda: near))
+    assert sleeps == [60] and _kinds(tmp_path / "walk.jsonl") == ["header", "stop"]
+
+
+def test_a_read_that_ends_past_the_cutoff_is_not_committed(tmp_path, fake_read):
+    classes = _classes()
+    end = r.parse_utc(r.WALK_CUTOFF_UTC)
+    times = iter([T0, T0, T0, end, end])  # asked, guard, fetch guard, after the read, the record
+    order, _w, _s, make = _setup(tmp_path, classes)
+    with pytest.raises(h.WalkStop, match="cutoff passed during the read"):
+        r.run_walk(make(now=lambda: next(times)))
+    assert _kinds(tmp_path / "walk.jsonl") == ["header", "stop"]
 
 
 def test_a_paused_walk_resumes_by_replay_without_reading_again(tmp_path, fake_read):
@@ -309,38 +434,38 @@ def test_a_paused_walk_resumes_by_replay_without_reading_again(tmp_path, fake_re
     ticks = iter(range(10_000))
     order, world, _s, make = _setup(tmp_path, classes, clock=lambda: float(next(ticks)))
     with pytest.raises(h.WalkStop, match="batch time"):
-        r.run_walk(make(batch_seconds=20), order)
-    n = sum(x["kind"] == "position" for x in r.read_jsonl(tmp_path / "walk.jsonl"))
+        r.run_walk(make(batch_seconds=20))
+    n = _kinds(tmp_path / "walk.jsonl").count("position")
     assert 0 < n < len(order)
     before = len(world.fetches)
     late = T0 + dt.timedelta(days=30)  # past the cutoff: the replay still runs
-    rd = make(now=lambda: late, batch_seconds=1e9)
-    res = r.run_walk(rd, order)
+    res = r.run_walk(make(now=lambda: late, batch_seconds=1e9))
     assert len(world.fetches) == before  # nothing read again
     assert res["stop"] == "walk-completion cutoff" and len(res["log"]) == n
     ref_dir = tmp_path / "ref"
     ref_dir.mkdir()
-    order2, _w2, _s2, make2 = _setup(ref_dir, classes)
-    full = r.run_walk(make2(), order2)
+    full = r.run_walk(_setup(ref_dir, classes)[3]())
     assert full["log"][:n] == res["log"]
 
 
-def test_a_journal_that_disagrees_with_the_order_or_the_header_refuses(tmp_path, fake_read):
+def test_a_journal_of_another_run_a_late_position_or_a_second_writer_refuses(tmp_path, fake_read):
     classes = _classes()
     order, _w, _s, make = _setup(tmp_path, classes)
-    r.run_walk(make(), order)
-    j = tmp_path / "walk.jsonl"
-    lines = j.read_text().splitlines()
-    rec = json.loads(lines[1])
-    rec["tic"] = 1
-    j.write_text("\n".join([lines[0], json.dumps(rec), *lines[2:]]) + "\n")
-    with pytest.raises(r.JournalError, match="disagrees"):
+    rd = make()
+    with pytest.raises(r.JournalError, match="another writer"):
         make()
-    j.write_text(lines[0].replace(SEED, "0" * 64) + "\n")
+    rd.journal.close()
+    header = {k: v for k, v in r.read_chain(tmp_path / "walk.jsonl")[0][0].items() if k != "prev"}
     with pytest.raises(r.JournalError, match="header"):
-        make()
-    j.write_bytes(j.read_bytes()[:-1])
-    with pytest.raises(r.JournalError, match="torn"):
+        r.WalkReader(order=order, assigned=dict.fromkeys(order, 110),
+                     lookup={110: {t: fname(t) for t in order}}, seed="0" * 64,
+                     journal=tmp_path / "walk.jsonl", lc_dir=tmp_path / "lc", bitmask=17087,
+                     walk_cutoff_utc=r.WALK_CUTOFF_UTC, now=lambda: T0, control=CTRL)  # fmt: skip
+    j = r.Journal(tmp_path / "walk.jsonl", header)
+    j.append({"kind": "position", "position": 1, "tic": order[0], "class": "quiet", "A": 1.0,
+              "reason": None, "utc": "2027-01-19T00:00:00Z"})  # fmt: skip
+    j.close()
+    with pytest.raises(r.JournalError, match="at or after the cutoff"):
         make()
 
 
@@ -348,8 +473,8 @@ def test_a_cap_stop_consumes_no_position(tmp_path, fake_read):
     classes = _classes()
     order, _w, _s, make = _setup(tmp_path, classes)
     with pytest.raises(h.WalkStop, match="cap stop: download_bytes"):
-        r.run_walk(make(used_before={"download_bytes": 4_799_999_000}), order)
-    assert [x["kind"] for x in r.read_jsonl(tmp_path / "walk.jsonl")] == ["header"]
+        r.run_walk(make(used_before={"download_bytes": 4_790_000_000}))
+    assert _kinds(tmp_path / "walk.jsonl") == ["header", "stop"]
 
 
 # --- L4: the measurement ------------------------------------------------------------------------
@@ -370,13 +495,16 @@ def panel(tmp_path, monkeypatch):
                       "product_sha256": sha, "A": 1.0,
                       "manifest": h.size_star(t, f, s, SEED, tic)})  # fmt: skip
     monkeypatch.setattr(r.h, "curve_from_product", lambda data, bm: curves[data])
+    adm = {"quiet": [11, 12], "active": [13]}
+    j = r.Journal(tmp_path / "walk.jsonl", {"kind": "header", "synthetic": True})
+    j.append({"kind": "finished", "stop": "frame exhausted", "admitted": adm})
+    j.close()
     return {"schema": r.SCHEMA, "path": 2, "seed": SEED, "bitmask": 17087, "walk_stop": "x",
-            "stars": stars}  # fmt: skip
+            "walk_admitted": adm, "walk_journal_sha256": j.last, "stars": stars}  # fmt: skip
 
 
 class Scorer:
     def __init__(self, boom_on=None):
-        self.calls: dict[float, int] = {}
         self.boom_on = boom_on
         self.n = 0
 
@@ -385,25 +513,31 @@ class Scorer:
         self.n += 1
         if self.boom_on is not None and self.n == self.boom_on:
             raise RuntimeError("crash inside a star")
-        return {"state": "pass", "metrics": {"oe5": 0.5}}
+        return {"state": "pass", "metrics": {"oe5": 0.5, "v": 4e-8}}
 
 
-def test_a_complete_measurement_scores_every_star_once(tmp_path, panel):
+def _recs(path):
+    return r.read_chain(path)[0]
+
+
+def test_a_complete_measurement_scores_every_star_once_and_closes(tmp_path, panel):
     sc = Scorer()
     j = tmp_path / "m.jsonl"
     assert r.run_measurement(panel, j, tmp_path / "lc", sc) == "done"
-    recs = r.read_jsonl(j)
-    assert r.measurement_state(panel, recs) == "complete"
-    res = r.results_for_decide(panel, recs)
-    assert [s["tic"] for s in res["quiet"]] == [11, 12] and [s["tic"] for s in res["active"]] == [
-        13
-    ]
-    assert all(len(s["rows"]) == 40 for c in res.values() for s in c)
-    assert r.run_measurement(panel, j, tmp_path / "lc", sc) == "done"
-    assert sum(x["kind"] == "rows" for x in r.read_jsonl(j)) == 3  # nothing scored twice
-    dec = r.final_decision(panel, r.read_jsonl(j))
+    assert r.measurement_state(panel, _recs(j)) == "open"
+    with pytest.raises(r.JournalError, match="not closed"):
+        r.final_decision(panel, tmp_path / "walk.jsonl", _recs(j))
+    r.close_measurement(panel, j, "done")
+    assert r.measurement_state(panel, _recs(j)) == "complete"
+    assert r.run_measurement(panel, j, tmp_path / "lc", sc) == "closed"
+    assert _kinds(j).count("rows") == 3  # nothing scored twice
+    dec = r.final_decision(panel, tmp_path / "walk.jsonl", _recs(j))
     assert dec["measurement"] == "complete" and dec["check"] == "INCONCLUSIVE"  # 2 of 100 quiet
     assert "quiet: short quota (2 of 100 stars)" in dec["inconclusive_reasons"]
+    assert dec["classes"]["active"]["stars"] == 1
+    evaluable = sum(sl["evaluable"] for s in panel["stars"] for sl in s["manifest"]["slots"])
+    ratios = dec["v_over_sigma_ref"]
+    assert len(ratios) == 2 * evaluable and all(x["ratio"] > 0 for x in ratios)
 
 
 def test_a_crash_inside_a_star_never_rescores_it_and_interrupts(tmp_path, panel):
@@ -414,26 +548,23 @@ def test_a_crash_inside_a_star_never_rescores_it_and_interrupts(tmp_path, panel)
         r.run_measurement(panel, j, tmp_path / "lc", Scorer(boom_on=calls[0] + 3))  # star 12
     sc = Scorer()
     assert r.run_measurement(panel, j, tmp_path / "lc", sc) == "done"
-    recs = r.read_jsonl(j)
     assert sc.n == calls[2]  # only star 13; star 12 is never scored again
-    assert r.measurement_state(panel, recs) == "interrupted"
-    res = r.results_for_decide(panel, recs)
-    assert res["quiet"][1] == {"tic": 12, "rows": []}
-    dec = r.final_decision(panel, recs)
+    r.close_measurement(panel, j, "done")
+    assert r.measurement_state(panel, _recs(j)) == "interrupted"
+    dec = r.final_decision(panel, tmp_path / "walk.jsonl", _recs(j))
     assert dec["classes"]["quiet"]["counts"]["null"]["lost_missing"] == 20
     assert "interrupted measurement" in dec["inconclusive_reasons"]
 
 
-def test_a_harness_refusal_is_recorded_and_interrupts(tmp_path, panel):
-    panel["stars"][0]["manifest"]["curve_input_sha256"] = "0" * 64
+def test_a_harness_refusal_is_recorded_and_closes(tmp_path, panel):
+    panel["stars"][1]["manifest"]["curve_input_sha256"] = "0" * 64
     j = tmp_path / "m.jsonl"
     out = r.run_measurement(panel, j, tmp_path / "lc", Scorer())
     assert out.startswith("harness refusal")
-    recs = r.read_jsonl(j)
-    assert [x["kind"] for x in recs] == ["header", "start", "refused"]
-    assert r.measurement_state(panel, recs) == "interrupted"
-    assert r.run_measurement(panel, j, tmp_path / "lc", Scorer()) == "done"
-    assert r.measurement_state(panel, r.read_jsonl(j)) == "interrupted"
+    assert _kinds(j) == ["header", "start", "rows", "start", "refused", "closed"]
+    assert r.measurement_state(panel, _recs(j)) == "interrupted"
+    assert r.run_measurement(panel, j, tmp_path / "lc", Scorer()) == "closed"
+    assert _kinds(j).count("start") == 2
 
 
 def test_a_pause_that_resumes_unscored_stars_only_is_complete(tmp_path, panel):
@@ -443,40 +574,58 @@ def test_a_pause_that_resumes_unscored_stars_only_is_complete(tmp_path, panel):
                             clock=lambda: next(ticks))  # fmt: skip
     assert out.startswith("batch time")
     assert r.run_measurement(panel, j, tmp_path / "lc", Scorer()) == "done"
-    assert r.measurement_state(panel, r.read_jsonl(j)) == "complete"
+    r.close_measurement(panel, j, "done")
+    assert r.measurement_state(panel, _recs(j)) == "complete"
 
 
 def test_a_cap_stop_writes_no_start(tmp_path, panel):
     j = tmp_path / "m.jsonl"
-    out = r.run_measurement(panel, j, tmp_path / "lc", Scorer(), used_before={"cpu_s": 28_800.5})
-    assert out.startswith("cap stop") and [x["kind"] for x in r.read_jsonl(j)] == ["header"]
-    assert r.measurement_state(panel, r.read_jsonl(j)) == "not run"
-    assert r.final_decision(panel, r.read_jsonl(j))["check"] == "INCONCLUSIVE"
+    out = r.run_measurement(panel, j, tmp_path / "lc", Scorer(), used_before={"cpu_s": 28_700.0})
+    assert out.startswith("cap stop") and _kinds(j) == ["header"]
+    assert r.measurement_state(panel, _recs(j)) == "not run"
+    assert r.final_decision(panel, tmp_path / "walk.jsonl", _recs(j))["check"] == "INCONCLUSIVE"
 
 
 def test_a_tampered_cache_stops_before_the_start_marker(tmp_path, panel):
     (tmp_path / "lc" / f"{panel['stars'][0]['product_sha256']}.fits").write_bytes(b"other")
     out = r.run_measurement(panel, tmp_path / "m.jsonl", tmp_path / "lc", Scorer())
     assert out.startswith("stop: the product of TIC 11")
-    assert [x["kind"] for x in r.read_jsonl(tmp_path / "m.jsonl")] == ["header"]
+    assert _kinds(tmp_path / "m.jsonl") == ["header"]
 
 
-def test_measurement_state_scope_and_integrity(panel):
-    rows = [{"slot": 0, "arm": "null", "state": "accepted"}]
-    recs = [{"kind": "start", "tic": 11}, {"kind": "rows", "tic": 11, "rows": rows},
-            {"kind": "start", "tic": 12}, {"kind": "rows", "tic": 12, "rows": rows}]  # fmt: skip
-    assert r.measurement_state(panel, recs) == "interrupted"  # the active star 13 never ran
-    assert r.measurement_state(panel, recs, scope="deciding") == "complete"
+def test_verified_records_refuses_a_broken_measurement_journal(panel):
+    head = {"kind": "header", "schema": r.SCHEMA, "panel_sha256": r.sha_json(panel)}
+    rows = [{"slot": sl, "arm": a, "state": "accepted"} for sl in range(20) for a in h.ARMS]
+    ok = [head, {"kind": "start", "tic": 11}, {"kind": "rows", "tic": 11, "rows": rows}]
+    assert r.verified_records(panel, ok)[11]["rows"] == rows
+    bad = [
+        [head | {"panel_sha256": "0" * 64}],
+        [head, {"kind": "rows", "tic": 11, "rows": rows}],
+        [*ok, {"kind": "start", "tic": 11}],
+        [head, {"kind": "start", "tic": 11}, {"kind": "rows", "tic": 11, "rows": rows[:-1]}],
+        [head, {"kind": "start", "tic": 99}],
+        [head, {"kind": "mystery", "tic": 11}],
+    ]
+    for recs in bad:
+        with pytest.raises(r.JournalError):
+            r.verified_records(panel, recs)
     assert r.measurement_state(panel, []) == "not run"
-    with pytest.raises(r.JournalError):
-        r.measurement_state(panel, [*recs, {"kind": "start", "tic": 11}])
-    with pytest.raises(ValueError):
-        r.measurement_state(panel, recs, scope="quiet")
+
+
+def test_final_decision_refuses_a_panel_that_is_not_the_walks(tmp_path, panel):
+    j = tmp_path / "m.jsonl"
+    r.close_measurement(panel, j, "never started")
+    other = panel | {"walk_admitted": {"quiet": [11], "active": [13]}}
+    with pytest.raises(r.JournalError, match="admissions"):
+        r.final_decision(other, tmp_path / "walk.jsonl", [])
+    with pytest.raises(r.JournalError, match="bound"):
+        r.final_decision(panel | {"walk_journal_sha256": "0" * 64}, tmp_path / "walk.jsonl", [])
+    assert r.final_decision(panel, tmp_path / "walk.jsonl", [])["measurement"] == "not run"
 
 
 def test_no_finished_walk_gives_decide_none_and_self_check_rows_are_counted():
-    assert r.final_decision(None, [], ["no eligible sector"])["check"] == "INCONCLUSIVE"
-    assert r.final_decision(None, [])["check"] == "not run"
+    assert r.final_decision(None, None, [], ["no eligible sector"])["check"] == "INCONCLUSIVE"
+    assert r.final_decision(None, None, [])["check"] == "not run"
     recs = [{"kind": "rows", "tic": 1, "rows": [{"reason": "self-check: x"}, {"reason": "other"},
                                                 {"state": "accepted"}]}]  # fmt: skip
     assert r.self_check_rows(recs) == 1
@@ -495,3 +644,156 @@ def test_freeze_panel_uses_the_walks_bytes_and_refuses_a_changed_cache(tmp_path,
     (tmp_path / f"{sha}.fits").write_bytes(b"changed")
     with pytest.raises(h.HarnessRefused):
         r.freeze_panel(walk_res, pos, SEED, tmp_path, 17087)
+
+
+# --- the drivers --------------------------------------------------------------------------------
+
+
+def _run_payload(**over):
+    run = {"id": 5, "path": r.WORKFLOW, "event": "push", "head_sha": LC, "run_attempt": 1,
+           "created_at": "2026-12-08T12:00:00Z", "repository": {"full_name": r.REPOSITORY},
+           "head_repository": {"full_name": r.REPOSITORY}}  # fmt: skip
+    return run | over
+
+
+def test_lock_record_needs_the_one_push_run_of_the_exact_commit():
+    rec = r.lock_record(LC, [_run_payload(), _run_payload(path=".github/workflows/x.yml", id=6)])
+    assert rec == {"lock_commit": LC, "run_id": 5, "head_sha": LC, "run_attempt": 1,
+                   "timestamp_utc": "2026-12-08T12:00:00Z"}  # fmt: skip
+    for runs in ([], [_run_payload(), _run_payload(id=7)], [_run_payload(head_sha="2" * 40)],
+                 [_run_payload(head_repository={"full_name": "fork/refute"})]):  # fmt: skip
+        with pytest.raises(r.StepRefused):
+            r.lock_record(LC, runs)
+
+
+KINDS = {1000: "active", 1001: "garbled"} | {t: "quiet" for t in range(1002, 1010)}
+
+
+def _world_root(tmp_path, through_110=0):
+    """A synthetic project root: Manifest R's two fields and the lock's committed files."""
+    man = tmp_path / r.MANIFEST_R
+    man.parent.mkdir(parents=True)
+    man.write_text(json.dumps({"read": {"quality_bitmask_value": 17087},
+                               "stars": [{"product": CTRL}]}))  # fmt: skip
+    files = {"drn": b"<td>DRN 145 Sector 107</td>", "target_lists_index": b"<html></html>",
+             "exposed": b'{"tics": [1005]}', "toi": b'{"tics": []}',
+             "ebs": b'{"tics": ["TIC 1006"]}'}  # fmt: skip
+    for name, data in files.items():
+        p = tmp_path / r.LOCKED_FILES[name]
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+    counts = {109: (5, 0, 0, 5), 110: (through_110, 10, 2, 12 + through_110), 111: (0, 0, 0, 0)}
+
+    def post(body):
+        req = json.loads(urllib.parse.parse_qs(body.decode())["request"][0])
+        f = {x["paramName"]: x["values"] for x in req["params"]["filters"]}
+        win = f.get("t_obs_release")
+        c = counts[f["sequence_number"][0]]
+        if win is None:
+            n = c[3]
+        elif win[0]["min"] == 0.0:
+            n = c[0]
+        elif win[0]["max"] == r.FAR_MJD:
+            n = c[2]
+        else:
+            n = c[1]
+        return json.dumps({"status": "COMPLETE", "data": [{"Column1": n}]}).encode()
+
+    def head(url):
+        ok = "sector_110_" in url
+        return {"url": url, "status": 200 if ok else 404,
+                "last_modified": "Mon, 04 Jan 2027 10:00:00 GMT" if ok else None}  # fmt: skip
+
+    def opener(url):
+        if url == r.TARGET_LISTS_INDEX_URL:
+            return _Resp(b'<a href="all_targets_S110_v2.csv">S110</a>')
+        if url.endswith("all_targets_S110_v2.csv"):
+            return _Resp(b"# S110\nTICID,Camera\n" + b"".join(b"%d,1\n" % t for t in KINDS))
+        if url == r.LC_SCRIPT_URL.format(sector=110):
+            return _Resp("\n".join(f"curl -o {fname(t)} https://x/{fname(t)}"
+                                   for t in KINDS).encode())  # fmt: skip
+        raise OSError(f"unexpected URL {url}")
+
+    def evidence(rel, at=None):
+        return {"path": rel, "commit": at or hashlib.sha1(rel.encode()).hexdigest()}
+
+    clock = [T0]
+    run = r.Run(tmp_path, evidence=evidence, now=lambda: clock[0])
+    get_json = lambda url: {"total_count": 1, "workflow_runs": [_run_payload()]}  # noqa: E731
+    return run, post, head, opener, get_json
+
+
+def test_the_registered_sequence_end_to_end(tmp_path, fake_read, monkeypatch):
+    monkeypatch.setattr(r.h, "walk", functools.partial(h.walk, quota=3))
+    run, post, head, opener, get_json = _world_root(tmp_path)
+    with pytest.raises(r.StepRefused, match="does not exist"):
+        r.step_eligibility(run, post=post, head=head)
+    lock = r.step_lock_record(run, LC, get_json=get_json)
+    assert lock["seed"] == h.pool_seed(LC) and lock["timestamp_utc"] == LOCK["timestamp_utc"]
+    el = r.step_eligibility(run, post=post, head=head, sleep=lambda s: None)
+    assert el["eligible"] == [110] and el["prev"]["step"] == "lock-record"
+    states = {x["sector"]: x["state"] for x in el["sectors"]}
+    assert states == {109: "not eligible", 110: "eligible", 111: "not eligible"}
+    fr = r.step_frame(run, opener=opener, sleep=lambda s: None)
+    assert fr["state"] == "resolved" and fr["counts"]["excluded"] == 2
+    assert {t for t, _s in fr["assigned"]} == set(KINDS) - {1005, 1006}
+    o = r.step_order(run)
+    assert o["order"] == h.walk_order(lock["seed"], [t for t, _s in fr["assigned"]])
+    world = World(KINDS)
+    w = r.step_walk(run, fetcher=world.fetch, sleep=lambda s: None, control=CTRL,
+                    identify=fake_identify)  # fmt: skip
+    assert w["step"] == "walk" and len(w["admitted"]["quiet"]) == 3
+    with pytest.raises(r.StepRefused, match="never rewritten"):
+        r.step_walk(run, fetcher=world.fetch, control=CTRL, identify=fake_identify)
+    p = r.step_panel(run)
+    panel = p["panel"]
+    assert [s["tic"] for s in panel["stars"] if s["class"] == "quiet"] == w["admitted"]["quiet"]
+    with pytest.raises(r.StepRefused, match="claim"):
+        r.step_measure(run, scorer=Scorer())
+    psha = hashlib.sha256((tmp_path / run.rel("panel")).read_bytes()).hexdigest()
+    (tmp_path / r.CLAIM_REL).write_text(f"panel_sha256: {psha}\n")
+    assert r.step_measure(run, scorer=Scorer()) == "done"
+    r.step_close(run, "done")
+    res = r.step_results(run)
+    dec = res["decision"]
+    assert res["prev"]["step"] == "panel" and dec["measurement"] == "complete"
+    assert dec["check"] == "INCONCLUSIVE" and "quiet: short quota (3 of 100 stars)" in (
+        dec["inconclusive_reasons"])  # fmt: skip
+
+
+def test_no_eligible_sector_leaves_the_check_inconclusive(tmp_path):
+    run, post, head, opener, get_json = _world_root(tmp_path, through_110=4)
+    r.step_lock_record(run, LC, get_json=get_json)
+    assert r.step_eligibility(run, post=post, head=head)["eligible"] == []
+    fr = r.step_frame(run, opener=opener)
+    assert fr["state"] == "unresolved" and fr["why"] == "no eligible sector"
+    with pytest.raises(r.StepRefused, match="nothing to order"):
+        r.step_order(run)
+    dec = r.step_results(run)["decision"]
+    assert dec["check"] == "INCONCLUSIVE" and dec["walk"] == "none"
+    assert "no eligible sector by the release cutoff" in dec["inconclusive_reasons"]
+
+
+def test_a_step_refuses_outside_its_window_or_on_an_unpushed_or_changed_predecessor(tmp_path):
+    run, post, head, opener, get_json = _world_root(tmp_path)
+    r.step_lock_record(run, LC, get_json=get_json)
+    late = r.Run(tmp_path, evidence=run.evidence, now=lambda: T0 + dt.timedelta(days=2))
+    with pytest.raises(r.StepRefused, match="capture window"):
+        r.step_eligibility(late, post=post, head=head)
+
+    def unpushed(rel, at=None):
+        if rel.endswith("lock-record.json"):
+            raise r.StepRefused(f"{rel}: not pushed")
+        return run.evidence(rel, at)
+
+    with pytest.raises(r.StepRefused, match="not pushed"):
+        r.step_eligibility(r.Run(tmp_path, evidence=unpushed, now=run.now), post=post, head=head)
+    r.step_eligibility(run, post=post, head=head)
+    rec = tmp_path / run.rel("lock-record")
+    rec.write_bytes(rec.read_bytes().replace(b'"run_id": 5', b'"run_id": 6'))
+    with pytest.raises(r.StepRefused, match="not bound"):
+        r.step_frame(run, opener=opener)
+    rec.write_bytes(rec.read_bytes().replace(b'"run_id": 6', b'"run_id": 5'))
+    (tmp_path / r.LOCKED_FILES["toi"]).write_bytes(b'{"tics": [1002]}')
+    with pytest.raises(r.StepRefused, match="not the locked file"):
+        r.step_frame(run, opener=opener)

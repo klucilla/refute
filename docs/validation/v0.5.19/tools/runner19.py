@@ -3,24 +3,28 @@
 
 Labels: ``exploratory``, ``method_status: not_validated`` until the lock. Written and tested on
 synthetic data only; nothing here has read a light curve, a target list or a product index. The
-lock pins this file by its SHA-256 (it is outside the ``src/`` code hash).
+lock pins this file by its SHA-256 (it is outside the ``src/`` code hash). Revision 2 applies the
+Codex lock round 1 findings 1 to 5 and 7 (the reporting input) and its two non-blocking notes.
 
-What it fixes (the pool rule revision 3, sections 2 to 5; the freeze review's L3 and L4):
-
-- **L3, the read.** The locked parameters below (sector priority, both cutoffs, the quality
-  bitmask read from Manifest R, captures with their acquisition window and retries, product lookup
-  and version priority, fetch retries), the sector eligibility rule (``sector_eligibility``), the
-  frame's inputs (``list_versions``, ``list_tics``) and the product lookup (``lc_lookup``).
-- **L4, the runner.** ``WalkReader`` gives the harness's ``walk`` a ``read_class`` that returns a
-  class of ``None`` only for the failures the pool rule names (no product in the frozen lookup; a
-  product that stays unobtainable after the locked retries while the control product is
-  obtainable; bytes the reader cannot parse; an unusable curve; an undefined or nonfinite A) and
-  raises ``WalkStop`` for everything else; every new position is journaled durably before it is
-  returned, and a resumed walk replays the journal without reading again. ``run_measurement``
-  scores each admitted star at most once (a durable start marker before every scorer call; a star
-  with a start and no rows is never scored again). ``measurement_state`` is the deterministic
-  definition of "interrupted"; ``results_for_decide`` passes every admitted TIC to ``decide``,
-  with empty rows where it has none.
+- **L3, the read.** The locked parameters below, the sector eligibility rule
+  (``sector_eligibility``, on bound CAOM evidence reconciled with the sector's population), the
+  frame inputs (``list_versions``, ``list_tics``), the product lookup (``lc_lookup``) and its
+  pre-walk validation (``validate_lookup``).
+- **L4, the runner.** ``WalkReader.read_class`` consumes a position (class ``None``) only for a
+  failure the pool rule names and the runner positively identifies: no entry in the validated
+  lookup; HTTP 404 on every locked attempt while the control product is obtainable; bytes that are
+  not FITS, or a FITS file without the light-curve table and its four columns; an unusable curve;
+  an undefined or nonfinite A. Everything else is a ``WalkStop`` that consumes nothing. Deadlines
+  and caps are checked before every transfer, wait and commit. Journals are hash-chained, have one
+  exclusive writer and bind the run; the measurement writes a durable start marker per star
+  attempt, never scores a started star again, and is closed explicitly; ``measurement_state``
+  (scope: every admitted star) is the deterministic "interrupted"; ``final_decision`` passes every
+  admitted TIC of the verified panel to ``decide``.
+- **The drivers** (``step_*``, ``main``): the registered sequence (lock record and seed,
+  eligibility, frame, order, walk, panel, measurement, closure, results). Each step is written
+  once under RUN_DOC_REL, bound by SHA-256 to its predecessor, and runs only on predecessors that
+  are committed and pushed; the lock's captures and exclusion lists are read from the lock commit
+  and checked against the lock record.
 """
 
 from __future__ import annotations
@@ -28,14 +32,17 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import html
+import io
 import json
 import os
 import re
+import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -46,7 +53,7 @@ import harness19 as h  # noqa: E402  (refuses at import unless its pinned files 
 sc, sp = h.sc, h.sp
 ROOT = h.ROOT
 LABELS = ["exploratory", "method_status: not_validated"]
-SCHEMA = "refute-v0519-runner-1"
+SCHEMA = "refute-v0519-runner-2"
 
 # --- L3: the locked parameters ------------------------------------------------------------------
 PATH = 2  # ADOPT-V0519: Path 2 (L2)
@@ -65,19 +72,21 @@ UA = {"User-Agent": "refute-capture"}
 CAPTURE_WINDOW_S = 24 * 3600  # a capture is valid only if retrieved within 24 h of its moment
 CAPTURE_ATTEMPTS = 6
 CAPTURE_WAIT_S = 3600
-FETCH_ATTEMPTS = 3  # per product, then the control product decides outage or unreadable
+FETCH_ATTEMPTS = 3  # per product; then the control product
 FETCH_WAITS_S = (60, 300)
-UNREADABLE_STREAK_STOP = 5  # the 5th consecutive unreadable product stops the walk unjournaled
+UNREADABLE_STREAK_STOP = 5  # a diagnostic: the 5th consecutive consumed failure stops the walk
+LOOKUP_MISSING_MAX = 0.10  # a sector whose lookup lacks more than 10 % of its TICs stops the walk
 CAPS = {"cpu_s": 36000.0, "download_bytes": 6_000_000_000, "disk_bytes": 8_000_000_000}
 CAP_STOP_FRACTION = 0.8  # the charter's section 7: stop above 80 % for a one-line raise
+WALK_CPU_RESERVE_S = 30.0  # reserved per new position
+MEASURE_CPU_RESERVE_S = 120.0  # reserved per star attempt (NR-R5: about 20 CPU-s per 40 rows)
 BATCH_SECONDS = 1800  # a batch pauses (never consumes) after 30 minutes
-LC_DIR_REL = ".cache/v0519/lc"
+RUN_DIR_REL = ".cache/v0519/run"  # the only run folder: walk.jsonl, measure.jsonl, lc/
+LC_COLUMNS = ("TIME", "PDCSAP_FLUX", "PDCSAP_FLUX_ERR", "QUALITY")
 PRODUCT_NAME = re.compile(r"tess\d{13}-s\d{4}-\d{16}-\d{4}-s_lc\.fits")
 LIST_LINK = re.compile(r"""href=["']([^"']*all_targets_S0*(\d+)_v(\d+)\.csv)["']""", re.I)
 DRN_ROW = re.compile(r"DRN (\d+) Sector (\d+)\b")
-# bytes the reader cannot parse (the pool rule's "unreadable product"); any other exception of the
-# read is a runner defect and stops the walk
-DATA_ERRORS = (OSError, ValueError, KeyError, IndexError, TypeError, EOFError)
+FAR_MJD = 1.0e6
 
 
 def quality_bitmask(root: Path = ROOT) -> int:
@@ -88,7 +97,7 @@ def quality_bitmask(root: Path = ROOT) -> int:
 
 def control_product(root: Path = ROOT) -> dict:
     """The network control: Manifest R's first star's product (exposed in v0.5.13; read only to
-    tell an outage from an unreadable product, never scored)."""
+    tell an outage from a product-specific absence, never scored)."""
     man = json.loads((root / MANIFEST_R).read_text(encoding="utf-8"))
     p = man["stars"][0]["product"]
     return {"file": p["file"], "sha256": p["sha256"]}
@@ -153,27 +162,36 @@ def capture(url: str, moment: dt.datetime, now: Callable[[], dt.datetime], opene
     return None, rec
 
 
-def drn_sectors(drn_html: bytes) -> set[int]:
-    """The sectors listed in a captured release-note index."""
+def drn_sectors(drn_html: bytes) -> set[int] | None:
+    """The sectors listed in a captured release-note index; None if no row parses (an empty parse
+    is never read as absence)."""
     text = re.sub(r"<[^>]+>", " ", drn_html.decode("utf-8", "replace"))
-    return {int(s) for _drn, s in DRN_ROW.findall(re.sub(r"\s+", " ", html.unescape(text)))}
+    rows = DRN_ROW.findall(re.sub(r"\s+", " ", html.unescape(text)))
+    return {int(s) for _drn, s in rows} or None
 
 
-def caom_request(sector: int, lo_mjd: float, hi_mjd: float) -> dict:
-    """The CAOM count of public SPOC 2-minute timeseries of a sector whose ``t_obs_release`` (MJD)
-    is in [lo, hi]: one integer, no identifier."""
-    return {"service": "Mast.Caom.Filtered", "format": "json", "params": {
-        "columns": "COUNT_BIG(*)", "filters": [
-            {"paramName": "obs_collection", "values": ["TESS"]},
-            {"paramName": "dataproduct_type", "values": ["timeseries"]},
-            {"paramName": "provenance_name", "values": ["SPOC"]},
-            {"paramName": "sequence_number", "values": [int(sector)]},
-            {"paramName": "t_exptime", "values": [{"min": 119, "max": 121}]},
-            {"paramName": "t_obs_release", "values": [{"min": lo_mjd, "max": hi_mjd}]},
-        ]}}  # fmt: skip
+def caom_request(sector: int, lo_mjd: float | None, hi_mjd: float | None) -> dict:
+    """The CAOM count of public SPOC 2-minute timeseries of a sector (``dataRights`` public),
+    with ``t_obs_release`` (MJD, "Dataset release date") in [lo, hi], or with no release filter
+    when both are None (the sector's population): one integer, no identifier."""
+    filters = [
+        {"paramName": "obs_collection", "values": ["TESS"]},
+        {"paramName": "dataproduct_type", "values": ["timeseries"]},
+        {"paramName": "provenance_name", "values": ["SPOC"]},
+        {"paramName": "dataRights", "values": ["PUBLIC"]},
+        {"paramName": "sequence_number", "values": [int(sector)]},
+        {"paramName": "t_exptime", "values": [{"min": 119, "max": 121}]},
+    ]
+    if lo_mjd is not None or hi_mjd is not None:
+        filters.append({"paramName": "t_obs_release", "values": [{"min": lo_mjd, "max": hi_mjd}]})
+    return {"service": "Mast.Caom.Filtered", "format": "json",
+            "params": {"columns": "COUNT_BIG(*)", "filters": filters}}  # fmt: skip
 
 
-def caom_count(sector: int, lo_mjd: float, hi_mjd: float, post=None) -> tuple[int | None, dict]:
+def caom_count(sector: int, lo_mjd: float | None, hi_mjd: float | None, post=None,
+               now: Callable[[], dt.datetime] = utc_now) -> dict:  # fmt: skip
+    """One bound count record: the request, the URL, the UTC time, the response's SHA-256 and the
+    count (None unless the status is COMPLETE with one nonnegative integer)."""
     req = caom_request(sector, lo_mjd, hi_mjd)
     body = urllib.parse.urlencode({"request": json.dumps(req, sort_keys=True)}).encode()
     if post is None:
@@ -184,51 +202,84 @@ def caom_count(sector: int, lo_mjd: float, hi_mjd: float, post=None) -> tuple[in
             with urllib.request.urlopen(r, timeout=120) as resp:  # noqa: S310
                 return resp.read()
 
+    t = now()
     raw = post(body)
-    d = json.loads(raw.decode("utf-8"))
-    rows = d.get("data") or []
-    n = next(iter(rows[0].values())) if d.get("status") == "COMPLETE" and rows else None
+    try:
+        d = json.loads(raw.decode("utf-8"))
+        rows = d.get("data") or []
+        n = (
+            next(iter(rows[0].values()))
+            if d.get("status") == "COMPLETE" and len(rows) == 1
+            else None
+        )
+    except (ValueError, AttributeError, StopIteration):
+        n = None
     ok = isinstance(n, int) and not isinstance(n, bool) and n >= 0
-    return (n if ok else None), {
-        "request": req,
-        "sha256": sha_bytes(raw),
-        "count": n if ok else None,
-    }
+    return {"url": CAOM_URL, "request": req, "retrieved_utc": utc_text(t),
+            "response_sha256": sha_bytes(raw), "count": n if ok else None}  # fmt: skip
 
 
-def sector_eligibility(sector: int, lock_utc: str, cutoff_utc: str, locked_drn: set[int],
+def eligibility_queries(sector: int, lock_utc: str, cutoff_utc: str) -> dict[str, tuple]:
+    """The four counts of one sector: through the lock, the window, after the cutoff, all."""
+    lo, hi = mjd(parse_utc(lock_utc)), mjd(parse_utc(cutoff_utc))
+    return {"through_lock": (0.0, lo), "in_window": (lo, hi),
+            "after_cutoff": (hi + 1e-7, FAR_MJD), "population": (None, None)}  # fmt: skip
+
+
+def sector_eligibility(sector: int, lock: dict, cutoff_utc: str, locked_drn: set[int] | None,
                        ev: dict) -> dict:  # fmt: skip
-    """The pool rule, section 2, at the release cutoff. ``ev``: ``caom_through_lock`` (count with
-    t_obs_release in [0, lock]), ``caom_in_window`` (count in [lock, cutoff]), ``lc_script``
-    ({"status", "last_modified"} of the sector's bulk script, by HEAD at the cutoff). Eligible only
-    if the sector is absent from the locked index, no product was public at or before the lock, at
-    least one was released by the cutoff, and the script's Last-Modified is after the lock;
-    missing or conflicting evidence leaves it unresolved (not eligible)."""
-    lock, cut = parse_utc(lock_utc), parse_utc(cutoff_utc)
+    """The pool rule, section 2, at the release cutoff. ``lock``: {"timestamp_utc", "run_id",
+    "head_sha", "lock_commit"} (the lock commit's ``ci.yml`` push run). ``ev``: the four bound
+    count records of ``eligibility_queries`` and ``lc_script`` ({"status", "last_modified"}).
+    Eligible only if: the lock record binds the lock commit and precedes the cutoff; the locked
+    index parsed and does not list the sector; every count is bound to this sector and its window
+    and present; nothing was public at or before the lock; something was released by the cutoff;
+    the dated counts add up to the population (no undated row can hide an earlier release); and
+    the bulk script's Last-Modified is after the lock. Anything missing, ambiguous or conflicting
+    is ``unresolved`` (not eligible)."""
     out = {"sector": int(sector), "eligible": False}
+
+    def unresolved(why: str) -> dict:
+        return out | {"state": "unresolved", "why": why}
+
+    try:
+        lock_t, cut_t = parse_utc(lock.get("timestamp_utc")), parse_utc(cutoff_utc)
+    except (ValueError, TypeError, AttributeError):
+        return unresolved("the lock timestamp or the cutoff does not parse")
+    if (
+        not lock.get("run_id")
+        or lock.get("head_sha") != lock.get("lock_commit")
+        or not lock_t < cut_t
+    ):
+        return unresolved("the lock record does not bind the lock commit before the cutoff")
+    if locked_drn is None:
+        return unresolved("the locked release-note index has no parsed row")
     if sector in locked_drn:
         return out | {"state": "not eligible", "why": "listed in the locked release-note index"}
-    a, b = ev.get("caom_through_lock"), ev.get("caom_in_window")
-    if not all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in (a, b)):
-        return out | {"state": "unresolved", "why": "a CAOM count is missing"}
-    if a > 0:
+    counts = {}
+    for name, (lo, hi) in eligibility_queries(sector, lock["timestamp_utc"], cutoff_utc).items():
+        rec = ev.get(name) or {}
+        if rec.get("request") != caom_request(sector, lo, hi):
+            return unresolved(f"the {name} count is not bound to this sector and window")
+        n = rec.get("count")
+        if not (isinstance(n, int) and not isinstance(n, bool) and n >= 0):
+            return unresolved(f"the {name} count is missing")
+        counts[name] = n
+    if counts["through_lock"] > 0:
         return out | {"state": "not eligible", "why": "products public at or before the lock"}
-    if b == 0:
+    if counts["in_window"] == 0:
         return out | {"state": "not eligible", "why": "no product released by the cutoff"}
+    if counts["in_window"] + counts["after_cutoff"] != counts["population"]:
+        return unresolved("the dated counts do not add up to the sector's population")
     lc = ev.get("lc_script") or {}
     try:
         lm = dt.datetime.strptime(lc.get("last_modified") or "", "%a, %d %b %Y %H:%M:%S GMT")
     except ValueError:
-        return out | {"state": "unresolved", "why": "the bulk script has no Last-Modified"}
-    lm = lm.replace(tzinfo=dt.UTC)
-    if lc.get("status") != 200 or not lock < lm:
-        return out | {"state": "unresolved", "why": "the bulk script's date conflicts with CAOM"}
-    del cut  # the cutoff side is dated by the CAOM window count
-    return out | {
-        "eligible": True,
-        "state": "eligible",
-        "why": "released after the lock, by the cutoff",
-    }
+        return unresolved("the bulk script has no Last-Modified")
+    if lc.get("status") != 200 or not lock_t < lm.replace(tzinfo=dt.UTC):
+        return unresolved("the bulk script's date conflicts with CAOM")
+    return out | {"eligible": True, "state": "eligible", "counts": counts,
+                  "why": "released after the lock, by the cutoff"}  # fmt: skip
 
 
 def list_versions(index_html: bytes, base_url: str = TARGET_LISTS_INDEX_URL) -> dict[int, dict]:
@@ -278,37 +329,96 @@ def lc_lookup(script: bytes, sector: int) -> dict[int, str]:
     return out
 
 
-# --- durable journals ---------------------------------------------------------------------------
+def validate_lookup(assigned: dict[int, int], lookup: dict[int, dict]) -> dict:
+    """Before the walk: every sector with assigned TICs has a parsed lookup that names at least
+    (1 - LOOKUP_MISSING_MAX) of them; otherwise ``WalkStop`` (a missing or broken index never
+    becomes a series of missing products)."""
+    per: dict[int, dict] = {}
+    for tic, s in assigned.items():
+        d = per.setdefault(s, {"assigned": 0, "missing": 0})
+        d["assigned"] += 1
+        d["missing"] += tic not in (lookup.get(s) or {})
+    for s, d in per.items():
+        if not lookup.get(s) or d["missing"] > LOOKUP_MISSING_MAX * d["assigned"]:
+            raise h.WalkStop(f"sector {s}: the lookup lacks {d['missing']} of {d['assigned']} TICs")
+    return {str(s): d for s, d in sorted(per.items())}
+
+
+# --- journals: hash-chained, one exclusive writer -----------------------------------------------
 
 
 class JournalError(Exception):
     pass
 
 
-def append_jsonl(path: Path, rec: dict) -> None:
-    line = (json.dumps(rec, sort_keys=True, ensure_ascii=True) + "\n").encode("ascii")
-    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o644)
-    try:
-        os.write(fd, line)
-        os.fsync(fd)
-    finally:
+class Journal:
+    """An append-only JSON-lines journal. Each record carries ``prev``, the SHA-256 of the
+    previous line (the header's is ``None``); a torn, malformed or unchained line refuses. One
+    writer at a time: ``<name>.lock`` is created exclusively and removed by ``close``."""
+
+    def __init__(self, path: Path, header: dict) -> None:
+        self.path = path
+        self.lock = path.with_name(path.name + ".lock")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            fd = os.open(self.lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL)
+        except FileExistsError as exc:
+            raise JournalError(
+                f"{self.lock.name} exists: another writer, or a crash to inspect"
+            ) from exc
+        os.write(fd, str(os.getpid()).encode())
         os.close(fd)
+        try:
+            self.recs, self.last = read_chain(path)
+            if not self.recs:
+                self.append(header)
+            elif {k: v for k, v in self.recs[0].items() if k != "prev"} != header:
+                raise JournalError(f"{path.name}: the header is not this run's")
+        except Exception:
+            self.close()
+            raise
+
+    def append(self, rec: dict) -> dict:
+        rec = dict(rec) | {"prev": self.last}
+        line = (json.dumps(rec, sort_keys=True, ensure_ascii=True) + "\n").encode("ascii")
+        size = self.path.stat().st_size if self.path.exists() else 0
+        fd = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0))
+        try:
+            if os.write(fd, line) != len(line):
+                raise JournalError("a short write")
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        if self.path.stat().st_size != size + len(line):
+            raise JournalError("the journal did not grow by the record")
+        self.last = sha_bytes(line[:-1])
+        self.recs.append(rec)
+        return rec
+
+    def close(self) -> None:
+        if self.lock.is_file():
+            self.lock.unlink()
 
 
-def read_jsonl(path: Path) -> list[dict]:
-    """Every record; a torn or malformed line refuses (``JournalError``)."""
+def read_chain(path: Path) -> tuple[list[dict], str | None]:
+    """Every record of a journal and the SHA-256 of its last line; refuses (``JournalError``) a
+    torn last line, a line that is not JSON or a broken chain."""
     if not path.is_file():
-        return []
+        return [], None
     raw = path.read_bytes()
     if raw and not raw.endswith(b"\n"):
         raise JournalError(f"{path.name}: the last line is torn")
-    out = []
+    out, last = [], None
     for i, line in enumerate(raw.splitlines(), 1):
         try:
-            out.append(json.loads(line))
+            rec = json.loads(line)
         except ValueError as exc:
             raise JournalError(f"{path.name}: line {i} is not JSON") from exc
-    return out
+        if rec.get("prev") != last:
+            raise JournalError(f"{path.name}: line {i} breaks the chain")
+        out.append(rec)
+        last = sha_bytes(line)
+    return out, last
 
 
 def check_caps(used: dict, next_cost: dict, caps: dict = CAPS) -> str | None:
@@ -323,6 +433,24 @@ def check_caps(used: dict, next_cost: dict, caps: dict = CAPS) -> str | None:
 # --- L4: the walk's reader ----------------------------------------------------------------------
 
 
+def fits_identity(data: bytes) -> tuple[str | None, tuple | None]:
+    """(a positively identified format or schema failure, or None; the primary header's (TICID,
+    SECTOR)). Not FITS, or no light-curve table with TIME, PDCSAP_FLUX, PDCSAP_FLUX_ERR and
+    QUALITY, is a named failure; anything else that goes wrong here raises (a stop)."""
+    if not data.startswith(b"SIMPLE  ="):
+        return "not a FITS file", None
+    from astropy.io import fits  # noqa: PLC0415
+
+    with fits.open(io.BytesIO(data), memmap=False) as hdul:
+        ident = (hdul[0].header.get("TICID"), hdul[0].header.get("SECTOR"))
+        if len(hdul) < 2 or not isinstance(hdul[1], fits.BinTableHDU) or hdul[1].data is None:
+            return "no light-curve table", ident
+        missing = [c for c in LC_COLUMNS if c not in hdul[1].columns.names]
+        if missing:
+            return f"light-curve table without {', '.join(missing)}", ident
+    return None, ident
+
+
 class WalkReader:
     """``read_class`` and ``cutoff_reached`` for ``harness19.walk``, with a durable journal."""
 
@@ -331,32 +459,34 @@ class WalkReader:
                  now: Callable[[], dt.datetime], fetcher=None, sleep=time.sleep,
                  control: dict | None = None, used_before: dict | None = None,
                  batch_seconds: float = BATCH_SECONDS, clock=time.monotonic,
-                 cpu=time.process_time) -> None:  # fmt: skip
+                 cpu=time.process_time, identify=fits_identity) -> None:  # fmt: skip
         self.order, self.assigned, self.lookup = list(order), dict(assigned), lookup
-        self.journal, self.lc_dir, self.bitmask = journal, lc_dir, int(bitmask)
+        self.lc_dir, self.bitmask = lc_dir, int(bitmask)
         self.cutoff = parse_utc(walk_cutoff_utc)
         self.now, self.fetcher, self.sleep = now, fetcher or sc.fetch, sleep
         self.control = control or control_product()
-        self.clock, self.cpu = clock, cpu
+        self.clock, self.cpu, self.identify = clock, cpu, identify
         self.deadline = clock() + batch_seconds
+        if sorted(self.order) != sorted(self.assigned) or len(set(self.order)) != len(self.order):
+            raise ValueError("the order is not the frame's TICs, each once")
+        self.lookup_check = validate_lookup(self.assigned, lookup)
         header = {"kind": "header", "schema": SCHEMA, "measurement": h.MEASUREMENT_ID,
                   "path": PATH, "seed": seed, "order_sha256": sha_json(self.order),
                   "assigned_sha256": sha_json(sorted(self.assigned.items())),
                   "lookup_sha256": sha_json({str(k): sorted(v.items()) for k, v in
                                              sorted(lookup.items())}),
                   "bitmask": self.bitmask, "walk_cutoff_utc": walk_cutoff_utc}  # fmt: skip
-        recs = read_jsonl(journal)
-        if not recs:
-            append_jsonl(journal, header)
-            recs = [header]
-        if recs[0] != header:
-            raise JournalError("the walk journal's header is not this walk's")
-        self.positions = [r for r in recs if r.get("kind") == "position"]
+        self.journal = Journal(journal, header)
+        self.positions = [r for r in self.journal.recs if r.get("kind") == "position"]
         for i, r in enumerate(self.positions, 1):
             if r.get("position") != i or i > len(self.order) or r.get("tic") != self.order[i - 1]:
+                self.journal.close()
                 raise JournalError(f"journal position {i} disagrees with the order")
+            if not parse_utc(r["utc"]) < self.cutoff:
+                self.journal.close()
+                raise JournalError(f"journal position {i} was committed at or after the cutoff")
         self.used = dict(used_before or {})
-        for r in recs:
+        for r in self.journal.recs:
             self.used["download_bytes"] = self.used.get("download_bytes", 0) + int(
                 r.get("inbound", 0)
             )
@@ -364,12 +494,27 @@ class WalkReader:
         on_disk = sum(p.stat().st_size for p in lc_dir.glob("*.fits")) if lc_dir.is_dir() else 0
         self.used["disk_bytes"] = self.used.get("disk_bytes", 0) + on_disk
         self.calls = 0  # read_class calls so far in this run (replayed ones included)
+        self.inbound = 0  # bytes received in the position being read
+        self.attempts: list[dict] = []
+        self._exposed: str | None = None  # SHA-256 of product bytes received in this read
 
-    # the walk asks cutoff_reached() before each read_class(tic)
     def cutoff_reached(self) -> bool:
         if self.calls < len(self.positions):
             return False  # a journaled position is replayed, whatever the time
         return self.now() >= self.cutoff
+
+    def _guard(self, wait_s: float = 0.0, transfer: bool = True) -> None:
+        """Before a transfer or a wait: the walk cutoff, the batch time and the caps."""
+        if self.now() + dt.timedelta(seconds=wait_s) >= self.cutoff:
+            raise h.WalkStop("the walk-completion cutoff would pass during the read")
+        if self.clock() + wait_s >= self.deadline:
+            raise h.WalkStop("batch time reached (a pause; nothing consumed)")
+        cost = {"download_bytes": 2 * FETCH_ATTEMPTS * sc.PRODUCT_BYTES_BOUND if transfer else 0,
+                "disk_bytes": sc.PRODUCT_BYTES_BOUND, "cpu_s": WALK_CPU_RESERVE_S}  # fmt: skip
+        why = check_caps(self.used | {"download_bytes": self.used.get("download_bytes", 0)
+                                      + self.inbound}, cost)  # fmt: skip
+        if why:
+            raise h.WalkStop(why)
 
     def read_class(self, tic: int) -> dict:
         pos = self.calls + 1
@@ -379,73 +524,84 @@ class WalkReader:
                 raise h.WalkStop(f"journal position {pos} is TIC {r['tic']}, the walk asks {tic}")
             self.calls += 1
             return {"class": r["class"], "A": r["A"], "reason": r["reason"]}
-        if self.clock() >= self.deadline:
-            raise h.WalkStop("batch time reached (a pause; nothing consumed)")
-        why = check_caps(self.used, {"download_bytes": 2 * sc.PRODUCT_BYTES_BOUND,
-                                     "disk_bytes": sc.PRODUCT_BYTES_BOUND})  # fmt: skip
-        if why:
-            raise h.WalkStop(why)
+        self.inbound, self.attempts = 0, []
         c0 = self.cpu()
         try:
+            self._guard()
             entry = self._read_new(tic)
-        except h.WalkStop:
-            raise
+            if self.now() >= self.cutoff:
+                raise h.WalkStop("the walk-completion cutoff passed during the read")
         except Exception as exc:  # noqa: BLE001 (L4: anything not named stops the walk)
-            raise h.WalkStop(f"runner defect: {type(exc).__name__}: {exc}") from exc
-        if str(entry["reason"] or "").startswith("unreadable product"):
+            stop = exc if isinstance(exc, h.WalkStop) else h.WalkStop(
+                f"runner defect: {type(exc).__name__}: {exc}")  # fmt: skip
+            self.journal.append({"kind": "stop", "tic": tic, "reason": str(stop),
+                                 "inbound": self.inbound, "attempts": self.attempts,
+                                 "exposed": getattr(self, "_exposed", None),
+                                 "cpu_s": round(self.cpu() - c0, 6),
+                                 "utc": utc_text(self.now())})  # fmt: skip
+            self.used["download_bytes"] = self.used.get("download_bytes", 0) + self.inbound
+            raise stop from exc
+        finally:
+            self._exposed = None
+        if entry["class"] is None and str(entry["reason"]).startswith(("unreadable", "missing")):
             tail = self.positions[-(UNREADABLE_STREAK_STOP - 1) :]
-            bad = [str(r["reason"] or "").startswith("unreadable product") for r in tail]
+            bad = [r["class"] is None and str(r["reason"]).startswith(("unreadable", "missing"))
+                   for r in tail]  # fmt: skip
             if len(tail) == UNREADABLE_STREAK_STOP - 1 and all(bad):
-                self._stop_record("unreadable streak", entry["inbound"])
-                raise h.WalkStop(f"{UNREADABLE_STREAK_STOP} consecutive unreadable products")
-        entry |= {"kind": "position", "position": pos, "tic": tic,
-                  "cpu_s": round(self.cpu() - c0, 6), "utc": utc_text(self.now())}  # fmt: skip
-        append_jsonl(self.journal, entry)
+                self.journal.append({"kind": "stop", "tic": tic, "reason": "failure streak",
+                                     "inbound": self.inbound, "attempts": self.attempts,
+                                     "exposed": entry.get("sha256"),
+                                     "utc": utc_text(self.now())})  # fmt: skip
+                raise h.WalkStop(f"{UNREADABLE_STREAK_STOP} consecutive consumed failures")
+        entry |= {"kind": "position", "position": pos, "tic": tic, "inbound": self.inbound,
+                  "attempts": self.attempts, "cpu_s": round(self.cpu() - c0, 6),
+                  "utc": utc_text(self.now())}  # fmt: skip
+        self.journal.append(entry)
         self.positions.append(entry)
         self.used["download_bytes"] = self.used.get("download_bytes", 0) + entry["inbound"]
         self.used["cpu_s"] = self.used.get("cpu_s", 0.0) + entry["cpu_s"]
         self.calls += 1
         return {"class": entry["class"], "A": entry["A"], "reason": entry["reason"]}
 
-    def _stop_record(self, reason: str, inbound: int) -> None:
-        append_jsonl(self.journal, {"kind": "stop", "reason": reason, "inbound": int(inbound),
-                                    "utc": utc_text(self.now())})  # fmt: skip
-
-    def _fetch(self, file: str) -> tuple[bytes | None, str | None, int, int]:
-        got = 0
-        why = None
+    def _fetch(self, file: str) -> bytes | None:
+        """The locked attempts; returns the bytes, or None only when every attempt ended with
+        HTTP 404; any other failure is a stop."""
         for i in range(FETCH_ATTEMPTS):
-            data, why, n = self.fetcher(sc.MAST + file, chain=[])
-            got += int(n)
+            self._guard()
+            chain: list = []
+            data, why, n = self.fetcher(sc.MAST + file, chain=chain)
+            self.inbound += int(n)
+            status = next((c.get("status") for c in reversed(chain) if c.get("status")), None)
+            self.attempts.append({"file": file, "status": status, "why": why, "bytes": int(n)})
             if data is not None:
-                return data, None, got, i + 1
-            if "above the declared bound" in str(why):
-                break
+                return data
+            if status != 404:
+                raise h.WalkStop(f"an ambiguous transfer failure ({why}; status {status})")
             if i + 1 < FETCH_ATTEMPTS:
+                self._guard(FETCH_WAITS_S[i], transfer=False)
                 self.sleep(FETCH_WAITS_S[i])
-        return None, why, got, FETCH_ATTEMPTS
+        return None
 
     def _read_new(self, tic: int) -> dict:
         sector = self.assigned[tic]
-        base = {"sector": sector, "file": None, "sha256": None, "inbound": 0, "attempts": 0,
-                "class": None, "A": None}  # fmt: skip
+        base = {"sector": sector, "file": None, "sha256": None, "class": None, "A": None}
         file = (self.lookup.get(sector) or {}).get(tic)
         if file is None:
             return base | {"reason": "missing product: no entry in the frozen lookup"}
         if sc.product_tic_sector(file) != (tic, sector):
             raise h.WalkStop(f"lookup defect: {file} is not TIC {tic} sector {sector}")
-        data, why, got, k = self._fetch(file)
-        base |= {"file": file, "inbound": got, "attempts": k}
+        base["file"] = file
+        data = self._fetch(file)
         if data is None:
-            if "above the declared bound" in str(why):
-                self._stop_record("product above the byte bound", got)
-                raise h.WalkStop(f"product above the byte bound: {file}")
-            cdata, _cwhy, cgot, _ck = self._fetch(self.control["file"])
+            try:
+                cdata = self._fetch(self.control["file"])
+            except h.WalkStop as exc:
+                raise h.WalkStop(f"outage: the control product failed ({exc})") from exc
             if cdata is None or sha_bytes(cdata) != self.control["sha256"]:
-                self._stop_record("outage: the control product is not obtainable", got + cgot)
-                raise h.WalkStop("outage: the control product is not obtainable either")
-            return base | {"inbound": got + cgot, "reason": f"unreadable product: {why}"}
+                raise h.WalkStop("outage: the control product is not obtainable as recorded")
+            return base | {"reason": "unreadable product: HTTP 404 on every attempt"}
         sha = sha_bytes(data)
+        self._exposed = sha
         self.lc_dir.mkdir(parents=True, exist_ok=True)
         dest = self.lc_dir / f"{sha}.fits"
         if not dest.is_file():
@@ -454,23 +610,37 @@ class WalkReader:
         if sha_bytes(dest.read_bytes()) != sha:
             raise h.WalkStop(f"cache integrity: {dest.name}")
         base["sha256"] = sha
-        try:
-            t, f, s = h.curve_from_product(data, self.bitmask)
-        except DATA_ERRORS as exc:
-            return base | {"reason": f"unreadable product: {type(exc).__name__}"}
-        got_cls = h.classify_curve(t, f, s)
-        return base | {"class": got_cls["class"], "A": got_cls["A"], "reason": got_cls["reason"]}
+        failure, ident = self.identify(data)
+        if ident is None:  # not FITS: a named failure only if the reader said so
+            if failure is None:
+                raise h.WalkStop("the reader gave no identity and no named failure")
+            return base | {"reason": f"unreadable product: {failure}"}
+        if None in ident or tuple(int(x) for x in ident) != (tic, sector):
+            raise h.WalkStop(f"the product names TIC {ident[0]} sector {ident[1]}")
+        if failure is not None:
+            return base | {"reason": f"unreadable product: {failure}"}
+        t, f, s = h.curve_from_product(data, self.bitmask)
+        got = h.classify_curve(t, f, s)
+        return base | {"class": got["class"], "A": got["A"], "reason": got["reason"]}
 
 
-def run_walk(reader: WalkReader, order: list[int]) -> dict:
-    """The walk under Path 2, resumable. A ``WalkStop`` propagates (the walk is not finished)."""
-    res = h.walk(order, reader.read_class, PATH, reader.cutoff_reached)
-    if len(res["log"]) != len(reader.positions):
-        raise JournalError("the finished walk and its journal differ in length")
-    for e, r in zip(res["log"], reader.positions, strict=True):
-        if (e["tic"], e["class"]) != (r["tic"], r["class"]):
-            raise JournalError(f"the finished walk and its journal differ at {e['position']}")
-    return res
+def run_walk(reader: WalkReader) -> dict:
+    """The walk under Path 2 on the header-bound order, resumable. A ``WalkStop`` propagates (the
+    walk is not finished). The finished walk is appended to the journal and must equal it."""
+    try:
+        res = h.walk(reader.order, reader.read_class, PATH, reader.cutoff_reached)
+        if len(res["log"]) != len(reader.positions):
+            raise JournalError("the finished walk and its journal differ in length")
+        for e, r in zip(res["log"], reader.positions, strict=True):
+            if (e["tic"], e["class"]) != (r["tic"], r["class"]):
+                raise JournalError(f"the finished walk and its journal differ at {e['position']}")
+        if not any(r.get("kind") == "finished" for r in reader.journal.recs):
+            reader.journal.append({"kind": "finished", "stop": res["stop"],
+                                   "admitted": res["admitted"]})  # fmt: skip
+        res["journal_sha256"] = reader.journal.last
+        return res
+    finally:
+        reader.journal.close()
 
 
 # --- the panel and the measurement --------------------------------------------------------------
@@ -486,8 +656,9 @@ def product_bytes(lc_dir: Path, sha: str) -> bytes:
 def freeze_panel(walk_res: dict, positions: list[dict], seed: str, lc_dir: Path,
                  bitmask: int) -> dict:  # fmt: skip
     """The panel of every admitted TIC (quiet, then active, each in walk order): its product (the
-    bytes the walk classified, by SHA-256) and the harness's 20 slots."""
-    by_tic = {r["tic"]: r for r in positions}
+    bytes the walk classified, by SHA-256) and the harness's 20 slots; bound to the finished
+    walk's admissions and journal."""
+    by_tic = {r["tic"]: r for r in positions if r.get("kind", "position") == "position"}
     stars = []
     for cls in ("quiet", "active"):
         for tic in walk_res["admitted"][cls]:
@@ -497,111 +668,593 @@ def freeze_panel(walk_res: dict, positions: list[dict], seed: str, lc_dir: Path,
                           "product_sha256": r["sha256"], "A": r["A"],
                           "manifest": h.size_star(t, f, s, seed, tic)})  # fmt: skip
     return {"schema": SCHEMA, "labels": LABELS, "path": PATH, "seed": seed,
-            "bitmask": int(bitmask), "walk_stop": walk_res["stop"], "stars": stars}  # fmt: skip
+            "bitmask": int(bitmask), "walk_stop": walk_res["stop"],
+            "walk_admitted": walk_res["admitted"],
+            "walk_journal_sha256": walk_res.get("journal_sha256"), "stars": stars}  # fmt: skip
+
+
+def planned_cells(star: dict) -> list[tuple[int, str]]:
+    """The (slot, arm) of every scorer call of one star, in ``score_star``'s order."""
+    return [(sl["slot"], arm) for sl in star["manifest"]["slots"] if sl["evaluable"]
+            for arm in h.ARMS]  # fmt: skip
 
 
 def run_measurement(panel: dict, journal: Path, lc_dir: Path, scorer: Callable, *,
                     used_before: dict | None = None, batch_seconds: float = BATCH_SECONDS,
                     clock=time.monotonic, cpu=time.process_time,
                     now: Callable[[], dt.datetime] = utc_now) -> str:  # fmt: skip
-    """Score each panel star at most once, quiet first. Before every scorer call a start marker is
-    written durably; a star with a start (and no rows) or a refusal is never scored again. Returns
-    ``done`` or the reason of a pause or stop (a cap, the batch time, a harness refusal)."""
-    header = {"kind": "header", "schema": SCHEMA, "panel_sha256": sha_json(panel)}
-    recs = read_jsonl(journal)
-    if not recs:
-        append_jsonl(journal, header)
-        recs = [header]
-    if recs[0] != header:
-        raise JournalError("the measurement journal's header is not this panel's")
-    started = {r["tic"] for r in recs if r.get("kind") == "start"}
-    used = dict(used_before or {})
-    used["cpu_s"] = used.get("cpu_s", 0.0) + sum(float(r.get("cpu_s", 0.0)) for r in recs)
-    deadline = clock() + batch_seconds
-    per_star = max([float(r.get("cpu_s", 0.0)) for r in recs if r.get("kind") == "rows"] or [0.0])
-    for star in panel["stars"]:
-        tic = star["tic"]
-        if tic in started:
-            continue  # scored, or started and never finished: never scored again
-        if clock() >= deadline:
-            return "batch time reached (a pause)"
-        why = check_caps(used, {"cpu_s": per_star})
-        if why:
-            return why
-        try:
-            data = product_bytes(lc_dir, star["product_sha256"])
-        except (OSError, h.HarnessRefused) as exc:  # before the start marker: nothing consumed
-            return f"stop: the product of TIC {tic} is not in the cache as frozen ({exc})"
-        t, f, s = h.curve_from_product(data, int(panel["bitmask"]))
-        append_jsonl(journal, {"kind": "start", "tic": tic, "utc": utc_text(now())})
-        started.add(tic)
-        c0 = cpu()
-        try:
-            rows = h.score_star(t, f, s, star["sector"], star["manifest"], scorer)
-        except h.HarnessRefused as exc:
-            append_jsonl(journal, {"kind": "refused", "tic": tic, "reason": str(exc),
-                                   "cpu_s": round(cpu() - c0, 6)})  # fmt: skip
-            return f"harness refusal: {exc}"
-        spent = round(cpu() - c0, 6)
-        append_jsonl(journal, {"kind": "rows", "tic": tic, "rows": rows, "cpu_s": spent})
-        used["cpu_s"] += spent
-        per_star = max(per_star, spent)
-    return "done"
+    """Score each panel star at most once, quiet first. Before every star attempt a durable start
+    marker is written; a started star is never scored again; a harness refusal is recorded and
+    closes the measurement. ``metrics.v`` of each F1 call is kept with its slot and arm (L7).
+    Returns ``done``, ``closed`` or the reason of a pause (a cap, the batch time, a cache
+    problem)."""
+    j = Journal(journal, {"kind": "header", "schema": SCHEMA, "panel_sha256": sha_json(panel)})
+    try:
+        if any(r.get("kind") == "closed" for r in j.recs):
+            return "closed"
+        started = {r["tic"] for r in j.recs if r.get("kind") == "start"}
+        used = dict(used_before or {})
+        used["cpu_s"] = used.get("cpu_s", 0.0) + sum(float(r.get("cpu_s", 0.0)) for r in j.recs)
+        deadline = clock() + batch_seconds
+        spent = [float(r.get("cpu_s", 0.0)) for r in j.recs if r.get("kind") == "rows"]
+        reserve = max([MEASURE_CPU_RESERVE_S, *spent])
+        for star in panel["stars"]:
+            tic = star["tic"]
+            if tic in started:
+                continue
+            if clock() >= deadline:
+                return "batch time reached (a pause)"
+            why = check_caps(used, {"cpu_s": reserve})
+            if why:
+                return why
+            try:
+                data = product_bytes(lc_dir, star["product_sha256"])
+            except (OSError, h.HarnessRefused) as exc:
+                return f"stop: the product of TIC {tic} is not in the cache as frozen ({exc})"
+            t, f, s = h.curve_from_product(data, int(panel["bitmask"]))
+            j.append({"kind": "start", "tic": tic, "utc": utc_text(now())})
+            started.add(tic)
+            vs: list = []
+
+            def keep_v(*a, _vs=vs, **k):
+                rec = scorer(*a, **k)
+                _vs.append((rec.get("metrics") or {}).get("v"))
+                return rec
+
+            c0 = cpu()
+            try:
+                rows = h.score_star(t, f, s, star["sector"], star["manifest"], keep_v)
+            except h.HarnessRefused as exc:
+                j.append({"kind": "refused", "tic": tic, "reason": str(exc),
+                          "cpu_s": round(cpu() - c0, 6)})  # fmt: skip
+                j.append({"kind": "closed", "reason": f"harness refusal on TIC {tic}"})
+                return f"harness refusal: {exc}"
+            cells = planned_cells(star)
+            if len(vs) != len(cells):
+                raise JournalError(f"TIC {tic}: {len(vs)} scorer calls for {len(cells)} cells")
+            v = [{"slot": sl, "arm": arm, "v": x} for (sl, arm), x in zip(cells, vs, strict=True)]
+            took = round(cpu() - c0, 6)
+            j.append({"kind": "rows", "tic": tic, "rows": rows, "v": v, "cpu_s": took})
+            used["cpu_s"] += took
+            reserve = max(reserve, took)
+        return "done"
+    finally:
+        j.close()
 
 
-def measurement_state(panel: dict, recs: Iterable[dict], scope: str = "panel") -> str:
-    """The deterministic measurement status (L4). ``not run``: no start marker. ``complete``:
-    every star in scope has exactly one rows record and none was refused. ``interrupted``:
-    anything else once the measurement is closed: a star started and never finished (a crash), a
-    harness refusal, or a stop (a cap, the time box) never resumed. A pause that later resumes
-    unscored stars only is not an interruption by itself. ``scope`` is ``panel`` (every admitted
-    star) or ``deciding`` (the quiet class only, Path 2)."""
-    if scope not in ("panel", "deciding"):
-        raise ValueError("scope must be panel or deciding")
-    recs = list(recs)
-    starts: dict[int, int] = {}
-    rows: dict[int, int] = {}
-    refused = set()
-    for r in recs:
-        k = r.get("kind")
+def close_measurement(panel: dict, journal: Path, reason: str) -> None:
+    """The explicit closure (after ``done``, or at the time box for a stop never resumed)."""
+    j = Journal(journal, {"kind": "header", "schema": SCHEMA, "panel_sha256": sha_json(panel)})
+    try:
+        if not any(r.get("kind") == "closed" for r in j.recs):
+            j.append({"kind": "closed", "reason": reason})
+    finally:
+        j.close()
+
+
+def verified_records(panel: dict, recs: list[dict]) -> dict[int, dict]:
+    """Every star's verified outcome from a measurement journal: the header binds the panel;
+    a start precedes its star's rows or refusal; each TIC is a panel member started at most once;
+    a rows record holds the 40 distinct planned (slot, arm) rows. Refuses otherwise."""
+    if (
+        not recs
+        or recs[0].get("kind") != "header"
+        or recs[0].get("panel_sha256") != sha_json(panel)
+    ):
+        raise JournalError("the measurement journal is not this panel's")
+    members = {s["tic"] for s in panel["stars"]}
+    want = {(sl, arm) for sl in range(h.M) for arm in h.ARMS}
+    out: dict[int, dict] = {}
+    for r in recs[1:]:
+        k, tic = r.get("kind"), r.get("tic")
+        if k == "closed":
+            continue
+        if tic not in members:
+            raise JournalError(f"TIC {tic} is not in the panel")
+        st = out.setdefault(tic, {"start": 0, "rows": None, "refused": False})
         if k == "start":
-            starts[r["tic"]] = starts.get(r["tic"], 0) + 1
-        elif k == "rows":
-            rows[r["tic"]] = rows.get(r["tic"], 0) + 1
-        elif k == "refused":
-            refused.add(r["tic"])
-    if any(n > 1 for n in (*starts.values(), *rows.values())):
-        raise JournalError("a star was started or scored twice")
-    if not starts:
-        return "not run"
-    stars = [s for s in panel["stars"] if scope == "panel" or s["class"] == "quiet"]
-    if all(rows.get(s["tic"]) == 1 and s["tic"] not in refused for s in stars):
-        return "complete"
-    return "interrupted"
-
-
-def results_for_decide(panel: dict, recs: Iterable[dict]) -> dict[str, list[dict]]:
-    """Every admitted TIC, in panel order, with its rows or empty rows where it has none."""
-    got = {r["tic"]: r["rows"] for r in recs if r.get("kind") == "rows"}
-    out: dict[str, list[dict]] = {"quiet": [], "active": []}
-    for s in panel["stars"]:
-        out[s["class"]].append({"tic": s["tic"], "rows": list(got.get(s["tic"], []))})
+            if st["start"]:
+                raise JournalError(f"TIC {tic} was started twice")
+            st["start"] = 1
+        elif k in ("rows", "refused"):
+            if not st["start"] or st["rows"] is not None or st["refused"]:
+                raise JournalError(f"TIC {tic}: a {k} record without its start")
+            if k == "refused":
+                st["refused"] = True
+                continue
+            cells = [(x["slot"], x["arm"]) for x in r["rows"]]
+            if len(cells) != len(want) or set(cells) != want:
+                raise JournalError(f"TIC {tic}: the rows are not the 40 planned cells")
+            st["rows"] = r["rows"]
+        else:
+            raise JournalError(f"an unknown record kind {k!r}")
     return out
 
 
-def final_decision(panel: dict | None, recs: list[dict], upstream: Iterable[str] = (),
-                   scope: str = "panel") -> dict:  # fmt: skip
-    """``decide`` under Path 2: no finished walk (``panel`` None) gives ``results`` None."""
+def measurement_state(panel: dict, recs: list[dict]) -> str:
+    """The deterministic measurement status (L4; scope: every admitted star, locked). ``not
+    run``: no start marker. ``open``: started and not closed (no decision is taken). ``complete``:
+    closed, and every star has its verified rows and none was refused. ``interrupted``: closed
+    otherwise (a star started and never finished, a harness refusal, or a stop never resumed)."""
+    if not recs:
+        return "not run"
+    got = verified_records(panel, recs)
+    if not any(st["start"] for st in got.values()):
+        return "not run"
+    if not any(r.get("kind") == "closed" for r in recs):
+        return "open"
+    ok = all(got.get(s["tic"], {}).get("rows") is not None and not got[s["tic"]]["refused"]
+             for s in panel["stars"])  # fmt: skip
+    return "complete" if ok else "interrupted"
+
+
+def final_decision(panel: dict | None, walk_journal: Path | None, recs: list[dict],
+                   upstream=()) -> dict:  # fmt: skip
+    """``decide`` under Path 2. No finished walk (``panel`` None) gives ``results`` None. The
+    panel must hold exactly the finished walk's admissions, as its journal records them; every
+    admitted TIC is passed, with empty rows where it has no verified rows."""
     if panel is None:
         return h.decide(None, PATH, "not run", upstream)
-    state = measurement_state(panel, recs, scope)
-    return h.decide(results_for_decide(panel, recs), PATH, state, upstream) | {
-        "measurement_scope": scope,
+    wrecs, last = read_chain(walk_journal)
+    fin = [r for r in wrecs if r.get("kind") == "finished"]
+    adm = {c: [s["tic"] for s in panel["stars"] if s["class"] == c] for c in ("quiet", "active")}
+    if len(fin) != 1 or fin[0]["admitted"] != panel["walk_admitted"] or adm != {
+            c: panel["walk_admitted"][c] for c in ("quiet", "active")}:  # fmt: skip
+        raise JournalError("the panel is not the finished walk's admissions")
+    if panel.get("walk_journal_sha256") != last:
+        raise JournalError("the panel is not bound to this walk journal")
+    state = measurement_state(panel, recs)
+    if state == "open":
+        raise JournalError("the measurement is not closed")
+    got = verified_records(panel, recs) if recs else {}
+    results = {"quiet": [], "active": []}
+    for s in panel["stars"]:
+        rows = (got.get(s["tic"]) or {}).get("rows")
+        results[s["class"]].append({"tic": s["tic"], "rows": list(rows or [])})
+    return h.decide(results, PATH, state, upstream) | {
         "self_check_rows": self_check_rows(recs),
+        "v_over_sigma_ref": v_ratios(panel, recs),
     }
 
 
-def self_check_rows(recs: Iterable[dict]) -> int:
+def self_check_rows(recs: list[dict]) -> int:
     """L8: rows whose reason starts with "self-check:" (reported apart)."""
     return sum(1 for r in recs if r.get("kind") == "rows" for row in r["rows"]
                if str(row.get("reason") or "").startswith("self-check:"))  # fmt: skip
+
+
+def v_ratios(panel: dict, recs: list[dict]) -> list[dict]:
+    """L7, descriptive, after the gates are counted: sqrt(V) / sigma_ref per scored cell, from
+    the saved ``metrics.v`` of the same F1 call and the frozen sigma_ref (no rescoring)."""
+    sref = {(s["tic"], sl["slot"]): sl.get("sigma_ref") for s in panel["stars"]
+            for sl in s["manifest"]["slots"]}  # fmt: skip
+    out = []
+    for r in recs:
+        if r.get("kind") != "rows":
+            continue
+        for x in r.get("v", []):
+            sr = sref.get((r["tic"], x["slot"]))
+            ok = isinstance(x["v"], int | float) and x["v"] > 0 and sr
+            out.append({"tic": r["tic"], "slot": x["slot"], "arm": x["arm"],
+                        "ratio": (x["v"] ** 0.5) / sr if ok else None})  # fmt: skip
+    return out
+
+
+# --- the step drivers: the registered sequence, each step reading only committed, pushed steps ---
+
+REPOSITORY = "klucilla/refute"
+WORKFLOW = ".github/workflows/ci.yml"
+RUN_DOC_REL = "docs/validation/v0.5.19/run"
+LOCK_DIR_REL = "docs/validation/v0.5.19/lock"
+LOCKED_FILES = {  # committed in the lock commit itself; their SHA-256 go into the lock record
+    "drn": f"{LOCK_DIR_REL}/captures/tess_drn.html",
+    "target_lists_index": f"{LOCK_DIR_REL}/captures/target-lists-index.html",
+    "exposed": f"{LOCK_DIR_REL}/exclusions/exposed.json",  # each {"tics": [...]}
+    "toi": f"{LOCK_DIR_REL}/exclusions/toi.json",
+    "ebs": f"{LOCK_DIR_REL}/exclusions/ebs.json",
+}
+CLAIM_REL = f"{RUN_DOC_REL}/claim.yaml"
+PREVIOUS = {"eligibility": "lock-record", "frame": "eligibility", "order": "frame",
+            "walk": "order", "panel": "walk"}  # fmt: skip
+
+
+class StepRefused(Exception):  # noqa: N818 (a refusal, not a bug)
+    """A step's precondition does not hold; nothing was written."""
+
+
+def git_out(root: Path, *args: str) -> str:
+    r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)  # noqa: S603, S607
+    if r.returncode != 0:
+        raise StepRefused(f"git {' '.join(args)}: {r.stderr.strip()}")
+    return r.stdout.strip()
+
+
+def git_evidence(root: Path, rel: str, at: str | None = None) -> dict:
+    """A committed, pushed file: the working file equals its blob at ``at`` (default: the last
+    commit that touched it, which must also be HEAD's blob), and that commit is an ancestor of
+    ``origin/main``."""
+    commit = at or git_out(root, "log", "-1", "--format=%H", "--", rel)
+    if not commit:
+        raise StepRefused(f"{rel} was never committed")
+    blob = git_out(root, "rev-parse", f"{commit}:{rel}")
+    if git_out(root, "hash-object", rel) != blob or (
+            at is None and git_out(root, "rev-parse", f"HEAD:{rel}") != blob):  # fmt: skip
+        raise StepRefused(f"{rel} differs from its committed blob")
+    try:
+        git_out(root, "merge-base", "--is-ancestor", commit, "origin/main")
+    except StepRefused as exc:
+        raise StepRefused(f"{rel}: commit {commit} is not pushed") from exc
+    return {"path": rel, "commit": commit}
+
+
+def lock_record(lock_commit: str, runs: list[dict], repository: str = REPOSITORY,
+                workflow: str = WORKFLOW) -> dict:  # fmt: skip
+    """The lock timestamp: the ``created_at`` of the one ``ci.yml`` push run of the exact lock
+    commit in this repository (a re-run keeps its id and ``created_at``)."""
+    mine = [r for r in runs if r.get("path") == workflow and r.get("event") == "push"]
+    if len({r.get("id") for r in mine}) != 1:
+        raise StepRefused(f"{len(mine)} push runs of {workflow} for {lock_commit}; one is needed")
+    r = mine[0]
+    names = ((r.get("repository") or {}).get("full_name"),
+             (r.get("head_repository") or {}).get("full_name"))  # fmt: skip
+    if r.get("head_sha") != lock_commit or names != (repository, repository):
+        raise StepRefused("the push run is not the lock commit's in this repository")
+    parse_utc(r.get("created_at"))
+    return {"lock_commit": lock_commit, "run_id": int(r["id"]), "head_sha": r["head_sha"],
+            "run_attempt": int(r["run_attempt"]), "timestamp_utc": r["created_at"]}  # fmt: skip
+
+
+def http_head(url: str, now: Callable[[], dt.datetime] = utc_now) -> dict:
+    """One HEAD request: the status and Last-Modified, with the URL and UTC time."""
+    t = now()
+    req = urllib.request.Request(url, headers=UA, method="HEAD")
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:  # noqa: S310
+            status, lm = int(r.status), r.headers.get("Last-Modified")
+    except urllib.error.HTTPError as exc:
+        status, lm = int(exc.code), None
+    except OSError as exc:
+        status, lm = None, f"failed: {type(exc).__name__}"
+    return {"url": url, "retrieved_utc": utc_text(t), "status": status, "last_modified": lm}
+
+
+def github_json(url: str) -> dict:
+    req = urllib.request.Request(url, headers=UA | {"Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=120) as r:  # noqa: S310
+        return json.loads(r.read().decode("utf-8"))
+
+
+class Run:
+    """The run's fixed places: committed steps under RUN_DOC_REL, the journals, products and raw
+    captures under RUN_DIR_REL. ``evidence(rel, at=None)`` proves a file committed and pushed."""
+
+    def __init__(self, root: Path = ROOT, evidence=None, now: Callable[[], dt.datetime] = utc_now):
+        self.root = Path(root)
+        self.cache = self.root / RUN_DIR_REL
+        self.evidence = evidence or (lambda rel, at=None: git_evidence(self.root, rel, at))
+        self.now = now
+
+    def rel(self, step: str) -> str:
+        return f"{RUN_DOC_REL}/{step}.json"
+
+    def exists(self, step: str) -> bool:
+        return (self.root / self.rel(step)).is_file()
+
+    def load(self, step: str) -> dict:
+        """A committed, pushed step whose chain back to the lock record verifies."""
+        rel = self.rel(step)
+        if not self.exists(step):
+            raise StepRefused(f"{rel} does not exist")
+        raw = (self.root / rel).read_bytes()
+        ev = self.evidence(rel)
+        art = json.loads(raw)
+        if art.get("step") != step or art.get("schema") != SCHEMA:
+            raise StepRefused(f"{rel} is not this run's {step}")
+        prev = art.get("prev")
+        want = PREVIOUS.get(step)
+        if want is not None or prev is not None:
+            name = (prev or {}).get("step")
+            if want is not None and name != want:
+                raise StepRefused(f"{rel} does not follow {want}")
+            if prev != {"step": name, "sha256": self.load(name)["_sha256"]}:
+                raise StepRefused(f"{rel} is not bound to the committed {name}")
+        return art | {"_sha256": sha_bytes(raw), "_commit": ev["commit"]}
+
+    def write(self, step: str, body: dict, prev: str | None = None) -> dict:
+        """Write a step once (never rewritten), bound to its committed predecessor."""
+        rel = self.rel(step)
+        if self.exists(step):
+            raise StepRefused(f"{rel} exists; a step is never rewritten")
+        prev = prev or PREVIOUS.get(step)
+        art = {"step": step, "schema": SCHEMA, "labels": LABELS} | body
+        if prev is not None:
+            art["prev"] = {"step": prev, "sha256": self.load(prev)["_sha256"]}
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes((json.dumps(art, sort_keys=True, indent=1) + "\n").encode("ascii"))
+        return art
+
+    def locked(self, lock: dict, name: str) -> bytes:
+        """A file of the lock commit, checked against the lock record's SHA-256."""
+        rel = LOCKED_FILES[name]
+        self.evidence(rel, at=lock["lock_commit"])
+        data = (self.root / rel).read_bytes()
+        if sha_bytes(data) != lock["locked_files"][name]:
+            raise StepRefused(f"{rel} is not the locked file")
+        return data
+
+    def keep(self, data: bytes) -> str:
+        """A raw capture kept by its SHA-256 under the run's cache (archived with the run)."""
+        sha = sha_bytes(data)
+        d = self.cache / "captures"
+        d.mkdir(parents=True, exist_ok=True)
+        if not (d / sha).is_file():
+            (d / sha).write_bytes(data)
+        return sha
+
+    def usage(self) -> dict:
+        used = {"cpu_s": 0.0, "download_bytes": 0}
+        for name in ("walk.jsonl", "measure.jsonl"):
+            recs, _ = read_chain(self.cache / name)
+            used["cpu_s"] += sum(float(r.get("cpu_s", 0.0)) for r in recs)
+            used["download_bytes"] += sum(int(r.get("inbound", 0)) for r in recs)
+        return used
+
+
+def step_lock_record(run: Run, lock_commit: str, get_json=github_json) -> dict:
+    """After the lock is pushed, before any TIC is ranked: the lock timestamp from the lock
+    commit's push run, the locked files' SHA-256 and the seed (``harness19.pool_seed``)."""
+    from refute.selection.publication import fetch_push_runs  # noqa: PLC0415
+
+    rec = lock_record(lock_commit, fetch_push_runs(REPOSITORY, lock_commit, get_json))
+    files = {}
+    for name, rel in LOCKED_FILES.items():
+        run.evidence(rel, at=lock_commit)
+        files[name] = sha_bytes((run.root / rel).read_bytes())
+    return run.write("lock-record", rec | {"locked_files": files, "seed": h.pool_seed(lock_commit)})
+
+
+def _in_window(run: Run) -> None:
+    moment = parse_utc(RELEASE_CUTOFF_UTC)
+    t = run.now()
+    if not moment <= t <= moment + dt.timedelta(seconds=CAPTURE_WINDOW_S):
+        raise StepRefused(f"{utc_text(t)} is outside the release cutoff's capture window")
+
+
+def step_eligibility(run: Run, post=None, head=None, sleep=time.sleep) -> dict:
+    """At the release cutoff: each priority sector's bound evidence and state."""
+    lock = run.load("lock-record")
+    _in_window(run)
+    drn = drn_sectors(run.locked(lock, "drn"))
+    head = head or (lambda url: http_head(url, run.now))
+    out = []
+    for s in SECTOR_PRIORITY:
+        ev = {}
+        for name, (lo, hi) in eligibility_queries(
+            s, lock["timestamp_utc"], RELEASE_CUTOFF_UTC
+        ).items():
+            for i in range(FETCH_ATTEMPTS):
+                try:
+                    ev[name] = caom_count(s, lo, hi, post=post, now=run.now)
+                except OSError as exc:
+                    ev[name] = {"count": None, "error": type(exc).__name__}
+                if ev[name].get("count") is not None or i + 1 == FETCH_ATTEMPTS:
+                    break
+                sleep(FETCH_WAITS_S[min(i, len(FETCH_WAITS_S) - 1)])
+        ev["lc_script"] = head(LC_SCRIPT_URL.format(sector=s))
+        out.append(sector_eligibility(s, lock, RELEASE_CUTOFF_UTC, drn, ev) | {"evidence": ev})
+    eligible = [r["sector"] for r in out if r["eligible"]]
+    return run.write("eligibility", {"sectors": out, "eligible": eligible})
+
+
+def step_frame(run: Run, opener=None, sleep=time.sleep) -> dict:
+    """At the release cutoff, inside the capture window, after the eligibility is pushed: the
+    target-list captures, the frame (``harness19.build_frame``), the bulk-script captures and the
+    validated lookup of the frame's TICs. Anything that cannot be frozen leaves it unresolved."""
+    lock, el = run.load("lock-record"), run.load("eligibility")
+    _in_window(run)
+    moment = parse_utc(RELEASE_CUTOFF_UTC)
+    sectors = [s for s in SECTOR_PRIORITY if s in el["eligible"]]
+    caps: dict = {}
+
+    def unresolved(why: str) -> dict:
+        return run.write("frame", {"state": "unresolved", "why": why, "captures": caps})
+
+    if not sectors:
+        return unresolved("no eligible sector")
+
+    def grab(name: str, url: str) -> bytes | None:
+        data, rec = capture(url, moment, run.now, opener, sleep)
+        caps[name] = rec
+        if data is not None:
+            run.keep(data)
+        return data
+
+    index = grab("target_lists_index", TARGET_LISTS_INDEX_URL)
+    if index is None:
+        return unresolved("the target-lists index was not captured")
+    versions = list_versions(index)
+    lists, lookup = {}, {}
+    for s in sectors:
+        if s not in versions:
+            return unresolved(f"no target list linked for sector {s}")
+        csv = grab(f"list_{s}", versions[s]["url"])
+        caps[f"list_{s}"]["version"] = versions[s]["version"]
+        if csv is None:
+            return unresolved(f"the sector {s} target list was not captured")
+        try:
+            lists[s] = list_tics(csv)
+        except ValueError as exc:
+            return unresolved(f"the sector {s} target list does not parse: {exc}")
+    excluded: set[int] = set()
+    for name in ("exposed", "toi", "ebs"):
+        excluded |= {h.canonical_tic(t) for t in json.loads(run.locked(lock, name))["tics"]}
+    fr = h.build_frame(lists, sectors, excluded)
+    for s in sectors:
+        script = grab(f"lc_script_{s}", LC_SCRIPT_URL.format(sector=s))
+        if script is None:
+            return unresolved(f"the sector {s} bulk script was not captured")
+        lookup[s] = lc_lookup(script, s)
+    assigned = fr["assigned"]
+    mine = {s: {t: lookup[s][t] for t, a in assigned.items() if a == s and t in lookup[s]}
+            for s in sectors}  # fmt: skip
+    try:
+        check = validate_lookup(assigned, mine)
+    except h.WalkStop as exc:
+        return unresolved(str(exc))
+    return run.write("frame", {
+        "state": "resolved", "sectors": sectors, "captures": caps, "counts": fr["counts"],
+        "lookup_check": check, "assigned": sorted([t, s] for t, s in assigned.items()),
+        "lookup": {str(s): {str(t): f for t, f in sorted(m.items())} for s, m in mine.items()},
+    })  # fmt: skip
+
+
+def frame_inputs(fr: dict) -> tuple[dict[int, int], dict[int, dict]]:
+    assigned = {int(t): int(s) for t, s in fr["assigned"]}
+    lookup = {int(s): {int(t): f for t, f in m.items()} for s, m in fr["lookup"].items()}
+    return assigned, lookup
+
+
+def step_order(run: Run) -> dict:
+    """After the frame and the seed are pushed: the walk order (``harness19.walk_order``)."""
+    lock, fr = run.load("lock-record"), run.load("frame")
+    if fr["state"] != "resolved":
+        raise StepRefused(f"the frame is {fr['state']}: nothing to order")
+    order = h.walk_order(lock["seed"], [t for t, _s in fr["assigned"]])
+    return run.write("order", {"seed": lock["seed"], "order": order})
+
+
+def make_reader(run: Run, **kw) -> WalkReader:
+    lock, fr, o = run.load("lock-record"), run.load("frame"), run.load("order")
+    assigned, lookup = frame_inputs(fr)
+    return WalkReader(order=o["order"], assigned=assigned, lookup=lookup, seed=lock["seed"],
+                      journal=run.cache / "walk.jsonl", lc_dir=run.cache / "lc",
+                      bitmask=quality_bitmask(run.root), walk_cutoff_utc=WALK_CUTOFF_UTC,
+                      now=run.now, used_before={"cpu_s": 0.0}, **kw)  # fmt: skip
+
+
+def step_walk(run: Run, **kw) -> dict:
+    """One resumable batch of the walk. A pause returns its reason and writes no step; the
+    finished walk is written once."""
+    try:
+        reader = make_reader(run, **kw)
+    except h.WalkStop as exc:
+        return {"state": "stopped", "why": str(exc)}
+    try:
+        res = run_walk(reader)
+    except h.WalkStop as exc:
+        return {"state": "paused", "why": str(exc)}
+    keep = ("admitted", "stop", "shortfall", "deciding_short", "walked", "log")
+    return run.write("walk", {k: res[k] for k in keep} | {"journal_sha256": res["journal_sha256"]})
+
+
+def step_panel(run: Run) -> dict:
+    """After the walk is pushed: the frozen panel, bound to the walk journal."""
+    lock, w = run.load("lock-record"), run.load("walk")
+    recs, last = read_chain(run.cache / "walk.jsonl")
+    if last != w["journal_sha256"]:
+        raise StepRefused("the walk journal is not the committed walk's")
+    positions = [r for r in recs if r.get("kind") == "position"]
+    res = {"admitted": w["admitted"], "stop": w["stop"], "journal_sha256": last}
+    panel = freeze_panel(res, positions, lock["seed"], run.cache / "lc", quality_bitmask(run.root))
+    return run.write("panel", {"panel": panel})
+
+
+def _measured_panel(run: Run) -> dict:
+    p = run.load("panel")
+    if not (run.root / CLAIM_REL).is_file():
+        raise StepRefused("the claim is not written: the measurement needs it committed")
+    claim = run.evidence(CLAIM_REL)
+    if claim["commit"] == p["_commit"] or p["_sha256"] not in (run.root / CLAIM_REL).read_text(
+            encoding="utf-8"):  # fmt: skip
+        raise StepRefused("the claim is not committed apart from the panel, naming its SHA-256")
+    return p["panel"]
+
+
+def step_measure(run: Run, scorer=None, **kw) -> str:
+    """After the measurement stop: one batch of F1 (``screen_d5.f1_c5``) on the frozen panel."""
+    panel = _measured_panel(run)
+    if scorer is None:
+        from refute.packs.tess.screen_d5 import f1_c5 as scorer  # noqa: PLC0415
+    return run_measurement(panel, run.cache / "measure.jsonl", run.cache / "lc", scorer,
+                           used_before=run.usage(), **kw)  # fmt: skip
+
+
+def step_close(run: Run, reason: str) -> None:
+    close_measurement(_measured_panel(run), run.cache / "measure.jsonl", reason)
+
+
+def step_results(run: Run) -> dict:
+    """The decision (``harness19.decide`` under Path 2) from whatever the registered sequence
+    reached, with its upstream causes; written once, bound to the last committed step."""
+    upstream: list[str] = []
+    el = run.load("eligibility")
+    if not el["eligible"]:
+        upstream.append("no eligible sector by the release cutoff")
+    fr = run.load("frame")
+    if fr["state"] != "resolved":
+        upstream.append(f"unresolved frame: {fr['why']}")
+    last = "frame"
+    if run.exists("panel"):
+        last = "panel"
+        panel = _measured_panel(run)
+        recs, _ = read_chain(run.cache / "measure.jsonl")
+        dec = final_decision(panel, run.cache / "walk.jsonl", recs, upstream)
+    elif run.exists("walk"):
+        raise StepRefused("a finished walk without its frozen panel")
+    else:
+        if run.exists("order"):
+            last = "order"
+        dec = final_decision(None, None, [], upstream + (
+            ["the walk did not finish"] if fr["state"] == "resolved" else []))  # fmt: skip
+    return run.write("results", {"decision": dec}, prev=last)
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse  # noqa: PLC0415
+
+    ap = argparse.ArgumentParser(description="v0.5.19 runner (L3/L4 drivers); experimental")
+    ap.add_argument("step", choices=["lock-record", "eligibility", "frame", "order", "walk",
+                                     "panel", "measure", "close", "results"])  # fmt: skip
+    ap.add_argument("--lock-commit")
+    ap.add_argument("--reason")
+    a = ap.parse_args(argv)
+    run = Run()
+    if a.step == "lock-record":
+        out = step_lock_record(run, a.lock_commit)
+    elif a.step == "close":
+        if not a.reason:
+            ap.error("close needs --reason")
+        step_close(run, a.reason)
+        out = {"closed": a.reason}
+    else:
+        fn = {"eligibility": step_eligibility, "frame": step_frame, "order": step_order,
+              "walk": step_walk, "panel": step_panel, "measure": step_measure,
+              "results": step_results}[a.step]  # fmt: skip
+        out = fn(run)
+    print(json.dumps(out if isinstance(out, dict) else {"state": out}, sort_keys=True)[:4000])
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

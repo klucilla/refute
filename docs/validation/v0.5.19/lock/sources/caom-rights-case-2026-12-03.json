@@ -1,0 +1,119 @@
+{
+ "schema": "refute-v0519-source-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "question": "is the CAOM dataRights filter case-insensitive?",
+ "sector": 107,
+ "counts": {
+  "PUBLIC": {
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "dataRights",
+       "values": [
+        "PUBLIC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        107
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T16:26:55Z",
+   "response_sha256": "54c55b887c946f2546379b4fc7d85a36e2aabbcaaf9ba6c808310d78097a2914",
+   "count": 13000
+  },
+  "public": {
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "dataRights",
+       "values": [
+        "public"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        107
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T16:26:59Z",
+   "response_sha256": "54c55b887c946f2546379b4fc7d85a36e2aabbcaaf9ba6c808310d78097a2914",
+   "count": 13000
+  }
+ }
+}
