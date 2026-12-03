@@ -18,14 +18,16 @@ resume round 1's thread. Round 3 is the last round the block allows for the lock
 | 4 (budget 9; block DG) | `a63d06343942763dd2f3fa244cb840d912333d29` | [`prompt-r4.md`](prompt-r4.md), 6,335 bytes, SHA-256 `21e4236b40f12fbdc0ef85a09402d1c0eaa3003d3aad9b99890b348765c64016` | [`answer-r4.md`](answer-r4.md), 8,367 bytes, SHA-256 `6438328ba9f16f89f39e875971d3e40831529aa2a48a3871ab1eae475b050547` | `NOT_APPROVABLE`, `Q1: NO` (7 blocking) |
 | 5 (budget 10; block DH) | `d7f3e2a3ccb1843c842a6fdfeb35409cffbd5afd` | [`prompt-r5.md`](prompt-r5.md), 5,775 bytes, SHA-256 `5e66e5280d728d1d6ed952796eaf13031d2c8449c998657dbde10cbdbbd90d9d` | [`answer-r5.md`](answer-r5.md), 8,341 bytes, SHA-256 `f3f85cca32b035e51db2f95d054fb9cffa4ad3f88e8f3cc5d5411ac04b988d8c` | `NOT_APPROVABLE`, `Q1: NO` (7 blocking) |
 | 6 (budget 11; block DH) | `b1c9058d07a758691f4c48e40c2406066574439f` | [`prompt-r6.md`](prompt-r6.md), 6,012 bytes, SHA-256 `e1f98b70629790bad917025d85e06cb76fc16339db8b0104f359a56f68917ce8` | [`answer-r6.md`](answer-r6.md), 5,529 bytes, SHA-256 `d6f077322b1645090213cf3e2095a80396f9d2370c92c9c4edf3d610bffae0ff` | `NOT_APPROVABLE`, `Q1: NO` (4 blocking) |
+| 7 (budget 12; block DH) | `0fd6e5d3847235e60d83398dc049da3c2ac38d7b` | [`prompt-r7.md`](prompt-r7.md), 5,280 bytes, SHA-256 `f05739a184a21a22ccdc4dd8ea4fa6d34f37572f99d341fcab873cf421fd959c` | [`answer-r7.md`](answer-r7.md), 4,114 bytes, SHA-256 `6f8082ccf08c500e7a9d2856b359631e670b8d8bd44ab2a9993cc66a2a15133a` | `NOT_APPROVABLE`, `Q1: NO` (2 blocking) |
 
-Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in rounds 2 to 6). Usage as
+Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in rounds 2 to 7). Usage as
 each run reports it (a resumed run reports the thread's running total): round 1, 997,420 input
 tokens (893,312 cached), 8,675 output (1,849 reasoning); round 2, 2,399,400 (2,240,256 cached),
 14,843 output (3,899 reasoning); round 3, 3,827,567 (3,622,784 cached), 20,344 output (5,584
 reasoning); round 4, 5,597,537 (5,134,592 cached), 27,058 output (8,900 reasoning); round 5,
 7,403,801 (6,637,056 cached), 33,076 output (11,410 reasoning); round 6, 9,420,723 (8,631,552
-cached), 38,940 output (14,482 reasoning).
+cached), 38,940 output (14,482 reasoning); round 7, 10,485,252 (9,680,512 cached), 42,741 output
+(16,488 reasoning).
 
 The answers' file links name the review checkout or the main folder; the files are the same as in
 the commits named above.
@@ -124,3 +126,27 @@ non-blocking item (cutoff before each POST) stays in #59.
 | 2 | lose a record | `caom_count_of` can raise on an odd body and abort a round; a truncated read's bytes are dropped |
 | 3 | lose a record | the unscored reason of a start without a timely witness is not recorded |
 | 4 | lose a record | a second `panel` command sizes again before it is refused |
+
+Commit `c4a36d5a` applies them (revision 7); `0fd6e5d3` closes two paths of the same class found
+before round 7 (a truncated HTTP error body; a measurement journal committed but not pushed).
+
+## Round 7 (block DH): the last round; the block stops
+
+Round 7 is the last round block DH allows (budget 12 of 20; 8 remain in the charter's budget). Codex
+answers `Q1: NO`: (a) no implementation gap remains in the eligibility bracket; (b) the
+monotonic-visibility evidence remains a gap, and section 10 item 1 states it accurately. To Q1b it
+answers that, with (b) the only open point, the draft and runner would be approvable as a basis for
+the lock approval, with that evidence required before any sector is accepted as eligible. Two
+blocking findings in the finalization (`step_results`) keep the verdict `NOT_APPROVABLE`. They are
+**not applied**: no Codex round is left in the block to review a fix, so the block stops for the
+maintainer (block DH, step 6). The runner, the draft and the tests are unchanged since `0fd6e5d3`.
+
+| # | Harm | Subject |
+| --- | --- | --- |
+| 1 | lose a record | `step_results` reads the start's push witness before the journal; while the witness stays unavailable, the interrupted result omits the pushed closure reason and the journal's SHA-256 |
+| 2 | change a recorded outcome | the `NotPushed` stop runs only after the working-file check and the witness lookup; a missing or differing local journal whose closure commit was never pushed falls into the lost-state branch, and the results push would carry that commit |
+
+Codex also asks (Q4) that the draft qualify its statement that the first post-lock count covers the
+interval before it: a qualifying post-lock zero gives that boundary only with the evidence of
+section 10 item 1. Non-blocking (to #59): a trailing blank line in the stored `answer-r6.md` (kept
+unchanged as stored).
