@@ -26,6 +26,12 @@ text file a gap). A binary blob or file whose name or content names a TIC and th
 a gap, unbounded, and so is every declared off-repository area not scanned. The lock requires no
 unbounded gap, or the maintainer's recorded decision on each.
 
+Revision 3 (Codex lock round 2, finding 6): a folder that cannot be traversed, an ``--extra`` root
+that lists no file, and a ``.fits`` file whose name carries no TIC are gaps; every gap has a
+``disposition`` field (``None`` here), which the lock's ``exposed.json`` fills from the
+maintainer's record and which ``runner19.exposure_gap_exclusions`` enforces in the frame. The
+pool keys may take integers that are not TICs: that only excludes more (it is conservative).
+
     python exposed_tics.py <out.json> [--extra <dir>]... [--names-only]
 """
 
@@ -43,7 +49,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[5]
-SCHEMA = "refute-v0519-exposed-tics-2"
+SCHEMA = "refute-v0519-exposed-tics-3"
 TIC_WORD = re.compile(r"(?:^|[^a-z])(?:tics?|tic_?ids?|ticids?)(?:$|[^a-z])|^tid$", re.I)
 POOL_KEYS = {"order", "orders", "pool", "pools", "frame", "walked", "admitted", "quiet",
              "active", "dev-h", "dev-t", "dev", "members", "selected", "reserve", "holdout",
@@ -200,7 +206,13 @@ def scan_extra(root: Path, names_only: bool) -> tuple[list[dict], list[dict], se
         c[0] += 1
         c[1] += size
 
-    for dirpath, _dirs, files in os.walk(root):
+    def walk_error(exc: OSError) -> None:
+        gaps.append({"source": Path(exc.filename or root).as_posix(), "bounded": False,
+                     "scope": f"not traversed: {type(exc).__name__}"})  # fmt: skip
+
+    if not root.is_dir():
+        walk_error(FileNotFoundError(2, "no such folder", str(root)))
+    for dirpath, _dirs, files in os.walk(root, onerror=walk_error):
         for name in files:
             n += 1
             p = Path(dirpath) / name
@@ -220,8 +232,10 @@ def scan_extra(root: Path, names_only: bool) -> tuple[list[dict], list[dict], se
                         gaps.append({"source": rel, "scope": problem, "bounded": False})
                 elif suffix in TEXT:
                     skip("text files", size)
-                elif suffix != ".fits":  # a product's TIC is in its name
+                elif suffix != ".fits":
                     skip(f"binary files ({suffix or 'no suffix'})", size)
+                elif not got:  # a product named by its hash: its TIC is not in its name
+                    skip("FITS files whose name carries no TIC", size)
             except (OSError, zipfile.BadZipFile) as exc:
                 gaps.append({"source": rel, "scope": f"unreadable: {type(exc).__name__}",
                              "bounded": False})  # fmt: skip
@@ -233,6 +247,9 @@ def scan_extra(root: Path, names_only: bool) -> tuple[list[dict], list[dict], se
         kinds = "; ".join(f"{k}: {c[0]} files, {c[1]} bytes" for k, c in sorted(unread.items()))
         gaps.append({"source": root.as_posix(), "bounded": False,
                      "scope": f"content not read (paths read): {kinds}"})  # fmt: skip
+    if n == 0:
+        gaps.append({"source": root.as_posix(), "bounded": False,
+                     "scope": "no file listed: missing, empty or inaccessible"})  # fmt: skip
     return sources, gaps, union, n
 
 
@@ -285,11 +302,14 @@ def main(argv: list[str] | None = None) -> int:
         union |= u
         scanned.append({"path": Path(d).as_posix(), "files": n, "names_only": a.names_only})
     for area in OFF_REPOSITORY:
-        done = area["path"] and any(Path(x["path"]).resolve() == (ROOT / area["path"]).resolve()
-                                    for x in scanned if not x["names_only"])  # fmt: skip
+        here = (ROOT / area["path"]).resolve() if area["path"] else None
+        done = here is not None and any(Path(x["path"]).resolve() == here for x in scanned
+                                        if not x["names_only"] and x["files"])  # fmt: skip
         if not done:
             gaps.append({"source": area["area"], "scope": area["scope"], "bounded": False,
                          "needs": "a content scan (--extra) or an ID-only manifest"})  # fmt: skip
+    for g in gaps:  # the lock's exposed.json carries each gap's recorded disposition
+        g.setdefault("disposition", None)
     rec = {"schema": SCHEMA, "labels": ["exploratory", "method_status: not_validated"],
            "repository_head": head, "blobs_read": len(blobs), "extra": scanned,
            "required": required, "sources": sorted(sources, key=lambda s: (s["path"],

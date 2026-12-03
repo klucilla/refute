@@ -1,0 +1,616 @@
+{
+ "schema": "refute-v0519-caom-release-check-2",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "runner_schema": "refute-v0519-runner-3",
+ "lock_utc": "2026-11-06T00:00:00Z",
+ "cutoff_utc": "2026-12-26T00:00:00Z",
+ "started_utc": "2026-12-03T16:46:35Z",
+ "counts": [
+  {
+   "sector": 107,
+   "query": "through_lock",
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "dataRights",
+       "values": [
+        "PUBLIC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        107
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      },
+      {
+       "paramName": "t_obs_release",
+       "values": [
+        {
+         "min": 0.0,
+         "max": 61350.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T16:46:39Z",
+   "response_sha256": "54c55b887c946f2546379b4fc7d85a36e2aabbcaaf9ba6c808310d78097a2914",
+   "count": 13000
+  },
+  {
+   "sector": 107,
+   "query": "in_window",
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "dataRights",
+       "values": [
+        "PUBLIC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        107
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      },
+      {
+       "paramName": "t_obs_release",
+       "values": [
+        {
+         "min": 61350.0,
+         "max": 61400.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T16:46:41Z",
+   "response_sha256": "7566b74cfe1d3620dd0925120b4ab6e2cccee80601f02221c6125e410b3b1855",
+   "count": 0
+  },
+  {
+   "sector": 107,
+   "query": "after_cutoff",
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "dataRights",
+       "values": [
+        "PUBLIC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        107
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      },
+      {
+       "paramName": "t_obs_release",
+       "values": [
+        {
+         "min": 61400.0000001,
+         "max": 1000000.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T16:46:43Z",
+   "response_sha256": "7566b74cfe1d3620dd0925120b4ab6e2cccee80601f02221c6125e410b3b1855",
+   "count": 0
+  },
+  {
+   "sector": 107,
+   "query": "population",
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "dataRights",
+       "values": [
+        "PUBLIC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        107
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T16:46:47Z",
+   "response_sha256": "54c55b887c946f2546379b4fc7d85a36e2aabbcaaf9ba6c808310d78097a2914",
+   "count": 13000
+  },
+  {
+   "sector": 107,
+   "query": "population without dataRights",
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        107
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T16:46:51Z",
+   "response_sha256": "54c55b887c946f2546379b4fc7d85a36e2aabbcaaf9ba6c808310d78097a2914",
+   "count": 13000
+  },
+  {
+   "sector": 108,
+   "query": "through_lock",
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "dataRights",
+       "values": [
+        "PUBLIC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        108
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      },
+      {
+       "paramName": "t_obs_release",
+       "values": [
+        {
+         "min": 0.0,
+         "max": 61350.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T16:46:52Z",
+   "response_sha256": "7566b74cfe1d3620dd0925120b4ab6e2cccee80601f02221c6125e410b3b1855",
+   "count": 0
+  },
+  {
+   "sector": 108,
+   "query": "in_window",
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "dataRights",
+       "values": [
+        "PUBLIC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        108
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      },
+      {
+       "paramName": "t_obs_release",
+       "values": [
+        {
+         "min": 61350.0,
+         "max": 61400.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T16:47:01Z",
+   "response_sha256": "5f241f8e8bab06434ac0d93e0b6e3a7e0a2f7764b1483d660d1cb5d1a5e08a06",
+   "count": 10802
+  },
+  {
+   "sector": 108,
+   "query": "after_cutoff",
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "dataRights",
+       "values": [
+        "PUBLIC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        108
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      },
+      {
+       "paramName": "t_obs_release",
+       "values": [
+        {
+         "min": 61400.0000001,
+         "max": 1000000.0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T16:47:01Z",
+   "response_sha256": "7566b74cfe1d3620dd0925120b4ab6e2cccee80601f02221c6125e410b3b1855",
+   "count": 0
+  },
+  {
+   "sector": 108,
+   "query": "population",
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "dataRights",
+       "values": [
+        "PUBLIC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        108
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T16:47:07Z",
+   "response_sha256": "5f241f8e8bab06434ac0d93e0b6e3a7e0a2f7764b1483d660d1cb5d1a5e08a06",
+   "count": 10802
+  },
+  {
+   "sector": 108,
+   "query": "population without dataRights",
+   "url": "https://mast.stsci.edu/api/v0/invoke",
+   "request": {
+    "service": "Mast.Caom.Filtered",
+    "format": "json",
+    "params": {
+     "columns": "COUNT_BIG(*)",
+     "filters": [
+      {
+       "paramName": "obs_collection",
+       "values": [
+        "TESS"
+       ]
+      },
+      {
+       "paramName": "dataproduct_type",
+       "values": [
+        "timeseries"
+       ]
+      },
+      {
+       "paramName": "provenance_name",
+       "values": [
+        "SPOC"
+       ]
+      },
+      {
+       "paramName": "sequence_number",
+       "values": [
+        108
+       ]
+      },
+      {
+       "paramName": "t_exptime",
+       "values": [
+        {
+         "min": 119,
+         "max": 121
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "retrieved_utc": "2026-12-03T16:47:17Z",
+   "response_sha256": "5f241f8e8bab06434ac0d93e0b6e3a7e0a2f7764b1483d660d1cb5d1a5e08a06",
+   "count": 10802
+  }
+ ],
+ "finished_utc": "2026-12-03T16:47:17Z"
+}

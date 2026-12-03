@@ -62,9 +62,19 @@ def _ev(sector=110, lock=LOCK, counts=None, status=200, lm="Mon, 04 Jan 2027 10:
     counts = {"through_lock": 0, "in_window": 10, "after_cutoff": 2, "population": 12} | (
         counts or {})  # fmt: skip
     ev = {}
+    got = r.utc_text(T0)
     for name, (lo, hi) in r.eligibility_queries(sector, lock["timestamp_utc"], CUT).items():
-        ev[name] = {"request": r.caom_request(other or sector, lo, hi), "count": counts[name]}
-    ev["lc_script"] = {"status": status, "last_modified": lm}
+        ev[name] = {"request": r.caom_request(other or sector, lo, hi), "count": counts[name],
+                    "url": r.CAOM_URL, "retrieved_utc": got,
+                    "response_sha256": "a" * 64}  # fmt: skip
+    ev["lc_script"] = {"status": status, "last_modified": lm, "retrieved_utc": got,
+                       "url": r.LC_SCRIPT_URL.format(sector=sector)}  # fmt: skip
+    return ev
+
+
+def _ev_with(name, **over):
+    ev = _ev()
+    ev[name] = ev[name] | over
     return ev
 
 
@@ -84,6 +94,15 @@ def _ev(sector=110, lock=LOCK, counts=None, status=200, lm="Mon, 04 Jan 2027 10:
         (None, LOCK, _ev(), "unresolved"),  # the locked index parsed no row
         (set(), LOCK | {"timestamp_utc": "2027-01-13T00:00:00Z"}, _ev(), "unresolved"),
         (set(), LOCK | {"head_sha": "2" * 40}, _ev(), "unresolved"),
+        (set(), LOCK, _ev_with("in_window", response_sha256=None), "unresolved"),
+        (set(), LOCK, _ev_with("population", url="https://elsewhere"), "unresolved"),
+        (
+            set(),
+            LOCK,
+            _ev_with("through_lock", retrieved_utc="2027-01-13T00:00:01Z"),
+            "unresolved",
+        ),  # completed after the capture window
+        (set(), LOCK, _ev_with("lc_script", retrieved_utc="2027-01-11T23:59:59Z"), "unresolved"),
     ],
 )
 def test_sector_eligibility(drn, lock, ev, state):
@@ -104,8 +123,15 @@ def test_caom_count_binds_its_request_and_reads_one_integer_or_none():
     assert not any(f["paramName"] == "t_obs_release" for f in pop)
 
 
+DRN_FULL = ("<html>" + "".join(f"<td>DRN {s + 38} Sector {s}</td>" for s in range(1, 108))
+            + "</html>").encode()  # fmt: skip
+
+
 def test_drn_sectors_and_list_versions():
-    assert r.drn_sectors(b"<td>DRN 145 Sector 107</td><td>DRN 144 Sector 106</td>") == {106, 107}
+    assert r.drn_sectors(DRN_FULL) == set(range(1, 108))
+    assert r.drn_sectors(b"<td>DRN 145 Sector 107</td><td>DRN 144 Sector 106</td>") is None
+    assert r.drn_sectors(DRN_FULL[:-7]) is None  # no closing tag: a partial capture
+    assert r.drn_sectors(DRN_FULL.replace(b"Sector 50<", b"Sector X<")) is None  # a row missing
     assert r.drn_sectors(b"<html>maintenance</html>") is None
     idx = (b'<a href="/wp-content/uploads/all_targets_S110_v1.csv">a</a>'
            b'<a href="https://tess.mit.edu/x/all_targets_S110_v2.csv">b</a>'
@@ -143,6 +169,10 @@ def test_validate_lookup_refuses_a_missing_or_thin_sector_index():
         r.validate_lookup(assigned, full | {110: {t: fname(t) for t in range(4, 21)}})
     with pytest.raises(h.WalkStop, match="sector 111"):
         r.validate_lookup(assigned, {110: full[110]})
+    with pytest.raises(h.WalkStop, match="lookup defect"):  # every entry, before the first read
+        r.validate_lookup(assigned, full | {110: full[110] | {20: fname(19)}})
+    with pytest.raises(h.WalkStop, match="lookup defect"):
+        r.validate_lookup(assigned, full | {111: {99: fname(99, 110)}})
 
 
 class _Resp:
@@ -222,9 +252,11 @@ class World:
         self.classes, self.control_up = classes, control_up
         self.fail = {k: list(v) for k, v in (fail or {}).items()}
         self.fetches: list[str] = []
+        self.timeouts: list = []
 
-    def fetch(self, url, chain=None):
+    def fetch(self, url, chain=None, timeout=None):
         chain = chain if chain is not None else []
+        self.timeouts.append(timeout)
         name = url.rsplit("/", 1)[-1]
         self.fetches.append(name)
         if name == CTRL["file"]:
@@ -335,8 +367,10 @@ def test_404_on_every_attempt_with_the_control_up_is_unreadable(tmp_path, fake_r
     assert e["class"] is None and e["reason"] == "unreadable product: HTTP 404 on every attempt"
     assert sleeps == list(r.FETCH_WAITS_S) and CTRL["file"] in world.fetches
     assert len(res["admitted"]["quiet"]) == 99 and res["stop"] == "frame exhausted"
-    pos = r.read_chain(tmp_path / "walk.jsonl")[0][1]
-    assert [a["status"] for a in pos["attempts"]] == [404, 404, 404, 200]
+    recs = r.read_chain(tmp_path / "walk.jsonl")[0]
+    assert [x["kind"] for x in recs[:3]] == ["header", "begin", "position"]
+    assert [a["status"] for a in recs[2]["attempts"]] == [404, 404, 404, 200]
+    assert all(0 < t <= r.TRANSFER_TIMEOUT_S for t in world.timeouts)  # every transfer bounded
 
 
 @pytest.mark.parametrize("statuses", [[503], [404, 500], [None]])
@@ -359,7 +393,7 @@ def test_an_outage_stops_without_consuming_and_a_resume_reads_the_position(tmp_p
     order, _w, _s, make = _setup(tmp_path, classes, world=world)
     with pytest.raises(h.WalkStop, match="outage"):
         r.run_walk(make())
-    assert _kinds(tmp_path / "walk.jsonl") == ["header", "stop"]
+    assert _kinds(tmp_path / "walk.jsonl") == ["header", "begin", "stop"]
     world.control_up = True
     res = r.run_walk(make())
     assert res["log"][0]["tic"] == first and res["log"][0]["class"] == "quiet"
@@ -373,7 +407,7 @@ def test_a_defect_or_another_products_bytes_stop_never_consume(tmp_path, fake_re
     order, _w, _s, make = _setup(tmp_path, classes)
     with pytest.raises(h.WalkStop, match=match):
         r.run_walk(make())
-    assert _kinds(tmp_path / "walk.jsonl") == ["header", "stop"]
+    assert _kinds(tmp_path / "walk.jsonl") == ["header", "begin", "stop"]
 
 
 def test_a_lookup_defect_a_thin_lookup_or_a_product_above_the_bound_stops(tmp_path, fake_read):
@@ -389,7 +423,7 @@ def test_a_lookup_defect_a_thin_lookup_or_a_product_above_the_bound_stops(tmp_pa
         _setup(b, classes, missing=tuple(order[:11]))[3]()
     world2 = World(classes)
 
-    def above(url, chain=None):
+    def above(url, chain=None, timeout=None):
         chain.append({"host": "mast", "status": 200})
         return None, "transfer refused: above the declared bound", 9
 
@@ -407,34 +441,57 @@ def test_the_fifth_consecutive_consumed_failure_stops(tmp_path, fake_read):
         r.run_walk(make())
     recs = r.read_chain(tmp_path / "walk.jsonl")[0]
     assert sum(x["kind"] == "position" for x in recs) == 4 and recs[-1]["kind"] == "stop"
+    assert "cpu_s" in recs[-1] and recs[-1]["reason"] == "failure streak"
 
 
 def test_a_retry_that_would_cross_the_cutoff_stops_without_consuming(tmp_path, fake_read):
     classes = _classes()
     first = next(iter(classes))
     near = r.parse_utc(r.WALK_CUTOFF_UTC) - dt.timedelta(seconds=200)
-    order, _w, sleeps, make = _setup(tmp_path, classes, fail={first: [404, 404, 404]})
-    with pytest.raises(h.WalkStop, match="cutoff would pass"):
+    order, world, sleeps, make = _setup(tmp_path, classes, fail={first: [404, 404, 404]})
+    with pytest.raises(h.WalkStop, match="too near"):
         r.run_walk(make(now=lambda: near))
-    assert sleeps == [60] and _kinds(tmp_path / "walk.jsonl") == ["header", "stop"]
+    assert sleeps == [60] and _kinds(tmp_path / "walk.jsonl") == ["header", "begin", "stop"]
+    assert world.timeouts == [200.0, 200.0]  # the transfers never outlast the cutoff
 
 
 def test_a_read_that_ends_past_the_cutoff_is_not_committed(tmp_path, fake_read):
     classes = _classes()
     end = r.parse_utc(r.WALK_CUTOFF_UTC)
-    times = iter([T0, T0, T0, end, end])  # asked, guard, fetch guard, after the read, the record
+    times = iter([T0, T0, T0, T0, end, end])  # asked, guard, begin, fetch guard, read end, record
     order, _w, _s, make = _setup(tmp_path, classes)
     with pytest.raises(h.WalkStop, match="cutoff passed during the read"):
         r.run_walk(make(now=lambda: next(times)))
-    assert _kinds(tmp_path / "walk.jsonl") == ["header", "stop"]
+    assert _kinds(tmp_path / "walk.jsonl") == ["header", "begin", "stop"]
+
+
+def test_a_position_takes_one_timestamp_and_resources_count_once(tmp_path, fake_read):
+    classes = _classes()
+    late = T0 + dt.timedelta(hours=1)
+    times = iter([T0, T0, T0, T0, late] + [late] * 10_000)
+    order, _w, _s, make = _setup(tmp_path, classes)
+    r.run_walk(make(now=lambda: next(times)))
+    first = next(x for x in r.read_chain(tmp_path / "walk.jsonl")[0] if x["kind"] == "position")
+    assert first["utc"] == r.utc_text(late)  # the time the cutoff was tested against
+    res = {"cpu_s": 30.0, "download_bytes": 7}
+    recs = [
+        {"kind": "header"},
+        {"kind": "begin", "reserved": res},
+        {"kind": "position", "cpu_s": 1.0, "inbound": 5},
+        {"kind": "begin", "reserved": res},
+    ]
+    assert r.journal_usage(recs) == {"cpu_s": 31.0, "download_bytes": 12}  # a crash: reserved
+    meas = [{"kind": "start", "reserved": {"cpu_s": 120.0}}, {"kind": "failed", "cpu_s": 2.0},
+            {"kind": "start", "reserved": {"cpu_s": 120.0}}]  # fmt: skip
+    assert r.journal_usage(meas)["cpu_s"] == 122.0
 
 
 def test_a_paused_walk_resumes_by_replay_without_reading_again(tmp_path, fake_read):
     classes = _classes(extra=["active", "intermediate"])
     ticks = iter(range(10_000))
     order, world, _s, make = _setup(tmp_path, classes, clock=lambda: float(next(ticks)))
-    with pytest.raises(h.WalkStop, match="batch time"):
-        r.run_walk(make(batch_seconds=20))
+    with pytest.raises(h.WalkStop, match="too near"):
+        r.run_walk(make(batch_seconds=200))
     n = _kinds(tmp_path / "walk.jsonl").count("position")
     assert 0 < n < len(order)
     before = len(world.fetches)
@@ -462,10 +519,25 @@ def test_a_journal_of_another_run_a_late_position_or_a_second_writer_refuses(tmp
                      journal=tmp_path / "walk.jsonl", lc_dir=tmp_path / "lc", bitmask=17087,
                      walk_cutoff_utc=r.WALK_CUTOFF_UTC, now=lambda: T0, control=CTRL)  # fmt: skip
     j = r.Journal(tmp_path / "walk.jsonl", header)
-    j.append({"kind": "position", "position": 1, "tic": order[0], "class": "quiet", "A": 1.0,
-              "reason": None, "utc": "2027-01-19T00:00:00Z"})  # fmt: skip
+    pos = {"kind": "position", "position": 1, "tic": order[0], "class": "quiet", "A": 1.0,
+           "reason": None, "utc": "2027-01-19T00:00:00Z"}  # fmt: skip
+    j.append(pos)
+    j.close()
+    with pytest.raises(r.JournalError, match="no begin record"):
+        make()
+    (tmp_path / "walk.jsonl").unlink()
+    j = r.Journal(tmp_path / "walk.jsonl", header)
+    j.append({"kind": "begin", "tic": order[0]})
+    j.append(pos)
     j.close()
     with pytest.raises(r.JournalError, match="at or after the cutoff"):
+        make()
+    (tmp_path / "walk.jsonl").unlink()
+    j = r.Journal(tmp_path / "walk.jsonl", header)
+    j.append({"kind": "finished", "admitted": {}})
+    j.append({"kind": "begin", "tic": order[0]})
+    j.close()
+    with pytest.raises(r.JournalError, match="follows the finished walk"):
         make()
 
 
@@ -474,7 +546,9 @@ def test_a_cap_stop_consumes_no_position(tmp_path, fake_read):
     order, _w, _s, make = _setup(tmp_path, classes)
     with pytest.raises(h.WalkStop, match="cap stop: download_bytes"):
         r.run_walk(make(used_before={"download_bytes": 4_790_000_000}))
-    assert _kinds(tmp_path / "walk.jsonl") == ["header", "stop"]
+    assert _kinds(tmp_path / "walk.jsonl") == ["header"]  # a pause before the read writes nothing
+    assert r.run_walk(make(caps=r.CAPS | {"download_bytes": 7_000_000_000},
+                           used_before={"download_bytes": 4_790_000_000}))["stop"]  # fmt: skip
 
 
 # --- L4: the measurement ------------------------------------------------------------------------
@@ -565,6 +639,12 @@ def test_a_harness_refusal_is_recorded_and_closes(tmp_path, panel):
     assert r.measurement_state(panel, _recs(j)) == "interrupted"
     assert r.run_measurement(panel, j, tmp_path / "lc", Scorer()) == "closed"
     assert _kinds(j).count("start") == 2
+    lines = j.read_bytes().splitlines(keepends=True)
+    j.write_bytes(b"".join(lines[:-1]))  # a crash between the refusal and its closure
+    assert r.measurement_state(panel, _recs(j)) == "interrupted"  # a refusal is terminal itself
+    sc = Scorer()
+    assert r.run_measurement(panel, j, tmp_path / "lc", sc) == "closed" and sc.n == 0
+    assert _kinds(j)[-2:] == ["refused", "closed"]
 
 
 def test_a_pause_that_resumes_unscored_stars_only_is_complete(tmp_path, panel):
@@ -583,6 +663,9 @@ def test_a_cap_stop_writes_no_start(tmp_path, panel):
     out = r.run_measurement(panel, j, tmp_path / "lc", Scorer(), used_before={"cpu_s": 28_700.0})
     assert out.startswith("cap stop") and _kinds(j) == ["header"]
     assert r.measurement_state(panel, _recs(j)) == "not run"
+    with pytest.raises(r.JournalError, match="not closed"):
+        r.final_decision(panel, tmp_path / "walk.jsonl", _recs(j))
+    r.close_measurement(panel, j, "never resumed")
     assert r.final_decision(panel, tmp_path / "walk.jsonl", _recs(j))["check"] == "INCONCLUSIVE"
 
 
@@ -605,6 +688,20 @@ def test_verified_records_refuses_a_broken_measurement_journal(panel):
         [head, {"kind": "start", "tic": 11}, {"kind": "rows", "tic": 11, "rows": rows[:-1]}],
         [head, {"kind": "start", "tic": 99}],
         [head, {"kind": "mystery", "tic": 11}],
+        [head, {"kind": "closed"}, {"kind": "start", "tic": 11}],  # the closure is last
+        [*ok, {"kind": "closed"}, {"kind": "closed"}],  # exactly one closure
+        [
+            head,
+            {"kind": "start", "tic": 11},
+            {"kind": "refused", "tic": 11},
+            {"kind": "start", "tic": 12},
+        ],  # nothing but the closure after a refusal
+        [
+            head,
+            {"kind": "start", "tic": 11},
+            {"kind": "failed", "tic": 11},
+            {"kind": "rows", "tic": 11, "rows": rows},
+        ],
     ]
     for recs in bad:
         with pytest.raises(r.JournalError):
@@ -614,13 +711,17 @@ def test_verified_records_refuses_a_broken_measurement_journal(panel):
 
 def test_final_decision_refuses_a_panel_that_is_not_the_walks(tmp_path, panel):
     j = tmp_path / "m.jsonl"
+    with pytest.raises(r.JournalError, match="not closed"):
+        r.final_decision(panel, tmp_path / "walk.jsonl", [])
     r.close_measurement(panel, j, "never started")
+    assert _kinds(j) == ["header", "closed"]
     other = panel | {"walk_admitted": {"quiet": [11], "active": [13]}}
     with pytest.raises(r.JournalError, match="admissions"):
-        r.final_decision(other, tmp_path / "walk.jsonl", [])
+        r.final_decision(other, tmp_path / "walk.jsonl", _recs(j))
     with pytest.raises(r.JournalError, match="bound"):
-        r.final_decision(panel | {"walk_journal_sha256": "0" * 64}, tmp_path / "walk.jsonl", [])
-    assert r.final_decision(panel, tmp_path / "walk.jsonl", [])["measurement"] == "not run"
+        r.final_decision(panel | {"walk_journal_sha256": "0" * 64}, tmp_path / "walk.jsonl",
+                         _recs(j))  # fmt: skip
+    assert r.final_decision(panel, tmp_path / "walk.jsonl", _recs(j))["measurement"] == "not run"
 
 
 def test_no_finished_walk_gives_decide_none_and_self_check_rows_are_counted():
@@ -675,13 +776,18 @@ def _world_root(tmp_path, through_110=0):
     man.parent.mkdir(parents=True)
     man.write_text(json.dumps({"read": {"quality_bitmask_value": 17087},
                                "stars": [{"product": CTRL}]}))  # fmt: skip
-    files = {"drn": b"<td>DRN 145 Sector 107</td>", "target_lists_index": b"<html></html>",
-             "exposed": b'{"tics": [1005]}', "toi": b'{"tics": []}',
+    exposed = {"tics": [1005], "gaps": [{"source": "the Drive archives", "disposition": {
+        "kind": "bounded", "record": "docs/x.md", "exclude_tics": [1009]}}]}  # fmt: skip
+    files = {"drn": DRN_FULL, "target_lists_index": b"<html></html>",
+             "exposed": json.dumps(exposed).encode(), "toi": b'{"tics": []}',
              "ebs": b'{"tics": ["TIC 1006"]}'}  # fmt: skip
     for name, data in files.items():
         p = tmp_path / r.LOCKED_FILES[name]
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data)
+    for name, rel in r.PINNED.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_bytes(f"pinned {name}".encode())
     counts = {109: (5, 0, 0, 5), 110: (through_110, 10, 2, 12 + through_110), 111: (0, 0, 0, 0)}
 
     def post(body):
@@ -701,7 +807,7 @@ def _world_root(tmp_path, through_110=0):
 
     def head(url):
         ok = "sector_110_" in url
-        return {"url": url, "status": 200 if ok else 404,
+        return {"url": url, "status": 200 if ok else 404, "retrieved_utc": r.utc_text(clock[0]),
                 "last_modified": "Mon, 04 Jan 2027 10:00:00 GMT" if ok else None}  # fmt: skip
 
     def opener(url):
@@ -718,9 +824,25 @@ def _world_root(tmp_path, through_110=0):
         return {"path": rel, "commit": at or hashlib.sha1(rel.encode()).hexdigest()}
 
     clock = [T0]
-    run = r.Run(tmp_path, evidence=evidence, now=lambda: clock[0])
+    run = _run(tmp_path, evidence, lambda: clock[0])
     get_json = lambda url: {"total_count": 1, "workflow_runs": [_run_payload()]}  # noqa: E731
     return run, post, head, opener, get_json
+
+
+def _run(root, evidence, now, code=None):
+    return r.Run(root, evidence=evidence, now=now, code_hash=code or (lambda: "c" * 64),
+                 ancestor=lambda a, b: True)  # fmt: skip
+
+
+def _claim(tmp_path, run, **over):
+    psha = hashlib.sha256((tmp_path / run.rel("panel")).read_bytes()).hexdigest()
+    claim = {
+        "measurement_id": h.MEASUREMENT_ID,
+        "lock_commit": LC,
+        "panel_sha256": psha,
+        "authorization": "https://github.com/klucilla/refute/issues/218#issuecomment-1",
+    }
+    (tmp_path / r.CLAIM_REL).write_text(json.dumps(claim | over))  # JSON is YAML
 
 
 def test_the_registered_sequence_end_to_end(tmp_path, fake_read, monkeypatch):
@@ -735,8 +857,8 @@ def test_the_registered_sequence_end_to_end(tmp_path, fake_read, monkeypatch):
     states = {x["sector"]: x["state"] for x in el["sectors"]}
     assert states == {109: "not eligible", 110: "eligible", 111: "not eligible"}
     fr = r.step_frame(run, opener=opener, sleep=lambda s: None)
-    assert fr["state"] == "resolved" and fr["counts"]["excluded"] == 2
-    assert {t for t, _s in fr["assigned"]} == set(KINDS) - {1005, 1006}
+    assert fr["state"] == "resolved" and fr["counts"]["excluded"] == 3
+    assert {t for t, _s in fr["assigned"]} == set(KINDS) - {1005, 1006, 1009}  # 1009: a gap
     o = r.step_order(run)
     assert o["order"] == h.walk_order(lock["seed"], [t for t, _s in fr["assigned"]])
     world = World(KINDS)
@@ -748,17 +870,74 @@ def test_the_registered_sequence_end_to_end(tmp_path, fake_read, monkeypatch):
     p = r.step_panel(run)
     panel = p["panel"]
     assert [s["tic"] for s in panel["stars"] if s["class"] == "quiet"] == w["admitted"]["quiet"]
+    assert p["cpu_s"] >= 0 and run.usage()["cpu_s"] >= p["cpu_s"]
     with pytest.raises(r.StepRefused, match="claim"):
         r.step_measure(run, scorer=Scorer())
     psha = hashlib.sha256((tmp_path / run.rel("panel")).read_bytes()).hexdigest()
-    (tmp_path / r.CLAIM_REL).write_text(f"panel_sha256: {psha}\n")
+    (tmp_path / r.CLAIM_REL).write_text(f"panel_sha256: {psha}\n")  # the old free-text claim
+    with pytest.raises(r.StepRefused, match="does not name"):
+        r.step_measure(run, scorer=Scorer())
+    _claim(tmp_path, run, authorization="yes")
+    with pytest.raises(r.StepRefused, match="authorization"):
+        r.step_measure(run, scorer=Scorer())
+    _claim(tmp_path, run)
+    behind = r.Run(tmp_path, evidence=run.evidence, now=run.now, code_hash=run.code_hash,
+                   ancestor=lambda a, b: False)  # fmt: skip
+    with pytest.raises(r.StepRefused, match="after the panel"):
+        r.step_measure(behind, scorer=Scorer())
     assert r.step_measure(run, scorer=Scorer()) == "done"
+    with pytest.raises(r.JournalError, match="not closed"):
+        r.step_results(run)
     r.step_close(run, "done")
     res = r.step_results(run)
     dec = res["decision"]
     assert res["prev"]["step"] == "panel" and dec["measurement"] == "complete"
     assert dec["check"] == "INCONCLUSIVE" and "quiet: short quota (3 of 100 stars)" in (
         dec["inconclusive_reasons"])  # fmt: skip
+    claim_sha = hashlib.sha256((tmp_path / r.CLAIM_REL).read_bytes()).hexdigest()
+    assert res["claim"]["sha256"] == claim_sha
+    assert res["measure_journal_sha256"] == r.read_chain(run.cache / "measure.jsonl")[1]
+    assert res["walk_journal_sha256"] == w["journal_sha256"]
+    for step in (lambda: r.step_measure(run, scorer=Scorer()), lambda: r.step_close(run, "x"),
+                 lambda: r.step_walk(run), lambda: r.step_panel(run)):  # fmt: skip
+        with pytest.raises(r.StepRefused, match="nothing runs after"):
+            step()
+
+
+def test_the_launch_checks_the_pins_and_the_frame_enforces_exposure_gaps(tmp_path):
+    run, post, head, opener, get_json = _world_root(tmp_path)
+    r.step_lock_record(run, LC, get_json=get_json)
+    pinned = tmp_path / r.PINNED["runner19.py"]
+    pinned.write_bytes(b"edited")
+    with pytest.raises(r.StepRefused, match="pinned at the lock"):
+        r.step_eligibility(run, post=post, head=head)
+    pinned.write_bytes(b"pinned runner19.py")
+    with pytest.raises(r.StepRefused, match="TAMPERED"):
+        r.step_eligibility(_run(tmp_path, run.evidence, run.now, code=lambda: "d" * 64),
+                           post=post, head=head)  # fmt: skip
+    r.step_eligibility(run, post=post, head=head)
+    for gaps in ([{"source": "x"}], [{"source": "x", "disposition": {"kind": "maybe"}}], None):
+        ex = tmp_path / r.LOCKED_FILES["exposed"]
+        ex.write_text(json.dumps({"tics": [], "gaps": gaps} if gaps else {"tics": []}))
+        with pytest.raises(ValueError, match="gap"):
+            r.exposure_gap_exclusions(json.loads(ex.read_text()))
+    raise_ = tmp_path / r.RUN_DOC_REL / "cap-raise.json"
+    raise_.write_text(json.dumps({"caps": {"cpu_s": 72000}, "approval": "https://github.com/"
+                                  "klucilla/refute/issues/218#issuecomment-9"}))  # fmt: skip
+    assert run.caps()["cpu_s"] == 72000.0 and run.caps()["disk_bytes"] == r.CAPS["disk_bytes"]
+    raise_.write_text(json.dumps({"caps": {"cpu_s": 1}, "approval": "x"}))
+    with pytest.raises(r.StepRefused, match="cap raise"):
+        run.caps()
+
+
+def test_a_resolved_frame_without_a_finished_walk_gives_no_result(tmp_path, fake_read):
+    run, post, head, opener, get_json = _world_root(tmp_path)
+    r.step_lock_record(run, LC, get_json=get_json)
+    r.step_eligibility(run, post=post, head=head)
+    r.step_frame(run, opener=opener)
+    r.step_order(run)
+    with pytest.raises(r.StepRefused, match="run the walk"):
+        r.step_results(run)
 
 
 def test_no_eligible_sector_leaves_the_check_inconclusive(tmp_path):
@@ -777,7 +956,7 @@ def test_no_eligible_sector_leaves_the_check_inconclusive(tmp_path):
 def test_a_step_refuses_outside_its_window_or_on_an_unpushed_or_changed_predecessor(tmp_path):
     run, post, head, opener, get_json = _world_root(tmp_path)
     r.step_lock_record(run, LC, get_json=get_json)
-    late = r.Run(tmp_path, evidence=run.evidence, now=lambda: T0 + dt.timedelta(days=2))
+    late = _run(tmp_path, run.evidence, lambda: T0 + dt.timedelta(days=2))
     with pytest.raises(r.StepRefused, match="capture window"):
         r.step_eligibility(late, post=post, head=head)
 
@@ -787,7 +966,7 @@ def test_a_step_refuses_outside_its_window_or_on_an_unpushed_or_changed_predeces
         return run.evidence(rel, at)
 
     with pytest.raises(r.StepRefused, match="not pushed"):
-        r.step_eligibility(r.Run(tmp_path, evidence=unpushed, now=run.now), post=post, head=head)
+        r.step_eligibility(_run(tmp_path, unpushed, run.now), post=post, head=head)
     r.step_eligibility(run, post=post, head=head)
     rec = tmp_path / run.rel("lock-record")
     rec.write_bytes(rec.read_bytes().replace(b'"run_id": 5', b'"run_id": 6'))
