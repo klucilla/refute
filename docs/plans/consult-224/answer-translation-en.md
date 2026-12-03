@@ -142,8 +142,8 @@ stays unused on real data and Part B stays blocked; other lines proceed under ca
    change motivated by NR-R5:
    - **Path 2 (I recommend it):** the confirmatory round decides only the quiet class, with
      correction 5 frozen. The active class is measured and only reported, if the pool yields it. For
-     the active class a pause is recorded: F1 abstains (`not_assessed`) on non-quiet stars until it
-     has its own method and measurement. This narrows the claim; it does not loosen a limit. The
+     the active class, record a pause: F1 abstains (`not_assessed`) on non-quiet stars until there is
+     a dedicated method and measurement for those stars. This narrows the claim; it does not loosen a limit. The
      intermediate class was never measured; the charter must say what F1 does on it.
    - **Path 1 (more conservative, if the review refuses the split):** the six gates as they are,
      with the per-class reading fixed before the lock. The likely outcome is quiet passes, active
