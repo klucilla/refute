@@ -11,6 +11,7 @@ import copy
 import datetime as dt
 import functools
 import hashlib
+import http.client
 import importlib.util
 import io
 import itertools
@@ -271,10 +272,10 @@ def failed_round(step, t, pub=0, anyn=0, failed="PUBLIC"):
     return {"step": step, "push_utc": t, "queries": [qp, qa]}
 
 
-def backwards(step, t0, t1):
-    """A zero round whose queries were completed before they were requested."""
-    return {"step": step, "push_utc": t0,
-            "queries": [query(110, "PUBLIC", 0, t0, t1), query(110, None, 0, t0, t1)]}  # fmt: skip
+def backwards(step, t0, t1, pub=0, anyn=0):
+    """A round whose queries were completed before they were requested."""
+    qs = [query(110, "PUBLIC", pub, t0, t1), query(110, None, anyn, t0, t1)]
+    return {"step": step, "push_utc": t0, "queries": qs}
 
 
 @pytest.mark.parametrize(
@@ -333,6 +334,19 @@ def backwards(step, t0, t1):
         ),  # the push precedes its observation  # fmt: skip
         (set(), None, [rnd("c1", "2026-12-08T12:00:30Z", 0), rnd("c2", A2, 5)], "unresolved"),
         (set(), None, [backwards("c1", A2, A1), rnd("c2", A2, 5)], "unresolved"),
+        # round 6, finding 1: a verified positive with unusable times is still seen
+        (
+            set(),
+            None,
+            [backwards("c1", A2, A1, pub=5, anyn=5), rnd("c2", A2, 0), rnd("c3", A2, 5)],
+            "unresolved",
+        ),  # fmt: skip
+        (
+            set(),
+            None,
+            [backwards("c1", A2, A1, anyn=9), rnd("c2", A2, 0), rnd("c3", A2, 5)],
+            "unresolved",
+        ),  # fmt: skip
     ],
 )
 def test_sector_eligibility(drn, zero_why, rounds, state):
@@ -371,6 +385,35 @@ def test_caom_query_records_the_response_and_never_raises():
         raise TimeoutError("slow")
 
     assert r.caom_query(110, None, lambda: next(times), boom)["why"].startswith("TimeoutError")
+
+    def truncated(url, body, timeout):  # round 6, finding 2: a truncated read keeps its bytes
+        raise http.client.IncompleteRead(b'{"status"', 40)
+
+    times = iter([r.parse_utc(A1)] * 2)
+    q = r.caom_query(110, None, lambda: next(times), truncated)
+    assert q["why"].startswith("IncompleteRead") and q["response_text"] == '{"status"'
+    assert q["response_sha256"] == hashlib.sha256(b'{"status"').hexdigest() and q["count"] is None
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b'{"status":"COMPLETE","data":1}',
+        b'{"status":"COMPLETE","data":[5]}',
+        b'{"status":"COMPLETE","data":[{}]}',
+        b'{"status":"COMPLETE","data":[{"a":1,"b":2}]}',
+        b'{"status":"COMPLETE","data":[{"a":1},{"a":2}]}',
+        b'{"status":"ERROR","data":[{"a":1}]}',
+        b'{"status":"COMPLETE","data":[{"a":true}]}',
+        b'{"status":"COMPLETE","data":[{"a":-1}]}',
+        b"[1]",
+        b"\xff",
+        b"not json",
+    ],
+)
+def test_caom_count_of_reads_only_one_count_row(body):
+    assert r.caom_count_of(body) is None
+    assert r.caom_count_of(b'{"status":"COMPLETE","data":[{"Column1":7}]}') == 7
 
 
 DRN_FULL = ("<html>" + "".join(f"<td>DRN {s + 38} Sector {s}</td>" for s in range(1, 108))
@@ -1385,9 +1428,12 @@ def test_a_start_witnessed_late_is_never_scored_and_a_local_start_is_a_stop(tmp_
 
     scorer = Scorer()
     got = r.step_measure(w.make(publish=publish), scorer=scorer, cpu=lambda: 0.0)
-    assert got["state"] == "not scored" and scorer.n == 0
+    assert got == {"state": "closed", "reason": "start witness late"} and scorer.n == 0
+    jrel = f"{r.RUN_DOC_REL}/{r.MEASURE_JOURNAL}"
+    assert [jrel] in w.published  # round 6, finding 3: the unscored closure is pushed
     res = r.step_results(w.run)
     assert res["decision"]["measurement"] == "interrupted" and res["start_commit"]
+    assert res["closure"] == "start witness late"
     w = RunWorld(tmp_path / "b")  # the witness never readable
     w.through_claim()
     sleeps = []
@@ -1400,8 +1446,12 @@ def test_a_start_witnessed_late_is_never_scored_and_a_local_start_is_a_stop(tmp_
 
     got = r.step_measure(w.make(get_json=runs_down), scorer=scorer, cpu=lambda: 0.0,
                          sleep=sleeps.append)  # fmt: skip
-    assert got["state"] == "not scored" and scorer.n == 0
+    assert got == {"state": "closed", "reason": "start witness unavailable"} and scorer.n == 0
     assert sleeps == [r.WITNESS_WAIT_S] * (r.WITNESS_ATTEMPTS - 1)
+    w.clock[0] = r.parse_utc(r.PHASE_DEADLINE_UTC)
+    res = r.step_results(w.run)  # the API is back: the reason is still the recorded one
+    assert res["closure"] == "start witness unavailable"
+    assert res["decision"]["measurement"] == "interrupted"
     w = RunWorld(tmp_path / "c")  # round 5, finding 4: a start committed, never pushed
     w.through_claim()
     r.step_measure(w.run, scorer=Scorer(), cpu=lambda: 0.0)
@@ -1423,12 +1473,17 @@ def test_a_sizing_cap_stop_is_recorded_and_terminal(tmp_path, fake_read, quota3)
     p = r.step_panel(w.run, cpu=lambda: next(ticks))
     assert p["panel"] is None and "cap reached" in p["stop"] and p["cpu_s"] > 0
     assert [w.run.rel("panel")] in w.published
+    with pytest.raises(r.StepRefused, match="no second sizing"):  # round 6, finding 4
+        r.step_panel(w.run, cpu=lambda: pytest.fail("sized again"))
     w.claim()
     with pytest.raises(r.StepRefused, match="sizing stopped"):
         r.step_measure(w.run, scorer=Scorer())
     res = r.step_results(w.run)
     assert res["decision"]["check"] == "INCONCLUSIVE"
     assert any("sizing stopped" in x for x in res["decision"]["inconclusive_reasons"])
+    stop = w.run.load("panel")
+    assert res["panel_stop"] == {"commit": stop["_commit"], "sha256": stop["_sha256"],
+                                 "cpu_s": stop["cpu_s"]}  # fmt: skip
 
 
 def test_the_pinned_exposure_tool_and_the_count_chain_are_checked(tmp_path, fake_read, quota3):

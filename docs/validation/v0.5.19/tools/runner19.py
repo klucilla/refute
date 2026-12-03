@@ -138,7 +138,8 @@ LOCKED_FILES = {  # in the lock commit's tree; their SHA-256 go into the lock re
     "toi": f"{LOCK_DIR_REL}/exclusions/toi.json",
     "ebs": f"{LOCK_DIR_REL}/exclusions/ebs.json",
 }
-CLOSE_REASONS = ("done", "harness refusal", "scorer failure", "cap reached", "product not in cache")
+CLOSE_REASONS = ("done", "harness refusal", "scorer failure", "cap reached", "product not in cache",
+                 "start witness unavailable", "start witness late")  # fmt: skip
 
 
 def launch_line(panel_sha256: str) -> str:
@@ -314,16 +315,17 @@ def caom_request(sector: int, rights: str | None) -> dict:
 
 
 def caom_count_of(raw: bytes) -> int | None:
+    """The count of a COMPLETE response whose ``data`` is exactly one row of exactly one
+    non-negative integer; None for anything else (never raises)."""
     try:
         d = json.loads(raw.decode("utf-8"))
-        rows = d.get("data") or []
-        n = (
-            next(iter(rows[0].values()))
-            if d.get("status") == "COMPLETE" and len(rows) == 1
-            else None
-        )
-    except (ValueError, AttributeError, StopIteration, IndexError):
+    except ValueError:
         return None
+    rows = d.get("data") if isinstance(d, dict) else None
+    if not (isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict)
+            and len(rows[0]) == 1 and d.get("status") == "COMPLETE"):  # fmt: skip
+        return None
+    n = next(iter(rows[0].values()))
     return n if isinstance(n, int) and not isinstance(n, bool) and n >= 0 else None
 
 
@@ -358,13 +360,16 @@ def caom_query(sector: int, rights: str | None, now: Callable[[], dt.datetime] =
             raw = None
     except Exception as exc:  # noqa: BLE001 (a failed query is recorded; it is not evidence)
         out["why"] = f"{type(exc).__name__}: {exc}"[:200]
+        partial = getattr(exc, "partial", None)  # a truncated read's bytes (IncompleteRead)
+        raw = partial if isinstance(partial, bytes) else None
     if raw is not None:
         out["response_sha256"] = sha_bytes(raw)
         try:
             out["response_text"] = raw.decode("utf-8")
         except UnicodeDecodeError:
             out["response_base64"] = base64.b64encode(raw).decode("ascii")
-        out["count"] = caom_count_of(raw)
+        if out["why"] is None:
+            out["count"] = caom_count_of(raw)
     out["completed_utc"] = utc_text(now())
     return out
 
@@ -385,29 +390,32 @@ def count_of_query(q: dict, sector: int, rights: str | None) -> int | None:
 
 
 def checked_counts(queries: list[dict], sector: int) -> dict[str, tuple]:
-    """A round's checked counts for ``sector`` by rights (``PUBLIC``, ``any``): each one query,
-    its count checked (``count_of_query``) and its request time not after its completion time,
-    as ``(count, requested, completed)``; a query that does not check is left out."""
+    """A round's checked counts for ``sector`` by rights (``PUBLIC``, ``any``): each one query
+    whose count checks (``count_of_query``), as ``(count, requested, completed)``; the times are
+    None unless both parse and the request is not after the completion (a verified count with
+    unusable times still counts as seen, but cannot time anything). A query that does not check
+    is left out."""
     got = {}
     for rights in ("PUBLIC", None):
         key = rights or "any"
         q = [x for x in queries if x.get("sector") == sector and x.get("rights") == key]
         n = count_of_query(q[0], sector, rights) if len(q) == 1 else None
+        if n is None:
+            continue
         try:
             t0, t1 = parse_utc(q[0]["requested_utc"]), parse_utc(q[0]["completed_utc"])
-        except (IndexError, KeyError, ValueError, TypeError):
-            continue
-        if n is not None and t0 <= t1:
-            got[key] = (n, t0, t1)
+        except (KeyError, ValueError, TypeError):
+            t0 = t1 = None
+        got[key] = (n, t0, t1) if t0 is not None and t0 <= t1 else (n, None, None)
     return got
 
 
 def observation(queries: list[dict], sector: int) -> dict | None:
-    """One observation of a sector: its PUBLIC and its unfiltered count, both checked
-    (``checked_counts``), with the earliest request and the latest completion time; None if
-    either count does not check (a failed query is no evidence)."""
+    """One observation of a sector: its PUBLIC and its unfiltered count, both checked with
+    usable times (``checked_counts``), with the earliest request and the latest completion time;
+    None otherwise (a failed or untimed query is no evidence of when)."""
     got = checked_counts(queries, sector)
-    if set(got) != {"PUBLIC", "any"}:
+    if set(got) != {"PUBLIC", "any"} or any(v[1] is None for v in got.values()):
         return None
     return {"public": got["PUBLIC"][0], "any": got["any"][0],
             "requested": min(got["PUBLIC"][1], got["any"][1]),
@@ -468,7 +476,8 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
         step = r.get("step")
         if got.get("PUBLIC", (0,))[0] > 0:  # the first checked public count decides
             if ob is None or ob["any"] < ob["public"]:
-                return unresolved(f"{step}: the first public count is not a consistent pair")
+                return unresolved(f"{step}: the first public count is not a consistent, timed "
+                                  "pair")  # fmt: skip
             if pushed is None or pushed + tol < ob["completed"]:
                 return unresolved(f"{step}: no push witness of the first public count")
             if not (ob["completed"] <= cut and pushed <= cut):
@@ -1759,6 +1768,9 @@ def step_panel(run: Run, cpu=time.process_time) -> dict:
     sizing CPU checked before it runs, ELIG-V0519 item 3; the total recorded). A cap stop is
     written as the panel step with no panel, its reason and the CPU spent: a terminal stop."""
     run.final()
+    prel = run.rel("panel")
+    if run.exists("panel") or run.committed(prel) or run.pushed(prel):
+        raise StepRefused("the panel step exists: no second sizing")
     lock = run.lock()
     _w, res, recs, last = finished_walk(run)
     positions = [r for r in recs if r.get("kind") == "position"]
@@ -1807,8 +1819,9 @@ def step_measure(run: Run, scorer=None, cpu=time.process_time, sleep=time.sleep)
     last, before the phase deadline. Then the start record and the header-only measurement
     journal are committed and pushed (``measure-start``); the panel is scored, once, in one batch
     (each star's CPU checked before it, ELIG-V0519 item 3), only if the start's push run is read
-    and is before the phase deadline (otherwise the start stands unscored: interrupted). The
-    journal is then committed and pushed."""
+    and is before the phase deadline (otherwise the journal is closed, unscored, ``start witness
+    unavailable`` or ``start witness late``: interrupted). The journal is then committed and
+    pushed."""
     from refute.selection.publication import fetch_push_runs  # noqa: PLC0415
 
     run.final()
@@ -1855,8 +1868,18 @@ def step_measure(run: Run, scorer=None, cpu=time.process_time, sleep=time.sleep)
             if k + 1 < WITNESS_ATTEMPTS:
                 sleep(WITNESS_WAIT_S)
     if witness is None or parse_utc(witness["timestamp_utc"]) >= deadline:
-        why = "no push witness of the start before the phase deadline: it stands, unscored"
-        return {"state": "not scored", "reason": why}
+        reason = "start witness unavailable" if witness is None else "start witness late"
+        j = Journal(run.path(jrel), header, run.cache / "measure.lock")
+        try:
+            if len(j.recs) != 1:
+                raise JournalError("the measurement journal holds more than its header")
+            j.append({"kind": "closed", "reason": reason, "utc": utc_text(run.now()),
+                      "detail": "no push witness of the start before the phase deadline: "
+                                "it stands, unscored"})  # fmt: skip
+        finally:
+            j.close()
+        run.publish([jrel], f"v0.5.19 run: measurement closed ({reason}) (#218, #224)")
+        return {"state": "closed", "reason": reason}
     if scorer is None:
         from refute.packs.tess.screen_d5 import f1_c5 as scorer  # noqa: PLC0415
     reason = score_panel(panel, run.path(jrel), run.cache / "measure.lock", run.cache / "lc",
@@ -1916,13 +1939,18 @@ def step_results(run: Run, abandon: str | None = None) -> dict:
         except (StepRefused, OSError, JournalError, ValueError) as exc:
             recs, mlast = [], None  # lost or differing state: interrupted, never rescored
             body["start_problem"] = str(exc)[:300]
+        if recs and recs[-1].get("kind") == "closed":
+            body["closure"] = recs[-1].get("reason")
         dec = final_decision(p["panel"], recs, True, upstream)
         body |= {"decision": dec, "claim": st["claim"] if st else None,
                  "measure_journal_sha256": mlast,
                  "walk_journal_sha256": p["panel"]["walk_journal_sha256"]}  # fmt: skip
         return run.write("results", body, prev="measure-start" if st else "panel")
     if run.exists("panel") and run.load("panel")["panel"] is None:
-        upstream.append(f"the panel's sizing stopped: {run.load('panel')['stop']}")
+        ps = run.load("panel")
+        upstream.append(f"the panel's sizing stopped: {ps['stop']}")
+        body["panel_stop"] = {"commit": ps["_commit"], "sha256": ps["_sha256"],
+                              "cpu_s": ps.get("cpu_s")}  # fmt: skip
     if not upstream:
         past = run.now() >= parse_utc(PHASE_DEADLINE_UTC)
         if not past and abandon is None:
