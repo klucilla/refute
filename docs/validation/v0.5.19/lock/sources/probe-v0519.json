@@ -1,0 +1,14 @@
+{
+ "schema": "refute-v0519-approval-record-1",
+ "url": "https://github.com/klucilla/refute/issues/218#issuecomment-7423083447",
+ "api_url": "https://api.github.com/repos/klucilla/refute/issues/comments/7423083447",
+ "id": 7423083447,
+ "author": "klucilla",
+ "created_at": "2026-12-04T20:17:11Z",
+ "updated_at": "2026-12-04T20:17:11Z",
+ "issue_url": "https://api.github.com/repos/klucilla/refute/issues/218",
+ "retrieved_utc": "2026-12-04T20:36:05Z",
+ "body": "PROBE-V0519 8e445e2a\n\n1. CONSULT2-V0519 ran as authorized: one fresh read-only Fable session (claude-fable-5-2, about 237,000 tokens) by the adviser on a clean checkout of this commit. Prompt SHA-256 b1f734d2cb1af96e00be35e0bcc83ee085f0a270bf41d03c5ab55a0b585f0194 (8,058 bytes); answer SHA-256 7b66f0caa8a3511b3d96588b6734de87b588a87b72ed1e766808d7a7eeb4d605 (16,130 bytes); verdict CONTINUE_OTHER. The adviser's per-TIC catch-all with raw 4-byte search is withdrawn (it would drain the frame).\n2. I authorize one exploratory probe, with its question, choices and decision rule committed before it runs: a single guarded reader (secret-named paths skipped before any open), over the same roots (the repository's objects unpacked, the Drive archive K:\\Meu Drive\\Pessoal\\Projetos\\refute, .cache/, the Zenodo records' files), at most 3 CPU-h, resumable, BelowNormal, processors 0 to 7 left free. It reads no TIC list and compares nothing to any TIC; it reports only: bytes by format and container; files that cannot be decompressed; M_d (distinct decimal runs by digit count, after zero-stripping, including UTF-16 and float64 forms); the size of the 8-byte set; B4 (bytes of NumPy and pickle members eligible for the 4-byte search); time and CPU.\n3. Decision rule, fixed now: continue to the inverted catch-all at the lock only if B4 is at most 0.5 GB, the projected chance loss for 9-digit TICs is at most 20 %, and the frozen set fits in the lock without changing runner19.py. Otherwise I end the phase with the measurement 'not run' (round 3 of 3), the reason recorded as procedural.\n4. If the rule says continue: one block implements the inverted catch-all at the lock and fixes Codex lock round 20's findings 1, 5, 7 and 8 (2, 4 and 6 answered or declared as in the consult), with at most three Codex rounds (26 to 28 of 30); without APPROVABLE in round 28, I end the phase the same way.",
+ "body_sha256": "9ec5fdbf6a263de43a90380ec6ae65f331d60acdb097e6a72ba6e4cbf96dd8f0",
+ "first_line": "PROBE-V0519 8e445e2a"
+}

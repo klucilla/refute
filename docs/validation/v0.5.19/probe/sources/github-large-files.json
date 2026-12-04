@@ -1,0 +1,12 @@
+{
+ "schema": "refute-source-1",
+ "url": "https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github",
+ "retrieved_utc": "2026-12-04T20:40:48+00:00",
+ "bytes": 213608,
+ "sha256": "b614ef1eb0294a5153ee4f39610435d6c1a13fe4ea4255ec4a6e09662b2d7775",
+ "excerpts": [
+  "GitHub blocks files larger than 100 MiB.",
+  "We recommend repositories remain small, ideally less than 1 GB, and less than 5 GB is strongly recommended."
+ ],
+ "use": "PROBE-V0519 item 3, the fit of the frozen set: a file above 100 MiB is blocked; a repository ideally stays below 1 GB"
+}
