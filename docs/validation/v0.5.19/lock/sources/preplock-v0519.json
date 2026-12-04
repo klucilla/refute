@@ -1,0 +1,14 @@
+{
+ "schema": "refute-v0519-approval-record-1",
+ "url": "https://github.com/klucilla/refute/issues/218#issuecomment-7417772684",
+ "api_url": "https://api.github.com/repos/klucilla/refute/issues/comments/7417772684",
+ "id": 7417772684,
+ "author": "klucilla",
+ "created_at": "2026-12-04T16:40:04Z",
+ "updated_at": "2026-12-04T16:40:04Z",
+ "issue_url": "https://api.github.com/repos/klucilla/refute/issues/218",
+ "retrieved_utc": "2026-12-04T16:48:24Z",
+ "body": "PREPLOCK-V0519 740fb15d8942afe96d3d1c73ad687d42ceb6d711\n\n1. Noted: Codex lock round 18 (budget round 23) answered APPROVABLE, TEXTS: SOUND, RUNNER: READY, no blocking finding; full CI evidence holds at this SHA (ci_evidence --level full: 32 jobs, all success).\n2. Before my lock approval, the agent prepares the lock-time inputs of the draft's \u00a710 items 3 and 4, with no lock, seed, ordering, TOI table, TESS-EBs, target list or light curve: (a) a content scan of the Drive archive (K:\\Meu Drive\\Pessoal\\Projetos\\refute) and of .cache/ with lock/tools/exposed_tics.py (without --names-only), local, resumable, BelowNormal, processors 0 to 7 left free; (b) a disposition record (schema refute-v0519-gap-disposition-1: an evidenced bound or a conservative superset) for every gap it still reports, a gap without one leaving the frame unresolved as the draft says; (c) the literal limits label of pool rule amendment 1 \u00a74; (d) a deterministic lock-build script that, after my approval, fetches the TOI table and TESS-EBs v1.0, regenerates the inventory on the lock commit's parent, refuses any undisposed gap, writes and hashes every lock input, and stops on any difference, tested on synthetic data only.\n3. Codex: at most two rounds (budget rounds 24 and 25 of 30) on the scan, the dispositions, the label and the lock-build script. Then the agent stops for my lock approval (charter \u00a76.4) with the exact commit, the inventory and the dispositions.",
+ "body_sha256": "694c4428392cf92044b4ac460e1ef8284a68e052e5947605c9ca480f8a36f409",
+ "first_line": "PREPLOCK-V0519 740fb15d8942afe96d3d1c73ad687d42ceb6d711"
+}
