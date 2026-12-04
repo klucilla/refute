@@ -21,6 +21,7 @@ resume round 1's thread. Round 3 is the last round the block allows for the lock
 | 7 (budget 12; block DH) | `0fd6e5d3847235e60d83398dc049da3c2ac38d7b` | [`prompt-r7.md`](prompt-r7.md), 5,280 bytes, SHA-256 `f05739a184a21a22ccdc4dd8ea4fa6d34f37572f99d341fcab873cf421fd959c` | [`answer-r7.md`](answer-r7.md), 4,114 bytes, SHA-256 `6f8082ccf08c500e7a9d2856b359631e670b8d8bd44ab2a9993cc66a2a15133a` | `NOT_APPROVABLE`, `Q1: NO` (2 blocking) |
 | 8 (budget 13; block DI) | `0c3c446da80d368d0b426cb4dc1b8d5378dd4d25` | [`prompt-r8.md`](prompt-r8.md), 7,780 bytes, SHA-256 `2090c7fb4cf033c2131b1841b3fb1f57fba951a695189545412d3e49b65c6b40` | [`answer-r8.md`](answer-r8.md), 5,954 bytes, SHA-256 `7d48a636657a375b43984bd9036ebf0e907fdc49c93755e4d7caea600c947620` | `NOT_APPROVABLE`, `Q1: NO`, `Q1h: NO` (4 blocking) |
 | 9 (budget 14; block DJ) | `429fb696b26b635dc1a0d2acf8b9a5e12f4cda30` | [`prompt-r9.md`](prompt-r9.md), 9,148 bytes, SHA-256 `dcd3eed8b09f0fadf27fbea3404d0beecdfe25a967e47ccdca78dede32c57d79` | [`answer-r9.md`](answer-r9.md), 7,307 bytes, SHA-256 `ef9b8d55a5fb079721979847e8a61c8a6f5b22c1b4520d8309330024c8e68255` | `NOT_APPROVABLE`, `Q1a: NO`, `Q1b: NO`, `Q1: NO` (4 blocking) |
+| 10 (budget 15; block DJ) | `b0eef6cd92aac5b21e154dce2930b0a4b72345ee` | [`prompt-r10.md`](prompt-r10.md), 4,170 bytes, SHA-256 `e95a1edb2cf979f83b146f1c088bbafa5d35a86b95da415d3019aef4d1276e60` | [`answer-r10.md`](answer-r10.md), 9,724 bytes, SHA-256 `8d2c3dc87b072848fc634adc986710f9c22e41855455d09388bd70d739e47d2d` | `NOT_APPROVABLE`, `Q1: NO`, `Q2: NO`, `Q3: YES` (3 blocking) |
 
 Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in every later round). Usage as
 each run reports it (a resumed run reports the thread's running total): round 1, 997,420 input
@@ -30,7 +31,8 @@ reasoning); round 4, 5,597,537 (5,134,592 cached), 27,058 output (8,900 reasonin
 7,403,801 (6,637,056 cached), 33,076 output (11,410 reasoning); round 6, 9,420,723 (8,631,552
 cached), 38,940 output (14,482 reasoning); round 7, 10,485,252 (9,680,512 cached), 42,741 output
 (16,488 reasoning); round 8, 12,391,337 (11,208,704 cached), 48,444 output (19,097 reasoning);
-round 9, 15,799,905 (14,199,552 cached), 56,364 output (22,206 reasoning).
+round 9, 15,799,905 (14,199,552 cached), 56,364 output (22,206 reasoning); round 10, 17,558,820
+(15,870,976 cached), 65,744 output (25,031 reasoning).
 
 The answers' file links name the review checkout or the main folder; the files are the same as in
 the commits named above.
@@ -208,3 +210,32 @@ tracked in #59.
 
 Non-blocking (to #59): `release_of_record` does not itself check the capture window or the
 successful attempt.
+
+## Round 10 (block DJ): the amendment and its package; the last round; the block stops
+
+Round 10 (budget 15 of 20; 5 remain in the charter's budget) checks pool rule amendment 1
+(`docs/plans/v0.5.19-pool-rule-amendment-1.md`, `4859ca75`) and its blind-review package
+(`docs/plans/v0.5.19-amendment-review/`, `b0eef6cd`). Codex answers `NOT_APPROVABLE`. `Q1: NO`:
+(a) the old text is exact and the replacement keeps the bracket's parts, the push witnesses and the
+cutoffs, but "the first pair" can be read as the first complete positive pair, and the raw responses'
+retention is not stated; (b) the declaration is accurate; (c) all nine rounds are cited with
+matching hashes, but Sector 109 was in the sector priority of rounds 2 and 3, and round 7's "no
+implementation gap" holds for the eligibility bracket only; (d) the limits are right, but the 20- and
+44-hour figures compare nominal dates with first plane loads, not first anonymous visibility.
+`Q2: NO`: the 18 sizes and SHA-256 match `4859ca75`, but the prompt, the amendment and the verbatim
+decision records disclose earlier review conclusions, so the review would not be blind. `Q3: YES`:
+the charter pins revision 3 by SHA-256, so a dated charter amendment is needed before a lock may use
+the replacement. This is the last round of the block: the findings are **not applied** and the
+package is **not** handed to the adviser; they go to the maintainer at the stop.
+
+| # | Harm | Subject |
+| --- | --- | --- |
+| 1 | the review would not be blind | the prompt states the builder's conclusion and points to a table of earlier verdicts; the amendment's header and §2 and the verbatim SOURCE-V0519 record disclose earlier answers. Codex's fix: a reviewer copy `amendment-blind.md` (the rule text, the declaration and the limits, earlier methods and observations without verdicts) and `decision-extracts.md` (the operative clauses), a neutral prompt paragraph, regenerated hashes, and a check at adoption that the reviewed text equals the authoritative amendment |
+| 2 | admit an ineligible star | "the first pair whose `PUBLIC` count is above zero" lets a verified `PUBLIC` positive with a failed companion be skipped for a later complete pair; no explicit raw-response retention or unresolved disposition. Codex gives the exact replacement text (answer, finding 2) |
+| 3 | admit an ineligible star under a rule the charter has not authorized | amendment §5 leaves the charter amendment optional; Codex's text makes a dated charter amendment, approved by its commit SHA, a precondition of any lock that uses the replacement (a prerequisite for adoption, not for the review) |
+
+Non-blocking: "never a candidate" for Sector 109 becomes "removed from sector priority before round
+4"; round 7's summary is qualified; §4.2 describes the controls as recorded, with no measured
+interval to first public visibility; §5 says that dropping the `t_obs_release` path retires round
+9's findings 1 to 3, while finding 4 stays an archive gap (the overwritten Sector 108 `PUBLIC`
+response cannot be reproduced).
