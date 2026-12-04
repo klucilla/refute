@@ -1,0 +1,121 @@
+{
+ "schema": "refute-v0519-cache-archive-summary-1",
+ "name": "v0519-blocks",
+ "decision": "END-V0519, #218 comment 7425888757; block DQ step 6",
+ "archive_utc": "2026-12-04T22:44:31Z",
+ "clean_utc": "2026-12-04T22:45:12Z",
+ "folders": [
+  ".cache/v0519dc",
+  ".cache/v0519dd",
+  ".cache/v0519de",
+  ".cache/v0519df",
+  ".cache/v0519dg",
+  ".cache/v0519dh",
+  ".cache/v0519di",
+  ".cache/v0519dj",
+  ".cache/v0519dk",
+  ".cache/v0519dl",
+  ".cache/v0519dm",
+  ".cache/v0519dn"
+ ],
+ "files_archived": 17489,
+ "bytes_archived": 819396762,
+ "all_match": true,
+ "entries_deleted": 17490,
+ "bytes_deleted": 1353454347,
+ "folders_removed": 29,
+ "regenerable_deleted": [
+  {
+   "path": ".cache/v0519dd/codex-co/",
+   "bytes": 534057585,
+   "files": 6971,
+   "status": "deleted (regenerable)"
+  }
+ ],
+ "per_folder": {
+  ".cache/v0519dc": {
+   "archived_files": 61,
+   "archived_bytes": 899432,
+   "deleted_files": 61,
+   "deleted_bytes": 899432
+  },
+  ".cache/v0519dd": {
+   "archived_files": 197,
+   "archived_bytes": 947973,
+   "deleted_files": 7168,
+   "deleted_bytes": 535005558
+  },
+  ".cache/v0519de": {
+   "archived_files": 21,
+   "archived_bytes": 426845,
+   "deleted_files": 21,
+   "deleted_bytes": 426845
+  },
+  ".cache/v0519df": {
+   "archived_files": 26,
+   "archived_bytes": 3929767,
+   "deleted_files": 26,
+   "deleted_bytes": 3929767
+  },
+  ".cache/v0519dg": {
+   "archived_files": 25,
+   "archived_bytes": 225497,
+   "deleted_files": 25,
+   "deleted_bytes": 225497
+  },
+  ".cache/v0519dh": {
+   "archived_files": 86,
+   "archived_bytes": 2844663,
+   "deleted_files": 86,
+   "deleted_bytes": 2844663
+  },
+  ".cache/v0519di": {
+   "archived_files": 30,
+   "archived_bytes": 11866832,
+   "deleted_files": 30,
+   "deleted_bytes": 11866832
+  },
+  ".cache/v0519dj": {
+   "archived_files": 58,
+   "archived_bytes": 589900,
+   "deleted_files": 58,
+   "deleted_bytes": 589900
+  },
+  ".cache/v0519dk": {
+   "archived_files": 30,
+   "archived_bytes": 132062,
+   "deleted_files": 30,
+   "deleted_bytes": 132062
+  },
+  ".cache/v0519dl": {
+   "archived_files": 26,
+   "archived_bytes": 134236,
+   "deleted_files": 26,
+   "deleted_bytes": 134236
+  },
+  ".cache/v0519dm": {
+   "archived_files": 64,
+   "archived_bytes": 538165,
+   "deleted_files": 64,
+   "deleted_bytes": 538165
+  },
+  ".cache/v0519dn": {
+   "archived_files": 16865,
+   "archived_bytes": 796861390,
+   "deleted_files": 16865,
+   "deleted_bytes": 796861390
+  }
+ },
+ "full_files": {
+  "manifest-v0519-blocks.json": {
+   "bytes": 6891817,
+   "sha256": "5afb59bd10b9c1245fa9932854c9841f5caee62133c24eb8f9aec4ed36532acc",
+   "drive": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-04/manifest-v0519-blocks.json"
+  },
+  "deleted-v0519-blocks.json": {
+   "bytes": 3397196,
+   "sha256": "c1a27901bc39cd42d4b3692ea2deda0d5e2263c9914cfb90b29e67fd58e23cb5",
+   "drive": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-04/deleted-v0519-blocks.json"
+  }
+ }
+}

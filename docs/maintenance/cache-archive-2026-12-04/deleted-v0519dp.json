@@ -1,0 +1,217 @@
+{
+ "utc": "2026-12-04T22:44:44Z",
+ "name": "v0519dp",
+ "files_deleted": 34,
+ "bytes_deleted": 35629662,
+ "folders_removed": [
+  ".cache/v0519dp/sources/",
+  ".cache/v0519dp/state/",
+  ".cache/v0519dp/"
+ ],
+ "entries": [
+  {
+   "path": ".cache/v0519dp/bench.err.txt",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/bench.out.txt",
+   "bytes": 244,
+   "sha256": "f9475c2860c2c422926988d2c160d3e52e2d534b83e4fcb01e08db4cf1ca35df",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/bench.pid",
+   "bytes": 7,
+   "sha256": "8eaf5fd925d0dee3c8ffbc20f6e4731d9e87dfc6e607f214387b2b0c6d5ac15c",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/bench.py",
+   "bytes": 1519,
+   "sha256": "efabcd64d42fe40de23844042de634476239f1953da732eef9060459841b8390",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/bench2.err.txt",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/bench2.out.txt",
+   "bytes": 242,
+   "sha256": "e098a99474fb816e765291cfc2dfff70614b2605a43812f44ee701bf03c5c1bc",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/bench2.pid",
+   "bytes": 7,
+   "sha256": "f7177894fc7fb09179334460aef2efe213b076f1a96e070664a5864a5ca99417",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/check_and_delete_consult2.py",
+   "bytes": 1704,
+   "sha256": "ed17899a79711ac9cd1e6dc08dcb3cb9afb7c8ba8e82ef871138213ddd3eb03c",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/comment-block.md",
+   "bytes": 1121,
+   "sha256": "b4c656f89ee31e703cebd574e1cd1c9215d3f8f093d28dc7c566eba9a8d628ef",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/crcheck.py",
+   "bytes": 262,
+   "sha256": "03152f3c678989e0e81fffbfad77cf3d12ae07791c620bf1c97b6d07e1cef094",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/delete_tree.py",
+   "bytes": 1532,
+   "sha256": "7970fd466356dbde45af652526bfb88e04da8403c9f7db3952837bf9f9db8eea",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/deleted-paths.txt",
+   "bytes": 586,
+   "sha256": "7a37fb66bbe21dcf3e659e40cee9a295242b5cbf6dd7647d502c405c52cf93cb",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/entry-plan-after.json",
+   "bytes": 1290,
+   "sha256": "b2ba675c3deecce7f29fbaf8f38663b9f2a0858ca49536884be16bd6a4e8a869",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/entry-plan-before.json",
+   "bytes": 653,
+   "sha256": "05de63450961bf62d34de28e1788b8f100ff26b666557a7bb8c854b7cec23b18",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/fetch_source.py",
+   "bytes": 1116,
+   "sha256": "299ad3bffbab2cfde9eceff7e682812a11cee65533390e464a2762347b2e9163",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/find_comment.py",
+   "bytes": 1037,
+   "sha256": "dc3435b877513ffe62e83c23d8f9b94d194e1ac19cc8f5fed20e8de5f405e9c5",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/grep_source.py",
+   "bytes": 369,
+   "sha256": "73229b5547a35325c4e02767624b0560c7e9cc32a873a78b69bd79a36030666e",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/junit-links.xml",
+   "bytes": 691,
+   "sha256": "9d8ae5d3e219e70f4ce277d425e71a6e87e28407c58e3d22c0d6b3129a0e8bd3",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/junit-probe.xml",
+   "bytes": 2135,
+   "sha256": "c64d5be54486d1d8568aee7dbae235f9a48212d31c6e0be02afb7e79ae7825da",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/log_entry.py",
+   "bytes": 939,
+   "sha256": "efd374c32288dd9a8ada9bcfb1efd2fe90ea03039fec5bf5c5612ae883bc4f3e",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/make_source.py",
+   "bytes": 1642,
+   "sha256": "2c631729d84c341453d1b57b696e1b88a4c018adfa697c814af6af5795346f0b",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/msg-amend.txt",
+   "bytes": 794,
+   "sha256": "ef84b0d6f8a8c9e387795dc42e365d66dfbd749575f3254f412e85c8d06ea7aa",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/msg-rule.txt",
+   "bytes": 1095,
+   "sha256": "86858227dc5ba31d163709923463714b763a67d952ddd945535417b0b38725dc",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/plan.err.txt",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/plan.out.txt",
+   "bytes": 220,
+   "sha256": "89880686ab0507e7372f5afbe93d740d23327187f5de2fb4da0e91c9a24b9c53",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/plan.pid",
+   "bytes": 7,
+   "sha256": "0516d24fb708a647f7b2be876ac1c786900f0bbb916ae81674ef4f07442ed962",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/project_cpu.py",
+   "bytes": 1796,
+   "sha256": "41704b282f06b4123e9e6f9beba48def1cfbf76b34be867fac85e70533b4bbdc",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/sources/github-large-files.html",
+   "bytes": 213608,
+   "sha256": "b614ef1eb0294a5153ee4f39610435d6c1a13fe4ea4255ec4a6e09662b2d7775",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/state/plan.json",
+   "bytes": 35393537,
+   "sha256": "3c95b4caa8c3f5e928ef02a3990db2edc685426f75ac25ca2190e289e85550b8",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/store_consult2.py",
+   "bytes": 1347,
+   "sha256": "33e50690c94a699302507b460144f8f79535a59e0f7e2f7bee12d1a97aebf253",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/tests-links.err.txt",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/tests-links.log",
+   "bytes": 81,
+   "sha256": "9d5a2646cfea101970d3c6e3eb8c2650770734a095b2562b4c25cf9f554c913c",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/tests-probe.err.txt",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "status": "deleted (archived)"
+  },
+  {
+   "path": ".cache/v0519dp/tests-probe.log",
+   "bytes": 81,
+   "sha256": "816ead0483a2d68a061695c59a168f18dab69d908a01bbad9e20e8ee1c7692c6",
+   "status": "deleted (archived)"
+  }
+ ]
+}
