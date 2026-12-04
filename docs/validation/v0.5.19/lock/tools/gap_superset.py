@@ -905,10 +905,13 @@ def one_file(item: tuple[str, str, int, str]) -> dict:
     if res == [rel] and demo_file(rel, size):
         res = [verified(rel, "v0512-demo-random", {"size": size, "path_within": DEMO_WITHIN})]
     elif rec.get("sha256") and any(isinstance(x, str) for x in res):
-        if ev := package_record(rel, rec["sha256"]):  # the file and all its members are the
-            res = [verified(x, "installed-package-files", ev)  # package's own bytes
-                   if isinstance(x, str) and (x == rel or x.startswith(rel + "!")) else x
-                   for x in res]  # fmt: skip
+        if ev := package_record(rel, rec["sha256"]):  # every residual here comes from this
+            res = [
+                verified(x, "installed-package-files", ev)  # file's bytes, the package's own
+                if isinstance(x, str) and bound_of(x) != "secrets-not-opened"
+                else x
+                for x in res
+            ]  # fmt: skip (a secret-named member keeps its own bound)
     rec["tics"] = sorted(tics)
     rec["residual"] = res
     rec["cpu_s"] = round(time.process_time() - t0, 3)

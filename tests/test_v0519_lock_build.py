@@ -13,6 +13,7 @@ No network: every answer is synthetic; no real target list, product or catalogue
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import importlib.util
 import io
@@ -546,10 +547,13 @@ def test_package_files_are_bound_only_when_their_record_and_pin_match(tmp_path: 
         name: b"\x00\x01" + name.encode() + b"\x00" * 20 for name in ("x.mat", "y.mat", "z.mat")
     }
     blobs["w.tar"] = tar_bytes({"m.bin": b"\x00\x02 member"})  # its member is residual
+    blobs["v.gz"] = gzip.compress(b"\x00\x03 one stream")  # its member loses the suffix
+    blobs["k.tar"] = tar_bytes({"m.bin": b"\x00\x04", "id_rsa": b"not opened"})
     rows = []
     for name, data in blobs.items():
         (site / "pkg" / "data" / name).write_bytes(data)
-        digest = hashlib.sha256(data if name in ("x.mat", "w.tar") else b"other").digest()
+        listed = name in ("x.mat", "w.tar", "v.gz", "k.tar")
+        digest = hashlib.sha256(data if listed else b"other").digest()
         b64 = base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
         if name != "z.mat":  # z is not listed; y is listed with another hash
             rows.append(f"pkg/data/{name},sha256={b64},{len(data)}")
@@ -563,12 +567,14 @@ def test_package_files_are_bound_only_when_their_record_and_pin_match(tmp_path: 
         for name in blobs:
             p = (site / "pkg" / "data" / name).as_posix()
             rec = gs.one_file((p, "file", len(blobs[name]), tmp))
-            assert len(rec["residual"]) == 1, name
-            got[name] = gs.classify(rec["residual"][0])[1]
+            assert rec["residual"], name
+            got[name] = sorted({str(gs.classify(x)[1]) for x in rec["residual"]})
+            got[name] = None if got[name] == ["None"] else "|".join(got[name])
         return got
 
     assert bounds() == {"x.mat": "installed-package-files", "y.mat": None, "z.mat": None,
-                        "w.tar": "installed-package-files"}  # fmt: skip
+                        "w.tar": "installed-package-files", "v.gz": "installed-package-files",
+                        "k.tar": "installed-package-files|secrets-not-opened"}  # fmt: skip
     (proj / "uv.lock").write_bytes(lock.replace(b"1.0", b"1.1"))  # modified: not authenticated
     assert bounds()["x.mat"] is None
     git_run(proj, "commit", "-q", "-am", "pin 1.1")  # tracked, but 1.0 is no longer pinned
