@@ -132,6 +132,19 @@ OPEN-V0519), which cites the charter's commit `ba44599e659c0cf0c4bfb3cb7fbd82b7d
   header; quoted in the next paragraph).
 - **Run log:** [docs/validation/v0.5.19/run-log.jsonl](docs/validation/v0.5.19/run-log.jsonl);
   errata: [docs/validation/v0.5.19/errata.md](docs/validation/v0.5.19/errata.md).
+- **Measurement: not run** (END-V0519,
+  [#218, comment 7425888757](https://github.com/klucilla/refute/issues/218#issuecomment-7425888757),
+  2026-12-04T22:23:56Z, citing `5480f4d9a24f2ad261826ac6202231266b2f95a2`; stored as
+  [end-v0519.json](docs/validation/v0.5.19/lock/sources/end-v0519.json)): the maintainer ended the
+  measurement as 'not run' (charter §5). It never started: no lock, seed, ordering, frame, target
+  list, product or light curve exists for it. This is a terminal non-success: **#224's round 3 of 3
+  is spent**, #224 stays open and unmet, F1 stays off real data, and no fourth round or second
+  attempt runs. The reason is recorded as procedural: the lock's preparation did not converge
+  (Codex lock rounds, budget rounds 6 to 25 of 30), the adviser's per-TIC catch-all was withdrawn
+  after CONSULT2-V0519, and the probe that would decide the inverted catch-all exceeds §7's caps
+  (its plan only ran: [note](docs/validation/v0.5.19/probe/note.md)); the caps are not amended. **The
+  phase is not closed:** the report, one Codex round on it, the Fable gate (OPEN-V0519, item 3(b))
+  and the maintainer's final comment follow (charter §10).
 
 **v0.5.19's carried labels,** literally (the charter's header): v0.5.13: 'closed with declared
 limits (gate REFUTED: criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null gate and
