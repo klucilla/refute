@@ -27,6 +27,7 @@ resume round 1's thread. Round 3 is the last round the block allows for the lock
 | 13 (budget 18; block DL) | `975ed56b78afc568e5c507e8c8f4aba41ce995fb` | [`prompt-r13.md`](prompt-r13.md), 5,267 bytes, SHA-256 `9d613009bf217286a36a96d8f04108a93b201333e6012382f5a0c88aec9f9c77` | [`answer-r13.md`](answer-r13.md), 7,714 bytes, SHA-256 `f049ef2336704d9f4f9e05f0140a6290d60a33e63601fc7f0b38d0616bfbbb04` | `NOT_APPROVABLE`, `Q1: YES`, `Q2: NO`, `Q3`: no separate defect in the texts (4 blocking) |
 | 14 (budget 19; block DL) | `a128e5ade16b12e06ee6f5750a940a7a1caa3cb3` | [`prompt-r14.md`](prompt-r14.md), 3,525 bytes, SHA-256 `c52bfbe3309aa7ad8371611f018da0920c2fb726f63bb2fc6e80b19dadf2a6f4` | [`answer-r14.md`](answer-r14.md), 7,225 bytes, SHA-256 `dcf324e1def77fe21bda7315f398bdf3c2c5e872cf4d7b84171f984d85afe03f` | `NOT_APPROVABLE`, `Q1: NO`, `Q2: NOT_ACCEPTABLE`, `Q3`: no separate defect in the texts (4 blocking) |
 | 15 (budget 20; block DL; the last) | `81724ec6935afd02fe673dd006c06c176cef844a` | [`prompt-r15.md`](prompt-r15.md), 4,763 bytes, SHA-256 `fbb45c5506afd8a60b15753ab4e2b280aeafe322fadb101ad4efa99cafaee6c9` | [`answer-r15.md`](answer-r15.md), 6,029 bytes, SHA-256 `c682f0abf563d906d8aa6890bcc4966e9df9b3983ad361915d55b799fe07f3ad` | `NOT_APPROVABLE`, `TEXTS: SOUND`, `RUNNER: NOT_READY`, `Q1: NO`, `Q2: NOT_ACCEPTABLE`, `Q3`: no separate blocker for adoption of the texts (3 blocking, not applied) |
+| 16 (budget 21; block DM) | `ee72b18d6f8b5e6202366f6ffc894d9446896615` | [`prompt-r16.md`](prompt-r16.md), 7,151 bytes, SHA-256 `d4d0310031b2910d2dc2d420ee7aac97c845506220f27151ff40384c8f8124e7` | [`answer-r16.md`](answer-r16.md), 5,808 bytes, SHA-256 `62e7d97efd64f438001a780e3b20bd4d8ec2631d44fcc950f9f53f2f56ef7f7f` | `NOT_APPROVABLE`, `TEXTS: SOUND`, `RUNNER: NOT_READY`, `Q1: NO`, `Q2`: E1, E4, E5 acceptable, E2, E3 not, `Q3`: no defect in the adopted texts (2 blocking, applied) |
 
 Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in every later round). Usage as
 each run reports it (a resumed run reports the thread's running total): round 1, 997,420 input
@@ -41,7 +42,8 @@ round 9, 15,799,905 (14,199,552 cached), 56,364 output (22,206 reasoning); round
 80,945 output (31,330 reasoning); round 12, 21,094,680 (19,238,784 cached), 88,117 output (34,420
 reasoning); round 13, 23,310,932 (21,412,736 cached), 100,479 output (39,414 reasoning); round 14,
 24,825,794 (22,905,216 cached), 107,877 output (42,572 reasoning); round 15, 26,777,456
-(24,830,208 cached), 115,982 output (46,758 reasoning).
+(24,830,208 cached), 115,982 output (46,758 reasoning); round 16, 29,972,469 (27,978,496 cached),
+127,206 output (52,799 reasoning).
 
 The answers' file links name the review checkout or the main folder; the files are the same as in
 the commits named above.
@@ -352,3 +354,17 @@ for the maintainer, in the draft's section 10 (item 6) and in #59.
 | 2 | allow an attempt outside the locked window | the reservation write sits between the clock check and the dispatch (`caom_query`, `capture`); reserve first, read the clock right before dispatch, and close a reservation as `not sent` when the window has closed |
 | 3 | admit an ineligible star | an unfinished count (a start with no outcome) can be skipped while a later round supplies the bracket; an explicit `attempt_state: unfinished` must leave the sector unresolved and stop its polling |
 | n1 | (non-blocking) | `chain_of` should refuse a JSON scalar line as a `JournalError` (`if not isinstance(rec, dict) or rec.get("prev") != last:`) |
+
+All four were applied in block DM under ADOPT2-V0519 item 4 (runner revision 12, `e062ced6`).
+
+Round 16 (budget 21; block DM, ADOPT2-V0519 item 4) answers `NOT_APPROVABLE` with
+`TEXTS: SOUND` and `RUNNER: NOT_READY`: `Q1: NO` (round 15's findings and the `chain_of` fix are
+applied, but two paths still undermine the authoritative record); `Q2`: E1, E4 and E5
+`ACCEPTABLE`, E2 and E3 `NOT_ACCEPTABLE` (findings 1 and 2); `Q3`: no defect in the adopted
+texts. Applied in block DM:
+
+| # | Harm | Applied (Codex's exact fix in `answer-r16.md`) |
+| --- | --- | --- |
+| 1 | lose a record | `open_ledger` restored a missing file before `Journal` took the writer's lock; the lock is now taken first (`take_lock`, `Journal(..., held=True)`), and a contender that cannot take it leaves the file untouched |
+| 2 | lose a record | `git_publish` committed and pushed `HEAD:main` without requiring `HEAD` to be the fetched `origin/main`, so a later publication could carry an earlier failed outcome push; it now fetches, requires `HEAD` equal to `origin/main` and a clean index, checks the commit's parent and changed paths, and pushes that commit as a fast-forward; the count and eligibility steps refuse a checkout with a commit not on origin before any record or request (`fetched`) |
+| n1 | (non-blocking) | E1 made explicit in the draft's section 4 with Codex's text |

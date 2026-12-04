@@ -1461,6 +1461,125 @@ def test_an_unfinished_count_reaches_the_eligibility_step_as_unresolved(tmp_path
     assert states[110][0] == "unresolved" and "unfinished" in states[110][1]
 
 
+def test_a_contender_never_touches_a_record_held_by_another_writer(tmp_path):
+    """Codex lock round 16, finding 1: the writer's lock is taken before the record is read,
+    checked or restored. While another writer holds it, a contender that sees the local file
+    missing or behind its pushed blob refuses and leaves the file as it is."""
+    w = RunWorld(tmp_path, released={110: r.parse_utc(A1), 111: None})
+    r.step_lock_record(w.run, LC)
+    w.clock[0] = r.parse_utc(A1)
+    key = "count-001-110-PUBLIC"
+    rel = r.attempt_rel(key)
+    binding = {"lock_commit": LC, "step": "count-001", "sector": 110, "rights": "PUBLIC",
+               "url": r.CAOM_URL, "request": r.caom_request(110, "PUBLIC")}  # fmt: skip
+    first = r.open_ledger(w.run, key, binding)
+    first.append({"kind": "start", "n": 1, "reserved_utc": A1})  # pushed
+    pushed = (tmp_path / rel).read_bytes()
+    (tmp_path / rel).unlink()  # the contender would restore it
+    with pytest.raises(r.StepRefused, match="does not check"):
+        r.open_ledger(w.run, key, binding)
+    assert not (tmp_path / rel).exists()
+    (tmp_path / rel).write_bytes(pushed.splitlines(keepends=True)[0])  # behind its blob
+    with pytest.raises(r.StepRefused, match="does not check"):
+        r.open_ledger(w.run, key, binding)
+    assert (tmp_path / rel).read_bytes() == pushed.splitlines(keepends=True)[0]
+    assert (w.run.cache / "attempts" / f"{key}.lock").is_file()  # still the first writer's
+    (tmp_path / rel).write_bytes(pushed)
+    first.close()
+    led = r.open_ledger(w.run, key, binding)  # the lock released: the record checks again
+    led.close()
+
+
+def test_a_failed_push_stops_every_later_step_before_any_request(tmp_path):
+    """Codex lock round 16, finding 2: a count outcome committed but not pushed (a local-only
+    commit) stops the next count round and the eligibility step before any attempt record is
+    opened or any request sent."""
+    w = RunWorld(tmp_path, released={110: r.parse_utc(A2), 111: r.parse_utc(A2)})
+    r.step_lock_record(w.run, LC)
+    w.clock[0] = r.parse_utc(A1)
+    pushes = []
+
+    def outcome_fails(paths):
+        pushes.append(paths)
+        if len(pushes) == 2:  # the first outcome is committed; its push fails
+            w.ahead = True
+            raise r.StepRefused("push refused")
+
+    w.hook = outcome_fails
+    with pytest.raises(r.StepRefused, match="push refused"):
+        r.step_count(w.run, poster=w.poster, sleep=w.sleep)
+    w.hook = None
+    before = sorted(p.name for p in (tmp_path / r.RUN_DOC_REL / "attempts").iterdir())
+    w.clock[0] = r.parse_utc(A2)
+    with pytest.raises(r.StepRefused, match="not on origin/main"):
+        r.step_count(w.run, poster=never, sleep=w.sleep)
+    w.clock[0] = IN_WINDOW
+    with pytest.raises(r.StepRefused, match="not on origin/main"):
+        r.step_eligibility(w.run, getter=lambda u, d: pytest.fail(u))
+    after = sorted(p.name for p in (tmp_path / r.RUN_DOC_REL / "attempts").iterdir())
+    assert after == before  # no record opened
+
+
+def test_git_publish_pushes_one_commit_on_the_fetched_tip_and_stops_after_a_failed_push(tmp_path):
+    """Codex lock round 16, finding 2, on real git (a local bare repository as origin, no
+    network): each publication is one commit of exactly the staged paths on the fetched
+    ``origin/main``, pushed as a fast-forward; a local-only commit, a dirty index or a failed push
+    stops every later publication."""
+
+    def git(cwd, *a):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",  # noqa: S603, S607
+                               "-c", "core.autocrlf=false", *a], cwd=cwd, check=True,
+                              capture_output=True, text=True).stdout.strip()  # fmt: skip
+
+    origin, work = tmp_path / "origin.git", tmp_path / "work"
+    git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    work.mkdir()
+    git(work, "init", "-q", "-b", "main")
+    git(work, "remote", "add", "origin", str(origin))
+    (work / ".gitignore").write_text(".cache/\n")
+    git(work, "add", ".gitignore")
+    git(work, "commit", "-q", "-m", "base")
+    git(work, "push", "-q", "origin", "main")
+
+    def commit(msg):
+        git(work, "commit", "-q", "-F", str(msg))
+
+    def publish(rel, text):
+        (work / rel).parent.mkdir(parents=True, exist_ok=True)
+        (work / rel).write_text(text)
+        return r.git_publish(work, [rel], "test", commit=commit)
+
+    a = "docs/run/attempts/a.jsonl"
+    head = publish(a, "1\n")
+    assert git(work, "rev-parse", "origin/main") == head
+    assert git(work, "diff-tree", "--no-commit-id", "--name-only", "-r", head) == a
+    assert publish(a, "1\n") == head  # nothing new: the pushed commit
+    (work / "other.txt").write_text("x")
+    git(work, "add", "other.txt")
+    with pytest.raises(r.StepRefused, match="index is not clean"):
+        publish(a, "2\n")
+    git(work, "commit", "-q", "-m", "local only")  # a commit never pushed
+    with pytest.raises(r.StepRefused, match="HEAD is not origin/main"):
+        publish("docs/run/attempts/b.jsonl", "1\n")
+    git(work, "reset", "-q", "--hard", head)
+    git(work, "remote", "set-url", "origin", str(tmp_path / "missing.git"))
+    with pytest.raises(r.StepRefused):  # the fetch fails: nothing is committed
+        publish("docs/run/attempts/b.jsonl", "1\n")
+    assert git(work, "rev-parse", "HEAD") == head
+    git(work, "reset", "-q")
+    git(work, "remote", "set-url", "origin", str(origin))
+    hook = origin / "hooks" / "pre-receive"
+    hook.write_text("#!/bin/sh\nexit 1\n", newline="\n")
+    hook.chmod(0o755)
+    with pytest.raises(r.StepRefused, match="push"):  # committed locally, the push refused
+        publish("docs/run/attempts/b.jsonl", "1\n")
+    assert git(work, "rev-parse", "HEAD") != head
+    hook.unlink()
+    with pytest.raises(r.StepRefused, match="HEAD is not origin/main"):
+        publish("docs/run/attempts/c.jsonl", "1\n")
+    assert git(work, "rev-parse", "origin/main") == head
+
+
 def test_chain_of_refuses_a_line_that_is_not_an_object():
     """Codex lock round 15, non-blocking: a JSON scalar line is a journal refusal."""
     with pytest.raises(r.JournalError, match="breaks the chain"):
@@ -2264,6 +2383,7 @@ class RunWorld:
         self.local_only: set[str] = set()  # committed, never pushed
         self.snap: dict[str, bytes] = {}  # each published file as last pushed
         self.hook = None  # called with the paths before each publish
+        self.ahead = False  # a local commit not on origin/main (a failed push)
         self.run = self.make()
 
     def make(self, **over) -> r.Run:
@@ -2272,7 +2392,8 @@ class RunWorld:
               "tree_hash": lambda c: "c" * 64, "parent": lambda c: PARENT,
               "committed": lambda rel: any(rel in p for p in self.published),
               "pushed": self.pushed, "ancestor": lambda a, b: True, "blob": self.blob,
-              "last": self.last, "fetch": lambda: None}  # fmt: skip
+              "last": self.last, "fetch": lambda: None,
+              "synced": lambda: not self.ahead}  # fmt: skip
         return r.Run(self.root, **(kw | over))
 
     def pushed(self, rel):

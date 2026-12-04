@@ -54,7 +54,10 @@ pushed to origin, the authoritative record (``open_ledger``): its start before t
 and the request sent, its outcome after; a reservation past its window is closed ``not sent``; an
 attempt with no recorded outcome is closed ``unfinished``, counted as used, and leaves its sector
 unresolved with no further polling (Codex lock round 15, findings 1 to 3); a journal line that is
-not a JSON object refuses (``chain_of``, non-blocking).
+not a JSON object refuses (``chain_of``, non-blocking). Codex lock round 16: the writer's lock is
+taken before an attempt record is read, checked or restored (finding 1); runner publications are
+serialized against the fetched ``origin/main`` (``git_publish``), and a step that sends requests
+first refuses a checkout with a commit not on origin (``fetched``; finding 2).
 
 - **L3, the read.** The locked parameters below; ``count_of_query``, ``zero_count_ok``,
   ``observation`` and ``sector_eligibility`` (the pool rule, section 2); ``list_versions`` and
@@ -1148,22 +1151,35 @@ class JournalError(Exception):
     pass
 
 
+def take_lock(lock: Path) -> None:
+    """A writer's lock, created exclusively (``JournalError`` if it exists: another writer, or a
+    crash, never recovered by code)."""
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        fd = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL)
+    except FileExistsError as exc:
+        raise JournalError(f"{lock.name} exists: another writer, or a crash") from exc
+    os.write(fd, str(os.getpid()).encode())
+    os.close(fd)
+
+
+def release_lock(lock: Path) -> None:
+    if lock.is_file():
+        lock.unlink()
+
+
 class Journal:
     """An append-only JSON-lines journal. Each record carries ``prev``, the SHA-256 of the
     previous line (the header's is ``None``); a torn, malformed or unchained line refuses. One
-    writer at a time: ``lock`` is created exclusively and removed by ``close``; a lock left by a
-    crash is never recovered by code (the run stops for the maintainer)."""
+    writer at a time: ``lock`` is created exclusively (``take_lock``; with ``held``, the caller
+    already holds it) and removed by ``close``; a lock left by a crash is never recovered by code
+    (the run stops for the maintainer)."""
 
-    def __init__(self, path: Path, header: dict, lock: Path) -> None:
+    def __init__(self, path: Path, header: dict, lock: Path, *, held: bool = False) -> None:
         self.path, self.lock = path, lock
-        lock.parent.mkdir(parents=True, exist_ok=True)
         path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            fd = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL)
-        except FileExistsError as exc:
-            raise JournalError(f"{lock.name} exists: another writer, or a crash") from exc
-        os.write(fd, str(os.getpid()).encode())
-        os.close(fd)
+        if not held:
+            take_lock(lock)
         try:
             self.recs, self.last = read_chain(path)
             if not self.recs:
@@ -1192,8 +1208,7 @@ class Journal:
         return rec
 
     def close(self) -> None:
-        if self.lock.is_file():
-            self.lock.unlink()
+        release_lock(self.lock)
 
 
 def read_chain(path: Path) -> tuple[list[dict], str | None]:
@@ -1836,27 +1851,51 @@ def ever_committed(root: Path, rel: str) -> bool:
     return bool(git_out(root, "log", "-1", "--format=%H", "--", rel))
 
 
-def git_publish(root: Path, paths: list[str], message: str) -> str:
-    """Commit ``paths`` through ``scripts/commit_checked.py`` (an order proof, no test job) and
-    push to ``main``; the commit must then be an ancestor of ``origin/main``."""
-    git_out(root, "add", "--", *paths)
-    staged = subprocess.run(["git", "diff", "--cached", "--quiet", "--", *paths], cwd=root,  # noqa: S603, S607
-                            check=False).returncode != 0  # fmt: skip
-    if not staged:  # nothing new: it must already be pushed
-        head = git_out(root, "log", "-1", "--format=%H", "--", *paths)
-        git_out(root, "merge-base", "--is-ancestor", head, "origin/main")
-        return head
-    msg = root / RUN_DIR_REL / "commit-message.txt"
-    msg.parent.mkdir(parents=True, exist_ok=True)
-    msg.write_text(f"{message}\n\nCI: order-proof\n", encoding="utf-8", newline="\n")
+def commit_checked(root: Path, msg: Path) -> None:
+    """The staged paths committed through ``scripts/commit_checked.py`` with the message file."""
     r = subprocess.run([sys.executable, "scripts/commit_checked.py", "-F", str(msg)], cwd=root,  # noqa: S603
                        capture_output=True, text=True, check=False)  # fmt: skip
     if r.returncode != 0:
         raise StepRefused(f"commit refused: {r.stdout.strip()} {r.stderr.strip()}"[:500])
-    git_out(root, "push", "origin", "HEAD:main")
-    head = git_out(root, "rev-parse", "HEAD")
+
+
+def git_publish(root: Path, paths: list[str], message: str, commit=None) -> str:
+    """Commit ``paths`` (``commit``: through ``scripts/commit_checked.py``; an order proof, no test
+    job) and push that exact commit to ``main`` as one fast-forward. Runner publications are
+    serialized in the checkout (Codex lock round 16, finding 2): after a fresh fetch, ``HEAD`` must
+    be ``origin/main`` and the index clean, so a local-only commit (a failed push) or a divergent
+    one stops every later publication for the maintainer; the new commit's parent must be the
+    fetched tip and its changed paths exactly the staged ones, and ``origin/main`` must be that
+    commit after the push."""
+    commit = commit or (lambda msg: commit_checked(root, msg))
     git_out(root, "fetch", "origin", "main")
-    git_out(root, "merge-base", "--is-ancestor", head, "origin/main")
+    tip = git_out(root, "rev-parse", "origin/main")
+    if git_out(root, "rev-parse", "HEAD") != tip:
+        raise StepRefused("HEAD is not origin/main (a commit never pushed, or a divergent one): "
+                          "nothing is published; stop for the maintainer")  # fmt: skip
+    if git_out(root, "diff", "--cached", "--name-only"):
+        raise StepRefused("the index is not clean: nothing is published; stop for the maintainer")
+    git_out(root, "add", "--", *paths)
+    staged = set(git_out(root, "diff", "--cached", "--name-only").splitlines())
+    if not staged:  # nothing new: already in HEAD, which is origin/main
+        head = git_out(root, "log", "-1", "--format=%H", "--", *paths)
+        if not head:
+            raise StepRefused(f"{paths} were never committed")
+        return head
+    msg = root / RUN_DIR_REL / "commit-message.txt"
+    msg.parent.mkdir(parents=True, exist_ok=True)
+    msg.write_text(f"{message}\n\nCI: order-proof\n", encoding="utf-8", newline="\n")
+    commit(msg)
+    head = git_out(root, "rev-parse", "HEAD")
+    changed = set(git_out(root, "diff-tree", "--no-commit-id", "--name-only", "-r",
+                          head).splitlines())  # fmt: skip
+    if git_out(root, "rev-parse", f"{head}^") != tip or changed != staged:
+        raise StepRefused(f"the commit {head} is not one commit of the staged paths on "
+                          "origin/main: stop for the maintainer")  # fmt: skip
+    git_out(root, "push", "origin", f"{head}:refs/heads/main")
+    git_out(root, "fetch", "origin", "main")
+    if git_out(root, "rev-parse", "origin/main") != head:
+        raise StepRefused(f"origin/main is not {head} after the push: stop for the maintainer")
     return head
 
 
@@ -1939,13 +1978,16 @@ class Run:
     ``code_hash`` (the working tree's), ``tree_hash`` (a commit's), ``blob`` (a file's bytes
     at a commit), ``pushed`` (the last commit of ``origin/main`` touching a file, or None) and
     ``last`` (the last commit of HEAD touching a file, or None); ``fetch`` (brings
-    ``origin/main`` up to date before the pushed history is read)."""
+    ``origin/main`` up to date before the pushed history is read); ``synced`` (``HEAD`` is
+    ``origin/main``: no local-only commit, such as one whose push failed)."""
 
     def __init__(self, root: Path = ROOT, *, evidence=None, publish=None, get_json=github_json,
                  now: Callable[[], dt.datetime] = utc_now, code_hash=None, tree_hash=None,
                  committed=None, parent=None, ancestor=None, blob=None, pushed=None,
-                 last=None, fetch=None):  # fmt: skip
+                 last=None, fetch=None, synced=None):  # fmt: skip
         self.fetch = fetch or (lambda: git_out(self.root, "fetch", "origin", "main"))
+        self.synced = synced or (lambda: git_out(self.root, "rev-parse", "HEAD") == git_out(
+            self.root, "rev-parse", "origin/main"))  # fmt: skip
         self.root = Path(root)
         self.cache = self.root / RUN_DIR_REL
         self.evidence = evidence or (lambda rel, at=None: git_evidence(self.root, rel, at))
@@ -2139,13 +2181,15 @@ def open_ledger(run: Run, key: str, binding: dict) -> AttemptLedger:
     Codex lock round 14, findings 1 and 4; round 15, finding 1): a chained journal committed and
     pushed under ``RUN_DOC_REL/attempts/<key>.jsonl`` after every record, whose header binds it
     to the lock commit, the step, the sector and the exact request; a writer's lock in the run's
-    cache allows one writer at a time. The pushed history decides (the caller fetches origin
-    first): a record never pushed must be absent locally (or hold only its header, written before
-    a first push that did not happen) and never committed; a pushed one must be the last local
-    commit touching it, and the working file must equal its pushed blob (a missing file is
-    restored from the blob). A missing, empty, shorter or diverging local record, another
-    binding, a torn or unchained line, or a writer's lock left by a crash never authorizes a
-    request or a fresh budget: a stop for the maintainer."""
+    cache allows one writer at a time, and it is taken before the record is read, checked or
+    restored and held through every append and push (Codex lock round 16, finding 1: a caller
+    that cannot take it leaves the file untouched). The pushed history decides (the caller
+    fetches origin first): a record never pushed must be absent locally (or hold only its
+    header, written before a first push that did not happen) and never committed; a pushed one
+    must be the last local commit touching it, and the working file must equal its pushed blob
+    (a missing file is restored from the blob). A missing, empty, shorter or diverging local
+    record, another binding, a torn or unchained line, or a writer's lock left by a crash never
+    authorizes a request or a fresh budget: a stop for the maintainer."""
     rel = attempt_rel(key)
     path = run.root / rel
     header = {"schema": SCHEMA, "kind": "attempt-ledger"} | binding
@@ -2153,8 +2197,13 @@ def open_ledger(run: Run, key: str, binding: dict) -> AttemptLedger:
     def stop(why: str) -> StepRefused:
         return StepRefused(f"the attempt record {key} {why}: stop for the maintainer")
 
-    pushed = run.pushed(rel)
+    lock = run.cache / "attempts" / f"{key}.lock"
     try:
+        take_lock(lock)  # before the record is read, checked or restored
+    except JournalError as exc:
+        raise stop(f"does not check ({exc})") from exc
+    try:
+        pushed = run.pushed(rel)
         if pushed is None:
             if run.committed(rel):
                 raise stop("was committed but never pushed")
@@ -2171,11 +2220,25 @@ def open_ledger(run: Run, key: str, binding: dict) -> AttemptLedger:
                 path.write_bytes(blob)
             elif path.read_bytes() != blob:
                 raise stop("differs from its pushed record")
-        journal = Journal(path, header, run.cache / "attempts" / f"{key}.lock")
+        journal = Journal(path, header, lock, held=True)
     except JournalError as exc:
+        release_lock(lock)
         raise stop(f"does not check ({exc})") from exc
+    except BaseException:
+        release_lock(lock)
+        raise
     return AttemptLedger(journal, lambda: run.publish(
         [rel], f"v0.5.19 run: attempt record {key} (#218, #224)"))  # fmt: skip
+
+
+def fetched(run: Run) -> None:
+    """Origin fetched, and the checkout on it: a commit that is not on ``origin/main`` (a failed
+    push of a step or an attempt record) stops the step before any record is opened or any
+    request sent (Codex lock round 16, finding 2)."""
+    run.fetch()
+    if not run.synced():
+        raise StepRefused("the checkout has a commit that is not on origin/main (a failed push): "
+                          "stop for the maintainer")  # fmt: skip
 
 
 def record_pushed(run: Run, key: str) -> bool:
@@ -2202,7 +2265,7 @@ def step_count(run: Run, poster=caom_post, sleep=time.sleep) -> dict:
     its pushed record and the round keeps its number; the step's commit stays the round's push
     witness. A sector with a query recorded ``unfinished`` is not polled again: in its round its
     unsent companion is skipped, and later rounds leave it out (round 15, finding 3)."""
-    run.fetch()
+    fetched(run)
     run.final()
     if recorded(run, "eligibility"):
         raise StepRefused("the eligibility is written: no more counts")
@@ -2264,7 +2327,7 @@ def step_eligibility(run: Run, getter=None, sleep=time.sleep) -> dict:
     unresolved)."""
     from refute.selection.publication import fetch_push_runs  # noqa: PLC0415
 
-    run.fetch()
+    fetched(run)
     run.final()
     if recorded(run, "eligibility"):
         raise StepRefused("the eligibility is recorded: no supporting request is repeated")

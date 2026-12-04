@@ -379,7 +379,9 @@ def main() -> int:
       "as `not sent`; a start with no recorded outcome is closed as `unfinished`, counted as "
       "used, and nothing more is sent; `chain_of` refuses a line that is not a JSON object. Codex "
       "lock rounds 16 to 18 (budget rounds 21 to 23) review it "
-      "(`docs/validation/v0.5.19/codex-lock/README.md`).")  # fmt: skip
+      "(`docs/validation/v0.5.19/codex-lock/README.md`); round 16's two findings (the writer's "
+      "lock taken before a record is checked or restored; publications serialized against the "
+      "fetched `origin/main`) are applied (section 4).")  # fmt: skip
     w("")
     w("## 2. L1, σ_ref (binding; verbatim from the freeze review)")
     w("")
@@ -437,8 +439,14 @@ def main() -> int:
       "one must be the last local commit touching it and its working file must equal its pushed "
       "blob (a missing file is restored from the blob); a shorter, emptied, diverging or "
       "rolled-back local record, another binding, an out-of-order or torn record, or a writer's "
-      "lock left by a crash sends no request: a stop for the maintainer. A failed push of a start "
-      "sends nothing; a failed push of an outcome stops the restart. On restart a verified answer "
+      "lock left by a crash sends no request: a stop for the maintainer. The writer's lock is "
+      "taken before the record is read, checked or restored, and held through every append and "
+      "push (Codex lock round 16, finding 1). Every runner publication is one commit of exactly "
+      "its paths on the freshly fetched `origin/main`, pushed as a fast-forward "
+      "(`git_publish`); a commit not on origin (a failed push) stops every later publication, "
+      "and the count and eligibility steps refuse such a checkout before any record is opened "
+      "or request sent (`fetched`; round 16, finding 2). A failed push of a start sends nothing; "
+      "a failed push of an outcome stops the run for the maintainer. On restart a verified answer "
       "is reused, recorded failures count against the original retry limit and the wait runs "
       "from the last completion; an attempt started without a recorded outcome is closed as "
       "`unfinished` (explicit, counted as used) and nothing more is sent: the query is recorded "
@@ -529,8 +537,10 @@ def main() -> int:
       "count ever committed or pushed but missing locally is a stop for the maintainer (Codex "
       "lock round 14, finding 3). A round interrupted before its step is written resumes from its "
       "queries' pushed attempt records under the same number (round 14, finding 4; round 15, "
-      "finding 1); a round not committed before the eligibility step, or one interrupted after "
-      "the release cutoff, is not used. No priority sector left to count (each has a checked "
+      "finding 1). A round without its own qualifying push witness contributes no eligibility "
+      "evidence. An open start retained in the pushed attempt record counts as an unfinished, "
+      "used attempt even if that round is never resumed (Codex lock round 16, non-blocking). No "
+      "priority sector left to count (each has a checked "
       "public count or an unfinished query) refuses the step.")  # fmt: skip
     w("")
     w("**Eligibility (pool rule §2 as pool rule amendment 1 §3 replaces it, AMENDPREP-V0519 "
