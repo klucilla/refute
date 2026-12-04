@@ -1672,6 +1672,56 @@ def test_git_publish_holds_one_lock_and_publishes_only_its_own_paths(tmp_path, m
     assert not (work / r.PUBLISH_LOCK).exists()  # released after each refusal
 
 
+def test_the_attempt_record_on_real_git_through_the_run_defaults(tmp_path):
+    """The real ``Run`` wiring (fetch, synced, pushed, last, blob, committed and ``git_publish``)
+    on real git with a local bare repository as origin, no network: a record is on origin after
+    its append; a deleted local file is restored from origin; a truncated one differs and stops; a
+    local-only commit stops the steps (``fetched``); a second ``close`` releases nothing."""
+
+    def git(cwd, *a):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",  # noqa: S603, S607
+                               "-c", "core.autocrlf=false", *a], cwd=cwd, check=True,
+                              capture_output=True, text=True).stdout.strip()  # fmt: skip
+
+    origin, work = tmp_path / "origin.git", tmp_path / "work"
+    git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    work.mkdir()
+    git(work, "init", "-q", "-b", "main")
+    git(work, "remote", "add", "origin", str(origin))
+    (work / ".gitignore").write_text(".cache/\n")
+    git(work, "add", ".gitignore")
+    git(work, "commit", "-q", "-m", "base")
+    git(work, "push", "-q", "origin", "main")
+
+    def commit(msg):
+        git(work, "commit", "-q", "-F", str(msg))
+
+    run = r.Run(work, publish=lambda paths, msg: r.git_publish(work, paths, msg, commit=commit))
+    key, binding = "count-001-110-PUBLIC", {"step": "count-001", "sector": 110}
+    rel = r.attempt_rel(key)
+    led = r.open_ledger(run, key, binding)
+    led.append({"kind": "start", "n": 1, "reserved_utc": A1})
+    led.close()
+    led.close()  # once only
+    git(work, "fetch", "-q", "origin")
+    pushed = git(work, "show", f"origin/main:{rel}") + "\n"
+    assert (work / rel).read_text() == pushed and kinds(work / rel) == ["attempt-ledger", "start"]
+    (work / rel).unlink()
+    led = r.open_ledger(run, key, binding)  # restored from origin
+    led.close()
+    assert (work / rel).read_text() == pushed
+    (work / rel).write_text(pushed.splitlines(keepends=True)[0])
+    with pytest.raises(r.StepRefused, match="differs from its pushed record"):
+        r.open_ledger(run, key, binding)
+    assert not (run.cache / "attempts" / f"{key}.lock").exists()  # released after the stop
+    git(work, "checkout", "-q", "--", rel)
+    (work / "x.txt").write_text("x")
+    git(work, "add", "x.txt")
+    git(work, "commit", "-q", "-m", "local only")
+    with pytest.raises(r.StepRefused, match="not on origin/main"):
+        r.fetched(run)
+
+
 def test_a_step_is_created_once_by_one_of_two_writers(tmp_path):
     """Codex lock round 17, finding 4: two writers that both pass the absence check: the second
     refuses when it creates the file and leaves the first one's bytes untouched; a step committed

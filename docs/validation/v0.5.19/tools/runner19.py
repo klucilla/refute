@@ -1183,10 +1183,11 @@ class Journal:
     left by a crash is never recovered by code (the run stops for the maintainer)."""
 
     def __init__(self, path: Path, header: dict, lock: Path, *, held: bool = False) -> None:
-        self.path, self.lock = path, lock
+        self.path, self.lock, self.closed = path, lock, True
         path.parent.mkdir(parents=True, exist_ok=True)
         if not held:
             take_lock(lock)
+        self.closed = False
         try:
             self.recs, self.last = read_chain(path)
             if not self.recs:
@@ -1194,7 +1195,9 @@ class Journal:
             elif {k: v for k, v in self.recs[0].items() if k != "prev"} != header:
                 raise JournalError(f"{path.name}: the header is not this run's")
         except Exception:
-            if not held:  # a held lock is its caller's to release (Codex lock round 17, finding 1)
+            if held:  # a held lock is its caller's to release (Codex lock round 17, finding 1)
+                self.closed = True
+            else:
                 self.close()
             raise
 
@@ -1216,7 +1219,10 @@ class Journal:
         return rec
 
     def close(self) -> None:
-        release_lock(self.lock)
+        """Releases the lock once: a second call never removes a later writer's lock."""
+        if not self.closed:
+            self.closed = True
+            release_lock(self.lock)
 
 
 def read_chain(path: Path) -> tuple[list[dict], str | None]:
