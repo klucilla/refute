@@ -1,0 +1,88 @@
+{
+ "schema": "refute-v0519-amendment-review-manifest-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "commit": "4859ca75489fe212247be28f5b0bd19a91e56072",
+ "review": "SOURCE-V0519 item 2 (#218, comment 7398690642): one fresh read-only Fable blind review (claude-fable-5-2) by the adviser of the pool rule amendment 1, at most 400,000 tokens",
+ "prompt": {
+  "path": "prompt.md",
+  "bytes": 5472,
+  "sha256": "8ec18a6563e8502d0693bf0272ec8543a910b3af1fbc5cefb598337a2826224c"
+ },
+ "files": {
+  "docs/plans/v0.5.19-pool-rule-amendment-1.md": {
+   "bytes": 12148,
+   "sha256": "a55e96301a2cb86944fc6da0fde5cbfd1f94eb019e7ae2b1cabfc93079a10a67"
+  },
+  "docs/plans/v0.5.17-pool-rule.md": {
+   "bytes": 7911,
+   "sha256": "68347cfea741c2ba342c3bb2c38ad1c5c05028d6d97428b62ed3feb8fe9b2f39"
+  },
+  "docs/plans/v0.5.19-charter.md": {
+   "bytes": 12438,
+   "sha256": "360f835287d6283532827a2680e2cfe609db0e9b4907e64cc93eda60e42123f1"
+  },
+  "docs/plans/v0.5.19-freeze-review/RECORD.md": {
+   "bytes": 3013,
+   "sha256": "d50efc60244203c174199db63acbb94eaa6e6639298c2f7e33235589100d2873"
+  },
+  "CLAUDE.md": {
+   "bytes": 38218,
+   "sha256": "12e46f913cdc2014f570f2bec00131d01a0973b48e0ad75bc426bba0c9619f5e"
+  },
+  "ROADMAP.md": {
+   "bytes": 51176,
+   "sha256": "3343748275de808b38240e7aa1d227353015cd02560d5e837088ba2cb9d3cc5a"
+  },
+  "docs/validation/v0.5.19/lock/sources/lockprep-v0519.json": {
+   "bytes": 3309,
+   "sha256": "d098f0e5ae85c468adec1a29289dbae2ee7d16a9c3e42ee079aa5c327a2d03b9"
+  },
+  "docs/validation/v0.5.19/lock/sources/elig-v0519.json": {
+   "bytes": 2231,
+   "sha256": "631d69454ce65fe4b99db7a050b935bc603aee1db4cd545b6b7841bb87fa05fb"
+  },
+  "docs/validation/v0.5.19/lock/sources/evid-v0519.json": {
+   "bytes": 1908,
+   "sha256": "331800443844314838d86d0a203c1a07d85474b81368d44b898147b0652b3288"
+  },
+  "docs/validation/v0.5.19/lock/sources/source-v0519.json": {
+   "bytes": 2305,
+   "sha256": "79345cb9f53245762c1c52f46e35ede92ed14553391359274416dfa95f1979cf"
+  },
+  "docs/validation/v0.5.19/lock/sources/cutoff-evidence-2026-12-03.json": {
+   "bytes": 36864,
+   "sha256": "33d09636d83f7ee20834a5e15bae55cadaac14957deb2c691f5ffad89bb5d57b"
+  },
+  "docs/validation/v0.5.19/lock/sources/caom-zero-count-2026-12-03.json": {
+   "bytes": 8235,
+   "sha256": "a6171dd07feedbe4bb01331bf3392c0458218a0aad5396b917668bc26f987c70"
+  },
+  "docs/validation/v0.5.19/lock/sources/caom-release-check-2026-12-03.json": {
+   "bytes": 923,
+   "sha256": "05adc3617073586d68e302d749b8bd79748483a9f776187355dd7b2f12191191"
+  },
+  "docs/validation/v0.5.19/lock/sources/caom-release-check-2-2026-12-03.json": {
+   "bytes": 11564,
+   "sha256": "823b22d604e7d84fc32a45c1a15efd08f01c8659314efdd8fcb01eede135045c"
+  },
+  "docs/validation/v0.5.19/lock/sources/caom-fields-2026-12-03.json": {
+   "bytes": 751,
+   "sha256": "479dccf74ca22a0218ef273f2773c97a4c945be49d1c9e6157af078598205346"
+  },
+  "docs/validation/v0.5.19/lock/sources/caom-rights-case-2026-12-03.json": {
+   "bytes": 2230,
+   "sha256": "8196542ea21eb5ce041bf130187f0e41268d3565cdf94d25f356ab5350b6ee3d"
+  },
+  "docs/validation/v0.5.19/lock/sources/drn-evidence-2026-12-04.json": {
+   "bytes": 12063,
+   "sha256": "52748d9e4bf7b3ec04e2f33e47f4f22904492b125cb93c042464fb5b9c56e833"
+  },
+  "docs/validation/v0.5.19/lock/sources/tobs-evidence-2026-12-04.json": {
+   "bytes": 25150,
+   "sha256": "7c5d83a988615f189227501be345edeb6f8417a9fc87bc01bb44cd24ef5e1030"
+  }
+ }
+}
