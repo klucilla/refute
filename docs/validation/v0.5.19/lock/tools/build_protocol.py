@@ -10,7 +10,7 @@ count are read from the committed sources records. Nothing is typed from memory.
 and 2; revision 4 (block DG) applies LOCKPREP-V0519 items 1 to 4 and 6; revision 5 (block DH)
 applies ELIG-V0519 items 1 to 4; revision 8 (block DI) applies EVID-V0519 items 1 and 3;
 revision 9 (block DJ) applies SOURCE-V0519 items 1 and 3; revision 10 (block DK) applies
-AMENDPREP-V0519 item 2 (pool rule amendment 1, revision 2, as drafted, not adopted); revision 11
+AMENDPREP-V0519 item 2 (pool rule amendment 1, revision 2, as then drafted); revision 11
 (block DL) applies APPLY-V0519 items 2, 4 and 5 (the blind review's changes, the N6 retry and
 Codex lock round 12's two runner findings); revision 12 (block DM) applies ADOPT2-V0519 items 1,
 2 and 4 (both amendments adopted and approved; Codex lock round 15's runner findings).
@@ -185,9 +185,8 @@ def main() -> int:
       "lock rounds 5 and 6 (block DH); revision 8 applies the maintainer's EVID-V0519 (section 1c; "
       "block DI); revision 9 applies the maintainer's SOURCE-V0519 (section 1d; block DJ); "
       "revision 10 applies the maintainer's AMENDPREP-V0519 (section 1e; block DK): the "
-      "eligibility of section 4 follows pool rule amendment 1, which is drafted and **not "
-      "adopted**; no lock uses it unless the maintainer adopts it and approves charter amendment "
-      "1; revision 11 applies the maintainer's APPLY-V0519 (section 1f; block DL): the blind "
+      "eligibility of section 4 follows pool rule amendment 1, which was then drafted and not "
+      "adopted (adopted since, with charter amendment 1 approved: section 1g); revision 11 applies the maintainer's APPLY-V0519 (section 1f; block DL): the blind "
       "review's changes to the amendment, the N6 retry and Codex lock round 12's two runner "
       "findings; revision 12 applies the maintainer's ADOPT2-V0519 (section 1g; block DM): both "
       "amendments are adopted and approved, and Codex lock round 15's runner findings are "
@@ -305,8 +304,8 @@ def main() -> int:
         w(">")
     o.pop()
     w("")
-    w(f"Applied in `runner19.py` revision 10 (schema `refute-v0519-runner-8`) and in this draft, **subject to "
-      f"adoption**: item 2's text is pool rule amendment 1, revision 2 (`{POOL_AM}`, SHA-256 "
+    w(f"Applied in `runner19.py` revision 10 (schema `refute-v0519-runner-8`) and in this draft, then subject "
+      f"to adoption (adopted since: section 1g): item 2's text is pool rule amendment 1, revision 2 (`{POOL_AM}`, SHA-256 "
       f"`{sha(POOL_AM)}`), §3. The witnessed bracket dates the release; the first individually "
       "verified `PUBLIC` count above zero identifies its round whatever its companion "
       "(`sector_eligibility`: a failed companion, timing or witness leaves the sector "
@@ -315,7 +314,8 @@ def main() -> int:
       "supporting condition, not compared with the counts' times. Codex lock round 9's findings "
       "2 and 3 are applied to the supporting condition's transfer and parse (`tap_get`, "
       "`tap_release_of`); finding 1 is retired. Item 3 is charter amendment 1 "
-      f"(`{CHARTER_AM}`, SHA-256 `{sha(CHARTER_AM)}`), drafted, not approved. Item 4: Codex lock "
+      f"(`{CHARTER_AM}`, SHA-256 `{sha(CHARTER_AM)}`), then drafted, not approved (approved "
+      "since: section 1g). Item 4: Codex lock "
       "rounds 16 and 17 at most, then the adviser's blind review (`docs/plans/v0.5.19-amendment-"
       "review/`). Items 1 and 5 are the maintainer's choices, not rules of the run. The blind "
       "review ran and its changes are applied (section 1f); ADOPT2-V0519 adopted pool rule "

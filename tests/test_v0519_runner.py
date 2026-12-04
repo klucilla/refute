@@ -1427,6 +1427,40 @@ def test_an_unfinished_count_leaves_its_sector_unresolved_and_unpolled(tmp_path)
     assert w.run.load("count-002")["sectors"] == [111]  # 110 is not polled again
 
 
+def test_an_unfinished_count_reaches_the_eligibility_step_as_unresolved(tmp_path):
+    """Codex lock round 15, finding 3, end to end: a round recorded with an unfinished query (no
+    request or completion time) goes through ``step_eligibility`` without an error; its sector is
+    unresolved, the other one decided as usual. A call before the capture window refuses before
+    any attempt record is opened (a ``not sent`` reservation is final)."""
+    w = RunWorld(tmp_path, released={110: r.parse_utc(A2), 111: r.parse_utc(A2)})
+    r.step_lock_record(w.run, LC)
+    w.clock[0] = r.parse_utc(A1)
+    sent = []
+
+    def crash_first(url, body, timeout):
+        sent.append(body)
+        if len(sent) == 1:
+            raise Crash
+        return w.poster(url, body, timeout)
+
+    with pytest.raises(Crash):
+        r.step_count(w.run, poster=crash_first, sleep=w.sleep)
+    r.step_count(w.run, poster=crash_first, sleep=w.sleep)
+    q = w.run.load("count-001")["queries"][0]
+    assert q["attempt_state"] == r.UNFINISHED and q["requested_utc"] is None
+    w.counts(A2)
+    assert w.run.load("count-002")["sectors"] == [111]
+    w.clock[0] = r.parse_utc(r.RELEASE_CUTOFF_UTC) - dt.timedelta(seconds=1)
+    with pytest.raises(r.StepRefused, match="outside the release cutoff's capture window"):
+        r.step_eligibility(w.run, getter=w.getter)
+    assert not list((tmp_path / r.RUN_DOC_REL / "attempts").glob("eligibility-*"))
+    w.clock[0] = IN_WINDOW
+    el = r.step_eligibility(w.run, getter=w.getter)
+    states = {x["sector"]: (x["state"], x["why"]) for x in el["sectors"]}
+    assert el["eligible"] == [111], states
+    assert states[110][0] == "unresolved" and "unfinished" in states[110][1]
+
+
 def test_chain_of_refuses_a_line_that_is_not_an_object():
     """Codex lock round 15, non-blocking: a JSON scalar line is a journal refusal."""
     with pytest.raises(r.JournalError, match="breaks the chain"):
