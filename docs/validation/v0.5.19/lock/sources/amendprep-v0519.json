@@ -1,0 +1,14 @@
+{
+ "schema": "refute-v0519-approval-record-1",
+ "url": "https://github.com/klucilla/refute/issues/218#issuecomment-7409573501",
+ "api_url": "https://api.github.com/repos/klucilla/refute/issues/comments/7409573501",
+ "id": 7409573501,
+ "author": "klucilla",
+ "created_at": "2026-12-04T11:03:30Z",
+ "updated_at": "2026-12-04T11:03:30Z",
+ "issue_url": "https://api.github.com/repos/klucilla/refute/issues/218",
+ "retrieved_utc": "2026-12-04T11:13:17Z",
+ "body": "AMENDPREP-V0519 9f20bd3b\n\n1. I choose to continue toward the lock through pool rule amendment 1, not to stop now.\n2. The agent fixes the amendment package per Codex lock round 10: a reviewer copy of the amendment with no earlier verdicts or decisions; only the decision extracts the reviewer needs; the first-positive rule written as the first verified PUBLIC non-zero count, whatever its companion query; raw-response retention written out. The amendment's dated evidence is Refute's witnessed bracket (a zero count after the lock push; the first verified public non-zero count by the release cutoff), with t_obs_release strictly after the lock push as a required supporting condition (the S107 and S108 controls show t_obs_release before the first plane load). A release before the lock that is withdrawn before the post-lock zero count is a declared limit.\n3. The agent drafts and commits a dated charter amendment 1: if pool rule amendment 1 is adopted, it replaces revision 3's \u00a72 for this phase; the Codex budget of \u00a78 rises from 20 to 30 rounds; it states that no #224 data for v0.5.19 are known. I approve it citing its SHA after the blind review.\n4. Codex: at most two rounds (budget rounds 16 and 17) on the package and the charter amendment. Then the adviser runs the blind review authorized in SOURCE-V0519 item 2, covering both texts.\n5. If the blind review returns NOT_APPROVABLE, I decide whether to end the phase with the measurement 'not run' (round 3 of 3).",
+ "body_sha256": "9674193a5ef48c0b1976099a57e6e3b8222a1e74f45ac750864c75696aa88635",
+ "first_line": "AMENDPREP-V0519 9f20bd3b"
+}

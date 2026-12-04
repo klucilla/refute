@@ -25,7 +25,14 @@ sector unresolved. The counts' consistency uses the PUBLIC response's own comple
 lock round 8, finding 2), and a results step whose working journal is missing or differs from the
 pushed one records the measurement ``interrupted`` (finding 4). The results read the measurement
 journal from its pushed blob, after checking that its last commit is pushed, and before the
-start's push witness is looked up.
+start's push witness is looked up. Revision 10 (block DK, AMENDPREP-V0519, #218 comment
+7409573501, item 2; pool rule amendment 1, revision 2, §3): the witnessed bracket dates the
+release, and ``t_obs_release`` is only a required supporting condition: the release query must be
+whole, show rows not fewer than the first PUBLIC count, every row dated, and its earliest date
+strictly after the lock push; it is no longer compared with the counts' times (Codex lock round 9,
+finding 1, retired). Round 9's findings 2 (a supplied Content-Length must equal the bytes
+received) and 3 (the parse takes ASCII digits only and converts the dates inside its failure
+boundary) are applied.
 
 - **L3, the read.** The locked parameters below; ``count_of_query``, ``zero_count_ok``,
   ``observation`` and ``sector_eligibility`` (the pool rule, section 2); ``list_versions`` and
@@ -72,7 +79,7 @@ import harness19 as h  # noqa: E402  (refuses at import unless its pinned files 
 sc, sp = h.sc, h.sp
 ROOT = h.ROOT
 LABELS = ["exploratory", "method_status: not_validated"]
-SCHEMA = "refute-v0519-runner-7"
+SCHEMA = "refute-v0519-runner-8"
 
 # --- L3: the locked parameters ------------------------------------------------------------------
 PATH = 2  # ADOPT-V0519: Path 2 (L2)
@@ -133,15 +140,15 @@ TAP_URL = "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync"  # MAST's CAOM TAP 
 TAP_BYTES_BOUND = 100_000  # one aggregate row of CSV is about 100 bytes
 TAP_HEADER = "n,n_dated,first_release,last_release"
 MJD_ZERO = dt.datetime(1858, 11, 17, tzinfo=dt.UTC)
-RELEASE_EVIDENCE = (  # SOURCE-V0519 item 1: the evidence the lock declares
-    "The date of a sector's public release is the earliest t_obs_release (MAST's release date, "
-    "the IVOA ObsCore obs_release_date, MJD) over the sector's SPOC 2-minute light-curve rows "
-    "(runner19.tap_release_query), queried as metadata only from MAST's CAOM TAP service at the "
-    "release cutoff and recorded with URL, UTC times and SHA-256. Every row must carry a date and "
-    "the rows must not be fewer than the first public count. The date must be strictly after the "
-    "lock push and at or before the release cutoff, and the counts must agree with it: every "
-    "post-lock PUBLIC zero count requested before that date, the first PUBLIC count above zero "
-    "completed at or after it. Missing evidence or a contradiction leaves the sector unresolved."
+ASCII_DIGITS = re.compile(r"[0-9]+")
+RELEASE_EVIDENCE = (  # AMENDPREP-V0519 item 2; pool rule amendment 1, section 3
+    "Supporting condition (required; it does not date the release): at the release cutoff, inside "
+    "its capture window, one aggregate metadata query to MAST's CAOM TAP service over the sector's "
+    "SPOC 2-minute light-curve rows, with no rights filter (runner19.tap_release_query), kept with "
+    "URL, raw answer, UTC times and SHA-256, must be a whole answer showing rows not fewer than "
+    "the first PUBLIC count above zero, every row with a t_obs_release, and its earliest "
+    "t_obs_release (MJD from 1858-11-17T00:00Z, read as UTC) strictly after the lock commit's "
+    "push. It is not compared with the counts' times. Otherwise the sector is unresolved."
 )
 DRN_COMPLETE_THROUGH = 107  # the 2026-12-03 capture lists Sectors 1 to 107 (lock/sources)
 REPOSITORY = "klucilla/refute"
@@ -346,9 +353,11 @@ def mjd_utc(mjd: float) -> dt.datetime:
 
 def tap_release_of(raw: bytes) -> dict | None:
     """The parsed answer of ``tap_release_query``: exactly the header line ``TAP_HEADER`` and one
-    row, each ended by CRLF (the end shows the body is whole); ``n`` and ``n_dated`` integers, 0
-    <= n_dated <= n; the two dates finite numbers when n_dated > 0, empty otherwise. Returns
-    ``{n, n_dated, first_mjd, last_mjd}`` or None for anything else (never raises)."""
+    row, each ended by CRLF (the end shows the body is whole); ``n`` and ``n_dated`` integers
+    written in ASCII digits, 0 <= n_dated <= n; the two dates finite numbers when n_dated > 0,
+    each convertible to a UTC time (``mjd_utc``), empty otherwise. Returns ``{n, n_dated,
+    first_mjd, last_mjd}`` or None for anything else (never raises; Codex lock round 9, finding
+    3)."""
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
@@ -357,7 +366,7 @@ def tap_release_of(raw: bytes) -> dict | None:
     if len(lines) != 3 or lines[0] != TAP_HEADER or lines[2] != "":
         return None
     cells = lines[1].split(",")
-    if len(cells) != 4 or not (cells[0].isdigit() and cells[1].isdigit()):
+    if len(cells) != 4 or not all(ASCII_DIGITS.fullmatch(c) for c in cells[:2]):
         return None
     n, nd = int(cells[0]), int(cells[1])
     if nd > n:
@@ -367,9 +376,10 @@ def tap_release_of(raw: bytes) -> dict | None:
                 if cells[2] == cells[3] == "" else None)  # fmt: skip
     try:
         first, last = float(cells[2]), float(cells[3])
-    except ValueError:
-        return None
-    if not (math.isfinite(first) and math.isfinite(last) and 0 < first <= last):
+        if not (math.isfinite(first) and math.isfinite(last) and 0 < first <= last):
+            return None
+        mjd_utc(first), mjd_utc(last)
+    except (ValueError, OverflowError):
         return None
     return {"n": n, "n_dated": nd, "first_mjd": first, "last_mjd": last}
 
@@ -379,8 +389,10 @@ def tap_get(url: str, deadline: float, *, bound: int = TAP_BYTES_BOUND, opener=N
     """One anonymous GET of a TAP answer within ``deadline`` (``time.monotonic``). MAST's TAP
     sends no Content-Length (the stored evidence of block DJ), so the body is read to its end
     (a cut chunked transfer raises and is recorded) and its completeness is shown by the parse
-    (``tap_release_of``). Returns ``get``'s fields; ``data`` only for a whole HTTP 200 body
-    within ``bound``; an HTTP error's body is kept (truncated to ``bound``) as ``error_body``."""
+    (``tap_release_of``); a Content-Length the server does supply must equal the bytes received
+    (Codex lock round 9, finding 2). Returns ``get``'s fields; ``data`` only for a whole HTTP
+    200 body within ``bound``; an HTTP error's body is kept (truncated to ``bound``) as
+    ``error_body``."""
     opener = opener or plain_open
     out = {"status": None, "declared": None, "last_modified": None, "why": None, "data": None}
     buf = bytearray()
@@ -392,6 +404,7 @@ def tap_get(url: str, deadline: float, *, bound: int = TAP_BYTES_BOUND, opener=N
         with opener(req, timeout=min(SOCKET_S, left)) as resp:
             out["status"] = int(getattr(resp, "status", 0) or resp.getcode())
             out["last_modified"] = resp.headers.get("Last-Modified")
+            out["declared"] = resp.headers.get("Content-Length")
             read = getattr(resp, "read1", None) or resp.read
             while len(buf) <= bound:
                 if clock() >= deadline:
@@ -416,6 +429,8 @@ def tap_get(url: str, deadline: float, *, bound: int = TAP_BYTES_BOUND, opener=N
             out["why"] = f"HTTP {out['status']}"
         elif len(buf) > bound:
             out["why"] = "above the byte bound"
+        elif out["declared"] is not None and out["declared"] != str(len(buf)):
+            out["why"] = "a declared Content-Length that differs from the bytes received"
         elif tap_release_of(bytes(buf)) is None:
             out["why"] = "not a whole answer of the release query"
         else:
@@ -611,15 +626,15 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
     its completion, preceded by a zero observation (both counts checked and zero) requested after
     the lock timestamp and pushed, not before its completion, before the public observation was
     requested. Times of this machine and GitHub's are compared with CLOCK_TOLERANCE_S, against
-    eligibility. Then (SOURCE-V0519 item 1, ``RELEASE_EVIDENCE``) ``release``, the sector's
-    checked release query (``release_of_record``), must show rows, every one with a
-    ``t_obs_release``, not fewer than the first PUBLIC count; its earliest date must be strictly
-    after the lock timestamp and at or before the cutoff; and the counts must agree with it: every
-    post-lock PUBLIC zero (checked, timed) requested before the date, and the first PUBLIC count
-    above zero completed (its own completion, Codex lock round 8, finding 2) at or after it.
-    Listed in the index or no pre-lock zero: not eligible. A first public count without such a
-    pair or witnesses, a zero after a positive count (not monotonic), no checked release date, a
-    contradiction, and anything else missing or ambiguous: unresolved."""
+    eligibility. Then the supporting condition (pool rule amendment 1, section 3;
+    ``RELEASE_EVIDENCE``): ``release``, the sector's checked release query
+    (``release_of_record``), must show rows, every one with a ``t_obs_release``, not fewer than
+    the first PUBLIC count, and its earliest date must be strictly after the lock timestamp (the
+    lock commit's push). The date is not compared with the counts' times (a nominal midnight date
+    can precede the first load: the amendment's limit 3). Listed in the index or no pre-lock
+    zero: not eligible. A first public count without such a pair or witnesses, a zero after a
+    positive count (not monotonic), no checked release query, a failed supporting condition, and
+    anything else missing or ambiguous: unresolved."""
     out = {"sector": int(sector), "eligible": False}
 
     def unresolved(why: str) -> dict:
@@ -634,7 +649,6 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
     tol = dt.timedelta(seconds=CLOCK_TOLERANCE_S)
     lock_t, cut = parse_utc(lock_utc), parse_utc(cutoff_utc)
     zero, positive = None, None  # zero: (step, push, requested); positive: a listed count's step
-    zeros_requested = []  # every checked, timed post-lock PUBLIC zero: its request time
     for r in rounds:
         got = checked_counts(r.get("queries") or [], sector)
         ob = observation(r.get("queries") or [], sector)
@@ -643,8 +657,6 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
         except (ValueError, TypeError):
             pushed = None
         step = r.get("step")
-        if got.get("PUBLIC", (1,))[0] == 0 and got["PUBLIC"][1] is not None:
-            zeros_requested.append(got["PUBLIC"][1])
         if got.get("PUBLIC", (0,))[0] > 0:  # the first checked public count decides
             if ob is None or ob["any"] < ob["public"]:
                 return unresolved(f"{step}: the first public count is not a consistent, timed "
@@ -659,7 +671,7 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
                 return unresolved(f"{zero[0]} was not pushed before {step} began")
             bracket = {"last_zero": zero[0], "first_public": step}
             if not isinstance(release, dict):
-                return unresolved("no checked release date (t_obs_release)")
+                return unresolved("no checked release query (t_obs_release)")
             if release["n"] == 0 or release["n_dated"] != release["n"]:
                 return unresolved("the release query shows no rows, or a row without a release "
                                   "date")  # fmt: skip
@@ -669,17 +681,10 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
             d = mjd_utc(release["first_mjd"])
             if not d > lock_t:
                 return unresolved("the earliest release date is not strictly after the lock push")
-            if not d <= cut:
-                return unresolved("the earliest release date is not at or before the cutoff")
-            if any(t >= d for t in zeros_requested):
-                return unresolved("a PUBLIC zero count requested at or after the release date "
-                                  "contradicts it")  # fmt: skip
-            if not got["PUBLIC"][2] >= d:
-                return unresolved("the first PUBLIC count completed before the release date "
-                                  "contradicts it")  # fmt: skip
-            why = "zero after the lock; first public count by the cutoff; release date agrees"
+            why = ("zero after the lock; first public count by the cutoff; earliest t_obs_release "
+                   "after the lock push")  # fmt: skip
             return out | {"eligible": True, "state": "eligible", "bracket": bracket,
-                          "release_utc": utc_text(d), "why": why}  # fmt: skip
+                          "t_obs_release_utc": utc_text(d), "why": why}  # fmt: skip
         if got.get("any", (0,))[0] > 0:
             positive = positive or step  # listed but not public: no later zero can bracket
         elif ob is not None and positive is not None:

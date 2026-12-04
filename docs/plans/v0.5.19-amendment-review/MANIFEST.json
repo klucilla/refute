@@ -1,20 +1,33 @@
 {
- "schema": "refute-v0519-amendment-review-manifest-1",
+ "schema": "refute-v0519-amendment-review-manifest-2",
  "labels": [
   "exploratory",
   "method_status: not_validated"
  ],
- "commit": "4859ca75489fe212247be28f5b0bd19a91e56072",
- "review": "SOURCE-V0519 item 2 (#218, comment 7398690642): one fresh read-only Fable blind review (claude-fable-5-2) by the adviser of the pool rule amendment 1, at most 400,000 tokens",
+ "review": "SOURCE-V0519 item 2 and AMENDPREP-V0519 item 4 (#218, comments 7398690642 and 7409573501): one fresh read-only Fable blind review (claude-fable-5-2) by the adviser of pool rule amendment 1, through its reviewer copy, and of charter amendment 1; at most 400,000 tokens",
+ "roadmap_excerpt": {
+  "of": "ROADMAP.md",
+  "sha256": "3343748275de808b38240e7aa1d227353015cd02560d5e837088ba2cb9d3cc5a",
+  "from_line": "## How phases work",
+  "to_before": "## Cross-cutting principles"
+ },
  "prompt": {
-  "path": "prompt.md",
-  "bytes": 5472,
-  "sha256": "8ec18a6563e8502d0693bf0272ec8543a910b3af1fbc5cefb598337a2826224c"
+  "path": "docs/plans/v0.5.19-amendment-review/prompt.md",
+  "bytes": 6727,
+  "sha256": "5c423c663ac0e8adc8d10ef162ff00ead2d2b4276f65544493fe60ae26b0dd23"
  },
  "files": {
-  "docs/plans/v0.5.19-pool-rule-amendment-1.md": {
-   "bytes": 12148,
-   "sha256": "a55e96301a2cb86944fc6da0fde5cbfd1f94eb019e7ae2b1cabfc93079a10a67"
+  "docs/plans/v0.5.19-amendment-review/amendment-blind.md": {
+   "bytes": 13358,
+   "sha256": "335d6400ae096b311493d19761a78c66c36715406e288cdde13544031bb5760e"
+  },
+  "docs/plans/v0.5.19-amendment-review/decision-extracts.md": {
+   "bytes": 3996,
+   "sha256": "aa79b6026b993afbe308a9272c31bb2faa5092047c305a1c685b8ade086162d7"
+  },
+  "docs/plans/v0.5.19-charter-amendment-1.md": {
+   "bytes": 2847,
+   "sha256": "0c22841689689241d5a77ff3f5e879d70df48ced8caa43c134321e984b4a5ee4"
   },
   "docs/plans/v0.5.17-pool-rule.md": {
    "bytes": 7911,
@@ -24,33 +37,13 @@
    "bytes": 12438,
    "sha256": "360f835287d6283532827a2680e2cfe609db0e9b4907e64cc93eda60e42123f1"
   },
-  "docs/plans/v0.5.19-freeze-review/RECORD.md": {
-   "bytes": 3013,
-   "sha256": "d50efc60244203c174199db63acbb94eaa6e6639298c2f7e33235589100d2873"
-  },
   "CLAUDE.md": {
    "bytes": 38218,
    "sha256": "12e46f913cdc2014f570f2bec00131d01a0973b48e0ad75bc426bba0c9619f5e"
   },
-  "ROADMAP.md": {
-   "bytes": 51176,
-   "sha256": "3343748275de808b38240e7aa1d227353015cd02560d5e837088ba2cb9d3cc5a"
-  },
-  "docs/validation/v0.5.19/lock/sources/lockprep-v0519.json": {
-   "bytes": 3309,
-   "sha256": "d098f0e5ae85c468adec1a29289dbae2ee7d16a9c3e42ee079aa5c327a2d03b9"
-  },
-  "docs/validation/v0.5.19/lock/sources/elig-v0519.json": {
-   "bytes": 2231,
-   "sha256": "631d69454ce65fe4b99db7a050b935bc603aee1db4cd545b6b7841bb87fa05fb"
-  },
-  "docs/validation/v0.5.19/lock/sources/evid-v0519.json": {
-   "bytes": 1908,
-   "sha256": "331800443844314838d86d0a203c1a07d85474b81368d44b898147b0652b3288"
-  },
-  "docs/validation/v0.5.19/lock/sources/source-v0519.json": {
-   "bytes": 2305,
-   "sha256": "79345cb9f53245762c1c52f46e35ede92ed14553391359274416dfa95f1979cf"
+  "docs/plans/v0.5.19-amendment-review/roadmap-how-phases-work.md": {
+   "bytes": 5919,
+   "sha256": "8e8d4a7ce6ff9f5ae58ebabe29e5a0d3530fbab278edeed9a3eb7ae2164ea7ee"
   },
   "docs/validation/v0.5.19/lock/sources/cutoff-evidence-2026-12-03.json": {
    "bytes": 36864,

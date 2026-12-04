@@ -90,9 +90,10 @@ def test_the_locked_parameters_are_consistent():
     assert r.abandon_line(LC) == "ABANDON-V0519 " + LC
     assert not hasattr(r, "control_product") and not hasattr(r, "step_close")  # removed (item 4)
     assert "anonymous public API" in r.PUBLICLY_AVAILABLE and "PUBLIC" in r.PUBLICLY_AVAILABLE
-    assert r.SCHEMA == "refute-v0519-runner-7"
-    assert "t_obs_release" in r.RELEASE_EVIDENCE and "strictly after the lock push" in (
-        r.RELEASE_EVIDENCE)  # fmt: skip
+    assert r.SCHEMA == "refute-v0519-runner-8"
+    assert "t_obs_release" in r.RELEASE_EVIDENCE and "strictly after the lock commit's push" in (
+        r.RELEASE_EVIDENCE) and "does not date the release" in r.RELEASE_EVIDENCE  # fmt: skip
+    assert "not compared with the counts' times" in r.RELEASE_EVIDENCE  # amendment 1, section 3
     for gone in ("DRN_EVIDENCE", "DRN_STATEMENT", "drn_link", "drn_release", "pdf_text"):
         assert not hasattr(r, gone)  # SOURCE-V0519 item 3: the release-note path is removed
 
@@ -396,7 +397,7 @@ def test_sector_eligibility(drn, zero_why, rounds, state):
     assert got["state"] == state and got["eligible"] is (state == "eligible"), got
     if state == "eligible":
         assert got["bracket"]["first_public"] == rounds[-1]["step"]
-        assert got["release_utc"] == r.utc_text(r.parse_utc(DAY2))
+        assert got["t_obs_release_utc"] == r.utc_text(r.parse_utc(DAY2))
 
 
 LATE_ANY = {  # finding 2: the PUBLIC answer completed on Jan 5, the unfiltered one on Jan 6
@@ -412,31 +413,33 @@ LATE_ANY = {  # finding 2: the PUBLIC answer completed on Jan 5, the unfiltered 
         (REL, [rnd("c1", A1, 0), rnd("c2", A2, 5)], None),
         (rel(CUT), [rnd("c1", A1, 0), rnd("c2", CUT, 5)], None),  # the date at the cutoff
         (REL, [rnd("c1", A1, 0), rnd("c2", ZERO_LATE, 0), rnd("c3", A2, 5)], None),
-        (None, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "no checked release date"),
+        (None, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "no checked release query"),
         (rel(n=0, nd=0), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "no rows"),
         (rel(nd=4), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "without a release date"),
         (rel(n=4), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "fewer rows"),
         (rel(LOCK_TS), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "strictly after the lock push"),
         (rel("2026-12-01T00:00:00Z"), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "strictly after"),
-        (
-            rel("2027-02-07T00:00:01Z"),
-            [rnd("c1", A1, 0), rnd("c2", CUT, 5)],
-            "at or before the cutoff",
-        ),  # fmt: skip
+        (rel("2026-12-08T12:00:01Z"), [rnd("c1", A1, 0), rnd("c2", A2, 5)], None),  # 1 s after
+        # amendment 1, section 3 and limit 3: the date is not compared with the counts' times
+        (rel("2027-02-07T00:00:01Z"), [rnd("c1", A1, 0), rnd("c2", CUT, 5)], None),
         (
             rel("2027-01-04T00:00:00Z"),
             [rnd("c1", A1, 0), rnd("c2", ZERO_LATE, 0), rnd("c3", A2, 5)],
-            "PUBLIC zero count requested at or after",
-        ),  # the Sector 108 shape: a nominal date before the rows are public  # fmt: skip
-        (rel(A1), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "PUBLIC zero count requested at or after"),
-        (rel("2027-01-06T00:00:00Z"), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "completed before"),
-        (rel("2027-01-06T00:00:00Z"), [rnd("c1", A1, 0), LATE_ANY], "completed before"),
+            None,
+        ),  # the controls' shape: a nominal date before a post-lock zero  # fmt: skip
+        (rel(A1), [rnd("c1", A1, 0), rnd("c2", A2, 5)], None),
+        (rel("2027-01-06T00:00:00Z"), [rnd("c1", A1, 0), rnd("c2", A2, 5)], None),
+        (rel("2027-01-06T00:00:00Z"), [rnd("c1", A1, 0), LATE_ANY], None),
+        # the bracket still decides: a date after the lock never rescues a failed bracket
+        (REL, [rnd("c1", A1, 0, 9), rnd("c2", A2, 5)], "no zero count after the lock"),
+        (REL, [rnd("c1", A1, 0), rnd("c2", A2, 5, 0)], "not a consistent"),
     ],
 )
-def test_the_release_date_must_follow_the_lock_and_agree_with_the_counts(release, rounds, why):
-    """SOURCE-V0519 item 1: the earliest ``t_obs_release``, strictly after the lock push and at
-    or before the cutoff, every row dated, with the counts as a required consistency guard (the
-    PUBLIC answer's own completion: Codex lock round 8, finding 2); otherwise unresolved."""
+def test_t_obs_release_is_a_supporting_condition_only(release, rounds, why):
+    """Pool rule amendment 1, section 3 (AMENDPREP-V0519 item 2): the release query must show
+    rows, every one dated, not fewer than the first PUBLIC count, and its earliest
+    ``t_obs_release`` strictly after the lock push; it does not date the release and is not
+    compared with the counts' times; otherwise unresolved."""
     got = r.sector_eligibility(110, LOCK_TS, set(), None, rounds, release)
     if why is None:
         assert got["state"] == "eligible", got
@@ -467,6 +470,15 @@ def test_the_release_date_must_follow_the_lock_and_agree_with_the_counts(release
         (b"n,n_dated,first_release,last_release\r\n-1,0,,\r\n", None),
         (b"n,n_dated,first_release,last_release\r\n7,7,61410.0,61411.5,1\r\n", None),
         (b"\xff", None),
+        # Codex lock round 9, finding 3: never raises on a date or a digit it cannot convert
+        (b"n,n_dated,first_release,last_release\r\n7,7,1e20,1e20\r\n", None),
+        (b"n,n_dated,first_release,last_release\r\n7,7,61410.0,1e20\r\n", None),
+        (
+            "n,n_dated,first_release,last_release\r\n٧,٧,61410.0,61411.5\r\n".encode(),
+            None,
+        ),  # fmt: skip
+        ("n,n_dated,first_release,last_release\r\n7,²,61410.0,61411.5\r\n".encode(), None),
+        (b"n,n_dated,first_release,last_release\r\n+7,7,61410.0,61411.5\r\n", None),
     ],
 )
 def test_tap_release_of_reads_one_whole_aggregate_row(body, parsed):
@@ -524,6 +536,21 @@ def test_tap_get_reads_a_body_without_content_length():
     assert e["status"] == 400 and e["data"] is None and e["error_body"] == "ERROR: no column"
     late = r.tap_get(U, 0.0, opener=lambda req, timeout: TapResp(good), clock=lambda: 1.0)
     assert late["data"] is None and "deadline" in late["why"]
+
+
+def test_tap_get_checks_a_supplied_content_length():
+    good = tap_body(7, DAY2)  # Codex lock round 9, finding 2
+
+    def tg(length):
+        resp = TapResp(good)
+        resp.headers = {"Content-Length": length}
+        return r.tap_get(U, 10.0, opener=lambda req, timeout: resp, clock=lambda: 0.0)
+
+    ok = tg(str(len(good)))
+    assert ok["data"] == good and ok["declared"] == str(len(good)) and ok["why"] is None
+    for wrong in (str(len(good) + 1), str(len(good) - 1), "0" + str(len(good)), "x"):
+        bad = tg(wrong)
+        assert bad["data"] is None and "Content-Length" in bad["why"], wrong
 
 
 def test_a_release_capture_checks_and_a_changed_one_does_not():
@@ -1528,7 +1555,7 @@ def test_the_registered_sequence_end_to_end(tmp_path, fake_read, quota3):
     states = {x["sector"]: x["state"] for x in el["sectors"]}
     assert states == {110: "eligible", 111: "unresolved"}
     assert el["sectors"][0]["bracket"] == {"last_zero": "count-001", "first_public": "count-002"}
-    assert el["sectors"][0]["release_utc"] == r.utc_text(r.parse_utc(DAY2))  # SOURCE-V0519
+    assert el["sectors"][0]["t_obs_release_utc"] == r.utc_text(r.parse_utc(DAY2))
     date = el["release_dates"]["110"]
     assert date["capture"]["url"] == r.tap_release_url(110) and date["capture"]["sha256"] == (
         hashlib.sha256(tap_body(7, DAY2)).hexdigest())  # fmt: skip
@@ -1785,13 +1812,13 @@ def test_no_release_date_leaves_the_sector_unresolved(tmp_path):
     el = r.step_eligibility(w.run, getter=getter, sleep=noop)
     assert el["eligible"] == []
     s110 = el["sectors"][0]
-    assert s110["state"] == "unresolved" and "no checked release date" in s110["why"]
+    assert s110["state"] == "unresolved" and "no checked release query" in s110["why"]
     assert len(el["release_dates"]["110"]["capture"]["attempts"]) == r.CAPTURE_ATTEMPTS
 
 
-def test_a_release_date_before_the_rows_are_public_leaves_the_sector_unresolved(tmp_path):
-    w = RunWorld(tmp_path)  # the Sector 108 shape: the date precedes a witnessed PUBLIC zero
-    r.step_lock_record(w.run, LC)
+def test_a_nominal_date_before_a_post_lock_zero_is_no_contradiction(tmp_path):
+    w = RunWorld(tmp_path)  # the controls' shape (amendment 1, limit 3): the earliest
+    r.step_lock_record(w.run, LC)  # t_obs_release precedes a witnessed PUBLIC zero
     w.counts(A1, ZERO_LATE, A2)
 
     def getter(url, deadline):
@@ -1800,7 +1827,22 @@ def test_a_release_date_before_the_rows_are_public_leaves_the_sector_unresolved(
         return w.getter(url, deadline)
 
     el = r.step_eligibility(w.run, getter=getter, sleep=noop)
-    assert el["eligible"] == [] and "PUBLIC zero count requested" in el["sectors"][0]["why"]
+    assert el["eligible"] == [110], el["sectors"][0]
+    assert el["sectors"][0]["bracket"] == {"last_zero": "count-002", "first_public": "count-003"}
+
+
+def test_a_t_obs_release_at_the_lock_push_leaves_the_sector_unresolved(tmp_path):
+    w = RunWorld(tmp_path)  # amendment 1, limit 4: a nominal date at or before the lock push
+    r.step_lock_record(w.run, LC)
+    w.counts(A1, A2)
+
+    def getter(url, deadline):
+        if url == r.tap_release_url(110):
+            return tap_ok(tap_body(7, LOCK_TS))
+        return w.getter(url, deadline)
+
+    el = r.step_eligibility(w.run, getter=getter, sleep=noop)
+    assert el["eligible"] == [] and "strictly after the lock push" in el["sectors"][0]["why"]
 
 
 def test_a_sizing_cap_stop_is_recorded_and_terminal(tmp_path, fake_read, quota3):
