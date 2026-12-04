@@ -29,7 +29,7 @@ VERDICT: NOT_APPROVABLE
    **New:** Use `for i, r in enumerate(rounds):` and insert this before that return. The first positive still identifies the round.
    
    ```python
-   for later in rounds[i + 1:]:
+   for later in rounds[i + 1 :]:
        later_ob = observation(later.get("queries") or [], sector)
        if later_ob is not None and later_ob["public"] == later_ob["any"] == 0:
            return unresolved(f"{later['step']}: a zero count after the positive count of {step}")

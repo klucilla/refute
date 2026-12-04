@@ -55,8 +55,7 @@ VERDICT: NOT_APPROVABLE
    cut = parse_utc(RELEASE_CUTOFF_UTC)
    wait = dt.timedelta(seconds=COUNT_WAIT_S)
    return all(start <= end and start < cut for start, end in times) and all(
-       end + wait <= start
-       for (_, end), (start, _) in zip(times, times[1:])
+       end + wait <= start for (_, end), (start, _) in zip(times, times[1:])
    )
    ```
 

@@ -46,6 +46,16 @@ reasoning); round 13, 23,310,932 (21,412,736 cached), 100,479 output (39,414 rea
 The answers' file links name the review checkout or the main folder; the files are the same as in
 the commits named above.
 
+**Reformatted for CI (block DM, ADOPT2-V0519 item 4, 2026-12-04).** `ruff format` (0.16.9) formats
+Python code blocks inside Markdown, and two stored answers failed CI's format check. Only the
+whitespace inside one code block of each changed: `answer-r11.md` (`rounds[i + 1:]` to
+`rounds[i + 1 :]`; now 10,881 bytes, SHA-256
+`e8117a184789b75c7613c8e9c40777f478aa95e5272b2c69f84b500318d7bdaf`) and `answer-r13.md` (two lines of
+a generator expression joined into one; now 7,707 bytes, SHA-256
+`4ccdc17d56bc6a46b098999fb96fc808bc8777fd969e153cd7f6f48d716938b5`). The table's sizes and SHA-256
+are those of the answers as received; those bytes are the blobs at `1ccc5618` (round 11) and
+`a128e5ad` (round 13).
+
 ## Rounds 1 and 2: applied
 
 Round 1's findings were applied in `eae10fa4` (revision 2), round 2's in `4e693338` (revision 3);
