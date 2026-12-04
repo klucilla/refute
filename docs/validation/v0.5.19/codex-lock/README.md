@@ -24,6 +24,7 @@ resume round 1's thread. Round 3 is the last round the block allows for the lock
 | 10 (budget 15; block DJ) | `b0eef6cd92aac5b21e154dce2930b0a4b72345ee` | [`prompt-r10.md`](prompt-r10.md), 4,170 bytes, SHA-256 `e95a1edb2cf979f83b146f1c088bbafa5d35a86b95da415d3019aef4d1276e60` | [`answer-r10.md`](answer-r10.md), 9,724 bytes, SHA-256 `8d2c3dc87b072848fc634adc986710f9c22e41855455d09388bd70d739e47d2d` | `NOT_APPROVABLE`, `Q1: NO`, `Q2: NO`, `Q3: YES` (3 blocking) |
 | 11 (budget 16; block DK) | `0a7eae50f37e05ad19b21e7aa46fa09a1036f08b` | [`prompt-r11.md`](prompt-r11.md), 6,487 bytes, SHA-256 `b551af382076659da022f13bae3fc4cad35c16dd8dd136a0ca5dbfe5da6df0c0` | [`answer-r11.md`](answer-r11.md), 10,880 bytes, SHA-256 `f89816a32518af5c2c2e89eac94aa37336c47dc5bd25769289f4ef2ff2052f45` | `NOT_APPROVABLE`, `Q1: YES`, `Q2: NO`, `Q3: NO`, `Q4: YES` (6 blocking) |
 | 12 (budget 17; block DK) | `9a5979c5d0cb9409231e19c3f60a2abf322c3f5f` | [`prompt-r12.md`](prompt-r12.md), 3,105 bytes, SHA-256 `acb3d333160a95e51cba38493633dea0669b92d25285751d41a727662f97da68` | [`answer-r12.md`](answer-r12.md), 3,993 bytes, SHA-256 `d3351675aa5693fc8dc0d4a39adca416ca9a54d035fc7b4303df977f666254e0` | `NOT_APPROVABLE`, `Q1: NO`, `Q2: YES`, `Q3`: no separate blocker (2 blocking) |
+| 13 (budget 18; block DL) | `975ed56b78afc568e5c507e8c8f4aba41ce995fb` | [`prompt-r13.md`](prompt-r13.md), 5,267 bytes, SHA-256 `9d613009bf217286a36a96d8f04108a93b201333e6012382f5a0c88aec9f9c77` | [`answer-r13.md`](answer-r13.md), 7,714 bytes, SHA-256 `f049ef2336704d9f4f9e05f0140a6290d60a33e63601fc7f0b38d0616bfbbb04` | `NOT_APPROVABLE`, `Q1: YES`, `Q2: NO`, `Q3`: no separate defect in the texts (4 blocking) |
 
 Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in every later round). Usage as
 each run reports it (a resumed run reports the thread's running total): round 1, 997,420 input
@@ -36,7 +37,7 @@ cached), 38,940 output (14,482 reasoning); round 7, 10,485,252 (9,680,512 cached
 round 9, 15,799,905 (14,199,552 cached), 56,364 output (22,206 reasoning); round 10, 17,558,820
 (15,870,976 cached), 65,744 output (25,031 reasoning); round 11, 19,990,412 (18,152,576 cached),
 80,945 output (31,330 reasoning); round 12, 21,094,680 (19,238,784 cached), 88,117 output (34,420
-reasoning).
+reasoning); round 13, 23,310,932 (21,412,736 cached), 100,479 output (39,414 reasoning).
 
 The answers' file links name the review checkout or the main folder; the files are the same as in
 the commits named above.
@@ -278,3 +279,28 @@ lock, not of the blind review, which covers the two texts.
 
 Non-blocking: the draft should say that `tap_get` accepts bodies up to 100,000 bytes and retains up
 to 100,001 bytes per attempt to record overflow.
+
+## Rounds from 13 (block DL): the blind review applied, the runner fixed
+
+The adviser's blind review ran on the package exported from `9a5979c5` (record:
+`docs/plans/v0.5.19-amendment-review/RECORD.md`). The maintainer's APPLY-V0519 (#218, comment
+7410725904; stored in `../lock/sources/apply-v0519.json`) applies B1, N1, N2, N4, N5, N7, N8 and N9
+verbatim (item 2), adds the N6 sentence (item 4), has round 12's two runner findings fixed
+(item 5) and allows rounds 18 to 20 of the budget (item 6). `975ed56b` applies items 2 and 4
+(`../lock/tools/review_apply.py` derives and checks the diff since `9a5979c5`) and item 5 with the
+count-query retry (runner revision 11, schema `refute-v0519-runner-9`).
+
+Round 13 (budget 18) answers `NOT_APPROVABLE`: `Q1: YES` (Codex reconstructed the three files from
+`9a5979c5`, the stored answer and APPLY-V0519, byte for byte; N6's placement is right); `Q2: NO`
+(round 12's two transfer findings are fixed; the retry is not bounded enough); `Q3`: no separate
+defect in the adoption texts (the stale runner reference in the amendment's §5 is outside the
+change block and can be corrected separately). Its four blocking findings are applied with its
+exact code; its non-blocking item on the lock checklist is applied to the draft's §10; the stale §5
+sentence is left for the maintainer (changing it would add a change APPLY-V0519 does not name).
+
+| # | Harm | Subject and fix |
+| --- | --- | --- |
+| 1 | allow an attempt outside the locked window | a count request could start at or after the cutoff; `caom_query(..., cutoff=)` takes one clock reading right before the POST and sends nothing at or after the cutoff; a query not sent is left out of its round; a round with none is refused |
+| 2 | admit an ineligible star | a recorded earlier verified positive followed by a repeat could vanish; `checked_counts` now sees it first, with unusable times |
+| 3 | change a recorded outcome | `retries_ok` accepted a zero-second retry and an unrelated request; it now checks the same locked request and URL, every request before the cutoff and the `COUNT_WAIT_S` wait |
+| 4 | allow a second attempt | `step_eligibility` could repeat the supporting requests; it is refused once the eligibility is written or committed, and each sector's finished capture is kept and reused on a restart |

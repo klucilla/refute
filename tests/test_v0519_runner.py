@@ -255,13 +255,15 @@ def query(sector, rights, n, t0, t1=None):
             "count": n, "why": None}  # fmt: skip
 
 
-def rnd(step, t, pub, anyn=None, push=None, sector=110):
-    """A post-lock count round of one sector: (PUBLIC, any) counts at UTC ``t``."""
+def rnd(step, t, pub, anyn=None, push=None, sector=110, start=None):
+    """A post-lock count round of one sector: (PUBLIC, any) counts at UTC ``t`` (requested at
+    ``start`` when given, completed at ``t``)."""
     anyn = pub if anyn is None else anyn
+    s = start or t
     return {
         "step": step,
         "push_utc": push or t,
-        "queries": [query(sector, "PUBLIC", pub, t), query(sector, None, anyn, t)],
+        "queries": [query(sector, "PUBLIC", pub, s, t), query(sector, None, anyn, s, t)],
     }
 
 
@@ -269,6 +271,7 @@ A1 = "2026-12-08T13:00:00Z"  # an hour after the lock
 A2 = "2027-01-05T10:00:00Z"
 ZERO_LATE = "2027-01-04T10:00:00Z"  # a zero count the day before A2
 CUT = r.RELEASE_CUTOFF_UTC
+CUT_1 = r.utc_text(r.parse_utc(CUT) - dt.timedelta(seconds=1))  # no request starts at the cutoff
 DAY2 = "2027-01-05T00:00:00Z"  # A2's day begins
 
 
@@ -322,7 +325,12 @@ def backwards(step, t0, t1, pub=0, anyn=0):
     ("drn", "zero_why", "rounds", "state"),
     [
         (set(), None, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "eligible"),
-        (set(), None, [rnd("c1", A1, 0), rnd("c2", CUT, 5)], "eligible"),  # at the cutoff
+        (
+            set(),
+            None,
+            [rnd("c1", A1, 0), rnd("c2", CUT, 5, start=CUT_1)],
+            "eligible",
+        ),  # at the cutoff
         (set(), None, [rnd("c1", A1, 0), failed_round("c2", A2), rnd("c3", A2, 5)], "eligible"),
         (
             set(),
@@ -427,7 +435,11 @@ LATE_ANY = {  # finding 2: the PUBLIC answer completed on Jan 5, the unfiltered 
     ("release", "rounds", "why"),
     [
         (REL, [rnd("c1", A1, 0), rnd("c2", A2, 5)], None),
-        (rel(CUT), [rnd("c1", A1, 0), rnd("c2", CUT, 5)], None),  # the date at the cutoff
+        (
+            rel(CUT),
+            [rnd("c1", A1, 0), rnd("c2", CUT, 5, start=CUT_1)],
+            None,
+        ),  # the date at the cutoff
         (REL, [rnd("c1", A1, 0), rnd("c2", ZERO_LATE, 0), rnd("c3", A2, 5)], None),
         (None, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "no checked release query"),
         (rel(n=0, nd=0), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "no rows"),
@@ -437,7 +449,7 @@ LATE_ANY = {  # finding 2: the PUBLIC answer completed on Jan 5, the unfiltered 
         (rel("2026-12-01T00:00:00Z"), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "strictly after"),
         (rel("2026-12-08T12:00:01Z"), [rnd("c1", A1, 0), rnd("c2", A2, 5)], None),  # 1 s after
         # amendment 1, section 3 and limit 3: the date is not compared with the counts' times
-        (rel("2027-02-07T00:00:01Z"), [rnd("c1", A1, 0), rnd("c2", CUT, 5)], None),
+        (rel("2027-02-07T00:00:01Z"), [rnd("c1", A1, 0), rnd("c2", CUT, 5, start=CUT_1)], None),
         (
             rel("2027-01-04T00:00:00Z"),
             [rnd("c1", A1, 0), rnd("c2", ZERO_LATE, 0), rnd("c3", A2, 5)],
@@ -843,10 +855,15 @@ def test_a_retry_record_that_does_not_check_times_nothing():
     q = r.count_query(110, "PUBLIC", now, scripted(busy, (200, caom_text(3).encode())), sleep)
     assert r.retries_ok(q, 110, "PUBLIC") and r.checked_counts([q], 110)["PUBLIC"][1] is not None
     verified = query(110, "PUBLIC", 0, A1)
+    early = r.utc_text(r.parse_utc(q["requested_utc"]) - dt.timedelta(seconds=1))
     for edit in (
         lambda x: x.update(earlier_attempts=x["earlier_attempts"] * r.COUNT_ATTEMPTS),
         lambda x: x["earlier_attempts"].append(verified),
         lambda x: x["earlier_attempts"][0].update(completed_utc=x["completed_utc"]),
+        lambda x: x["earlier_attempts"][0].update(completed_utc=early),  # round 13, finding 3
+        lambda x: x["earlier_attempts"][0].update(request=r.caom_request(111, "PUBLIC")),
+        lambda x: x["earlier_attempts"][0].update(url=U),
+        lambda x: x.update(requested_utc=r.RELEASE_CUTOFF_UTC, completed_utc=r.RELEASE_CUTOFF_UTC),
         lambda x: x["earlier_attempts"][0].update(requested_utc=None),
         lambda x: x.update(earlier_attempts={"a": 1}),
         lambda x: x.update(earlier_attempts=[1]),
@@ -855,6 +872,39 @@ def test_a_retry_record_that_does_not_check_times_nothing():
         edit(bad)
         assert not r.retries_ok(bad, 110, "PUBLIC")
         assert r.checked_counts([bad], 110)["PUBLIC"] == (3, None, None)
+
+
+def test_an_earlier_verified_positive_is_always_seen():
+    """Codex lock round 13, finding 2: a recorded retry after a verified positive attempt cannot
+    hide it; it is seen, with unusable times."""
+    final = query(110, "PUBLIC", 0, A2) | {"earlier_attempts": [query(110, "PUBLIC", 5, A1)]}
+    assert r.checked_counts([final], 110) == {"PUBLIC": (5, None, None)}
+    rounds = [
+        {"step": "count-001", "push_utc": A2, "queries": [final, query(110, None, 0, A2)]},
+        rnd("count-002", "2027-01-06T10:00:00Z", 0),
+        rnd("count-003", "2027-01-07T10:00:00Z", 5),
+    ]
+    got = r.sector_eligibility(110, LOCK_TS, set(), None, rounds, REL)
+    assert got["state"] == "unresolved" and not got["eligible"]
+
+
+def test_no_count_request_is_sent_at_or_after_the_cutoff():
+    """Codex lock round 13, finding 1: one clock reading right before each POST decides."""
+    sent = []
+
+    def poster(url, body, timeout):
+        sent.append(url)
+        return 503, b"busy"
+
+    cut = r.parse_utc(r.RELEASE_CUTOFF_UTC)
+    assert r.caom_query(110, "PUBLIC", lambda: cut, poster, cutoff=cut) is None and not sent
+    now, sleep, t = ticking(r.RELEASE_CUTOFF_UTC)
+    t[0] -= dt.timedelta(seconds=1)  # the reading before the first POST is the cutoff
+    assert r.count_query(110, "PUBLIC", now, poster, sleep) is None and not sent
+    t[0] = cut - dt.timedelta(seconds=r.COUNT_WAIT_S + 3)  # the retry's reading is the cutoff
+    q = r.count_query(110, "PUBLIC", now, poster, sleep)
+    assert len(sent) == 1 and q["earlier_attempts"] == [] and q["status"] == 503
+    assert r.parse_utc(q["requested_utc"]) < cut
 
 
 def test_a_count_round_repeats_a_failed_query_and_the_bracket_holds(tmp_path):
@@ -878,6 +928,54 @@ def test_a_count_round_repeats_a_failed_query_and_the_bracket_holds(tmp_path):
     w.clock[0] = IN_WINDOW
     el = r.step_eligibility(w.run, getter=w.getter)
     assert el["eligible"] == [110, 111]
+    with pytest.raises(r.StepRefused, match="no supporting request is repeated"):
+        r.step_eligibility(w.run, getter=lambda u, d: pytest.fail(u))  # round 13, finding 4
+
+
+def test_a_round_reaching_the_cutoff_keeps_only_the_queries_sent(tmp_path):
+    """Codex lock round 13, finding 1: queries not sent before the cutoff are left out of the
+    round; a round with none is refused."""
+    w = RunWorld(tmp_path, released={})
+    r.step_lock_record(w.run, LC)
+    cut = r.parse_utc(r.RELEASE_CUTOFF_UTC)
+
+    def busy_then_late(url, body, timeout):  # every answer fails; the clock reaches the cutoff
+        return 503, b"busy"
+
+    w.clock[0] = cut - dt.timedelta(seconds=r.COUNT_WAIT_S * 2 + 1)
+    c = r.step_count(w.run, poster=busy_then_late, sleep=w.sleep)
+    assert [(q["sector"], q["rights"]) for q in c["queries"]] == [(110, "PUBLIC")]
+    assert len(c["queries"][0]["earlier_attempts"]) == 2
+    assert all(r.parse_utc(a["requested_utc"]) < cut
+               for a in [*c["queries"][0]["earlier_attempts"], c["queries"][0]])  # fmt: skip
+
+
+def test_a_restarted_eligibility_reuses_each_finished_supporting_capture(tmp_path):
+    """Codex lock round 13, finding 4: a sector's finished supporting capture is kept before the
+    next sector's and reused on a restart, never requested again."""
+    w = RunWorld(tmp_path)
+    r.step_lock_record(w.run, LC)
+    w.counts(A1, A2)
+    w.clock[0] = IN_WINDOW
+    asked = []
+
+    def crash_at_111(url, deadline):
+        asked.append(url)
+        if url == r.tap_release_url(111):
+            raise RuntimeError("the machine stopped")
+        return w.getter(url, deadline)
+
+    with pytest.raises(RuntimeError):
+        r.step_eligibility(w.run, getter=crash_at_111)
+    assert asked == [r.tap_release_url(110), r.tap_release_url(111)]
+    kept = json.loads((w.run.cache / "release-captures" / "110.json").read_text())
+
+    def no_110(url, deadline):
+        assert url != r.tap_release_url(110), "a finished capture was requested again"
+        return w.getter(url, deadline)
+
+    el = r.step_eligibility(w.run, getter=no_110)
+    assert el["release_dates"]["110"] == kept and el["eligible"] == [110]
 
 
 @pytest.mark.parametrize(

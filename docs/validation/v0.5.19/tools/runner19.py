@@ -44,7 +44,10 @@ the locked retry limit, and a verified answer is final (``count_query``, ``retri
 sentence of pool rule amendment 1, §3); Codex lock round 12's two runner findings are fixed: a
 body shorter than its declared length is a failed read (``read_body``, finding 1), and an HTTP
 error's TAP body is read in bounded chunks that are kept when a later read fails (``tap_get``,
-finding 2).
+finding 2). Codex lock round 13's findings are applied: no count request is sent at or after the
+release cutoff (one clock reading right before each POST, ``caom_query``'s ``cutoff``; 1); an
+earlier verified positive attempt is always seen (2); a retry record checks the same request, the
+cutoff and the wait (3); the eligibility step never repeats a supporting request (4).
 
 - **L3, the read.** The locked parameters below; ``count_of_query``, ``zero_count_ok``,
   ``observation`` and ``sector_eligibility`` (the pool rule, section 2); ``list_versions`` and
@@ -587,16 +590,21 @@ def caom_post(url: str, body: bytes, timeout: float) -> tuple[int, bytes]:
 
 
 def caom_query(sector: int, rights: str | None, now: Callable[[], dt.datetime] = utc_now,
-               poster=caom_post) -> dict:  # fmt: skip
+               poster=caom_post, *, cutoff: dt.datetime | None = None) -> dict | None:  # fmt: skip
     """One count-only query (``caom_request``), recorded whole: the request, the URL, the UTC
     times before the request and after the body (full precision), the status, every response
     byte received (as text, or base64 when it is not UTF-8, an HTTP error's body included) and its
     SHA-256, and the count re-derived from it (None when it does not parse). Never raises for a
-    transfer problem: ``why`` names it."""
+    transfer problem: ``why`` names it. With ``cutoff``, the one clock reading taken right before
+    the POST (the recorded request time) must be before it, or no request is sent and None is
+    returned (Codex lock round 13, finding 1)."""
     req = caom_request(sector, rights)
     body = urllib.parse.urlencode({"request": json.dumps(req, sort_keys=True)}).encode()
+    requested = now()
+    if cutoff is not None and requested >= cutoff:
+        return None
     out = {"sector": int(sector), "rights": rights or "any", "request": req, "url": CAOM_URL,
-           "requested_utc": utc_text(now()), "status": None, "response_text": None,
+           "requested_utc": utc_text(requested), "status": None, "response_text": None,
            "response_sha256": None, "count": None, "why": None}  # fmt: skip
     raw = None
     try:
@@ -624,32 +632,43 @@ def caom_query(sector: int, rights: str | None, now: Callable[[], dt.datetime] =
 
 
 def count_query(sector: int, rights: str | None, now: Callable[[], dt.datetime] = utc_now,
-                poster=caom_post, sleep: Callable[[float], None] = time.sleep) -> dict:  # fmt: skip
+                poster=caom_post,
+                sleep: Callable[[float], None] = time.sleep) -> dict | None:  # fmt: skip
     """APPLY-V0519 item 4 (N6): ``caom_query`` repeated only while it returns no complete,
     verified answer (``count_of_query`` is None: a timeout, a connection error, a non-200 status,
     a truncated or unparsed body), at most COUNT_ATTEMPTS attempts in all, COUNT_WAIT_S apart, and
-    none started at or after the release cutoff. A verified answer is final and never repeated.
-    Returns the last attempt, with every earlier attempt kept whole in ``earlier_attempts``."""
+    none sent at or after the release cutoff (``caom_query``'s ``cutoff``, read once right before
+    each POST: Codex lock round 13, finding 1). A verified answer is final and never repeated.
+    Returns the last attempt, with every earlier attempt kept whole in ``earlier_attempts``; None
+    when the first attempt is not sent (the query is left out of its round)."""
     cut = parse_utc(RELEASE_CUTOFF_UTC)
-    q, earlier = caom_query(sector, rights, now, poster), []
+    q, earlier = caom_query(sector, rights, now, poster, cutoff=cut), []
+    if q is None:
+        return None
     while count_of_query(q, sector, rights) is None and len(earlier) + 1 < COUNT_ATTEMPTS:
         sleep(COUNT_WAIT_S)
-        if now() >= cut:
+        nxt = caom_query(sector, rights, now, poster, cutoff=cut)
+        if nxt is None:
             break
         earlier.append(q)
-        q = caom_query(sector, rights, now, poster)
+        q = nxt
     return q | {"earlier_attempts": earlier}
 
 
 def retries_ok(q: dict, sector: int, rights: str | None) -> bool:
     """A recorded query's earlier attempts (``count_query``) check: a list of fewer than
-    COUNT_ATTEMPTS attempts, none with a verified count (a verified answer is final), each
-    requested not after its completion and completed not after the next attempt was requested."""
+    COUNT_ATTEMPTS attempts of the same locked request and URL, none with a verified count (a
+    verified answer is final); every attempt, the last one included, requested before the release
+    cutoff and not after its completion, and each next one requested at least COUNT_WAIT_S after
+    the completion of the one before (Codex lock round 13, finding 3)."""
     earlier = q.get("earlier_attempts", [])
     if not isinstance(earlier, list) or len(earlier) >= COUNT_ATTEMPTS:
         return False
     chain = [*earlier, q]
     if not all(isinstance(a, dict) for a in earlier):
+        return False
+    if any(a.get("request") != caom_request(sector, rights) or a.get("url") != CAOM_URL
+           for a in earlier):  # fmt: skip
         return False
     if any(count_of_query(a, sector, rights) is not None for a in earlier):
         return False
@@ -657,8 +676,11 @@ def retries_ok(q: dict, sector: int, rights: str | None) -> bool:
         times = [(parse_utc(a["requested_utc"]), parse_utc(a["completed_utc"])) for a in chain]
     except (KeyError, ValueError, TypeError):
         return False
-    return all(t0 <= t1 for t0, t1 in times) and all(
-        times[k][1] <= times[k + 1][0] for k in range(len(times) - 1))  # fmt: skip
+    cut = parse_utc(RELEASE_CUTOFF_UTC)
+    wait = dt.timedelta(seconds=COUNT_WAIT_S)
+    return all(start <= end and start < cut for start, end in times) and all(
+        end + wait <= start
+        for (_, end), (start, _) in zip(times, times[1:], strict=False))  # fmt: skip
 
 
 def count_of_query(q: dict, sector: int, rights: str | None) -> int | None:
@@ -681,13 +703,28 @@ def checked_counts(queries: list[dict], sector: int) -> dict[str, tuple]:
     whose count checks (``count_of_query``), as ``(count, requested, completed)``; the times are
     None unless both parse and the request is not after the completion (a verified count with
     unusable times still counts as seen, but cannot time anything). The times are also None
-    unless the query's earlier attempts check (``retries_ok``; APPLY-V0519 item 4). A query that
-    does not check is left out."""
+    unless the query's earlier attempts check (``retries_ok``; APPLY-V0519 item 4). An earlier
+    attempt with a verified count above zero is seen first, with unusable times, so a repeat
+    after it can never hide it (Codex lock round 13, finding 2). A query that does not check is
+    left out."""
     got = {}
     for rights in ("PUBLIC", None):
         key = rights or "any"
         q = [x for x in queries if x.get("sector") == sector and x.get("rights") == key]
-        n = count_of_query(q[0], sector, rights) if len(q) == 1 else None
+        if len(q) != 1:
+            continue
+        earlier = q[0].get("earlier_attempts")
+        if isinstance(earlier, list):
+            for attempt in earlier:
+                if not isinstance(attempt, dict):
+                    continue
+                n = count_of_query(attempt, sector, rights)
+                if n is not None and n > 0:
+                    got[key] = (n, None, None)
+                    break
+            if key in got:
+                continue
+        n = count_of_query(q[0], sector, rights)
         if n is None:
             continue
         try:
@@ -1914,6 +1951,9 @@ def step_count(run: Run, poster=caom_post, sleep=time.sleep) -> dict:
     if not sectors:
         raise StepRefused("every priority sector has a public count: no more counts")
     queries = [count_query(s, r, run.now, poster, sleep) for s in sectors for r in ("PUBLIC", None)]
+    queries = [q for q in queries if q is not None]  # one not sent before the cutoff: left out
+    if not queries:
+        raise StepRefused("the release cutoff passed before any query was sent: no round")
     prev = done[-1]["step"] if done else "lock-record"
     body = {"sectors": sectors, "queries": queries, "definition": PUBLICLY_AVAILABLE}
     return run.write(count_step(len(done) + 1), body, prev=prev)
@@ -1925,10 +1965,16 @@ def step_eligibility(run: Run, getter=None, sleep=time.sleep) -> dict:
     the committed post-lock counts, each with its push run's time (None when there is not exactly
     one), each count's commit a descendant of, and not, its predecessor's (from the lock
     record's), and the sector's release query (``release_capture``, made now, metadata only;
-    checked by ``release_of_record``); bound to the last count."""
+    checked by ``release_of_record``); bound to the last count. Refused once the eligibility is
+    written or committed, before any request (Codex lock round 13, finding 4); each sector's
+    finished capture, its every attempt included, is kept under the run's cache before the next
+    sector's, and a restart of an unfinished eligibility step reuses it instead of a new request
+    (N6: a complete, verified answer is final, and the retry limit is not reset)."""
     from refute.selection.publication import fetch_push_runs  # noqa: PLC0415
 
     run.final()
+    if run.exists("eligibility") or run.committed(run.rel("eligibility")):
+        raise StepRefused("the eligibility is recorded: no supporting request is repeated")
     lock = run.lock()
     moment = _in_window(run)
     drn = drn_sectors(run.locked(lock, "drn"))
@@ -1947,7 +1993,15 @@ def step_eligibility(run: Run, getter=None, sleep=time.sleep) -> dict:
     out, dates = [], {}
     for s in SECTOR_PRIORITY:
         zwhy = zero_count_ok(zero, s, lock["timestamp_utc"])
-        dates[str(s)] = release_capture(s, moment, run.now, getter=getter, sleep=sleep)
+        kept = run.cache / "release-captures" / f"{s}.json"
+        if kept.is_file():  # a restart reuses a sector's finished capture: never repeated
+            dates[str(s)] = json.loads(kept.read_text(encoding="utf-8"))
+        else:
+            dates[str(s)] = release_capture(s, moment, run.now, getter=getter, sleep=sleep)
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            tmp = kept.with_suffix(".tmp")
+            tmp.write_text(json.dumps(dates[str(s)], sort_keys=True), encoding="utf-8")
+            tmp.replace(kept)
         rel = release_of_record(dates[str(s)], s)
         out.append(sector_eligibility(s, lock["timestamp_utc"], drn, zwhy, rounds, rel))
     witnesses = [{"step": r["step"], "push_utc": r["push_utc"]} for r in rounds]

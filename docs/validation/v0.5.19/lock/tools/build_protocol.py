@@ -335,8 +335,10 @@ def main() -> int:
       "without a whole answer (`capture`, section 4); a count body shorter than its declared "
       "length is a failed read (`read_body`; round 12, finding 1), and an HTTP error's TAP body "
       "is read in bounded chunks that are kept when a later read fails (`tap_get`; round 12, "
-      "finding 2). Items 1, 3 and 6 are records and the maintainer's choices, not rules of the "
-      "run.")  # fmt: skip
+      "finding 2). Codex lock round 13 (budget round 18) found the texts exactly APPLY items 2 "
+      "and 4 and the two transfer fixes right; its four findings on the retry and the supporting "
+      "request are applied (section 4). Items 1, 3 and 6 are records and the maintainer's "
+      "choices, not rules of the run.")  # fmt: skip
     w("")
     w("## 2. L1, σ_ref (binding; verbatim from the freeze review)")
     w("")
@@ -377,14 +379,20 @@ def main() -> int:
       f"socket operation at most {r.SOCKET_S:g} s; a body shorter than its declared length is a "
       "failed read (`read_body`). A query without a complete, verified answer is repeated "
       f"(`runner19.count_query`; APPLY-V0519 item 4): at most {r.COUNT_ATTEMPTS} attempts in all, "
-      f"{r.COUNT_WAIT_S} s apart, none started at or after the release cutoff; a verified answer "
+      f"{r.COUNT_WAIT_S} s apart; no request is sent unless the one clock reading taken right "
+      "before its POST, its recorded request time, is before the release cutoff (Codex lock round "
+      "13, finding 1): a query whose first attempt is not sent is left out of its round, and a "
+      "round with no query sent is refused; a verified answer "
       "is final; every earlier attempt is kept whole with the last one. A count is read only from a `COMPLETE` "
       "response whose `data` is exactly one row of exactly one non-negative integer "
       "(`caom_count_of`, never raising). A count is *checked* only if HTTP 200, its request is "
       "the locked one and it re-derives from the stored text (`count_of_query`); its times are "
       "usable only if its request time is not after its completion time and its earlier attempts "
-      f"check (fewer than {r.COUNT_ATTEMPTS}, none verified, each completed before the next was "
-      "requested: `retries_ok`) (`checked_counts`): a "
+      f"check (fewer than {r.COUNT_ATTEMPTS}, each of the same locked request and URL, none "
+      "verified; every attempt requested before the release cutoff, and each next one requested "
+      f"at least {r.COUNT_WAIT_S} s after the completion of the one before: `retries_ok`; Codex "
+      "lock round 13, finding 3) (`checked_counts`); an earlier attempt with a verified count "
+      "above zero is always seen, with unusable times (finding 2): a "
       "checked count with unusable times is still seen, but times nothing |")  # fmt: skip
     w(f"| Clock tolerance | {r.CLOCK_TOLERANCE_S} s between this machine's UTC and GitHub's push-run "
       "`created_at` (whole seconds), applied against eligibility; the first post-lock count waits "
@@ -488,7 +496,11 @@ def main() -> int:
       "each priority sector, the step sends `runner19.tap_release_query` (one aggregate query, no "
       f"rights filter) to MAST's CAOM TAP service (`{r.TAP_URL}`; `tap_release_url`, up to "
       f"{r.CAPTURE_ATTEMPTS} attempts as for every capture; only an attempt without a whole, "
-      "parsed answer is repeated, and the first whole answer is final: APPLY-V0519 item 4) and "
+      "parsed answer is repeated, and the first whole answer is final: APPLY-V0519 item 4; the "
+      "eligibility step is refused before any request once the eligibility is written or "
+      "committed, and each sector's finished capture, every attempt included, is kept under the "
+      "run's cache before the next sector's and reused, never requested again, if an unfinished "
+      "eligibility step is restarted: Codex lock round 13, finding 4) and "
       "keeps the answer's raw text with "
       "URL, UTC times, status and SHA-256; every attempt, a failed one included, keeps the bytes "
       "it received as base64 with their SHA-256 (finding 4). `tap_get` reads within the transfer "
@@ -937,7 +949,8 @@ def main() -> int:
       f"schema `{r.GAP_SCHEMA}`) for every gap of section 5, or the frame is unresolved. The Drive "
       "archive and `.cache/` were read by paths only; a content scan (`exposed_tics.py` without "
       "`--names-only`) could bound them.")  # fmt: skip
-    w("4. **At the lock:** the captures of section 4, the TOI table and TESS-EBs v1.0 as TIC "
+    w("4. **At the lock:** the literal limits label required by pool rule amendment 1 §4, the "
+      "captures of section 4, the TOI table and TESS-EBs v1.0 as TIC "
       "lists, the exposed-TIC inventory regenerated on the lock commit's parent with every gap "
       "disposed, and `scripts/ci_evidence.py <sha> --level full` on the exact implementation "
       "commit.")  # fmt: skip
