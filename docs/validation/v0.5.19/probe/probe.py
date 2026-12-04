@@ -31,6 +31,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 import zipfile
 import zlib
@@ -56,7 +57,8 @@ CONSOLIDATE, PART = 16_000_000, 32_000_000  # a unit's values are deduplicated, 
 CPU_CAP, STOP_AT = 3 * 3600.0, 0.8  # PROBE-V0519: at most 3 CPU-h; the run stops at 80 % of it
 BATCH_S = 25 * 60  # a batch submits work for at most 25 minutes, then drains
 B4_KINDS = ("numpy", "pickle")
-FAMILIES = ("A", "F", "I", "B")  # decimal text; float64; int64; 4-byte (B4 layers only)
+B4_BITS = 2**32  # the 4-byte family (B4 layers only) is kept in a bitmap of every uint32
+FAMILIES = ("A", "F", "I")  # decimal text; float64; int64 (sorted value parts per unit)
 GAP_SCHEMA = "refute-v0519-gap-disposition-1"
 B4_MAX, LOSS_MAX = 500_000_000, 0.20  # PROBE-V0519 item 3: 0.5 GB; 20 %
 RECORD_MAX = 100 * 2**20 - 2**16  # GitHub blocks a file above 100 MiB; 64 KiB left for a header
@@ -253,28 +255,74 @@ def i8(b: np.ndarray) -> np.ndarray:
     return np.concatenate(out) if out else EMPTY
 
 
-def b4(b: np.ndarray) -> np.ndarray:
-    """Every 4-byte window, both byte orders, any alignment, as an unsigned integer above 0."""
+def b4_windows(b: np.ndarray) -> np.ndarray:
+    """Every 4-byte window, both byte orders, any alignment, as an unsigned integer."""
     n = b.size
     if n < 4:
         return np.zeros(0, np.uint32)
     x = b.astype(np.uint32)
     le = x[: n - 3] | (x[1 : n - 2] << 8) | (x[2 : n - 1] << 16) | (x[3:] << 24)
     be = (x[: n - 3] << 24) | (x[1 : n - 2] << 16) | (x[2 : n - 1] << 8) | x[3:]
-    v = np.unique(np.concatenate((le, be)))
+    return np.concatenate((le, be))
+
+
+def b4(b: np.ndarray) -> np.ndarray:
+    """The distinct values above 0 of ``b4_windows``."""
+    v = np.unique(b4_windows(b))
     return v[v > 0]
+
+
+_BITMAPS: dict = {}
+
+
+def worker_bitmap(bdir: Path) -> np.memmap:
+    """This worker's 2**32-bit bitmap of the 4-byte family (a file in ``bdir``, one per process
+    and thread, so no two writers share one): value v is byte v >> 3, bit v & 7."""
+    key = (os.getpid(), threading.get_ident(), str(bdir))
+    bm = _BITMAPS.get(key)
+    if bm is None:
+        bdir.mkdir(parents=True, exist_ok=True)
+        path = bdir / f"{os.getpid()}-{threading.get_ident()}.u8"
+        mode = "r+" if path.exists() else "w+"
+        bm = _BITMAPS[key] = np.memmap(path, dtype=np.uint8, mode=mode, shape=(B4_BITS // 8,))
+    return bm
+
+
+def close_bitmaps() -> None:
+    for bm in _BITMAPS.values():
+        bm.flush()
+    _BITMAPS.clear()
+
+
+def set_b4(bm: np.ndarray, v: np.ndarray) -> None:
+    """Values into the bitmap without sorting: one pass per bit position, so that repeated
+    indices all write the same byte value."""
+    v = v[v > 0]
+    low = (v & np.uint32(7)).astype(np.uint8)
+    idx = (v >> np.uint32(3)).astype(np.int64)
+    for k in range(8):
+        sel = idx[low == k]
+        if sel.size:
+            bm[sel] |= np.uint8(1 << k)
 
 
 class Acc:
     """A unit's values by family, deduplicated and spilled to part files, so that a worker's
-    memory stays bounded whatever the data. A part is sorted, delta-encoded and compressed."""
+    memory stays bounded whatever the data. A part is sorted, delta-encoded and compressed. The
+    4-byte family goes to the worker's bitmap in ``bdir`` instead."""
 
-    def __init__(self, units_dir: Path, uid: str) -> None:
+    def __init__(self, units_dir: Path, uid: str, bdir: Path | None = None) -> None:
         self.dir, self.uid = units_dir, uid
+        self.bdir = units_dir.parent / "b4map" if bdir is None else bdir
         self.buf = {f: [] for f in FAMILIES}
         self.n = dict.fromkeys(FAMILIES, 0)
         self.parts: list[list[str]] = []
         self.written = dict.fromkeys(FAMILIES, 0)
+        self.b4_bytes = 0
+
+    def add_b4(self, b: np.ndarray) -> None:
+        set_b4(worker_bitmap(self.bdir), b4_windows(b))
+        self.b4_bytes += b.size
 
     def add(self, f: str, arr: np.ndarray) -> None:
         if not arr.size:
@@ -305,6 +353,8 @@ class Acc:
     def close(self) -> list[list[str]]:
         for f in FAMILIES:
             self.flush(f)
+        if self.b4_bytes:
+            worker_bitmap(self.bdir).flush()
         return self.parts
 
 
@@ -330,7 +380,7 @@ def scan(buf: bytes, first: bool, last: bool, with_b4: bool, acc: Acc, long: Cou
     acc.add("F", f8(b))
     acc.add("I", i8(b))
     if with_b4:
-        acc.add("B", b4(b))
+        acc.add_b4(b)
 
 
 def scan_name(name: str, ctx: Ctx) -> None:
@@ -1019,6 +1069,13 @@ def rehash_ok(meta: dict) -> bool:
 def run(state: Path, cap_s: float = CPU_CAP, pool=cf.ProcessPoolExecutor, limits=limits_now) -> int:
     """Every unit of the plan, then of the git plan, in batches; stops at 80 % of the CPU cap.
     Exit 0 complete, 2 error, 3 stopped at the cap."""
+    try:
+        return _run(state, cap_s, pool, limits)
+    finally:
+        close_bitmaps()
+
+
+def _run(state: Path, cap_s: float, pool, limits) -> int:
     p = json.loads((state / "plan.json").read_text(encoding="utf-8"))
     status = state / "status.json"
     c0, w0 = time.process_time(), time.time()
@@ -1261,6 +1318,14 @@ def merge(state: Path, out: Path, digits: int = DIGITS, gaps: int | None = None,
             if f in ("F", "I"):
                 set_bits(bm_x, v, limit)
             del v
+    bitmaps = sorted((state / "b4map").glob("*.u8")) if (state / "b4map").exists() else []
+    for f in bitmaps:
+        mm = np.memmap(f, dtype=np.uint8, mode="r")
+        n = min(mm.size, bm_u.size)
+        for i in range(0, n, 2**26):
+            j = min(n, i + 2**26)
+            bm_u[i:j] |= mm[i:j]
+        del mm
     mu, maf = count_digits(bm_u, digits), count_digits(bm_af, digits)
     mx = count_digits(bm_x, digits)
     del bm_af, bm_x
@@ -1327,7 +1392,8 @@ def merge(state: Path, out: Path, digits: int = DIGITS, gaps: int | None = None,
         "eight_byte_set_by_digits": {str(d): c for d, c in mx.items()},
         "set_size": {"decimal_utf16_float64": sum(maf.values()), "all_forms": sum(mu.values()),
                      "eight_byte": sum(mx.values())},
-        "B4": {"distinct_content_bytes": b4_distinct, "gross_bytes": b4_gross},
+        "B4": {"distinct_content_bytes": b4_distinct, "gross_bytes": b4_gross,
+               "worker_bitmaps": len(bitmaps)},
         "loss_all_forms": {str(d): v for d, v in loss.items()},
         "loss_decimal_utf16_float64": {str(d): v for d, v in loss_af.items()},
         "frozen": {"plain_bytes": plain, "single_record_fits": plain <= RECORD_MAX,

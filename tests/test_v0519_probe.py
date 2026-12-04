@@ -69,7 +69,7 @@ def test_decimal_runs_strip_zeros_and_skip_long_runs(tmp_path):
     assert {12, 9876543210, 7} <= vals["A"]
     assert not vals["A"] & {1234567890, 2345678901, 0}
     assert dict(ctx.long) == {11: 1}
-    assert vals["F"] == vals["I"] == vals["B"] == set()
+    assert vals["F"] == vals["I"] == set()
 
 
 def test_utf16_both_orders(tmp_path):
@@ -90,9 +90,42 @@ def test_float64_int64_and_four_byte_forms(tmp_path):
     vals, _ = scan_bytes(tmp_path, data)
     assert {123456789, 2345678} <= vals["F"]
     assert {987654321, 8765432} <= vals["I"]
-    assert vals["B"] == set()
     v = probe.b4(np.frombuffer(struct.pack("<I", 4000000000) + struct.pack(">I", 77), np.uint8))
     assert {4000000000, 77} <= set(v.tolist())
+
+
+def bitmap_values(bdir: Path, limit: int) -> set[int]:
+    out = set()
+    for f in sorted(bdir.glob("*.u8")):
+        arr = np.fromfile(f, dtype=np.uint8)
+        for i in np.flatnonzero(arr):
+            out |= {int(i) * 8 + k for k in range(8) if arr[i] >> k & 1 and int(i) * 8 + k < limit}
+    return out
+
+
+def windows(data: bytes) -> set[int]:
+    out = set()
+    for i in range(len(data) - 3):
+        out |= {int.from_bytes(data[i : i + 4], "little"), int.from_bytes(data[i : i + 4], "big")}
+    return out - {0}
+
+
+def test_four_byte_family_only_in_numpy_and_pickle_layers(tmp_path):
+    data = b"\x93NUMPY\x01\x00" + struct.pack("<I", 4242) + struct.pack(">I", 977)
+    acc = probe.Acc(tmp_path / "u", "t")
+    ctx = probe.Ctx(tmp_path / "tmp", acc)
+    probe.layer(probe.Src("x.npy", data=data), 0, ctx, top=True)
+    acc.close()
+    probe.close_bitmaps()
+    assert ctx.b4 == len(data)
+    got = bitmap_values(tmp_path / "b4map", 2**32)
+    assert got == windows(data)
+    assert {4242, 977} <= got
+    acc = probe.Acc(tmp_path / "v", "t", bdir=tmp_path / "b4text")
+    ctx = probe.Ctx(tmp_path / "tmp", acc)
+    probe.layer(probe.Src("x.bin", data=b"\x00\x01" + data[8:]), 0, ctx, top=True)
+    acc.close()
+    assert ctx.b4 == 0 and not (tmp_path / "b4text").exists()
 
 
 def test_chunk_boundary_values_found_once(tmp_path, monkeypatch):
@@ -207,23 +240,32 @@ def test_git_objects_read_and_guarded_blobs_never_requested(tmp_path):
 
 def test_merge_counts_frozen_size_and_rule(tmp_path):
     root, state = tmp_path / "root", tmp_path / "probe" / "state"
-    make_root(
-        root, {"a.txt": b"12 345 6789 12345 999999 1000000\n", "b.bin": struct.pack("<d", 4321.0)}
-    )
+    npy = b"\x93NUMPY\x01\x00" + struct.pack("<I", 4242)
+    files = {"a.txt": b"12 345 6789 12345 999999 1000000\n", "b.bin": struct.pack("<d", 4321.0),
+             "c.npy": npy}  # fmt: skip
+    make_root(root, files)
     probe.plan(state, [("cache", str(root))], [str(state.parent)], git_dirs=[])
     assert probe.run(state, pool=threads, limits=lambda: (2, 1)) == 0
     res = probe.merge(state, tmp_path / "out.json", digits=6, gaps=5, pack=0)
-    names = [str(root / n).replace("\\", "/") for n in ("a.txt", "b.bin")]
-    want = {12, 345, 6789, 12345, 999999, 4321}
-    want |= {int(x) for n in names for x in re.findall(r"[0-9]+", n) if 0 < int(x) < 10**6}
+    names = [str(root / n).replace("\\", "/") for n in files]
+    af = {12, 345, 6789, 12345, 999999, 4321}
+    af |= {int(x) for n in names for x in re.findall(r"[0-9]+", n) if 0 < int(x) < 10**6}
+    eight = set()
+    for data in files.values():
+        b = np.frombuffer(data, np.uint8)
+        eight |= {int(v) for v in np.concatenate((probe.f8(b), probe.i8(b))) if v < 10**6}
+    want = af | eight | {v for v in windows(npy) if v < 10**6}
+    assert 4242 in want
     by_d = {str(d): sum(1 for v in want if len(str(v)) == d) for d in range(1, 7)}
     assert res["M_d_all_forms"] == by_d
-    assert res["eight_byte_set_by_digits"]["4"] == 1
+    assert res["eight_byte_set_by_digits"] == {
+        str(d): sum(1 for v in eight if len(str(v)) == d) for d in range(1, 7)
+    }
+    assert res["B4"]["distinct_content_bytes"] == len(npy)
     text = (json.dumps({"gap": "catch-all", "kind": "bounded", "schema": probe.GAP_SCHEMA,
                         "tics": sorted(want)}, indent=1) + "\n").encode()  # fmt: skip
     assert res["frozen"]["plain_bytes"] == res["frozen"]["zlib6_plain_read"] == len(text)
     assert res["frozen"]["zlib6_bytes"] == len(zlib.compress(text, 6))
-    assert res["B4"]["distinct_content_bytes"] == 0
     assert res["rule"]["result"] == "CONTINUE"
     assert res["labels"] == ["exploratory", "method_status: not_validated"]
 

@@ -69,7 +69,7 @@ state folder and deleted as soon as it is read.
 | A, decimal | maximal runs of ASCII digits, leading zeros stripped; the same in UTF-16 LE and BE at both alignments (in a chunk that holds a NUL byte); a decimal mantissa with an exponent (`1.2345e+08`) when its value is an integer; every path and archive member name, as UTF-8. A run of more than 10 significant digits is counted by length (11 to 19, 20 or more), not kept. |
 | F, float64 | every 8-byte window, both byte orders, any alignment, whose IEEE value is an integer in range |
 | I, int64 | every 8-byte window, both byte orders, any alignment, whose integer value is in range |
-| B, 4-byte | every 4-byte window, both byte orders, any alignment, value above 0, only in layers whose format is numpy or pickle |
+| B, 4-byte | every 4-byte window, both byte orders, any alignment, value above 0, only in layers whose format is numpy or pickle; kept in one 2^32-bit bitmap per worker (see the amendment below) |
 
 A layer is read in chunks of 32 MiB, with 4 KiB carried into the next chunk, so a run or a window
 across a chunk boundary is read whole.
@@ -90,8 +90,8 @@ across a chunk boundary is read whole.
 - wall time and CPU of the run and of the merge.
 
 Nothing else is written: no value, no list of paths. The working state (each unit's sorted value
-set, under `.cache/v0519dp/state/`) is never committed or printed, and it is deleted after the
-merge; the deleted paths are listed.
+sets and the workers' 4-byte bitmaps, under `.cache/v0519dp/state/`) is never committed or
+printed, and it is deleted after the merge; the deleted paths are listed.
 
 **Machine.** Python from `.venv` only; launched through `scripts/launch_pinned.ps1` (processors
 8 to 31, processors 0 to 7 left free, priority BelowNormal). Workers: 10 on weekdays from 08:00 to
@@ -132,3 +132,17 @@ Applied mechanically by `probe.decide` inside `probe.py merge`:
 
 **CONTINUE** if 1, 2 and 3 all hold; otherwise **STOP**. A probe stopped at the CPU cap or by an
 error gives no result, and the agent stops for the maintainer.
+
+## Amendment before any run (2026-12-04)
+
+Made after the rule commit `0d3dde74a5001e835d7cf752c185add19869013d` and before the probe read
+any real data (no plan, no run). A benchmark of the kernel on synthetic bytes only (64 MiB each of
+random bytes, digit-rich text, a float64 array read as a NumPy layer, and zlib output) gave 52, 84,
+4,563 and 52 s of CPU per GiB: the 4-byte family, sorted per chunk and stored per unit, would
+have used up the 3 CPU-h cap with a few GiB of NumPy layers. The 4-byte family is now kept in one
+2^32-bit bitmap per worker process (a file in the state folder, set without sorting) and OR-ed
+into U at the merge; the same benchmark then gives 156 s of CPU per GiB for the NumPy layer.
+Nothing else changes: not the roots, the guard, the encodings, what is reported or the decision
+rule. One consequence: a unit read again (its content changed between two invocations, or it
+failed part way) leaves in the bitmap the 4-byte values it read the first time, so U can only
+grow, by values the archive held when they were read.
