@@ -1,5 +1,5 @@
-"""v0.5.19 (#218, #224, blocks DG to DJ): the runner of the lock's L3 and L4
-(``docs/validation/v0.5.19/tools/runner19.py``, schema ``refute-v0519-runner-7``), on synthetic
+"""v0.5.19 (#218, #224, blocks DG to DL): the runner of the lock's L3 and L4
+(``docs/validation/v0.5.19/tools/runner19.py``, schema ``refute-v0519-runner-9``), on synthetic
 data only: no network (every transfer, capture, count query, TAP release query and GitHub call is
 a fake), no real light curve, no target list, no F1 call (the scorer is a fake). The real inputs
 read are the
@@ -91,7 +91,8 @@ def test_the_locked_parameters_are_consistent():
     assert r.abandon_line(LC) == "ABANDON-V0519 " + LC
     assert not hasattr(r, "control_product") and not hasattr(r, "step_close")  # removed (item 4)
     assert "anonymous public API" in r.PUBLICLY_AVAILABLE and "PUBLIC" in r.PUBLICLY_AVAILABLE
-    assert r.SCHEMA == "refute-v0519-runner-8"
+    assert r.SCHEMA == "refute-v0519-runner-9"
+    assert r.COUNT_ATTEMPTS == r.CAPTURE_ATTEMPTS and r.COUNT_WAIT_S == 60  # APPLY-V0519 item 4
     assert "t_obs_release" in r.RELEASE_EVIDENCE and "strictly after the lock commit's push" in (
         r.RELEASE_EVIDENCE) and "does not date the release" in r.RELEASE_EVIDENCE  # fmt: skip
     assert "not compared with the counts' times" in r.RELEASE_EVIDENCE  # amendment 1, section 3
@@ -705,6 +706,178 @@ def test_caom_query_records_the_response_and_never_raises():
 
     q = r.caom_query(110, None, lambda: next(times), cut_error)
     assert q["status"] == 503 and q["response_text"] == "bus" and q["count"] is None
+
+
+class FakeSock:
+    """A socket whose stream is ``raw`` (an HTTP/1.1 response, head and body)."""
+
+    def __init__(self, raw: bytes):
+        self.f = io.BytesIO(raw)
+
+    def makefile(self, *_a, **_k):
+        return self.f
+
+
+def http_response(body: bytes, declared: int | None = None, status: int = 200):
+    """A real ``http.client.HTTPResponse`` with ``body`` and a declared Content-Length."""
+    n = len(body) if declared is None else declared
+    head = f"HTTP/1.1 {status} X\r\nContent-Length: {n}\r\n\r\n".encode()
+    resp = http.client.HTTPResponse(FakeSock(head + body))
+    resp.begin()
+    return resp
+
+
+def test_read_body_refuses_a_body_shorter_than_its_declared_length():
+    """Codex lock round 12, finding 1: ``HTTPResponse.read1`` returns no bytes at a premature end
+    of a declared body; a whole count answer cut short of its Content-Length is a failed read."""
+    body = caom_text(0).encode()
+    assert r.read_body(http_response(body)) == body
+    with pytest.raises(r.BodyReadError) as exc:
+        r.read_body(http_response(body, declared=len(body) + 10))
+    assert exc.value.partial == body and "declared" in str(exc.value)
+    assert r.caom_count_of(body) == 0  # the cut answer parses: only the length shows it is cut
+
+    def poster(url, data, timeout):
+        return 200, r.read_body(http_response(body, declared=len(body) + 10))
+
+    q = r.caom_query(110, "PUBLIC", lambda: r.parse_utc(A1), poster)
+    assert q["count"] is None and q["why"].startswith("BodyReadError")
+    assert q["response_text"] == body.decode() and r.count_of_query(q, 110, "PUBLIC") is None
+
+    def err(url, data, timeout):
+        raise urllib.error.HTTPError(url, 503, "busy", {},
+                                     http_response(b"busy", declared=9, status=503))  # fmt: skip
+
+    e = r.caom_query(110, None, lambda: r.parse_utc(A1), err)
+    assert e["status"] == 503 and e["response_text"] == "busy"
+
+
+class ChunkThenTimeout(io.BytesIO):
+    """An error body that yields one 4-byte chunk, then times out with no partial bytes."""
+
+    def read1(self, n=-1):
+        if self.tell():
+            raise TimeoutError("timed out")
+        return super().read1(4)
+
+
+def test_an_http_error_tap_body_keeps_the_chunks_received():
+    """Codex lock round 12, finding 2: an HTTP error's TAP body is read in chunks, and a chunk
+    received before a later failure is kept with its digest."""
+
+    def err(req, timeout):
+        raise urllib.error.HTTPError(U, 503, "busy", {}, ChunkThenTimeout(b"busy page"))
+
+    e = r.tap_get(U, 10.0, opener=err, clock=lambda: 0.0)
+    assert e["status"] == 503 and e["why"] == "HTTP 503" and e["data"] is None
+    assert e["response_bytes"] == b"busy" and e["inbound"] == 4
+    times = iter([IN_WINDOW + dt.timedelta(seconds=k) for k in range(2 * r.CAPTURE_ATTEMPTS)])
+    rec = r.release_capture(110, M0, lambda: next(times), sleep=noop,
+                            getter=lambda u, d: r.tap_get(u, 10.0, opener=err,
+                                                          clock=lambda: 0.0))  # fmt: skip
+    att = rec["capture"]["attempts"][0]
+    assert base64.b64decode(att["response_base64"]) == b"busy"
+    assert att["sha256"] == hashlib.sha256(b"busy").hexdigest()
+
+
+def ticking(start: str = A1):
+    """A clock that advances one second per reading, and a sleep that advances it."""
+    t = [r.parse_utc(start)]
+
+    def now():
+        t[0] += dt.timedelta(seconds=1)
+        return t[0]
+
+    def sleep(s):
+        t[0] += dt.timedelta(seconds=s)
+
+    return now, sleep, t
+
+
+def scripted(*answers):
+    """A count poster that gives ``answers`` in turn (an exception is raised)."""
+    it = iter(answers)
+
+    def poster(url, body, timeout):
+        a = next(it)
+        if isinstance(a, BaseException):
+            raise a
+        return a
+
+    return poster
+
+
+def test_a_count_query_repeats_only_until_a_verified_answer():
+    """APPLY-V0519 item 4 (N6): an attempt without a complete, verified answer is repeated within
+    the retry limit; a verified answer, zero included, is final."""
+    now, sleep, _t = ticking()
+    ok0 = (200, caom_text(0).encode())
+    q = r.count_query(110, "PUBLIC", now, scripted(ok0), sleep)
+    assert q["count"] == 0 and q["earlier_attempts"] == []  # final at once: never repeated
+    busy = urllib.error.HTTPError(U, 503, "busy", {}, io.BytesIO(b"busy"))
+    cut = http.client.IncompleteRead(b'{"sta', 9)
+    q = r.count_query(110, "PUBLIC", now, scripted(busy, cut, (200, b"<html>"), ok0), sleep)
+    whys = [a["why"] for a in q["earlier_attempts"]]
+    assert q["count"] == 0 and len(whys) == 3 and whys[0] == "HTTP 503"
+    assert whys[1].startswith("IncompleteRead") and whys[2] is None  # a 200 that is no count
+    assert q["earlier_attempts"][2]["response_text"] == "<html>"
+    got = r.checked_counts([q], 110)
+    assert got["PUBLIC"][0] == 0 and got["PUBLIC"][1] == r.parse_utc(q["requested_utc"])
+    first = r.parse_utc(q["earlier_attempts"][0]["completed_utc"])
+    second = r.parse_utc(q["earlier_attempts"][1]["requested_utc"])
+    assert second - first >= dt.timedelta(seconds=r.COUNT_WAIT_S)
+    q = r.count_query(110, None, now, scripted(*[busy] * r.COUNT_ATTEMPTS), sleep)
+    assert q["count"] is None and len(q["earlier_attempts"]) == r.COUNT_ATTEMPTS - 1
+    assert r.checked_counts([q], 110) == {}
+    now, sleep, t = ticking(r.RELEASE_CUTOFF_UTC)  # no attempt starts at or after the cutoff
+    t[0] -= dt.timedelta(seconds=r.COUNT_WAIT_S + 2)
+    q = r.count_query(110, None, now, scripted(busy, ok0), sleep)
+    assert q["count"] is None and q["earlier_attempts"] == []
+
+
+def test_a_retry_record_that_does_not_check_times_nothing():
+    """A verified count whose earlier attempts do not check (too many, a verified one repeated,
+    out of order) still counts as seen but cannot time anything (``retries_ok``)."""
+    now, sleep, _t = ticking()
+    busy = urllib.error.HTTPError(U, 503, "busy", {}, io.BytesIO(b"busy"))
+    q = r.count_query(110, "PUBLIC", now, scripted(busy, (200, caom_text(3).encode())), sleep)
+    assert r.retries_ok(q, 110, "PUBLIC") and r.checked_counts([q], 110)["PUBLIC"][1] is not None
+    verified = query(110, "PUBLIC", 0, A1)
+    for edit in (
+        lambda x: x.update(earlier_attempts=x["earlier_attempts"] * r.COUNT_ATTEMPTS),
+        lambda x: x["earlier_attempts"].append(verified),
+        lambda x: x["earlier_attempts"][0].update(completed_utc=x["completed_utc"]),
+        lambda x: x["earlier_attempts"][0].update(requested_utc=None),
+        lambda x: x.update(earlier_attempts={"a": 1}),
+        lambda x: x.update(earlier_attempts=[1]),
+    ):
+        bad = copy.deepcopy(q)
+        edit(bad)
+        assert not r.retries_ok(bad, 110, "PUBLIC")
+        assert r.checked_counts([bad], 110)["PUBLIC"] == (3, None, None)
+
+
+def test_a_count_round_repeats_a_failed_query_and_the_bracket_holds(tmp_path):
+    w = RunWorld(tmp_path, released={110: r.parse_utc(A2), 111: r.parse_utc(A2)})
+    r.step_lock_record(w.run, LC)
+    calls = []
+
+    def flaky(url, body, timeout):  # the first query of each round fails once
+        calls.append(w.clock[0])
+        if len(calls) in (1, 6):
+            raise TimeoutError("slow")
+        return w.poster(url, body, timeout)
+
+    for t in (A1, A2):
+        w.clock[0] = r.parse_utc(t)
+        r.step_count(w.run, poster=flaky, sleep=w.sleep)
+    assert len(calls) == 10 and calls[1] - calls[0] == dt.timedelta(seconds=r.COUNT_WAIT_S)
+    c1 = w.run.load("count-001")
+    assert [len(q["earlier_attempts"]) for q in c1["queries"]] == [1, 0, 0, 0]
+    assert c1["queries"][0]["earlier_attempts"][0]["why"] == "TimeoutError: slow"
+    w.clock[0] = IN_WINDOW
+    el = r.step_eligibility(w.run, getter=w.getter)
+    assert el["eligible"] == [110, 111]
 
 
 @pytest.mark.parametrize(

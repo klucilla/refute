@@ -38,6 +38,13 @@ the sector unresolved (2); a missing pre-lock zero is unresolved, not "not eligi
 byte received is kept, a failed answer's and a failed read's included (4: ``read_body``,
 ``tap_get``'s ``response_bytes``, ``capture``'s ``response_base64``); a digit string too long to
 convert is no parse, and a declared length with leading zeros is accepted when equal (5).
+Revision 11 (block DL, APPLY-V0519, #218 comment 7410725904, items 4 and 5; schema
+``refute-v0519-runner-9``): a count query without a complete, verified answer is repeated within
+the locked retry limit, and a verified answer is final (``count_query``, ``retries_ok``: the N6
+sentence of pool rule amendment 1, §3); Codex lock round 12's two runner findings are fixed: a
+body shorter than its declared length is a failed read (``read_body``, finding 1), and an HTTP
+error's TAP body is read in bounded chunks that are kept when a later read fails (``tap_get``,
+finding 2).
 
 - **L3, the read.** The locked parameters below; ``count_of_query``, ``zero_count_ok``,
   ``observation`` and ``sector_eligibility`` (the pool rule, section 2); ``list_versions`` and
@@ -84,7 +91,7 @@ import harness19 as h  # noqa: E402  (refuses at import unless its pinned files 
 sc, sp = h.sc, h.sp
 ROOT = h.ROOT
 LABELS = ["exploratory", "method_status: not_validated"]
-SCHEMA = "refute-v0519-runner-8"
+SCHEMA = "refute-v0519-runner-9"
 
 # --- L3: the locked parameters ------------------------------------------------------------------
 PATH = 2  # ADOPT-V0519: Path 2 (L2)
@@ -114,6 +121,11 @@ CAPTURE_WINDOW_S = 24 * 3600  # a capture starts and completes within 24 h after
 CAPTURE_ATTEMPTS = 6
 CAPTURE_WAIT_S = 3600
 CAPTURE_BYTES_BOUND = 64_000_000
+# APPLY-V0519 item 4 (N6): a count query without a complete, verified answer is repeated, at most
+# COUNT_ATTEMPTS attempts in all, COUNT_WAIT_S apart, none started at or after the release cutoff;
+# a complete, verified answer is final (``count_query``).
+COUNT_ATTEMPTS = CAPTURE_ATTEMPTS
+COUNT_WAIT_S = 60
 FETCH_ATTEMPTS = 3  # per product and read; then a stop
 FETCH_WAITS_S = (60, 300)
 STOPS_PER_TIC = (
@@ -415,6 +427,21 @@ def tap_get(url: str, deadline: float, *, bound: int = TAP_BYTES_BOUND, opener=N
         if isinstance(partial, (bytes, bytearray)):
             buf.extend(partial[: max(0, bound + 1 - len(buf))])
 
+    def read_into(r) -> None:
+        """``r``'s body into ``buf`` in bounded chunks, the deadline checked before each one, so
+        a failure keeps every chunk already received (the answer's and an HTTP error's alike;
+        Codex lock round 12, finding 2)."""
+        read = getattr(r, "read1", None) or r.read
+        while len(buf) <= bound:
+            if clock() >= deadline:
+                raise TimeoutError("the total deadline passed")
+            chunk = read(min(CHUNK, bound + 1 - len(buf)))
+            if not chunk:
+                break
+            buf.extend(chunk)
+        if clock() >= deadline:
+            raise TimeoutError("the total deadline passed")
+
     try:
         left = deadline - clock()
         if left <= 0:
@@ -424,20 +451,11 @@ def tap_get(url: str, deadline: float, *, bound: int = TAP_BYTES_BOUND, opener=N
             out["status"] = int(getattr(resp, "status", 0) or resp.getcode())
             out["last_modified"] = resp.headers.get("Last-Modified")
             out["declared"] = resp.headers.get("Content-Length")
-            read = getattr(resp, "read1", None) or resp.read
-            while len(buf) <= bound:
-                if clock() >= deadline:
-                    raise TimeoutError("the total deadline passed")
-                chunk = read(min(CHUNK, bound + 1 - len(buf)))
-                if not chunk:
-                    break
-                buf += chunk
-            if clock() >= deadline:
-                raise TimeoutError("the total deadline passed")
+            read_into(resp)
     except urllib.error.HTTPError as exc:
         out["status"], out["why"] = int(exc.code), f"HTTP {exc.code}"
         try:
-            buf += exc.read(bound + 1)
+            read_into(exc)
         except Exception as exc2:  # noqa: BLE001 (keep a truncated read's bytes)
             keep_partial(exc2)
     except Exception as exc:  # noqa: BLE001 (any transfer problem is recorded, never consumed)
@@ -538,8 +556,12 @@ class BodyReadError(Exception):
 def read_body(resp) -> bytes:
     """A response body read to its end in ``CHUNK``-sized reads. A failed read raises
     ``BodyReadError`` carrying every byte received, a truncated read's own partial bytes included
-    (Codex lock round 11, finding 4)."""
+    (Codex lock round 11, finding 4). ``http.client.HTTPResponse.read1`` returns no bytes at a
+    premature end of a body with a declared length instead of raising, so the bytes received must
+    equal the length the response declared before the first read (``resp.length``), or the read
+    fails the same way (Codex lock round 12, finding 1)."""
     buf = bytearray()
+    expected = getattr(resp, "length", None)
     read = getattr(resp, "read1", None) or resp.read
     try:
         while chunk := read(CHUNK):
@@ -549,6 +571,9 @@ def read_body(resp) -> bytes:
         if isinstance(partial, (bytes, bytearray)):
             buf += partial
         raise BodyReadError(f"{type(exc).__name__}: {exc}", bytes(buf)) from exc
+    if isinstance(expected, int) and not isinstance(expected, bool) and len(buf) != expected:
+        raise BodyReadError(f"incomplete body: {len(buf)} bytes of a declared {expected}",
+                            bytes(buf))  # fmt: skip
     return bytes(buf)
 
 
@@ -598,6 +623,44 @@ def caom_query(sector: int, rights: str | None, now: Callable[[], dt.datetime] =
     return out
 
 
+def count_query(sector: int, rights: str | None, now: Callable[[], dt.datetime] = utc_now,
+                poster=caom_post, sleep: Callable[[float], None] = time.sleep) -> dict:  # fmt: skip
+    """APPLY-V0519 item 4 (N6): ``caom_query`` repeated only while it returns no complete,
+    verified answer (``count_of_query`` is None: a timeout, a connection error, a non-200 status,
+    a truncated or unparsed body), at most COUNT_ATTEMPTS attempts in all, COUNT_WAIT_S apart, and
+    none started at or after the release cutoff. A verified answer is final and never repeated.
+    Returns the last attempt, with every earlier attempt kept whole in ``earlier_attempts``."""
+    cut = parse_utc(RELEASE_CUTOFF_UTC)
+    q, earlier = caom_query(sector, rights, now, poster), []
+    while count_of_query(q, sector, rights) is None and len(earlier) + 1 < COUNT_ATTEMPTS:
+        sleep(COUNT_WAIT_S)
+        if now() >= cut:
+            break
+        earlier.append(q)
+        q = caom_query(sector, rights, now, poster)
+    return q | {"earlier_attempts": earlier}
+
+
+def retries_ok(q: dict, sector: int, rights: str | None) -> bool:
+    """A recorded query's earlier attempts (``count_query``) check: a list of fewer than
+    COUNT_ATTEMPTS attempts, none with a verified count (a verified answer is final), each
+    requested not after its completion and completed not after the next attempt was requested."""
+    earlier = q.get("earlier_attempts", [])
+    if not isinstance(earlier, list) or len(earlier) >= COUNT_ATTEMPTS:
+        return False
+    chain = [*earlier, q]
+    if not all(isinstance(a, dict) for a in earlier):
+        return False
+    if any(count_of_query(a, sector, rights) is not None for a in earlier):
+        return False
+    try:
+        times = [(parse_utc(a["requested_utc"]), parse_utc(a["completed_utc"])) for a in chain]
+    except (KeyError, ValueError, TypeError):
+        return False
+    return all(t0 <= t1 for t0, t1 in times) and all(
+        times[k][1] <= times[k + 1][0] for k in range(len(times) - 1))  # fmt: skip
+
+
 def count_of_query(q: dict, sector: int, rights: str | None) -> int | None:
     """A recorded count query's count, or None unless it checks: the locked request and URL, HTTP
     200, the stored response text's SHA-256, and the count re-derived from that text equal to the
@@ -617,8 +680,9 @@ def checked_counts(queries: list[dict], sector: int) -> dict[str, tuple]:
     """A round's checked counts for ``sector`` by rights (``PUBLIC``, ``any``): each one query
     whose count checks (``count_of_query``), as ``(count, requested, completed)``; the times are
     None unless both parse and the request is not after the completion (a verified count with
-    unusable times still counts as seen, but cannot time anything). A query that does not check
-    is left out."""
+    unusable times still counts as seen, but cannot time anything). The times are also None
+    unless the query's earlier attempts check (``retries_ok``; APPLY-V0519 item 4). A query that
+    does not check is left out."""
     got = {}
     for rights in ("PUBLIC", None):
         key = rights or "any"
@@ -630,7 +694,8 @@ def checked_counts(queries: list[dict], sector: int) -> dict[str, tuple]:
             t0, t1 = parse_utc(q[0]["requested_utc"]), parse_utc(q[0]["completed_utc"])
         except (KeyError, ValueError, TypeError):
             t0 = t1 = None
-        got[key] = (n, t0, t1) if t0 is not None and t0 <= t1 else (n, None, None)
+        usable = t0 is not None and t0 <= t1 and retries_ok(q[0], sector, rights)
+        got[key] = (n, t0, t1) if usable else (n, None, None)
     return got
 
 
@@ -1829,7 +1894,8 @@ def count_steps(run: Run) -> list[dict]:
 def step_count(run: Run, poster=caom_post, sleep=time.sleep) -> dict:
     """ELIG-V0519 item 1 (b) and (c): one round of count-only queries (``caom_query``, PUBLIC
     and with no rights filter) for each priority sector without a checked public count yet,
-    committed and pushed as the next ``count-NNN`` step; it first waits until CLOCK_TOLERANCE_S
+    committed and pushed as the next ``count-NNN`` step, each query repeated only while it has no
+    complete, verified answer (``count_query``); it first waits until CLOCK_TOLERANCE_S
     after the lock timestamp. Refused once the eligibility is written or at or after the release
     cutoff (a later count is no evidence)."""
     run.final()
@@ -1847,7 +1913,7 @@ def step_count(run: Run, poster=caom_post, sleep=time.sleep) -> dict:
     sectors = [s for s in SECTOR_PRIORITY if s not in public]
     if not sectors:
         raise StepRefused("every priority sector has a public count: no more counts")
-    queries = [caom_query(s, r, run.now, poster) for s in sectors for r in ("PUBLIC", None)]
+    queries = [count_query(s, r, run.now, poster, sleep) for s in sectors for r in ("PUBLIC", None)]
     prev = done[-1]["step"] if done else "lock-record"
     body = {"sectors": sectors, "queries": queries, "definition": PUBLICLY_AVAILABLE}
     return run.write(count_step(len(done) + 1), body, prev=prev)

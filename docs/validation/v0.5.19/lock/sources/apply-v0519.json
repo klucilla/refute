@@ -1,0 +1,14 @@
+{
+ "schema": "refute-v0519-approval-record-1",
+ "url": "https://github.com/klucilla/refute/issues/218#issuecomment-7410725904",
+ "api_url": "https://api.github.com/repos/klucilla/refute/issues/comments/7410725904",
+ "id": 7410725904,
+ "author": "klucilla",
+ "created_at": "2026-12-04T11:54:57Z",
+ "updated_at": "2026-12-04T11:54:57Z",
+ "issue_url": "https://api.github.com/repos/klucilla/refute/issues/218",
+ "retrieved_utc": "2026-12-04T11:55:39Z",
+ "body": "APPLY-V0519 9a5979c5\n\n1. The blind review authorized in SOURCE-V0519 item 2 ran: one fresh read-only Fable session (claude-fable-5-2, about 260,000 tokens) by the adviser on the package exported from 9a5979c5d0cb9409231e19c3f60a2abf322c3f5f into an empty directory, static, no internet (prompt SHA-256 5c423c663ac0e8adc8d10ef162ff00ead2d2b4276f65544493fe60ae26b0dd23; MANIFEST SHA-256 0ffe62725f3c1f3f2ddba080079fc8b93affcd8d1d92eb4a847bc2fc8b5c4329; all files checked by the adviser before the session). Answer SHA-256 2e3264607971202834faba0752c78cf54db1e936e79bedaccd6eff53bad054bc, 26,094 bytes: APPROVABLE_WITH_CHANGES, one blocking finding (B1), nine non-blocking (N1 to N9), no number changed.\n2. Apply verbatim, with the review's exact old and new texts, B1, N1, N2, N4, N5, N7, N8 and N9, to the authoritative pool rule amendment 1 and to its reviewer copy; recompute both SHA-256 values in charter amendment 1; re-check the byte identity of the four shared parts.\n3. N3: accepted as written. External statements (release notes, the holdings page, bulk-script dates) are not evidence in either direction; t_obs_release stays the required supporting condition.\n4. N6: a count or supporting request that returns no complete, verified answer (timeout, connection error, non-200 status, truncated body) may be repeated within the capture window and retry limit fixed in the lock; any complete, verified answer is final and never repeated. This sentence is added to the amendment's change block and checked by Codex; by my decision it needs no second blind review.\n5. Fix Codex lock round 12's two runner findings (read1 truncation; the TAP error body read).\n6. Codex: up to three rounds (budget rounds 18 to 20 of 20) to confirm that only items 2 and 4 changed in the texts and to review the runner fixes. Then the agent stops for my adoption of pool rule amendment 1 and approval of charter amendment 1, each citing the commit SHA.",
+ "body_sha256": "5a18afa0dd419a3fca33e2c0bd80bcb4d1b22d8c2ad713ad81eb998d88d3b4f1",
+ "first_line": "APPLY-V0519 9a5979c5"
+}
