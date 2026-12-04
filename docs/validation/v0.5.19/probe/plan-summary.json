@@ -1,0 +1,117 @@
+{
+ "schema": "refute-v0519-probe-plan-summary-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "note": "plan only; read step not run (charter §7 caps); END-V0519",
+ "plan_output": {
+  "bytes": 35393537,
+  "sha256": "3c95b4caa8c3f5e928ef02a3990db2edc685426f75ac25ca2190e289e85550b8",
+  "schema": "refute-v0519-probe-plan-1",
+  "created_utc": "2026-12-04T21:29:42+00:00",
+  "archived": "docs/maintenance/cache-archive-2026-12-04/manifest-v0519dp.json"
+ },
+ "roots": [
+  "drive",
+  "cache"
+ ],
+ "listed": {
+  "files": 267359,
+  "bytes": 49585496781
+ },
+ "listed_by_root": {
+  "drive": {
+   "files": 92523,
+   "bytes": 42500789820
+  },
+  "cache": {
+   "files": 174836,
+   "bytes": 7084706961
+  }
+ },
+ "guarded_never_opened": {
+  "drive": {
+   "files": 32,
+   "bytes": 260267
+  },
+  "cache": {
+   "files": 508,
+   "bytes": 7732621
+  }
+ },
+ "unlisted": {},
+ "outside_root": {
+  "cache": 1
+ },
+ "git_stores_found": 13,
+ "file_units": {
+  "drive": 778,
+  "cache": 512
+ },
+ "files_by_size": {
+  "0": {
+   "files": 10440,
+   "bytes": 0
+  },
+  "1 B to 1 KiB": {
+   "files": 73098,
+   "bytes": 26183776
+  },
+  "1 KiB to 1 MiB": {
+   "files": 180762,
+   "bytes": 6236445059
+  },
+  "1 MiB to 64 MiB": {
+   "files": 2768,
+   "bytes": 17275707121
+  },
+  "64 MiB to 1 GiB": {
+   "files": 291,
+   "bytes": 26047160825
+  },
+  "1 GiB or more": {
+   "files": 0,
+   "bytes": 0
+  }
+ },
+ "bytes_by_name_suffix_top20": {
+  ".rpc": 24380888491,
+  ".fits": 10493903761,
+  ".json": 5553773177,
+  ".zip": 1615188486,
+  ".csv": 1413109631,
+  ".jsonl": 1031271462,
+  ".py": 971809566,
+  ".pyd": 883459248,
+  ".dll": 558401560,
+  ".gz": 308483142,
+  "(none)": 297960296,
+  ".bin": 250613813,
+  ".exe": 174901424,
+  ".lock": 142979176,
+  ".js": 129414632,
+  ".xz": 102326636,
+  ".txt": 97032333,
+  ".bundle": 91120646,
+  ".npz": 91118878,
+  ".c": 77599226
+ },
+ "numpy_or_pickle_bytes_by_name": 142224985,
+ "compressed_bytes_by_name": 2117160812,
+ "this_repository_git_bytes": 87083008,
+ "projected_cpu_s": {
+  "low": 2419,
+  "high_git_x3": 3909,
+  "cap_80_percent": 8640.000000000002
+ },
+ "charter_section_7_caps": {
+  "downloads_bytes": 6000000000,
+  "peak_disk_bytes": 8000000000
+ },
+ "read_step_needs": {
+  "drive_bytes_to_read": 42500789820,
+  "per_worker_bitmap_bytes": 536870912,
+  "workers_outside_business_hours": 20
+ }
+}

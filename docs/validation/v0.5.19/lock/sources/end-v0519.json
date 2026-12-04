@@ -1,0 +1,14 @@
+{
+ "schema": "refute-v0519-approval-record-1",
+ "url": "https://github.com/klucilla/refute/issues/218#issuecomment-7425888757",
+ "api_url": "https://api.github.com/repos/klucilla/refute/issues/comments/7425888757",
+ "id": 7425888757,
+ "author": "klucilla",
+ "created_at": "2026-12-04T22:23:56Z",
+ "updated_at": "2026-12-04T22:23:56Z",
+ "issue_url": "https://api.github.com/repos/klucilla/refute/issues/218",
+ "retrieved_utc": "2026-12-04T22:24:29Z",
+ "body": "END-V0519 5480f4d9a24f2ad261826ac6202231266b2f95a2\n\n1. I end v0.5.19's measurement now: it is recorded as 'not run' (charter \u00a75). It never started: no lock, seed, ordering, frame, target list, product or light curve exists for it. This is a terminal non-success: #224's round 3 of 3 is spent, #224 stays unmet, F1 stays off real data, and no fourth round or second attempt runs.\n2. Reason, recorded as procedural: the lock's preparation did not converge. Codex lock rounds (budget rounds 6 to 25 of 30) kept finding blocking defects in the exposure inventory and the lock build (8 in the last round); the adviser's per-TIC catch-all was withdrawn after CONSULT2-V0519; and the probe that would decide the inverted catch-all exceeds the charter \u00a77 caps (about 42.5 GB to read from the Drive archive against 6 GB of downloads, and the disk peak). I do not amend the caps. No result of F1 on new data exists, and none is implied.\n3. PROBE-V0519 did not run its read step: only its plan (names and sizes) ran. Its plan output and the phase-log entries are committed as exploratory records.\n4. Next, per charter \u00a710: the phase report (criterion 1 not run; criterion 2 assessed with its evidence), one Codex round on it, then the Fable gate authorized in OPEN-V0519 item 3(b), run by the adviser on the clean pushed dossier, then my final comment. The decision required after three correction rounds without success (a change of approach, an infeasibility record or a pause) is taken in that final comment.",
+ "body_sha256": "b2e84b5c144d0fac14a62901cc7b4b08b25ab8b7fc6766f510b122486e377379",
+ "first_line": "END-V0519 5480f4d9a24f2ad261826ac6202231266b2f95a2"
+}
