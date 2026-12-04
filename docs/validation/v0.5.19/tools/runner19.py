@@ -48,6 +48,13 @@ finding 2). Codex lock round 13's findings are applied: no count request is sent
 release cutoff (one clock reading right before each POST, ``caom_query``'s ``cutoff``; 1); an
 earlier verified positive attempt is always seen (2); a retry record checks the same request, the
 cutoff and the wait (3); the eligibility step never repeats a supporting request (4).
+Revision 12 (block DM, ADOPT2-V0519, #218 comment 7412189864, item 4; schema
+``refute-v0519-runner-10``): every count and supporting attempt has an attempt record committed and
+pushed to origin, the authoritative record (``open_ledger``): its start before the clock is read
+and the request sent, its outcome after; a reservation past its window is closed ``not sent``; an
+attempt with no recorded outcome is closed ``unfinished``, counted as used, and leaves its sector
+unresolved with no further polling (Codex lock round 15, findings 1 to 3); a journal line that is
+not a JSON object refuses (``chain_of``, non-blocking).
 
 - **L3, the read.** The locked parameters below; ``count_of_query``, ``zero_count_ok``,
   ``observation`` and ``sector_eligibility`` (the pool rule, section 2); ``list_versions`` and
@@ -94,7 +101,7 @@ import harness19 as h  # noqa: E402  (refuses at import unless its pinned files 
 sc, sp = h.sc, h.sp
 ROOT = h.ROOT
 LABELS = ["exploratory", "method_status: not_validated"]
-SCHEMA = "refute-v0519-runner-9"
+SCHEMA = "refute-v0519-runner-10"
 
 # --- L3: the locked parameters ------------------------------------------------------------------
 PATH = 2  # ADOPT-V0519: Path 2 (L2)
@@ -129,6 +136,8 @@ CAPTURE_BYTES_BOUND = 64_000_000
 # a complete, verified answer is final (``count_query``).
 COUNT_ATTEMPTS = CAPTURE_ATTEMPTS
 COUNT_WAIT_S = 60
+NOT_SENT = "not sent"  # a reserved attempt closed without a request: its window had closed
+UNFINISHED = "unfinished"  # a reserved attempt with no recorded outcome: counted as used
 FETCH_ATTEMPTS = 3  # per product and read; then a stop
 FETCH_WAITS_S = (60, 300)
 STOPS_PER_TIC = (
@@ -312,39 +321,51 @@ def capture(url: str, moment: dt.datetime, now: Callable[[], dt.datetime], *, ge
     precision, status, Last-Modified, bytes and SHA-256 of what was received; with a getter that
     returns ``response_bytes``, those bytes themselves as base64, a failed attempt's included).
 
-    With ``ledger`` (``open_ledger``; Codex lock round 14, finding 1) each attempt's start is
-    recorded before its GET and its whole outcome (with the accepted bytes) before any wait or
-    return, and a restart resumes from the ledger: an accepted answer is reused (no request);
-    after recorded failures the next attempt keeps the original limit, window and wait from the
-    last completion; an attempt started without a recorded outcome sends nothing more (no
-    answer: the supporting condition fails)."""
+    With ``ledger`` (the request's attempt record, ``open_ledger``: committed and pushed to
+    origin after every record; ADOPT2-V0519 item 4; Codex lock round 14, finding 1; round 15,
+    findings 1 and 2) each attempt is reserved (its numbered start pushed) before the clock is
+    read; a reservation outside the window is closed as ``not sent`` (no GET); the transfer
+    deadline is the time left after the reservation; the whole outcome (with the accepted bytes)
+    is pushed before any wait or return. A restart resumes from the pushed record: an accepted
+    answer is reused (no request); after recorded failures the next attempt keeps the original
+    limit, window and wait from the last completion; a start without an outcome is closed as
+    ``unfinished`` (explicit, counted as used) and nothing more is sent (no answer: the
+    supporting condition fails)."""
     getter = getter or (lambda u, d: get(u, d, bound=CAPTURE_BYTES_BOUND))
     end = moment + dt.timedelta(seconds=CAPTURE_WINDOW_S)
-    outs, open_ = ledger_attempts([] if ledger is None else ledger.recs[1:])
-    rec = {"url": url, "attempts": [o.get("attempt") for o in outs]}
-    if not all(isinstance(a, dict) for a in rec["attempts"]):
-        raise StepRefused("an attempt ledger holds a malformed outcome: stop for the maintainer")
-    if open_ is not None:
-        why = "started, with no recorded outcome (an interrupted run): no further request"
-        rec["attempts"].append({"start_utc": open_.get("start_utc"), "why": why})
+    sent, state = resume_attempts(ledger, now)
+    rec = {"url": url, "attempts": list(sent)}
+    if state == UNFINISHED:
+        why = ("started, with no recorded outcome (an interrupted run): counted as used, no "
+               "further request")  # fmt: skip
+        rec["attempts"].append({"start_utc": None, "attempt_state": UNFINISHED, "why": why})
         return None, rec
+    if state == NOT_SENT:
+        rec["attempts"].append({"start_utc": None, "attempt_state": NOT_SENT,
+                                "why": "outside the window"})  # fmt: skip
+        return None, rec
+    outs = [o for o in ledger.recs[1:] if o.get("kind") == "outcome"] if sent else []
     if outs and outs[-1].get("data_base64") is not None:  # an accepted answer is final
         att = outs[-1]["attempt"]
         return base64.b64decode(outs[-1]["data_base64"]), rec | {
             "retrieved_utc": att["end_utc"], "sha256": att["sha256"],
             "last_modified": att["last_modified"]}  # fmt: skip
-    if outs:
+    if sent:
         left = parse_utc(rec["attempts"][-1]["end_utc"]) + dt.timedelta(
             seconds=CAPTURE_WAIT_S) - now()  # fmt: skip
         if left.total_seconds() > 0:
             sleep(left.total_seconds())
-    for i in range(len(outs), CAPTURE_ATTEMPTS):
+    for i in range(len(sent), CAPTURE_ATTEMPTS):
+        if ledger is not None:
+            ledger.append({"kind": "start", "n": i + 1, "reserved_utc": utc_text(now())})
         t0 = now()
         if not moment <= t0 < end:
-            rec["attempts"].append({"start_utc": utc_text(t0), "why": "outside the window"})
+            if ledger is not None:
+                ledger.append({"kind": "outcome", "n": i + 1, "state": NOT_SENT,
+                               "checked_utc": utc_text(t0)})  # fmt: skip
+            rec["attempts"].append({"start_utc": utc_text(t0), "attempt_state": NOT_SENT,
+                                    "why": "outside the window"})  # fmt: skip
             break
-        if ledger is not None:
-            ledger.append({"kind": "start", "n": i + 1, "start_utc": utc_text(t0)})
         left = min(TRANSFER_S, (end - t0).total_seconds())
         r = getter(url, time.monotonic() + left)
         t1 = now()
@@ -647,22 +668,25 @@ def caom_post(url: str, body: bytes, timeout: float) -> tuple[int, bytes]:
 
 def caom_query(sector: int, rights: str | None, now: Callable[[], dt.datetime] = utc_now,
                poster=caom_post, *, cutoff: dt.datetime | None = None,
-               on_start: Callable[[dt.datetime], None] | None = None) -> dict | None:  # fmt: skip
+               reserve: Callable[[], None] | None = None,
+               late: Callable[[dt.datetime], None] | None = None) -> dict | None:  # fmt: skip
     """One count-only query (``caom_request``), recorded whole: the request, the URL, the UTC
     times before the request and after the body (full precision), the status, every response
     byte received (as text, or base64 when it is not UTF-8, an HTTP error's body included) and its
     SHA-256, and the count re-derived from it (None when it does not parse). Never raises for a
-    transfer problem: ``why`` names it. With ``cutoff``, the one clock reading taken right before
-    the POST (the recorded request time) must be before it, or no request is sent and None is
-    returned (Codex lock round 13, finding 1). ``on_start`` is called with that time after the
-    check and before the POST (the attempt ledger's start record: round 14, finding 4)."""
+    transfer problem: ``why`` names it. ``reserve`` (the attempt record's start, committed and
+    pushed) runs first; then the one clock reading right before the POST, the recorded request
+    time, must be before ``cutoff``, or no request is sent, ``late`` records the reservation as
+    not sent, and None is returned (Codex lock round 13, finding 1; round 15, finding 2)."""
     req = caom_request(sector, rights)
     body = urllib.parse.urlencode({"request": json.dumps(req, sort_keys=True)}).encode()
+    if reserve is not None:
+        reserve()
     requested = now()
     if cutoff is not None and requested >= cutoff:
+        if late is not None:
+            late(requested)
         return None
-    if on_start is not None:
-        on_start(requested)
     out = {"sector": int(sector), "rights": rights or "any", "request": req, "url": CAOM_URL,
            "requested_utc": utc_text(requested), "status": None, "response_text": None,
            "response_sha256": None, "count": None, "why": None}  # fmt: skip
@@ -702,37 +726,43 @@ def count_query(sector: int, rights: str | None, now: Callable[[], dt.datetime] 
     Returns the last attempt, with every earlier attempt kept whole in ``earlier_attempts``; None
     when no attempt is sent (the query is left out of its round).
 
-    With ``ledger`` (the query's attempt ledger, ``open_ledger``; Codex lock round 14, finding 4)
-    each attempt's start is recorded before its POST and its whole outcome before any wait or
-    return, and a restart resumes from the ledger: a verified answer is reused (no request);
-    after recorded failures the next attempt keeps the original limit and waits COUNT_WAIT_S from
-    the last completion; an attempt started without a recorded outcome sends nothing more and
-    returns an unfinished query (no count) with the attempts before it."""
+    With ``ledger`` (the query's attempt record, ``open_ledger``: committed and pushed to origin
+    after every record; ADOPT2-V0519 item 4; Codex lock round 14, finding 4; round 15, findings 1
+    to 3) each attempt is reserved (its numbered start pushed) before the clock is read and the
+    POST sent, a reservation past the cutoff is closed as ``not sent`` (no POST), and the whole
+    outcome is pushed before any wait or return. A restart resumes from the pushed record: a
+    verified answer is reused (no request); after recorded failures the next attempt keeps the
+    original limit and waits COUNT_WAIT_S from the last completion; a start without an outcome
+    is closed as ``unfinished`` (explicit, counted as used), nothing more is sent, and the query
+    is returned with ``attempt_state`` ``unfinished`` and no count."""
     cut = parse_utc(RELEASE_CUTOFF_UTC)
-    outs, open_ = ledger_attempts([] if ledger is None else ledger.recs[1:])
-    done = [o.get("attempt") for o in outs]
-    if not all(isinstance(a, dict) for a in done):
-        raise StepRefused("an attempt ledger holds a malformed outcome: stop for the maintainer")
-    if open_ is not None:
+    done, state = resume_attempts(ledger, now)
+    if state == UNFINISHED:
         return {"sector": int(sector), "rights": rights or "any",
                 "request": caom_request(sector, rights), "url": CAOM_URL,
-                "requested_utc": open_.get("start_utc"), "completed_utc": None, "status": None,
+                "requested_utc": None, "completed_utc": None, "status": None,
                 "response_text": None, "response_sha256": None, "count": None,
-                "why": "an attempt was started and has no recorded outcome (an interrupted "
-                       "run): no further request", "earlier_attempts": done}  # fmt: skip
+                "attempt_state": UNFINISHED,
+                "why": "an attempt was started and has no recorded outcome (an interrupted run): "
+                       "counted as used, no further request", "earlier_attempts": done}  # fmt: skip
 
-    def started(t: dt.datetime) -> None:
-        if ledger is not None:
-            ledger.append({"kind": "start", "n": len(done) + 1, "start_utc": utc_text(t)})
+    def reserve() -> None:
+        ledger.append({"kind": "start", "n": len(done) + 1, "reserved_utc": utc_text(now())})
 
-    final = bool(done) and (count_of_query(done[-1], sector, rights) is not None
-                            or len(done) >= COUNT_ATTEMPTS)  # fmt: skip
+    def late(t: dt.datetime) -> None:
+        ledger.append({"kind": "outcome", "n": len(done) + 1, "state": NOT_SENT,
+                       "checked_utc": utc_text(t)})  # fmt: skip
+
+    verified = bool(done) and count_of_query(done[-1], sector, rights) is not None
+    final = state == NOT_SENT or verified or len(done) >= COUNT_ATTEMPTS
     if done and not final:
         left = parse_utc(done[-1]["completed_utc"]) + dt.timedelta(seconds=COUNT_WAIT_S) - now()
         if left.total_seconds() > 0:
             sleep(left.total_seconds())
     while not final:
-        q = caom_query(sector, rights, now, poster, cutoff=cut, on_start=started)
+        q = caom_query(sector, rights, now, poster, cutoff=cut,
+                       reserve=None if ledger is None else reserve,
+                       late=None if ledger is None else late)  # fmt: skip
         if q is None:
             break
         if ledger is not None:
@@ -744,22 +774,50 @@ def count_query(sector: int, rights: str | None, now: Callable[[], dt.datetime] 
     return done[-1] | {"earlier_attempts": done[:-1]} if done else None
 
 
+def outcome_ok(rec: dict) -> bool:
+    """An attempt record's outcome: a sent attempt (``attempt``, a dict) or a closing state
+    (``not sent`` or ``unfinished``), never both."""
+    if "attempt" in rec:
+        return isinstance(rec["attempt"], dict) and "state" not in rec
+    return rec.get("state") in (NOT_SENT, UNFINISHED)
+
+
 def ledger_attempts(recs: list[dict]) -> tuple[list[dict], dict | None]:
-    """An attempt ledger's records after its header, read in order: the outcome records of the
+    """An attempt record's records after its header, read in order: the outcome records of the
     finished attempts, and the start record of an attempt without an outcome (None when every
     start has one). Each attempt is a ``start`` then an ``outcome`` record numbered 1, 2, ...;
-    anything else refuses (a stop for the maintainer)."""
+    nothing follows a ``not sent`` or ``unfinished`` outcome; anything else refuses (a stop for
+    the maintainer)."""
     done, open_ = [], None
     for rec in recs:
         n = len(done) + 1
+        if not isinstance(rec, dict) or any(o.get("state") for o in done):
+            raise StepRefused("an attempt record is out of order: stop for the maintainer")
         if open_ is None and rec.get("kind") == "start" and rec.get("n") == n:
             open_ = rec
-        elif open_ is not None and rec.get("kind") == "outcome" and rec.get("n") == n:
+        elif (open_ is not None and rec.get("kind") == "outcome" and rec.get("n") == n
+              and outcome_ok(rec)):  # fmt: skip
             done.append(rec)
             open_ = None
         else:
-            raise StepRefused("an attempt ledger is out of order: stop for the maintainer")
+            raise StepRefused("an attempt record is out of order: stop for the maintainer")
     return done, open_
+
+
+def resume_attempts(ledger, now: Callable[[], dt.datetime]) -> tuple[list[dict], str | None]:
+    """The sent attempts of an attempt record and its closing state (None, ``not sent`` or
+    ``unfinished``). A start without an outcome (an interrupted run) is first closed, in the
+    record, as ``unfinished``: explicit, counted as used, and nothing is sent after it (Codex lock
+    round 15, finding 3; ADOPT2-V0519 item 4)."""
+    if ledger is None:
+        return [], None
+    outs, open_ = ledger_attempts(ledger.recs[1:])
+    if open_ is not None:
+        ledger.append({"kind": "outcome", "n": open_["n"], "state": UNFINISHED,
+                       "closed_utc": utc_text(now())})  # fmt: skip
+        outs, open_ = ledger_attempts(ledger.recs[1:])
+    state = outs[-1].get("state") if outs else None
+    return [o["attempt"] for o in outs if "attempt" in o], state
 
 
 def retries_ok(q: dict, sector: int, rights: str | None) -> bool:
@@ -891,8 +949,10 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
     observation pushed before the public request (Codex lock round 11, finding 1). Listed in the
     index: not eligible. No checked pre-lock zero (finding 3), a first public count without such
     a pair or witnesses, a zero after a positive count, before or after the first public count
-    (not monotonic; finding 2), no checked release query, a failed supporting condition, and
-    anything else missing or ambiguous: unresolved."""
+    (not monotonic; finding 2), a count query of the sector recorded ``unfinished`` in a round up
+    to the deciding one (Codex lock round 15, finding 3: an unknown outcome; polling stops after
+    it, so no later round replaces it), no checked release query, a failed supporting condition,
+    and anything else missing or ambiguous: unresolved."""
     out = {"sector": int(sector), "eligible": False}
 
     def unresolved(why: str) -> dict:
@@ -908,6 +968,9 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
     lock_t, cut = parse_utc(lock_utc), parse_utc(cutoff_utc)
     zeros, positive = [], None  # zeros: (step, push) in order; positive: a listed count's step
     for i, r in enumerate(rounds):
+        if sector in unfinished_sectors([r]):  # Codex lock round 15, finding 3: checked first
+            return unresolved(f"{r.get('step')}: a count query of the sector is unfinished (an "
+                              "attempt with no recorded outcome)")  # fmt: skip
         got = checked_counts(r.get("queries") or [], sector)
         ob = observation(r.get("queries") or [], sector)
         try:
@@ -1151,7 +1214,7 @@ def chain_of(raw: bytes, name: str) -> tuple[list[dict], str | None]:
             rec = json.loads(line)
         except ValueError as exc:
             raise JournalError(f"{name}: line {i} is not JSON") from exc
-        if rec.get("prev") != last:
+        if not isinstance(rec, dict) or rec.get("prev") != last:  # Codex lock round 15, n1
             raise JournalError(f"{name}: line {i} breaks the chain")
         out.append(rec)
         last = sha_bytes(line)
@@ -1875,12 +1938,14 @@ class Run:
     committed and pushed), ``publish`` (commit and push), ``get_json`` (the GitHub API),
     ``code_hash`` (the working tree's), ``tree_hash`` (a commit's), ``blob`` (a file's bytes
     at a commit), ``pushed`` (the last commit of ``origin/main`` touching a file, or None) and
-    ``last`` (the last commit of HEAD touching a file, or None)."""
+    ``last`` (the last commit of HEAD touching a file, or None); ``fetch`` (brings
+    ``origin/main`` up to date before the pushed history is read)."""
 
     def __init__(self, root: Path = ROOT, *, evidence=None, publish=None, get_json=github_json,
                  now: Callable[[], dt.datetime] = utc_now, code_hash=None, tree_hash=None,
                  committed=None, parent=None, ancestor=None, blob=None, pushed=None,
-                 last=None):  # fmt: skip
+                 last=None, fetch=None):  # fmt: skip
+        self.fetch = fetch or (lambda: git_out(self.root, "fetch", "origin", "main"))
         self.root = Path(root)
         self.cache = self.root / RUN_DIR_REL
         self.evidence = evidence or (lambda rel, at=None: git_evidence(self.root, rel, at))
@@ -2043,20 +2108,86 @@ def recorded(run: Run, step: str) -> bool:
     return run.exists(step) or bool(run.committed(rel)) or run.pushed(rel) is not None
 
 
-def open_ledger(run: Run, key: str, binding: dict) -> Journal:
-    """The attempt ledger of one request (APPLY-V0519 item 4; Codex lock round 14, findings 1
-    and 4): a chained journal under the run's cache (``attempts/<key>.jsonl``, one writer at a
-    time), whose header binds it to the lock commit, the step, the sector and the exact request.
-    A ledger that does not check (another binding, a torn or unchained line, a writer's lock left
-    by a crash) is never overwritten and never starts a fresh budget: a stop for the
-    maintainer."""
-    d = run.cache / "attempts"
+def attempt_rel(key: str) -> str:
+    """The committed path of an attempt record."""
+    return f"{RUN_DOC_REL}/attempts/{key}.jsonl"
+
+
+class AttemptLedger:
+    """An attempt record (``open_ledger``): its journal, every record of which is committed and
+    pushed to origin (``Run.publish``) before the runner goes on. A failed push raises: the
+    request after a start is then never sent, and a restart stops for the maintainer."""
+
+    def __init__(self, journal: Journal, publish: Callable[[], object]) -> None:
+        self.journal, self._publish = journal, publish
+
+    @property
+    def recs(self) -> list[dict]:
+        return self.journal.recs
+
+    def append(self, rec: dict) -> dict:
+        out = self.journal.append(rec)
+        self._publish()
+        return out
+
+    def close(self) -> None:
+        self.journal.close()
+
+
+def open_ledger(run: Run, key: str, binding: dict) -> AttemptLedger:
+    """The authoritative attempt record of one request (APPLY-V0519 item 4; ADOPT2-V0519 item 4;
+    Codex lock round 14, findings 1 and 4; round 15, finding 1): a chained journal committed and
+    pushed under ``RUN_DOC_REL/attempts/<key>.jsonl`` after every record, whose header binds it
+    to the lock commit, the step, the sector and the exact request; a writer's lock in the run's
+    cache allows one writer at a time. The pushed history decides (the caller fetches origin
+    first): a record never pushed must be absent locally (or hold only its header, written before
+    a first push that did not happen) and never committed; a pushed one must be the last local
+    commit touching it, and the working file must equal its pushed blob (a missing file is
+    restored from the blob). A missing, empty, shorter or diverging local record, another
+    binding, a torn or unchained line, or a writer's lock left by a crash never authorizes a
+    request or a fresh budget: a stop for the maintainer."""
+    rel = attempt_rel(key)
+    path = run.root / rel
     header = {"schema": SCHEMA, "kind": "attempt-ledger"} | binding
+
+    def stop(why: str) -> StepRefused:
+        return StepRefused(f"the attempt record {key} {why}: stop for the maintainer")
+
+    pushed = run.pushed(rel)
     try:
-        return Journal(d / f"{key}.jsonl", header, d / f"{key}.lock")
+        if pushed is None:
+            if run.committed(rel):
+                raise stop("was committed but never pushed")
+            if path.exists():
+                recs, _last = read_chain(path)
+                if [{k: v for k, v in x.items() if k != "prev"} for x in recs] != [header]:
+                    raise stop("exists locally but was never pushed")
+        else:
+            if run.last(rel) != pushed:
+                raise stop("has a local history that is not its pushed record")
+            blob = run.blob(pushed, rel)
+            if not path.exists():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(blob)
+            elif path.read_bytes() != blob:
+                raise stop("differs from its pushed record")
+        journal = Journal(path, header, run.cache / "attempts" / f"{key}.lock")
     except JournalError as exc:
-        raise StepRefused(f"the attempt ledger {key} does not check ({exc}): stop for the "
-                          "maintainer") from exc  # fmt: skip
+        raise stop(f"does not check ({exc})") from exc
+    return AttemptLedger(journal, lambda: run.publish(
+        [rel], f"v0.5.19 run: attempt record {key} (#218, #224)"))  # fmt: skip
+
+
+def record_pushed(run: Run, key: str) -> bool:
+    """An attempt record exists in the pushed history (it was reserved at least once)."""
+    return run.pushed(attempt_rel(key)) is not None
+
+
+def unfinished_sectors(rounds: list[dict]) -> set[int]:
+    """The sectors with a count query recorded ``unfinished`` in any round (Codex lock round 15,
+    finding 3): never polled again, and unresolved."""
+    return {q.get("sector") for c in rounds for q in c.get("queries") or []
+            if isinstance(q, dict) and q.get("attempt_state") == UNFINISHED}  # fmt: skip
 
 
 def step_count(run: Run, poster=caom_post, sleep=time.sleep) -> dict:
@@ -2065,10 +2196,13 @@ def step_count(run: Run, poster=caom_post, sleep=time.sleep) -> dict:
     committed and pushed as the next ``count-NNN`` step, each query repeated only while it has no
     complete, verified answer (``count_query``); it first waits until CLOCK_TOLERANCE_S
     after the lock timestamp. Refused once the eligibility is written or at or after the release
-    cutoff (a later count is no evidence). Each query has its attempt ledger
-    (``open_ledger``, keyed by the step, the sector and the rights filter; Codex lock round 14,
-    finding 4), so a restart of an unfinished round resumes each query from its ledger and the
-    round keeps its number; the step's commit stays the round's push witness."""
+    cutoff (a later count is no evidence). Each query has its attempt record (``open_ledger``,
+    keyed by the step, the sector and the rights filter, pushed to origin; Codex lock round 14,
+    finding 4; round 15, finding 1), so a restart of an unfinished round resumes each query from
+    its pushed record and the round keeps its number; the step's commit stays the round's push
+    witness. A sector with a query recorded ``unfinished`` is not polled again: in its round its
+    unsent companion is skipped, and later rounds leave it out (round 15, finding 3)."""
+    run.fetch()
     run.final()
     if recorded(run, "eligibility"):
         raise StepRefused("the eligibility is written: no more counts")
@@ -2081,22 +2215,29 @@ def step_count(run: Run, poster=caom_post, sleep=time.sleep) -> dict:
     done = count_steps(run)
     public = {s for c in done for s in SECTOR_PRIORITY
               if checked_counts(c["queries"], s).get("PUBLIC", (0,))[0] > 0}  # fmt: skip
-    sectors = [s for s in SECTOR_PRIORITY if s not in public]
+    stopped = unfinished_sectors(done)
+    sectors = [s for s in SECTOR_PRIORITY if s not in public and s not in stopped]
     if not sectors:
-        raise StepRefused("every priority sector has a public count: no more counts")
+        raise StepRefused("no priority sector is left to count (each has a public count or an "
+                          "unfinished query): no more counts")  # fmt: skip
     step, queries = count_step(len(done) + 1), []
     for s in sectors:
+        unfinished = False
         for rights in ("PUBLIC", None):
-            key = rights or "any"
-            led = open_ledger(run, f"{step}-{s}-{key}", {
-                "lock_commit": lock["lock_commit"], "step": step, "sector": s, "rights": key,
-                "url": CAOM_URL, "request": caom_request(s, rights)})  # fmt: skip
+            key = f"{step}-{s}-{rights or 'any'}"
+            if unfinished and not record_pushed(run, key):
+                continue  # the unsent companion of an unfinished query
+            led = open_ledger(run, key, {
+                "lock_commit": lock["lock_commit"], "step": step, "sector": s,
+                "rights": rights or "any", "url": CAOM_URL,
+                "request": caom_request(s, rights)})  # fmt: skip
             try:
                 q = count_query(s, rights, run.now, poster, sleep, ledger=led)
             finally:
                 led.close()
             if q is not None:  # one with no attempt sent before the cutoff is left out
                 queries.append(q)
+                unfinished = unfinished or q.get("attempt_state") == UNFINISHED
     if not queries:
         raise StepRefused("the release cutoff passed before any query was sent: no round")
     prev = done[-1]["step"] if done else "lock-record"
@@ -2112,15 +2253,18 @@ def step_eligibility(run: Run, getter=None, sleep=time.sleep) -> dict:
     record's), and the sector's release query (``release_capture``, made now, metadata only;
     checked by ``release_of_record``); bound to the last count. Refused once the eligibility is
     written, committed or pushed, before any request (Codex lock round 13, finding 4; round 14,
-    finding 3). Each sector's supporting request has its attempt ledger (``open_ledger``, bound
-    to the lock commit, the sector, the exact TAP URL and the window's moment; round 14, finding
-    1): before a request its numbered attempt is reserved, and its complete outcome is recorded
-    before any wait, the next sector or the return. A restart reuses a verified answer, resumes
-    after recorded failures at the next attempt with the remaining limit, the original window and
-    the wait, and sends nothing for an attempt started without a recorded outcome (the sector is
-    then unresolved)."""
+    finding 3). Each sector's supporting request has its attempt record (``open_ledger``, bound
+    to the lock commit, the sector, the exact TAP URL and the window's moment, pushed to origin;
+    round 14, finding 1; round 15, findings 1 and 2): before a request its numbered attempt is
+    reserved and pushed, then the clock is read (outside the window: closed as ``not sent``), and
+    its complete outcome is pushed before any wait, the next sector or the return. A restart
+    reuses a verified answer, resumes after recorded failures at the next attempt with the
+    remaining limit, the original window and the wait, and closes an attempt started without a
+    recorded outcome as ``unfinished`` and sends nothing more (the sector is then
+    unresolved)."""
     from refute.selection.publication import fetch_push_runs  # noqa: PLC0415
 
+    run.fetch()
     run.final()
     if recorded(run, "eligibility"):
         raise StepRefused("the eligibility is recorded: no supporting request is repeated")

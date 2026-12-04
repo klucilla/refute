@@ -1,0 +1,14 @@
+{
+ "schema": "refute-v0519-approval-record-1",
+ "url": "https://github.com/klucilla/refute/issues/218#issuecomment-7412189864",
+ "api_url": "https://api.github.com/repos/klucilla/refute/issues/comments/7412189864",
+ "id": 7412189864,
+ "author": "klucilla",
+ "created_at": "2026-12-04T12:58:46Z",
+ "updated_at": "2026-12-04T12:58:46Z",
+ "issue_url": "https://api.github.com/repos/klucilla/refute/issues/218",
+ "retrieved_utc": "2026-12-04T13:12:23Z",
+ "body": "ADOPT2-V0519 975ed56b78afc568e5c507e8c8f4aba41ce995fb\n\n1. I adopt pool rule amendment 1 as committed at this SHA: docs/plans/v0.5.19-pool-rule-amendment-1.md, SHA-256 dfdbb9e4c350f204584707c000948ffa3c569a75e102dbb15e3503070fb24079; its reviewer copy docs/plans/v0.5.19-amendment-review/amendment-blind.md, SHA-256 2052c49ad2ba6398949b2411ccfcecfabfd5e19a9af2f3ff52040a41e68e0f3b (shared parts byte-identical, amendment_package.py check ok). The blind review's changes B1, N1, N2, N4, N5, N7, N8 and N9 and my N6 sentence were applied verbatim (review_apply.py check ok; Codex lock round 13 Q1 YES; lock round 15 TEXTS: SOUND).\n2. I approve charter amendment 1 as committed at this SHA: docs/plans/v0.5.19-charter-amendment-1.md, SHA-256 11b35cc3f11489a01690a6af1845ce8b6393cbfb7023eda1b2e6b7fcabbca070. Pool rule amendment 1 replaces lines 33 to 36 of revision 3's \u00a72 for this phase; the Codex budget of charter \u00a78 is 30 rounds. Results known when approved: those the amendment declares; no data of this measurement.\n3. The amendment's \u00a75 sentence naming the runner's revision 10 and schema refute-v0519-runner-8 describes the runner when it was drafted; the runner bound by the lock's code hash governs. No edit.\n4. Lock preparation continues: fix CI (ruff format) first; then Codex lock round 15's three runner findings, with the attempt record made authoritative outside the run's cache (each count or supporting attempt is committed and pushed to origin before it is sent, its outcome after; reserve, then read the clock, then send; an attempt with no recorded outcome is explicit and counts as used); the non-blocking chain_of fix. Codex: at most three rounds (budget rounds 21 to 23 of 30). If round 23 is not APPROVABLE, the agent stops and I decide whether to end the phase with the measurement 'not run'.",
+ "body_sha256": "113015d4ebb02827c17f92120924f80ecfed4ab3f21c9b7876b0ade73ef8027a",
+ "first_line": "ADOPT2-V0519 975ed56b78afc568e5c507e8c8f4aba41ce995fb"
+}

@@ -1,5 +1,5 @@
-"""v0.5.19 (#218, #224, blocks DG to DL): the runner of the lock's L3 and L4
-(``docs/validation/v0.5.19/tools/runner19.py``, schema ``refute-v0519-runner-9``), on synthetic
+"""v0.5.19 (#218, #224, blocks DG to DM): the runner of the lock's L3 and L4
+(``docs/validation/v0.5.19/tools/runner19.py``, schema ``refute-v0519-runner-10``), on synthetic
 data only: no network (every transfer, capture, count query, TAP release query and GitHub call is
 a fake), no real light curve, no target list, no F1 call (the scorer is a fake). The real inputs
 read are the
@@ -91,7 +91,7 @@ def test_the_locked_parameters_are_consistent():
     assert r.abandon_line(LC) == "ABANDON-V0519 " + LC
     assert not hasattr(r, "control_product") and not hasattr(r, "step_close")  # removed (item 4)
     assert "anonymous public API" in r.PUBLICLY_AVAILABLE and "PUBLIC" in r.PUBLICLY_AVAILABLE
-    assert r.SCHEMA == "refute-v0519-runner-9"
+    assert r.SCHEMA == "refute-v0519-runner-10"
     assert r.COUNT_ATTEMPTS == r.CAPTURE_ATTEMPTS and r.COUNT_WAIT_S == 60  # APPLY-V0519 item 4
     assert "t_obs_release" in r.RELEASE_EVIDENCE and "strictly after the lock commit's push" in (
         r.RELEASE_EVIDENCE) and "does not date the release" in r.RELEASE_EVIDENCE  # fmt: skip
@@ -1008,9 +1008,10 @@ def kinds(path):
 
 
 def test_a_restarted_eligibility_reuses_each_finished_supporting_capture(tmp_path):
-    """Codex lock round 13, finding 4, and round 14, finding 1: each sector's supporting request
-    has its attempt ledger; a restart reuses a verified answer and sends nothing for an attempt
-    started without a recorded outcome (that sector is unresolved)."""
+    """Codex lock round 13, finding 4, round 14, finding 1, and round 15, findings 1 and 3: each
+    sector's supporting request has its attempt record, pushed to origin after every record; a
+    restart reuses a verified answer, and closes an attempt started without a recorded outcome
+    as ``unfinished`` (counted as used) and sends nothing (that sector is unresolved)."""
     w = RunWorld(tmp_path)
     r.step_lock_record(w.run, LC)
     w.counts(A1, A2)
@@ -1026,15 +1027,18 @@ def test_a_restarted_eligibility_reuses_each_finished_supporting_capture(tmp_pat
     with pytest.raises(RuntimeError):
         r.step_eligibility(w.run, getter=crash_at_111)
     assert asked == [r.tap_release_url(110), r.tap_release_url(111)]
-    led = w.run.cache / "attempts"
-    assert kinds(led / "eligibility-110.jsonl") == ["attempt-ledger", "start", "outcome"]
-    assert kinds(led / "eligibility-111.jsonl") == ["attempt-ledger", "start"]
-    assert not list(led.glob("*.lock"))
+    p110, p111 = (r.attempt_rel(f"eligibility-{s}") for s in (110, 111))
+    assert kinds(tmp_path / p110) == ["attempt-ledger", "start", "outcome"]
+    assert kinds(tmp_path / p111) == ["attempt-ledger", "start"]
+    assert w.snap[p111] == (tmp_path / p111).read_bytes()  # the start was pushed before the GET
+    assert not list((w.run.cache / "attempts").glob("*.lock"))
     el = r.step_eligibility(w.run, getter=lambda u, d: pytest.fail(f"a request again: {u}"))
     assert el["eligible"] == [110] and el["release_dates"]["110"]["release"] is not None
     a111 = el["release_dates"]["111"]
     assert a111["release"] is None and len(a111["capture"]["attempts"]) == 1
-    assert "no recorded outcome" in a111["capture"]["attempts"][0]["why"]
+    assert a111["capture"]["attempts"][0]["attempt_state"] == r.UNFINISHED
+    assert kinds(tmp_path / p111) == ["attempt-ledger", "start", "outcome"]
+    assert w.snap[p111] == (tmp_path / p111).read_bytes()  # the closure is pushed too
 
 
 def test_a_count_attempt_is_kept_before_the_next_one(tmp_path):
@@ -1202,15 +1206,15 @@ def test_a_pushed_only_step_refuses_before_any_request(tmp_path):
 
 
 def test_an_attempt_ledger_of_another_binding_or_left_locked_refuses(tmp_path):
-    """Codex lock round 14, findings 1 and 4: a ledger bound to something else, or a writer's
+    """Codex lock round 14, findings 1 and 4: a record bound to something else, or a writer's
     lock left by a crash, is a stop for the maintainer: never overwritten, never a new budget."""
     w = RunWorld(tmp_path)
     r.step_lock_record(w.run, LC)
     w.clock[0] = r.parse_utc(A1)
-    d = w.run.cache / "attempts"
     key = "count-001-110-PUBLIC"
-    r.Journal(d / f"{key}.jsonl", {"kind": "attempt-ledger", "step": "count-009"},
-              d / "other.lock").close()  # fmt: skip
+    other = r.open_ledger(w.run, key, {"step": "count-009"})  # pushed with another binding
+    other.append({"kind": "start", "n": 1, "reserved_utc": A1})
+    other.close()
     with pytest.raises(r.StepRefused, match="does not check"):
         r.step_count(w.run, poster=never, sleep=w.sleep)
     w2 = RunWorld(tmp_path / "w2")
@@ -1221,7 +1225,212 @@ def test_an_attempt_ledger_of_another_binding_or_left_locked_refuses(tmp_path):
     (d2 / f"{key}.lock").write_text("1")  # a writer's lock left by a crash
     with pytest.raises(r.StepRefused, match="does not check"):
         r.step_count(w2.run, poster=never, sleep=w2.sleep)
-    assert not (d2 / f"{key}.jsonl").exists()
+    assert not (w2.root / r.attempt_rel(key)).exists()
+
+
+def test_the_pushed_attempt_record_decides_not_the_local_file(tmp_path):
+    """Codex lock round 15, finding 1 (ADOPT2-V0519 item 4): the pushed history is the
+    authoritative attempt record. A local record rolled back to a shorter prefix, a diverging
+    one, a checkout whose last commit is not the pushed one, or a commit never pushed sends no
+    request and stops; a missing local file is restored from its pushed blob and reused."""
+    w = RunWorld(tmp_path, released={110: r.parse_utc(A1), 111: None})
+    r.step_lock_record(w.run, LC)
+    key = "count-001-110-PUBLIC"
+    rel = r.attempt_rel(key)
+    w.clock[0] = r.parse_utc(A1)
+    sent = []
+
+    def crash_any(url, body, timeout):  # 110 PUBLIC answered and pushed; then a crash
+        sent.append(body)
+        if len(sent) == 2:
+            raise Crash
+        return w.poster(url, body, timeout)
+
+    with pytest.raises(Crash):
+        r.step_count(w.run, poster=crash_any, sleep=w.sleep)
+    full = (tmp_path / rel).read_bytes()
+    assert full == w.snap[rel] and kinds(tmp_path / rel) == ["attempt-ledger", "start", "outcome"]
+    header_only = full.splitlines(keepends=True)[0]
+    for local in (header_only, full + full.splitlines(keepends=True)[-1], b""):
+        (tmp_path / rel).write_bytes(local)  # rolled back, diverging, emptied
+        with pytest.raises(r.StepRefused, match="differs from its pushed record"):
+            r.step_count(w.run, poster=never, sleep=w.sleep)
+    (tmp_path / rel).unlink()  # lost: restored from the pushed blob, the answer reused
+    run = w.make(last=lambda x: "e" * 40 if x == rel else w.last(x))  # a stale checkout
+    with pytest.raises(r.StepRefused, match="local history that is not its pushed record"):
+        r.step_count(run, poster=never, sleep=w.sleep)
+    w.local_only.add(r.attempt_rel("count-001-110-any"))  # committed, never pushed
+    with pytest.raises(r.StepRefused, match="committed but never pushed"):
+        r.step_count(w.run, poster=never, sleep=w.sleep)
+    w.local_only.clear()
+    sent.clear()
+
+    def counted(url, body, timeout):
+        sent.append(body)
+        return w.poster(url, body, timeout)
+
+    r.step_count(w.run, poster=counted, sleep=w.sleep)
+    assert (tmp_path / rel).read_bytes() == full and len(sent) == 2  # sector 111 only
+    q = w.run.load("count-001")["queries"]
+    assert [(x["sector"], x["rights"], x.get("attempt_state")) for x in q] == [
+        (110, "PUBLIC", None),
+        (110, "any", r.UNFINISHED),
+        (111, "PUBLIC", None),
+        (111, "any", None),
+    ]
+
+
+def test_a_failed_push_sends_nothing_and_stops_the_restart(tmp_path):
+    """Codex lock round 15, finding 1: the start is pushed before the request is sent, the
+    outcome before anything else. A failed push of a start sends nothing; a failed push of an
+    outcome (the answer received) stops the restart for the maintainer, never a second request."""
+    w = RunWorld(tmp_path)
+    r.step_lock_record(w.run, LC)
+    w.clock[0] = r.parse_utc(A1)
+
+    def fail(paths):
+        raise r.StepRefused("push refused")
+
+    w.hook = fail  # the first start's push fails
+    with pytest.raises(r.StepRefused, match="push refused"):
+        r.step_count(w.run, poster=never, sleep=w.sleep)
+    w.hook = None
+    rel = r.attempt_rel("count-001-110-PUBLIC")
+    with pytest.raises(r.StepRefused, match="exists locally but was never pushed"):
+        r.step_count(w.run, poster=never, sleep=w.sleep)
+
+    w2 = RunWorld(tmp_path / "w2")
+    r.step_lock_record(w2.run, LC)
+    w2.clock[0] = r.parse_utc(A1)
+    pushes = []
+
+    def outcome_fails(paths):
+        pushes.append(paths)
+        if len(pushes) == 2:  # the first outcome
+            raise r.StepRefused("push refused")
+
+    w2.hook = outcome_fails
+    sent = []
+
+    def counted(url, body, timeout):
+        sent.append(body)
+        return w2.poster(url, body, timeout)
+
+    with pytest.raises(r.StepRefused, match="push refused"):
+        r.step_count(w2.run, poster=counted, sleep=w2.sleep)
+    w2.hook = None
+    assert len(sent) == 1 and kinds(w2.root / rel) == ["attempt-ledger", "start", "outcome"]
+    with pytest.raises(r.StepRefused, match="differs from its pushed record"):
+        r.step_count(w2.run, poster=never, sleep=w2.sleep)
+    assert len(sent) == 1
+
+
+class Ticking:
+    """An attempt record whose push moves the clock (to ``to``) at the record numbered
+    ``at``: the reservation's own push can close the window."""
+
+    def __init__(self, tmp_path, t, at, to):
+        self.journal = ledger(tmp_path)
+        self.t, self.at, self.to = t, at, to
+
+    @property
+    def recs(self):
+        return self.journal.recs
+
+    def append(self, rec):
+        out = self.journal.append(rec)
+        if len(self.journal.recs) - 1 == self.at:
+            self.t[0] = self.to
+        return out
+
+    def close(self):
+        self.journal.close()
+
+
+def test_the_clock_is_read_after_the_reservation(tmp_path):
+    """Codex lock round 15, finding 2: reserve, then read the clock, then send. A reservation
+    whose push reaches the cutoff (counts) or the window's end (captures) is closed as
+    ``not sent`` and no request is made; a restart sends nothing either."""
+    cut = r.parse_utc(r.RELEASE_CUTOFF_UTC)
+    now, sleep, t = ticking(r.utc_text(cut - dt.timedelta(seconds=10)))
+    (tmp_path / "a").mkdir()
+    led = Ticking(tmp_path / "a", t, at=1, to=cut)
+    assert r.count_query(110, "PUBLIC", now, never, sleep, ledger=led) is None
+    assert [x.get("state") for x in led.recs[1:]] == [None, r.NOT_SENT]
+    assert r.count_query(110, "PUBLIC", now, never, sleep, ledger=led) is None
+    led.close()
+
+    end = M0 + dt.timedelta(seconds=r.CAPTURE_WINDOW_S)
+    now, sleep, t = ticking(r.utc_text(end - dt.timedelta(seconds=10)))
+    (tmp_path / "b").mkdir()
+    led = Ticking(tmp_path / "b", t, at=1, to=end)
+    data, rec = r.capture(U, M0, now, getter=lambda u, d: pytest.fail(u), sleep=sleep, ledger=led)
+    assert data is None and rec["attempts"][-1]["attempt_state"] == r.NOT_SENT
+    assert [x.get("state") for x in led.recs[1:]] == [None, r.NOT_SENT]
+    data, rec = r.capture(U, M0, now, getter=lambda u, d: pytest.fail(u), sleep=sleep, ledger=led)
+    assert data is None and rec["attempts"][-1]["attempt_state"] == r.NOT_SENT
+    led.close()
+
+    deadlines = []  # the transfer deadline is the time left after the reservation
+    now, sleep, t = ticking(r.utc_text(end - dt.timedelta(seconds=100)))
+    (tmp_path / "c").mkdir()
+    led = Ticking(tmp_path / "c", t, at=1, to=end - dt.timedelta(seconds=20))
+
+    def getter(u, d):
+        deadlines.append(d - r.time.monotonic())
+        return dict(F503)
+
+    r.capture(U, M0, now, getter=getter, sleep=noop, ledger=led)
+    led.close()
+    assert deadlines and 15 < deadlines[0] <= 20  # not the 99 s left before the reservation
+
+
+def test_an_unfinished_count_leaves_its_sector_unresolved_and_unpolled(tmp_path):
+    """Codex lock round 15, finding 3: a count started with no recorded outcome is closed
+    ``unfinished``; its unsent companion is skipped, the sector is not polled again, and no later
+    zero and public pair can make it eligible."""
+    unf = {"sector": 110, "rights": "PUBLIC", "request": r.caom_request(110, "PUBLIC"),
+           "url": r.CAOM_URL, "count": None, "attempt_state": r.UNFINISHED}  # fmt: skip
+    rounds = [
+        {"step": "count-001", "push_utc": A1, "queries": [unf]},
+        rnd("count-002", "2027-01-04T10:00:00Z", 0),
+        rnd("count-003", A2, 5),
+    ]
+    got = r.sector_eligibility(110, LOCK_TS, set(), None, rounds, REL)
+    assert got["state"] == "unresolved" and "unfinished" in got["why"]
+    assert r.sector_eligibility(110, LOCK_TS, set(), None, rounds[1:], REL)["eligible"]
+
+    w = RunWorld(tmp_path, released={110: r.parse_utc(A1), 111: None})
+    r.step_lock_record(w.run, LC)
+    w.clock[0] = r.parse_utc(A1)
+    sent = []
+
+    def crash_first(url, body, timeout):  # a crash inside 110's PUBLIC POST
+        sent.append(body)
+        if len(sent) == 1:
+            raise Crash
+        return w.poster(url, body, timeout)
+
+    with pytest.raises(Crash):
+        r.step_count(w.run, poster=crash_first, sleep=w.sleep)
+    r.step_count(w.run, poster=crash_first, sleep=w.sleep)
+    q = w.run.load("count-001")["queries"]
+    assert [(x["sector"], x["rights"], x.get("attempt_state")) for x in q] == [
+        (110, "PUBLIC", r.UNFINISHED),
+        (111, "PUBLIC", None),
+        (111, "any", None),
+    ]
+    assert not (tmp_path / r.attempt_rel("count-001-110-any")).exists()  # the companion: unsent
+    assert len(sent) == 3
+    w.clock[0] = r.parse_utc(A2)
+    r.step_count(w.run, poster=w.poster, sleep=w.sleep)
+    assert w.run.load("count-002")["sectors"] == [111]  # 110 is not polled again
+
+
+def test_chain_of_refuses_a_line_that_is_not_an_object():
+    """Codex lock round 15, non-blocking: a JSON scalar line is a journal refusal."""
+    with pytest.raises(r.JournalError, match="breaks the chain"):
+        r.chain_of(b"1\n", "x.jsonl")
 
 
 @pytest.mark.parametrize(
@@ -2020,6 +2229,7 @@ class RunWorld:
         self.pushed_at = {LC: LOCK_TS}  # a commit's push run created_at
         self.local_only: set[str] = set()  # committed, never pushed
         self.snap: dict[str, bytes] = {}  # each published file as last pushed
+        self.hook = None  # called with the paths before each publish
         self.run = self.make()
 
     def make(self, **over) -> r.Run:
@@ -2028,7 +2238,7 @@ class RunWorld:
               "tree_hash": lambda c: "c" * 64, "parent": lambda c: PARENT,
               "committed": lambda rel: any(rel in p for p in self.published),
               "pushed": self.pushed, "ancestor": lambda a, b: True, "blob": self.blob,
-              "last": self.last}  # fmt: skip
+              "last": self.last, "fetch": lambda: None}  # fmt: skip
         return r.Run(self.root, **(kw | over))
 
     def pushed(self, rel):
@@ -2057,6 +2267,8 @@ class RunWorld:
         return {"path": rel, "commit": at or hashlib.sha1(rel.encode()).hexdigest()}
 
     def publish(self, paths, msg):
+        if self.hook is not None:  # a failed commit or push raises here (nothing is recorded)
+            self.hook(paths)
         self.published.append(list(paths))
         for p in paths:
             self.pushed_at[hashlib.sha1(p.encode()).hexdigest()] = r.utc_text(self.clock[0])
@@ -2494,7 +2706,7 @@ def test_the_counts_run_after_the_lock_until_the_cutoff_and_stop_once_public(tmp
     assert run.load("count-001")["sectors"] == [110, 111]
     w.counts(A2)
     assert run.load("count-002")["sectors"] == [111]  # 110 has its public count
-    with pytest.raises(r.StepRefused, match="every priority sector"):
+    with pytest.raises(r.StepRefused, match="no priority sector is left"):
         w.counts("2027-01-06T00:00:00Z")
     w.clock[0] = IN_WINDOW
     el = r.step_eligibility(run, getter=w.getter)
