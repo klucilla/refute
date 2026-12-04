@@ -25,6 +25,7 @@ resume round 1's thread. Round 3 is the last round the block allows for the lock
 | 11 (budget 16; block DK) | `0a7eae50f37e05ad19b21e7aa46fa09a1036f08b` | [`prompt-r11.md`](prompt-r11.md), 6,487 bytes, SHA-256 `b551af382076659da022f13bae3fc4cad35c16dd8dd136a0ca5dbfe5da6df0c0` | [`answer-r11.md`](answer-r11.md), 10,880 bytes, SHA-256 `f89816a32518af5c2c2e89eac94aa37336c47dc5bd25769289f4ef2ff2052f45` | `NOT_APPROVABLE`, `Q1: YES`, `Q2: NO`, `Q3: NO`, `Q4: YES` (6 blocking) |
 | 12 (budget 17; block DK) | `9a5979c5d0cb9409231e19c3f60a2abf322c3f5f` | [`prompt-r12.md`](prompt-r12.md), 3,105 bytes, SHA-256 `acb3d333160a95e51cba38493633dea0669b92d25285751d41a727662f97da68` | [`answer-r12.md`](answer-r12.md), 3,993 bytes, SHA-256 `d3351675aa5693fc8dc0d4a39adca416ca9a54d035fc7b4303df977f666254e0` | `NOT_APPROVABLE`, `Q1: NO`, `Q2: YES`, `Q3`: no separate blocker (2 blocking) |
 | 13 (budget 18; block DL) | `975ed56b78afc568e5c507e8c8f4aba41ce995fb` | [`prompt-r13.md`](prompt-r13.md), 5,267 bytes, SHA-256 `9d613009bf217286a36a96d8f04108a93b201333e6012382f5a0c88aec9f9c77` | [`answer-r13.md`](answer-r13.md), 7,714 bytes, SHA-256 `f049ef2336704d9f4f9e05f0140a6290d60a33e63601fc7f0b38d0616bfbbb04` | `NOT_APPROVABLE`, `Q1: YES`, `Q2: NO`, `Q3`: no separate defect in the texts (4 blocking) |
+| 14 (budget 19; block DL) | `a128e5ade16b12e06ee6f5750a940a7a1caa3cb3` | [`prompt-r14.md`](prompt-r14.md), 3,525 bytes, SHA-256 `c52bfbe3309aa7ad8371611f018da0920c2fb726f63bb2fc6e80b19dadf2a6f4` | [`answer-r14.md`](answer-r14.md), 7,225 bytes, SHA-256 `dcf324e1def77fe21bda7315f398bdf3c2c5e872cf4d7b84171f984d85afe03f` | `NOT_APPROVABLE`, `Q1: NO`, `Q2: NOT_ACCEPTABLE`, `Q3`: no separate defect in the texts (4 blocking) |
 
 Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in every later round). Usage as
 each run reports it (a resumed run reports the thread's running total): round 1, 997,420 input
@@ -37,7 +38,8 @@ cached), 38,940 output (14,482 reasoning); round 7, 10,485,252 (9,680,512 cached
 round 9, 15,799,905 (14,199,552 cached), 56,364 output (22,206 reasoning); round 10, 17,558,820
 (15,870,976 cached), 65,744 output (25,031 reasoning); round 11, 19,990,412 (18,152,576 cached),
 80,945 output (31,330 reasoning); round 12, 21,094,680 (19,238,784 cached), 88,117 output (34,420
-reasoning); round 13, 23,310,932 (21,412,736 cached), 100,479 output (39,414 reasoning).
+reasoning); round 13, 23,310,932 (21,412,736 cached), 100,479 output (39,414 reasoning); round 14,
+24,825,794 (22,905,216 cached), 107,877 output (42,572 reasoning).
 
 The answers' file links name the review checkout or the main folder; the files are the same as in
 the commits named above.
@@ -304,3 +306,22 @@ sentence is left for the maintainer (changing it would add a change APPLY-V0519 
 | 2 | admit an ineligible star | a recorded earlier verified positive followed by a repeat could vanish; `checked_counts` now sees it first, with unusable times |
 | 3 | change a recorded outcome | `retries_ok` accepted a zero-second retry and an unrelated request; it now checks the same locked request and URL, every request before the cutoff and the `COUNT_WAIT_S` wait |
 | 4 | allow a second attempt | `step_eligibility` could repeat the supporting requests; it is refused once the eligibility is written or committed, and each sector's finished capture is kept and reused on a restart |
+
+Round 14 (budget 19) answers `NOT_APPROVABLE`: `Q1: NO` (round 13's findings 1 to 3 are fixed;
+finding 4 is partial); `Q2: NOT_ACCEPTABLE` (N6 caps the attempts of a request across a restart:
+each attempt's start must be kept before it is sent and its outcome before the next one); `Q3`: no
+separate defect in the amendment texts (both exact-text checks pass). The prompt stored as
+`prompt-r14.md` states wrongly that `Run` has no `pushed` (it has, and Codex corrected it in
+finding 3); the prompt is kept unchanged as sent. The four blocking findings are applied in the
+runner and the draft's section 4, with Codex's wording for the supporting request; both
+non-blocking items are applied (the test fixture's sequential times, the expiry reason).
+
+| # | Harm | Subject and fix |
+| --- | --- | --- |
+| 1 | allow a second attempt | an interrupted TAP capture got a fresh retry budget; each sector's supporting request now has an attempt ledger (`open_ledger`: an exclusive chained journal under the run's cache, bound to the lock commit, the sector, the exact URL and the window): the start is kept before the GET and the whole outcome before any wait or return; a restart reuses an accepted answer, resumes after failures with the remaining limit, the window and the wait, and sends nothing after a start with no outcome |
+| 2 | admit an ineligible star | a stored capture from outside its window could qualify; `release_of_record` now checks 1 to 6 attempts, the accepted one last, every earlier one failed, every start and completion inside the cutoff's window and the wait between attempts |
+| 3 | allow a second attempt | the guards ignored the pushed history; `recorded()` adds `run.pushed`, and a count missing locally but committed or pushed refuses |
+| 4 | lose a record | a count round saved its queries only at the end; each query now has its attempt ledger as in 1, and a restarted round keeps its number, reuses verified answers and records an interrupted query unfinished |
+
+Known limit, stated in the draft: the ledgers stay in the run's local cache until the step is
+committed, so a lost cache cannot be detected before then.

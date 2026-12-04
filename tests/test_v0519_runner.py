@@ -256,14 +256,16 @@ def query(sector, rights, n, t0, t1=None):
 
 
 def rnd(step, t, pub, anyn=None, push=None, sector=110, start=None):
-    """A post-lock count round of one sector: (PUBLIC, any) counts at UTC ``t`` (requested at
-    ``start`` when given, completed at ``t``)."""
+    """A post-lock count round of one sector: (PUBLIC, any) counts at UTC ``t`` (with ``start``,
+    the PUBLIC query runs from ``start`` to the middle and the unfiltered one from the middle to
+    ``t``, one after the other as N1 sends them: Codex lock round 14, non-blocking)."""
     anyn = pub if anyn is None else anyn
     s = start or t
+    middle = r.utc_text(r.parse_utc(s) + (r.parse_utc(t) - r.parse_utc(s)) / 2)
     return {
         "step": step,
         "push_utc": push or t,
-        "queries": [query(sector, "PUBLIC", pub, s, t), query(sector, None, anyn, s, t)],
+        "queries": [query(sector, "PUBLIC", pub, s, middle), query(sector, None, anyn, middle, t)],
     }
 
 
@@ -667,6 +669,43 @@ def test_a_release_capture_checks_and_a_changed_one_does_not():
         edit(bad)
         assert r.release_of_record(bad, 110) is None
     assert r.release_of_record(None, 110) is None
+    # Codex lock round 14, finding 2: the attempts are checked against the window and the wait
+    day_before = r.utc_text(M0 - dt.timedelta(days=1))
+    after = r.utc_text(M0 + dt.timedelta(seconds=r.CAPTURE_WINDOW_S + 1))
+    failed = {"start_utc": r.utc_text(M0), "end_utc": r.utc_text(M0), "status": 503,
+              "why": "HTTP 503"}  # fmt: skip
+    ok = copy.deepcopy(rec)
+    ok["capture"]["attempts"].insert(0, failed)  # an hour before: the wait holds
+    assert r.release_of_record(ok, 110) == got
+
+    def stale(x):  # the same answer, captured the day before the cutoff
+        x["capture"]["attempts"][-1].update(start_utc=day_before, end_utc=day_before)
+        x["capture"].update(retrieved_utc=day_before)
+
+    def late(x):  # completed after the window
+        x["capture"]["attempts"][-1].update(end_utc=after)
+        x["capture"].update(retrieved_utc=after)
+
+    def soon(x):  # an earlier failure that ended right before the accepted start
+        a = x["capture"]["attempts"][-1]
+        x["capture"]["attempts"].insert(0, failed | {"start_utc": a["start_utc"],
+                                                     "end_utc": a["start_utc"]})  # fmt: skip
+
+    for edit in (
+        stale,
+        late,
+        soon,
+        lambda x: x["capture"]["attempts"].insert(0, dict(x["capture"]["attempts"][-1])),
+        lambda x: x["capture"].update(
+            attempts=[failed] * r.CAPTURE_ATTEMPTS + x["capture"]["attempts"]
+        ),  # fmt: skip
+        lambda x: x["capture"]["attempts"][-1].update(status=503),
+        lambda x: x["capture"]["attempts"][-1].update(start_utc=None),
+        lambda x: x["capture"].update(attempts=[]),
+    ):
+        bad = copy.deepcopy(rec)
+        edit(bad)
+        assert r.release_of_record(bad, 110) is None
 
 
 def test_caom_query_records_the_response_and_never_raises():
@@ -819,6 +858,11 @@ def scripted(*answers):
     return poster
 
 
+def never(url, body, timeout):
+    """A count poster that must not be called (``pytest.fail`` is not caught as a failure)."""
+    pytest.fail(f"a count request was sent to {url}")
+
+
 def test_a_count_query_repeats_only_until_a_verified_answer():
     """APPLY-V0519 item 4 (N6): an attempt without a complete, verified answer is repeated within
     the retry limit; a verified answer, zero included, is final."""
@@ -950,9 +994,23 @@ def test_a_round_reaching_the_cutoff_keeps_only_the_queries_sent(tmp_path):
                for a in [*c["queries"][0]["earlier_attempts"], c["queries"][0]])  # fmt: skip
 
 
+class Crash(BaseException):
+    """A hard stop inside a request or a wait (never caught as a transfer failure)."""
+
+
+def ledger(tmp_path, key="q"):
+    return r.Journal(tmp_path / f"{key}.jsonl", {"kind": "attempt-ledger"},
+                     tmp_path / f"{key}.lock")  # fmt: skip
+
+
+def kinds(path):
+    return [json.loads(x).get("kind") for x in path.read_text().splitlines()]
+
+
 def test_a_restarted_eligibility_reuses_each_finished_supporting_capture(tmp_path):
-    """Codex lock round 13, finding 4: a sector's finished supporting capture is kept before the
-    next sector's and reused on a restart, never requested again."""
+    """Codex lock round 13, finding 4, and round 14, finding 1: each sector's supporting request
+    has its attempt ledger; a restart reuses a verified answer and sends nothing for an attempt
+    started without a recorded outcome (that sector is unresolved)."""
     w = RunWorld(tmp_path)
     r.step_lock_record(w.run, LC)
     w.counts(A1, A2)
@@ -968,14 +1026,202 @@ def test_a_restarted_eligibility_reuses_each_finished_supporting_capture(tmp_pat
     with pytest.raises(RuntimeError):
         r.step_eligibility(w.run, getter=crash_at_111)
     assert asked == [r.tap_release_url(110), r.tap_release_url(111)]
-    kept = json.loads((w.run.cache / "release-captures" / "110.json").read_text())
+    led = w.run.cache / "attempts"
+    assert kinds(led / "eligibility-110.jsonl") == ["attempt-ledger", "start", "outcome"]
+    assert kinds(led / "eligibility-111.jsonl") == ["attempt-ledger", "start"]
+    assert not list(led.glob("*.lock"))
+    el = r.step_eligibility(w.run, getter=lambda u, d: pytest.fail(f"a request again: {u}"))
+    assert el["eligible"] == [110] and el["release_dates"]["110"]["release"] is not None
+    a111 = el["release_dates"]["111"]
+    assert a111["release"] is None and len(a111["capture"]["attempts"]) == 1
+    assert "no recorded outcome" in a111["capture"]["attempts"][0]["why"]
 
-    def no_110(url, deadline):
-        assert url != r.tap_release_url(110), "a finished capture was requested again"
-        return w.getter(url, deadline)
 
-    el = r.step_eligibility(w.run, getter=no_110)
-    assert el["release_dates"]["110"] == kept and el["eligible"] == [110]
+def test_a_count_attempt_is_kept_before_the_next_one(tmp_path):
+    """Codex lock round 14, finding 4: each attempt's start is recorded before its POST and its
+    outcome before any wait; a restart keeps the original limit and wait, reuses a verified
+    answer, and sends nothing after an attempt started without a recorded outcome."""
+    now, sleep, _t = ticking()
+    sent = []
+
+    def busy(url, body, timeout):
+        sent.append(url)
+        return 503, b"busy"
+
+    def stop(_s):
+        raise Crash
+
+    led = ledger(tmp_path, "a")  # a crash in the wait after a recorded failure
+    with pytest.raises(Crash):
+        r.count_query(110, "PUBLIC", now, busy, stop, ledger=led)
+    led.close()
+    led = ledger(tmp_path, "a")
+    q = r.count_query(110, "PUBLIC", now, busy, sleep, ledger=led)
+    led.close()
+    assert len(sent) == r.COUNT_ATTEMPTS and len(q["earlier_attempts"]) == r.COUNT_ATTEMPTS - 1
+    assert r.retries_ok(q, 110, "PUBLIC")  # the wait held across the restart
+    assert kinds(tmp_path / "a.jsonl") == ["attempt-ledger"] + ["start", "outcome"] * len(sent)
+    led = ledger(tmp_path, "a")  # the limit is spent: nothing more
+    again = r.count_query(110, "PUBLIC", now, busy, sleep, ledger=led)
+    led.close()
+    assert len(sent) == r.COUNT_ATTEMPTS and again == q
+
+    led = ledger(tmp_path, "b")  # a verified answer is reused, never asked again
+    first = r.count_query(110, "PUBLIC", now, scripted((200, caom_text(3).encode())), sleep,
+                          ledger=led)  # fmt: skip
+    led.close()
+    led = ledger(tmp_path, "b")
+    assert r.count_query(110, "PUBLIC", now, never, sleep, ledger=led) == first
+    led.close()
+
+    led = ledger(tmp_path, "c")  # a crash inside the POST: started, no outcome
+    with pytest.raises(Crash):
+        r.count_query(110, "PUBLIC", now, scripted(Crash()), sleep, ledger=led)
+    led.close()
+    led = ledger(tmp_path, "c")
+    q = r.count_query(110, "PUBLIC", now, never, sleep, ledger=led)
+    led.close()
+    assert q["count"] is None and "no recorded outcome" in q["why"]
+    assert q["earlier_attempts"] == [] and r.checked_counts([q], 110) == {}
+
+    led = ledger(tmp_path, "d")  # an outcome without its start: a stop for the maintainer
+    led.append({"kind": "outcome", "n": 1, "attempt": {}})
+    with pytest.raises(r.StepRefused, match="out of order"):
+        r.count_query(110, "PUBLIC", now, never, sleep, ledger=led)
+    led.close()
+
+
+def test_a_supporting_capture_keeps_each_attempt_across_a_restart(tmp_path):
+    """Codex lock round 14, finding 1: a restart after recorded failures keeps the limit, the
+    window and the wait; a crash inside a GET sends nothing more; an accepted answer is reused."""
+    now, sleep, t = ticking(r.utc_text(IN_WINDOW))
+    asked = []
+
+    def busy(url, deadline):
+        asked.append(url)
+        return dict(F503)
+
+    def stop(_s):
+        raise Crash
+
+    led = ledger(tmp_path, "a")
+    with pytest.raises(Crash):
+        r.capture(U, M0, now, getter=busy, sleep=stop, ledger=led)
+    led.close()
+    led = ledger(tmp_path, "a")
+    data, rec = r.capture(U, M0, now, getter=busy, sleep=sleep, ledger=led)
+    led.close()
+    assert data is None and len(asked) == len(rec["attempts"]) == r.CAPTURE_ATTEMPTS
+    spans = [(r.parse_utc(a["start_utc"]), r.parse_utc(a["end_utc"])) for a in rec["attempts"]]
+    assert all(e + dt.timedelta(seconds=r.CAPTURE_WAIT_S) <= s2
+               for (_, e), (s2, _) in zip(spans, spans[1:], strict=False))  # fmt: skip
+
+    good = tap_body(7, DAY2)
+    led = ledger(tmp_path, "b")
+    data, rec = r.capture(U, M0, now, getter=lambda u, d: tap_ok(good), sleep=sleep, ledger=led)
+    led.close()
+    led = ledger(tmp_path, "b")
+    again = r.capture(U, M0, now, getter=lambda u, d: pytest.fail(u), sleep=sleep, ledger=led)
+    led.close()
+    assert data == good and again == (data, rec)
+
+    led = ledger(tmp_path, "c")
+
+    def crash(url, deadline):
+        raise Crash
+
+    with pytest.raises(Crash):
+        r.capture(U, M0, now, getter=crash, sleep=sleep, ledger=led)
+    led.close()
+    led = ledger(tmp_path, "c")
+    data, rec = r.capture(U, M0, now, getter=lambda u, d: pytest.fail(u), sleep=sleep,
+                          ledger=led)  # fmt: skip
+    led.close()
+    assert data is None and "no recorded outcome" in rec["attempts"][-1]["why"]
+
+
+def test_a_restarted_count_round_keeps_its_verified_answers(tmp_path):
+    """Codex lock round 14, finding 4: a crash after the first verified PUBLIC positive; the
+    restart reuses it (no repeat that could answer zero), sends nothing for the interrupted
+    query, and finishes the round under its own number."""
+    w = RunWorld(tmp_path, released={110: r.parse_utc(A1), 111: None})
+    r.step_lock_record(w.run, LC)
+    w.clock[0] = r.parse_utc(A1)
+    sent = []
+
+    def crash_second(url, body, timeout):
+        sent.append(body)
+        if len(sent) == 2:
+            raise Crash
+        return w.poster(url, body, timeout)
+
+    with pytest.raises(Crash):
+        r.step_count(w.run, poster=crash_second, sleep=w.sleep)
+    assert not w.run.exists("count-001")
+    w.released[110] = None  # a repeated request would now answer zero
+    sent.clear()
+
+    def counted(url, body, timeout):
+        sent.append(body)
+        return w.poster(url, body, timeout)
+
+    r.step_count(w.run, poster=counted, sleep=w.sleep)
+    c1 = w.run.load("count-001")
+    assert len(sent) == 2  # sector 111 only
+    assert [(q["sector"], q["rights"], q["count"]) for q in c1["queries"]] == [
+        (110, "PUBLIC", 7),
+        (110, "any", None),
+        (111, "PUBLIC", 0),
+        (111, "any", 0),
+    ]
+    assert "no recorded outcome" in c1["queries"][1]["why"]
+    assert r.checked_counts(c1["queries"], 110)["PUBLIC"][0] == 7
+
+
+def test_a_pushed_only_step_refuses_before_any_request(tmp_path):
+    """Codex lock round 14, finding 3: an eligibility or a count known only from the pushed
+    history (no file, never committed in this checkout) refuses with no request."""
+    w = RunWorld(tmp_path)
+    r.step_lock_record(w.run, LC)
+    w.counts(A1)
+    el = w.run.rel("eligibility")
+    run = w.make(pushed=lambda rel: "a" * 40 if rel == el else w.pushed(rel))
+    w.clock[0] = r.parse_utc(A2)
+    with pytest.raises(r.StepRefused, match="no more counts"):
+        r.step_count(run, poster=never, sleep=w.sleep)
+    w.clock[0] = IN_WINDOW
+    with pytest.raises(r.StepRefused, match="no supporting request"):
+        r.step_eligibility(run, getter=lambda u, d: pytest.fail(u))
+    c2 = w.run.rel(r.count_step(2))
+    run = w.make(pushed=lambda rel: "a" * 40 if rel == c2 else w.pushed(rel))
+    with pytest.raises(r.StepRefused, match="committed but is missing"):
+        r.count_steps(run)
+    w.clock[0] = r.parse_utc(A2)
+    with pytest.raises(r.StepRefused, match="committed but is missing"):
+        r.step_count(run, poster=never, sleep=w.sleep)
+
+
+def test_an_attempt_ledger_of_another_binding_or_left_locked_refuses(tmp_path):
+    """Codex lock round 14, findings 1 and 4: a ledger bound to something else, or a writer's
+    lock left by a crash, is a stop for the maintainer: never overwritten, never a new budget."""
+    w = RunWorld(tmp_path)
+    r.step_lock_record(w.run, LC)
+    w.clock[0] = r.parse_utc(A1)
+    d = w.run.cache / "attempts"
+    key = "count-001-110-PUBLIC"
+    r.Journal(d / f"{key}.jsonl", {"kind": "attempt-ledger", "step": "count-009"},
+              d / "other.lock").close()  # fmt: skip
+    with pytest.raises(r.StepRefused, match="does not check"):
+        r.step_count(w.run, poster=never, sleep=w.sleep)
+    w2 = RunWorld(tmp_path / "w2")
+    r.step_lock_record(w2.run, LC)
+    w2.clock[0] = r.parse_utc(A1)
+    d2 = w2.run.cache / "attempts"
+    d2.mkdir(parents=True, exist_ok=True)
+    (d2 / f"{key}.lock").write_text("1")  # a writer's lock left by a crash
+    with pytest.raises(r.StepRefused, match="does not check"):
+        r.step_count(w2.run, poster=never, sleep=w2.sleep)
+    assert not (d2 / f"{key}.jsonl").exists()
 
 
 @pytest.mark.parametrize(
@@ -2320,8 +2566,8 @@ def test_missed_release_captures_end_the_run_only_after_their_window(tmp_path):
     w.clock[0] = M0 + dt.timedelta(seconds=r.CAPTURE_WINDOW_S)
     res = r.step_results(w.run)
     assert res["prev"]["step"] == "lock-record" and res["decision"]["check"] == "INCONCLUSIVE"
-    assert "the release cutoff's captures were not made in their window" in res["decision"][
-        "inconclusive_reasons"]  # fmt: skip
+    assert ("eligibility and frame were not both recorded before the release-cutoff window "
+            "closed") in res["decision"]["inconclusive_reasons"]  # fmt: skip
 
 
 def test_without_a_start_the_run_ends_only_at_the_deadline_or_by_decision(tmp_path, fake_read,
