@@ -340,7 +340,9 @@ def main() -> int:
       "request are applied (section 4). Codex lock round 14 (budget round 19) found the texts "
       "unchanged and right; its four findings (attempt ledgers for the supporting captures and the "
       "count queries, the capture window and wait checked in `release_of_record`, the pushed "
-      "history in the step guards) are applied (section 4). Items 1, 3 and 6 are records and the maintainer's "
+      "history in the step guards) are applied (section 4). Codex lock round 15 (budget round 20, "
+      "the last) found the texts sound and the runner not ready; its three findings are open "
+      "(section 10, item 6). Items 1, 3 and 6 are records and the maintainer's "
       "choices, not rules of the run.")  # fmt: skip
     w("")
     w("## 2. L1, σ_ref (binding; verbatim from the freeze review)")
@@ -987,6 +989,20 @@ def main() -> int:
     w("5. **Right after the lock push:** `runner19.py lock-record --lock-commit <sha>` writes the "
       "lock record and the first post-lock count (`count-001`), each committed and pushed, before "
       "anything else.")  # fmt: skip
+    w("6. **Open runner findings of Codex lock round 15 (budget round 20, the last; not applied in "
+      "block DL).** The round found the three amendment texts sound (`TEXTS: SOUND`) and the "
+      "runner not ready (`RUNNER: NOT_READY`): (a) a lost, emptied or rolled-back local attempt "
+      "ledger resets N6 finality, so section 4's known limit on the local cache is not "
+      "acceptable: an authoritative attempt record outside the disposable run cache is needed, "
+      "and without continuity no request is sent; (b) the ledger's reservation write sits "
+      "between the clock check and the dispatch (`caom_query`, `capture`): reserve first, read "
+      "the clock right before dispatch, and close a reservation as `not sent` when the window "
+      "has closed; (c) an unfinished count query can be skipped while a later round supplies the "
+      "bracket: an explicit unfinished state must leave the sector unresolved and stop its "
+      "polling; and, non-blocking, `chain_of` should refuse a JSON scalar line as a "
+      "`JournalError`. Codex's exact texts are in "
+      "`docs/validation/v0.5.19/codex-lock/answer-r15.md`; they need a later lock review round "
+      "before any lock (tracked in #59).")  # fmt: skip
     w("")
     out = "\n".join(o)
     assert l1 in out and l2 in out and all(items[n] in out for n in (1, 2, 3, 4, 6))

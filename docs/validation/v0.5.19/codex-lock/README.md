@@ -26,6 +26,7 @@ resume round 1's thread. Round 3 is the last round the block allows for the lock
 | 12 (budget 17; block DK) | `9a5979c5d0cb9409231e19c3f60a2abf322c3f5f` | [`prompt-r12.md`](prompt-r12.md), 3,105 bytes, SHA-256 `acb3d333160a95e51cba38493633dea0669b92d25285751d41a727662f97da68` | [`answer-r12.md`](answer-r12.md), 3,993 bytes, SHA-256 `d3351675aa5693fc8dc0d4a39adca416ca9a54d035fc7b4303df977f666254e0` | `NOT_APPROVABLE`, `Q1: NO`, `Q2: YES`, `Q3`: no separate blocker (2 blocking) |
 | 13 (budget 18; block DL) | `975ed56b78afc568e5c507e8c8f4aba41ce995fb` | [`prompt-r13.md`](prompt-r13.md), 5,267 bytes, SHA-256 `9d613009bf217286a36a96d8f04108a93b201333e6012382f5a0c88aec9f9c77` | [`answer-r13.md`](answer-r13.md), 7,714 bytes, SHA-256 `f049ef2336704d9f4f9e05f0140a6290d60a33e63601fc7f0b38d0616bfbbb04` | `NOT_APPROVABLE`, `Q1: YES`, `Q2: NO`, `Q3`: no separate defect in the texts (4 blocking) |
 | 14 (budget 19; block DL) | `a128e5ade16b12e06ee6f5750a940a7a1caa3cb3` | [`prompt-r14.md`](prompt-r14.md), 3,525 bytes, SHA-256 `c52bfbe3309aa7ad8371611f018da0920c2fb726f63bb2fc6e80b19dadf2a6f4` | [`answer-r14.md`](answer-r14.md), 7,225 bytes, SHA-256 `dcf324e1def77fe21bda7315f398bdf3c2c5e872cf4d7b84171f984d85afe03f` | `NOT_APPROVABLE`, `Q1: NO`, `Q2: NOT_ACCEPTABLE`, `Q3`: no separate defect in the texts (4 blocking) |
+| 15 (budget 20; block DL; the last) | `81724ec6935afd02fe673dd006c06c176cef844a` | [`prompt-r15.md`](prompt-r15.md), 4,763 bytes, SHA-256 `fbb45c5506afd8a60b15753ab4e2b280aeafe322fadb101ad4efa99cafaee6c9` | [`answer-r15.md`](answer-r15.md), 6,029 bytes, SHA-256 `c682f0abf563d906d8aa6890bcc4966e9df9b3983ad361915d55b799fe07f3ad` | `NOT_APPROVABLE`, `TEXTS: SOUND`, `RUNNER: NOT_READY`, `Q1: NO`, `Q2: NOT_ACCEPTABLE`, `Q3`: no separate blocker for adoption of the texts (3 blocking, not applied) |
 
 Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in every later round). Usage as
 each run reports it (a resumed run reports the thread's running total): round 1, 997,420 input
@@ -39,7 +40,8 @@ round 9, 15,799,905 (14,199,552 cached), 56,364 output (22,206 reasoning); round
 (15,870,976 cached), 65,744 output (25,031 reasoning); round 11, 19,990,412 (18,152,576 cached),
 80,945 output (31,330 reasoning); round 12, 21,094,680 (19,238,784 cached), 88,117 output (34,420
 reasoning); round 13, 23,310,932 (21,412,736 cached), 100,479 output (39,414 reasoning); round 14,
-24,825,794 (22,905,216 cached), 107,877 output (42,572 reasoning).
+24,825,794 (22,905,216 cached), 107,877 output (42,572 reasoning); round 15, 26,777,456
+(24,830,208 cached), 115,982 output (46,758 reasoning).
 
 The answers' file links name the review checkout or the main folder; the files are the same as in
 the commits named above.
@@ -325,3 +327,18 @@ non-blocking items are applied (the test fixture's sequential times, the expiry 
 
 Known limit, stated in the draft: the ledgers stay in the run's local cache until the step is
 committed, so a lost cache cannot be detected before then.
+
+Round 15 (budget 20, the last APPLY-V0519 item 6 allows) answers `NOT_APPROVABLE` with
+`TEXTS: SOUND` and `RUNNER: NOT_READY`: `Q1: NO` (round 14's findings 2 and 3 are resolved;
+1 and 4 remain open through a lost or rolled-back ledger); `Q2: NOT_ACCEPTABLE` (two of the
+declared limits go further than N6 permits); `Q3`: no separate blocker for the adoption of the
+texts, which are unchanged since `975ed56b`; the runner and the draft need a later lock review
+before use. As the prompt stated, its findings are **not applied** in block DL: they are open,
+for the maintainer, in the draft's section 10 (item 6) and in #59.
+
+| # | Harm | Open finding (Codex's exact fix in `answer-r15.md`) |
+| --- | --- | --- |
+| 1 | allow a second attempt | a lost, emptied or rolled-back local ledger resets N6 finality (a valid prefix passes the chain check); an authoritative attempt record outside the disposable run cache is needed, and without continuity no request is sent |
+| 2 | allow an attempt outside the locked window | the reservation write sits between the clock check and the dispatch (`caom_query`, `capture`); reserve first, read the clock right before dispatch, and close a reservation as `not sent` when the window has closed |
+| 3 | admit an ineligible star | an unfinished count (a start with no outcome) can be skipped while a later round supplies the bracket; an explicit `attempt_state: unfinished` must leave the sector unresolved and stop its polling |
+| n1 | (non-blocking) | `chain_of` should refuse a JSON scalar line as a `JournalError` (`if not isinstance(rec, dict) or rec.get("prev") != last:`) |
