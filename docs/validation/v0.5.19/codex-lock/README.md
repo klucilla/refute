@@ -22,6 +22,8 @@ resume round 1's thread. Round 3 is the last round the block allows for the lock
 | 8 (budget 13; block DI) | `0c3c446da80d368d0b426cb4dc1b8d5378dd4d25` | [`prompt-r8.md`](prompt-r8.md), 7,780 bytes, SHA-256 `2090c7fb4cf033c2131b1841b3fb1f57fba951a695189545412d3e49b65c6b40` | [`answer-r8.md`](answer-r8.md), 5,954 bytes, SHA-256 `7d48a636657a375b43984bd9036ebf0e907fdc49c93755e4d7caea600c947620` | `NOT_APPROVABLE`, `Q1: NO`, `Q1h: NO` (4 blocking) |
 | 9 (budget 14; block DJ) | `429fb696b26b635dc1a0d2acf8b9a5e12f4cda30` | [`prompt-r9.md`](prompt-r9.md), 9,148 bytes, SHA-256 `dcd3eed8b09f0fadf27fbea3404d0beecdfe25a967e47ccdca78dede32c57d79` | [`answer-r9.md`](answer-r9.md), 7,307 bytes, SHA-256 `ef9b8d55a5fb079721979847e8a61c8a6f5b22c1b4520d8309330024c8e68255` | `NOT_APPROVABLE`, `Q1a: NO`, `Q1b: NO`, `Q1: NO` (4 blocking) |
 | 10 (budget 15; block DJ) | `b0eef6cd92aac5b21e154dce2930b0a4b72345ee` | [`prompt-r10.md`](prompt-r10.md), 4,170 bytes, SHA-256 `e95a1edb2cf979f83b146f1c088bbafa5d35a86b95da415d3019aef4d1276e60` | [`answer-r10.md`](answer-r10.md), 9,724 bytes, SHA-256 `8d2c3dc87b072848fc634adc986710f9c22e41855455d09388bd70d739e47d2d` | `NOT_APPROVABLE`, `Q1: NO`, `Q2: NO`, `Q3: YES` (3 blocking) |
+| 11 (budget 16; block DK) | `0a7eae50f37e05ad19b21e7aa46fa09a1036f08b` | [`prompt-r11.md`](prompt-r11.md), 6,487 bytes, SHA-256 `b551af382076659da022f13bae3fc4cad35c16dd8dd136a0ca5dbfe5da6df0c0` | [`answer-r11.md`](answer-r11.md), 10,880 bytes, SHA-256 `f89816a32518af5c2c2e89eac94aa37336c47dc5bd25769289f4ef2ff2052f45` | `NOT_APPROVABLE`, `Q1: YES`, `Q2: NO`, `Q3: NO`, `Q4: YES` (6 blocking) |
+| 12 (budget 17; block DK) | `9a5979c5d0cb9409231e19c3f60a2abf322c3f5f` | [`prompt-r12.md`](prompt-r12.md), 3,105 bytes, SHA-256 `acb3d333160a95e51cba38493633dea0669b92d25285751d41a727662f97da68` | [`answer-r12.md`](answer-r12.md), 3,993 bytes, SHA-256 `d3351675aa5693fc8dc0d4a39adca416ca9a54d035fc7b4303df977f666254e0` | `NOT_APPROVABLE`, `Q1: NO`, `Q2: YES`, `Q3`: no separate blocker (2 blocking) |
 
 Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in every later round). Usage as
 each run reports it (a resumed run reports the thread's running total): round 1, 997,420 input
@@ -32,7 +34,9 @@ reasoning); round 4, 5,597,537 (5,134,592 cached), 27,058 output (8,900 reasonin
 cached), 38,940 output (14,482 reasoning); round 7, 10,485,252 (9,680,512 cached), 42,741 output
 (16,488 reasoning); round 8, 12,391,337 (11,208,704 cached), 48,444 output (19,097 reasoning);
 round 9, 15,799,905 (14,199,552 cached), 56,364 output (22,206 reasoning); round 10, 17,558,820
-(15,870,976 cached), 65,744 output (25,031 reasoning).
+(15,870,976 cached), 65,744 output (25,031 reasoning); round 11, 19,990,412 (18,152,576 cached),
+80,945 output (31,330 reasoning); round 12, 21,094,680 (19,238,784 cached), 88,117 output (34,420
+reasoning).
 
 The answers' file links name the review checkout or the main folder; the files are the same as in
 the commits named above.
@@ -239,3 +243,38 @@ Non-blocking: "never a candidate" for Sector 109 becomes "removed from sector pr
 interval to first public visibility; §5 says that dropping the `t_obs_release` path retires round
 9's findings 1 to 3, while finding 4 stays an archive gap (the overwritten Sector 108 `PUBLIC`
 response cannot be reproduced).
+
+## Rounds 11 and 12 (block DK): the corrected package; `NOT_APPROVABLE` on the runner, two findings open
+
+Block DK applied the maintainer's AMENDPREP-V0519 (#218, comment 7409573501; stored in
+`../lock/sources/amendprep-v0519.json`) in `0a7eae50`: pool rule amendment 1 revision 2, its
+reviewer copy `amendment-blind.md`, `decision-extracts.md`, charter amendment 1, the package built
+and checked by `../lock/tools/amendment_package.py`, runner revision 10 (schema
+`refute-v0519-runner-8`) and draft revision 10. AMENDPREP item 4 allows two rounds (budget 16 and
+17); 3 remain in the charter's budget of 20 (30 if charter amendment 1 is approved).
+
+Round 11 (budget 16) answers `NOT_APPROVABLE`: `Q1: YES` (the package is blind and complete; the
+evidence records' `authority` fields may stay); `Q2: NO` (limits 3 and 4 overstate what the
+controls show); `Q3: NO` (which zero qualifies, a zero after the first public count, a missing
+pre-lock zero labelled "not eligible", lost bytes of failed responses, an unprotected integer
+conversion and a padded Content-Length); `Q4: YES` (the draft cited an earlier SHA-256 of the
+charter amendment). Its six blocking and four non-blocking findings are applied in `9a5979c5`, each
+with Codex's exact text (the round-12 prompt lists them).
+
+Round 12 (budget 17, the last AMENDPREP item 4 allows) answers `NOT_APPROVABLE`: `Q1: NO`,
+`Q2: YES` (the package is blind and complete, its 17 exported files match `9a5979c5`, the shared
+blocks are byte-identical, and the charter amendment's SHA-256 matches the manifest and the draft),
+`Q3`: no separate blocker. Round 11's findings 1, 2, 3, 5 and 6 are resolved; finding 4 is
+resolved only in part. The two blocking findings are in the runner only, and finding 1 is a
+regression introduced by the fix of round 11's finding 4 in `9a5979c5` (the former `resp.read()`
+raised `IncompleteRead` on a short body; `read1` does not). They are **not applied**: their fixes touch evidence retention and
+could not be reviewed by Codex again within the block (as in round 3). They are prerequisites of a
+lock, not of the blind review, which covers the two texts.
+
+| # | Harm | Subject |
+| --- | --- | --- |
+| 1 | change a recorded outcome | `read_body` reads count responses with `read1`, which can reach EOF before a declared length; a truncated but valid-looking `COMPLETE` body would count as verified. Codex's fix: compare the bytes with the response's declared `length` and raise `BodyReadError` when they differ |
+| 2 | lose a record | `tap_get` reads an HTTP error's body with one `exc.read(bound + 1)`; a read that consumes a prefix and then times out without `.partial` loses it. Codex's fix: one bounded, deadline-checked `read_into` loop for both the response and the error body |
+
+Non-blocking: the draft should say that `tap_get` accepts bodies up to 100,000 bytes and retains up
+to 100,001 bytes per attempt to record overflow.

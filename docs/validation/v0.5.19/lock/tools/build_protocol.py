@@ -444,8 +444,10 @@ def main() -> int:
       f"rights filter) to MAST's CAOM TAP service (`{r.TAP_URL}`; `tap_release_url`, up to "
       f"{r.CAPTURE_ATTEMPTS} attempts as for every capture) and keeps the answer's raw text with "
       "URL, UTC times, status and SHA-256; every attempt, a failed one included, keeps the bytes "
-      "it received as base64 with their SHA-256 (finding 4). `tap_get` reads the body to its end "
-      f"within the transfer deadline and at most {r.TAP_BYTES_BOUND:,} bytes, and refuses a "
+      "it received as base64 with their SHA-256 (finding 4). `tap_get` reads within the transfer "
+      f"deadline. It accepts bodies up to {r.TAP_BYTES_BOUND:,} bytes and retains up to "
+      f"{r.TAP_BYTES_BOUND + 1:,} bytes per attempt to record overflow (Codex lock round 12, "
+      "non-blocking), and refuses a "
       "declared Content-Length that is not ASCII digits or differs from the bytes received "
       "(Codex lock round 9, finding 2; leading zeros allowed, round 11, finding 5); the "
       f"body is whole only if `tap_release_of` parses it: exactly the header `{r.TAP_HEADER}` and "
@@ -877,15 +879,23 @@ def main() -> int:
       "Until both are adopted no lock is proposed; if the blind review returns NOT_APPROVABLE, "
       "the maintainer decides whether to end the phase with the measurement 'not run' "
       "(AMENDPREP item 5).")  # fmt: skip
-    w("2. **Exposure gaps.** A disposition record (an evidenced bound or a conservative superset, "
+    w("2. **Open runner findings (Codex lock round 12, budget round 17; not applied).** (a) "
+      "`read_body` reads count responses with `read1`, which can reach EOF before a declared "
+      "length, so a truncated but valid-looking `COMPLETE` body would count as verified (a "
+      "regression of the fix of round 11's finding 4); (b) `tap_get` reads an HTTP error's body "
+      "with one read, so a read that times out after a prefix without `.partial` loses it. "
+      "Until both are fixed and reviewed, the retention of every received byte stated in "
+      "section 4 does not hold on those two paths. Prerequisites of a lock, not of the blind "
+      "review (`docs/validation/v0.5.19/codex-lock/README.md`).")  # fmt: skip
+    w("3. **Exposure gaps.** A disposition record (an evidenced bound or a conservative superset, "
       f"schema `{r.GAP_SCHEMA}`) for every gap of section 5, or the frame is unresolved. The Drive "
       "archive and `.cache/` were read by paths only; a content scan (`exposed_tics.py` without "
       "`--names-only`) could bound them.")  # fmt: skip
-    w("3. **At the lock:** the captures of section 4, the TOI table and TESS-EBs v1.0 as TIC "
+    w("4. **At the lock:** the captures of section 4, the TOI table and TESS-EBs v1.0 as TIC "
       "lists, the exposed-TIC inventory regenerated on the lock commit's parent with every gap "
       "disposed, and `scripts/ci_evidence.py <sha> --level full` on the exact implementation "
       "commit.")  # fmt: skip
-    w("4. **Right after the lock push:** `runner19.py lock-record --lock-commit <sha>` writes the "
+    w("5. **Right after the lock push:** `runner19.py lock-record --lock-commit <sha>` writes the "
       "lock record and the first post-lock count (`count-001`), each committed and pushed, before "
       "anything else.")  # fmt: skip
     w("")
