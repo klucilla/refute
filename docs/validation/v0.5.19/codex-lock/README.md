@@ -20,15 +20,17 @@ resume round 1's thread. Round 3 is the last round the block allows for the lock
 | 6 (budget 11; block DH) | `b1c9058d07a758691f4c48e40c2406066574439f` | [`prompt-r6.md`](prompt-r6.md), 6,012 bytes, SHA-256 `e1f98b70629790bad917025d85e06cb76fc16339db8b0104f359a56f68917ce8` | [`answer-r6.md`](answer-r6.md), 5,529 bytes, SHA-256 `d6f077322b1645090213cf3e2095a80396f9d2370c92c9c4edf3d610bffae0ff` | `NOT_APPROVABLE`, `Q1: NO` (4 blocking) |
 | 7 (budget 12; block DH) | `0fd6e5d3847235e60d83398dc049da3c2ac38d7b` | [`prompt-r7.md`](prompt-r7.md), 5,280 bytes, SHA-256 `f05739a184a21a22ccdc4dd8ea4fa6d34f37572f99d341fcab873cf421fd959c` | [`answer-r7.md`](answer-r7.md), 4,114 bytes, SHA-256 `6f8082ccf08c500e7a9d2856b359631e670b8d8bd44ab2a9993cc66a2a15133a` | `NOT_APPROVABLE`, `Q1: NO` (2 blocking) |
 | 8 (budget 13; block DI) | `0c3c446da80d368d0b426cb4dc1b8d5378dd4d25` | [`prompt-r8.md`](prompt-r8.md), 7,780 bytes, SHA-256 `2090c7fb4cf033c2131b1841b3fb1f57fba951a695189545412d3e49b65c6b40` | [`answer-r8.md`](answer-r8.md), 5,954 bytes, SHA-256 `7d48a636657a375b43984bd9036ebf0e907fdc49c93755e4d7caea600c947620` | `NOT_APPROVABLE`, `Q1: NO`, `Q1h: NO` (4 blocking) |
+| 9 (budget 14; block DJ) | `429fb696b26b635dc1a0d2acf8b9a5e12f4cda30` | [`prompt-r9.md`](prompt-r9.md), 9,148 bytes, SHA-256 `dcd3eed8b09f0fadf27fbea3404d0beecdfe25a967e47ccdca78dede32c57d79` | [`answer-r9.md`](answer-r9.md), 7,307 bytes, SHA-256 `ef9b8d55a5fb079721979847e8a61c8a6f5b22c1b4520d8309330024c8e68255` | `NOT_APPROVABLE`, `Q1a: NO`, `Q1b: NO`, `Q1: NO` (4 blocking) |
 
-Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in rounds 2 to 8). Usage as
+Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in every later round). Usage as
 each run reports it (a resumed run reports the thread's running total): round 1, 997,420 input
 tokens (893,312 cached), 8,675 output (1,849 reasoning); round 2, 2,399,400 (2,240,256 cached),
 14,843 output (3,899 reasoning); round 3, 3,827,567 (3,622,784 cached), 20,344 output (5,584
 reasoning); round 4, 5,597,537 (5,134,592 cached), 27,058 output (8,900 reasoning); round 5,
 7,403,801 (6,637,056 cached), 33,076 output (11,410 reasoning); round 6, 9,420,723 (8,631,552
 cached), 38,940 output (14,482 reasoning); round 7, 10,485,252 (9,680,512 cached), 42,741 output
-(16,488 reasoning); round 8, 12,391,337 (11,208,704 cached), 48,444 output (19,097 reasoning).
+(16,488 reasoning); round 8, 12,391,337 (11,208,704 cached), 48,444 output (19,097 reasoning);
+round 9, 15,799,905 (14,199,552 cached), 56,364 output (22,206 reasoning).
 
 The answers' file links name the review checkout or the main folder; the files are the same as in
 the commits named above.
@@ -177,3 +179,32 @@ new blocking findings are **not applied**; they are prerequisites if lock prepar
 Non-blocking (to #59): the draft's section 8 should say of Sector 108 only that the captured index
 links no note and the guessed URL returned 404, not that no note is published; the history's
 timestamps are shown without a time zone.
+
+## Round 9 (block DJ): `t_obs_release` does not date the release; no lock is proposed
+
+Block DJ applied the maintainer's SOURCE-V0519 (#218, comment 7398690642) in `429fb696` (runner
+schema `refute-v0519-runner-7`, draft revision 9): the DRN code removed, MAST's `t_obs_release` as
+the release evidence with the counts as a guard, and round 8's findings 2 and 4. SOURCE-V0519 item
+1 makes `t_obs_release` the evidence only if Codex finds, from MAST's schema or documentation and
+IVOA ObsCore, that it is the date the product became publicly available at MAST. Codex answers
+`Q1a: NO`: MAST's schema and field page describe a "release date" or "Dataset release date" but no
+recorded MAST text maps the field to ObsCore's `obs_release_date` or says it records first public
+access; MAST's `ivoa.obscore` view exposes neither `obs_release_date` nor `data_rights`; the
+Sector 107 and 108 controls carry midnight dates that precede the planes' first database load
+(about 20 and 44 hours), which supports a nominal date without establishing first public access;
+no recorded count brackets either release. `Q1b: NO`: the rule cannot turn an unproven field into
+evidence of first public release. Under SOURCE-V0519 item 2 no lock is proposed; the agent drafts
+the dated amendment of pool rule §2 and its blind-review package, which round 10 (budget 15, the
+last of this block) checks. Round 8's findings 2 and 4 are resolved (Q2). The four new blocking
+findings are **not applied** (the `t_obs_release` path is not used while Q1 is NO); they are
+tracked in #59.
+
+| # | Harm | Subject |
+| --- | --- | --- |
+| 1 | admit an ineligible star | the release date is compared with the positive count's local `PUBLIC` completion, not with its round's GitHub push witness, which can precede the date within the clock tolerance |
+| 2 | change a recorded outcome | `tap_get` ignores a `Content-Length` the server supplies |
+| 3 | change a recorded outcome | `tap_release_of` accepts a finite but unrepresentable MJD and non-ASCII digits, which raise in the UTC or integer conversion instead of leaving the sector unresolved |
+| 4 | lose a record | `tobs_evidence.py` overwrites a fixed output path: the first run's (02:18Z) successful Sector 108 `PUBLIC` count is absent from the retained record, which holds the second run's timeout |
+
+Non-blocking (to #59): `release_of_record` does not itself check the capture window or the
+successful attempt.
