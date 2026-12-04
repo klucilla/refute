@@ -381,7 +381,9 @@ def main() -> int:
       "lock rounds 16 to 18 (budget rounds 21 to 23) review it "
       "(`docs/validation/v0.5.19/codex-lock/README.md`); round 16's two findings (the writer's "
       "lock taken before a record is checked or restored; publications serialized against the "
-      "fetched `origin/main`) are applied (section 4).")  # fmt: skip
+      "fetched `origin/main`) are applied (section 4), and so are round 17's four (a held lock "
+      "released once, one publication lock, only the requested paths published, a step created "
+      "exclusively).")  # fmt: skip
     w("")
     w("## 2. L1, σ_ref (binding; verbatim from the freeze review)")
     w("")
@@ -445,7 +447,12 @@ def main() -> int:
       "its paths on the freshly fetched `origin/main`, pushed as a fast-forward "
       "(`git_publish`); a commit not on origin (a failed push) stops every later publication, "
       "and the count and eligibility steps refuse such a checkout before any record is opened "
-      "or request sent (`fetched`; round 16, finding 2). A failed push of a start sends nothing; "
+      "or request sent (`fetched`; round 16, finding 2). A held lock is released once, by its "
+      "holder; one checkout-wide publication lock is held from the fetch to the last check; only "
+      "the requested paths are committed; a publication with nothing new must find each path's "
+      "bytes at the fetched tip with `HEAD` unmoved; a step file is created exclusively and a "
+      "step ever committed or pushed is never written again (round 17, findings 1 to 4). A "
+      "failed push of a start sends nothing; "
       "a failed push of an outcome stops the run for the maintainer. On restart a verified answer "
       "is reused, recorded failures count against the original retry limit and the wait runs "
       "from the last completion; an attempt started without a recorded outcome is closed as "

@@ -57,7 +57,11 @@ unresolved with no further polling (Codex lock round 15, findings 1 to 3); a jou
 not a JSON object refuses (``chain_of``, non-blocking). Codex lock round 16: the writer's lock is
 taken before an attempt record is read, checked or restored (finding 1); runner publications are
 serialized against the fetched ``origin/main`` (``git_publish``), and a step that sends requests
-first refuses a checkout with a commit not on origin (``fetched``; finding 2).
+first refuses a checkout with a commit not on origin (``fetched``; finding 2). Codex lock round
+17: a held lock is released once, by its holder (finding 1); one checkout-wide publication lock
+(``PUBLISH_LOCK``), a no-change publication checked against the fetched tip, and only the
+requested paths committed (findings 2 and 3); a step file is created exclusively and a step ever
+committed or pushed is never written again (finding 4).
 
 - **L3, the read.** The locked parameters below; ``count_of_query``, ``zero_count_ok``,
   ``observation`` and ``sector_eligibility`` (the pool rule, section 2); ``list_versions`` and
@@ -162,6 +166,7 @@ SOCKET_S = 30.0  # one blocking socket operation; the total deadline is checked 
 CHUNK = 65536
 RUN_DIR_REL = ".cache/v0519/run"  # products, raw captures and writer locks
 RUN_DOC_REL = "docs/validation/v0.5.19/run"  # the committed steps and journals
+PUBLISH_LOCK = f"{RUN_DIR_REL}/publish.lock"  # one runner publication at a time (round 17)
 LOCK_DIR_REL = "docs/validation/v0.5.19/lock"
 LC_COLUMNS = ("TIME", "PDCSAP_FLUX", "PDCSAP_FLUX_ERR", "QUALITY")
 FITS_MAGIC = b"SIMPLE  ="
@@ -1159,8 +1164,10 @@ def take_lock(lock: Path) -> None:
         fd = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL)
     except FileExistsError as exc:
         raise JournalError(f"{lock.name} exists: another writer, or a crash") from exc
-    os.write(fd, str(os.getpid()).encode())
-    os.close(fd)
+    try:  # a failed write keeps the lock file (a stop for the maintainer); round 17, n1
+        os.write(fd, str(os.getpid()).encode())
+    finally:
+        os.close(fd)
 
 
 def release_lock(lock: Path) -> None:
@@ -1172,8 +1179,8 @@ class Journal:
     """An append-only JSON-lines journal. Each record carries ``prev``, the SHA-256 of the
     previous line (the header's is ``None``); a torn, malformed or unchained line refuses. One
     writer at a time: ``lock`` is created exclusively (``take_lock``; with ``held``, the caller
-    already holds it) and removed by ``close``; a lock left by a crash is never recovered by code
-    (the run stops for the maintainer)."""
+    already holds it and releases it if construction fails) and removed by ``close``; a lock
+    left by a crash is never recovered by code (the run stops for the maintainer)."""
 
     def __init__(self, path: Path, header: dict, lock: Path, *, held: bool = False) -> None:
         self.path, self.lock = path, lock
@@ -1187,7 +1194,8 @@ class Journal:
             elif {k: v for k, v in self.recs[0].items() if k != "prev"} != header:
                 raise JournalError(f"{path.name}: the header is not this run's")
         except Exception:
-            self.close()
+            if not held:  # a held lock is its caller's to release (Codex lock round 17, finding 1)
+                self.close()
             raise
 
     def append(self, rec: dict) -> dict:
@@ -1866,37 +1874,60 @@ def git_publish(root: Path, paths: list[str], message: str, commit=None) -> str:
     be ``origin/main`` and the index clean, so a local-only commit (a failed push) or a divergent
     one stops every later publication for the maintainer; the new commit's parent must be the
     fetched tip and its changed paths exactly the staged ones, and ``origin/main`` must be that
-    commit after the push."""
+    commit after the push. Codex lock round 17, findings 2 and 3: one exclusive checkout-wide
+    publication lock (``PUBLISH_LOCK``) is held from before the fetch to the last check (a lock
+    left by a crash is a stop); the staged paths must be among ``paths`` (anything else refuses
+    before the commit); with nothing staged, ``HEAD`` must still be the fetched tip and each
+    path's working bytes must be its blob at that tip, and the commit returned is the tip's last
+    commit touching them."""
     commit = commit or (lambda msg: commit_checked(root, msg))
-    git_out(root, "fetch", "origin", "main")
-    tip = git_out(root, "rev-parse", "origin/main")
-    if git_out(root, "rev-parse", "HEAD") != tip:
-        raise StepRefused("HEAD is not origin/main (a commit never pushed, or a divergent one): "
-                          "nothing is published; stop for the maintainer")  # fmt: skip
-    if git_out(root, "diff", "--cached", "--name-only"):
-        raise StepRefused("the index is not clean: nothing is published; stop for the maintainer")
-    git_out(root, "add", "--", *paths)
-    staged = set(git_out(root, "diff", "--cached", "--name-only").splitlines())
-    if not staged:  # nothing new: already in HEAD, which is origin/main
-        head = git_out(root, "log", "-1", "--format=%H", "--", *paths)
-        if not head:
-            raise StepRefused(f"{paths} were never committed")
+    lock = root / PUBLISH_LOCK
+    try:
+        take_lock(lock)
+    except JournalError as exc:
+        raise StepRefused(f"the publication lock is held ({exc}): stop for the maintainer") from exc
+    try:
+        git_out(root, "fetch", "origin", "main")
+        tip = git_out(root, "rev-parse", "origin/main")
+        if git_out(root, "rev-parse", "HEAD") != tip:
+            raise StepRefused("HEAD is not origin/main (a commit never pushed, or a divergent "
+                              "one): nothing is published; stop for the maintainer")  # fmt: skip
+        if git_out(root, "diff", "--cached", "--name-only"):
+            raise StepRefused("the index is not clean: nothing is published; stop for the "
+                              "maintainer")  # fmt: skip
+        git_out(root, "add", "--", *paths)
+        staged = set(git_out(root, "diff", "--cached", "--name-only").splitlines())
+        if not staged <= set(paths):
+            raise StepRefused(f"paths other than {paths} are staged: {sorted(staged - set(paths))}"
+                              ": nothing is published; stop for the maintainer")  # fmt: skip
+        if not staged:  # nothing new: each path must be in the fetched tip as it is here
+            if git_out(root, "rev-parse", "HEAD") != tip:
+                raise StepRefused("HEAD moved during the publication: stop for the maintainer")
+            for p in paths:
+                here = git_out(root, "hash-object", "--", p)
+                if git_out(root, "rev-parse", f"{tip}:{p}") != here:
+                    raise StepRefused(f"{p} is not origin/main's: stop for the maintainer")
+            head = git_out(root, "log", "-1", "--format=%H", tip, "--", *paths)
+            if not head:
+                raise StepRefused(f"{paths} were never committed")
+            return head
+        msg = root / RUN_DIR_REL / "commit-message.txt"
+        msg.parent.mkdir(parents=True, exist_ok=True)
+        msg.write_text(f"{message}\n\nCI: order-proof\n", encoding="utf-8", newline="\n")
+        commit(msg)
+        head = git_out(root, "rev-parse", "HEAD")
+        changed = set(git_out(root, "diff-tree", "--no-commit-id", "--name-only", "-r",
+                              head).splitlines())  # fmt: skip
+        if git_out(root, "rev-parse", f"{head}^") != tip or changed != staged:
+            raise StepRefused(f"the commit {head} is not one commit of the staged paths on "
+                              "origin/main: stop for the maintainer")  # fmt: skip
+        git_out(root, "push", "origin", f"{head}:refs/heads/main")
+        git_out(root, "fetch", "origin", "main")
+        if git_out(root, "rev-parse", "origin/main") != head:
+            raise StepRefused(f"origin/main is not {head} after the push: stop for the maintainer")
         return head
-    msg = root / RUN_DIR_REL / "commit-message.txt"
-    msg.parent.mkdir(parents=True, exist_ok=True)
-    msg.write_text(f"{message}\n\nCI: order-proof\n", encoding="utf-8", newline="\n")
-    commit(msg)
-    head = git_out(root, "rev-parse", "HEAD")
-    changed = set(git_out(root, "diff-tree", "--no-commit-id", "--name-only", "-r",
-                          head).splitlines())  # fmt: skip
-    if git_out(root, "rev-parse", f"{head}^") != tip or changed != staged:
-        raise StepRefused(f"the commit {head} is not one commit of the staged paths on "
-                          "origin/main: stop for the maintainer")  # fmt: skip
-    git_out(root, "push", "origin", f"{head}:refs/heads/main")
-    git_out(root, "fetch", "origin", "main")
-    if git_out(root, "rev-parse", "origin/main") != head:
-        raise StepRefused(f"origin/main is not {head} after the push: stop for the maintainer")
-    return head
+    finally:
+        release_lock(lock)
 
 
 def push_record(commit: str, runs: list[dict], repository: str = REPOSITORY,
@@ -2052,17 +2083,25 @@ class Run:
 
     def write(self, step: str, body: dict, prev: str | None = None, also: tuple = ()) -> dict:
         """Write a step once (never rewritten), bound to its committed predecessor, then commit
-        and push it (with ``also``, more paths)."""
+        and push it (with ``also``, more paths). A step present locally, ever committed or pushed
+        refuses; the file is created exclusively, so of two writers that both passed that check
+        the second refuses and leaves the first one's bytes untouched (Codex lock round 17,
+        finding 4)."""
         rel = self.rel(step)
-        if self.exists(step):
-            raise StepRefused(f"{rel} exists; a step is never rewritten")
+        if self.exists(step) or self.committed(rel) or self.pushed(rel) is not None:
+            raise StepRefused(f"{rel} exists or was committed; a step is never rewritten")
         prev = prev or PREVIOUS.get(step)
         art = {"step": step, "schema": SCHEMA, "labels": LABELS} | body
         if prev is not None:
             art["prev"] = {"step": prev, "sha256": self.load(prev)["_sha256"]}
         path = self.root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes((json.dumps(art, sort_keys=True, indent=1) + "\n").encode("ascii"))
+        try:
+            with path.open("xb") as f:
+                f.write((json.dumps(art, sort_keys=True, indent=1) + "\n").encode("ascii"))
+        except FileExistsError as exc:
+            why = f"{rel} was written by another writer: stop for the maintainer"
+            raise StepRefused(why) from exc
         self.publish([rel, *also], f"v0.5.19 run: {step} (#218, #224)")
         return art
 

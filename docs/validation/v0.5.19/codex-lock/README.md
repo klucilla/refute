@@ -28,6 +28,7 @@ resume round 1's thread. Round 3 is the last round the block allows for the lock
 | 14 (budget 19; block DL) | `a128e5ade16b12e06ee6f5750a940a7a1caa3cb3` | [`prompt-r14.md`](prompt-r14.md), 3,525 bytes, SHA-256 `c52bfbe3309aa7ad8371611f018da0920c2fb726f63bb2fc6e80b19dadf2a6f4` | [`answer-r14.md`](answer-r14.md), 7,225 bytes, SHA-256 `dcf324e1def77fe21bda7315f398bdf3c2c5e872cf4d7b84171f984d85afe03f` | `NOT_APPROVABLE`, `Q1: NO`, `Q2: NOT_ACCEPTABLE`, `Q3`: no separate defect in the texts (4 blocking) |
 | 15 (budget 20; block DL; the last) | `81724ec6935afd02fe673dd006c06c176cef844a` | [`prompt-r15.md`](prompt-r15.md), 4,763 bytes, SHA-256 `fbb45c5506afd8a60b15753ab4e2b280aeafe322fadb101ad4efa99cafaee6c9` | [`answer-r15.md`](answer-r15.md), 6,029 bytes, SHA-256 `c682f0abf563d906d8aa6890bcc4966e9df9b3983ad361915d55b799fe07f3ad` | `NOT_APPROVABLE`, `TEXTS: SOUND`, `RUNNER: NOT_READY`, `Q1: NO`, `Q2: NOT_ACCEPTABLE`, `Q3`: no separate blocker for adoption of the texts (3 blocking, not applied) |
 | 16 (budget 21; block DM) | `ee72b18d6f8b5e6202366f6ffc894d9446896615` | [`prompt-r16.md`](prompt-r16.md), 7,151 bytes, SHA-256 `d4d0310031b2910d2dc2d420ee7aac97c845506220f27151ff40384c8f8124e7` | [`answer-r16.md`](answer-r16.md), 5,808 bytes, SHA-256 `62e7d97efd64f438001a780e3b20bd4d8ec2631d44fcc950f9f53f2f56ef7f7f` | `NOT_APPROVABLE`, `TEXTS: SOUND`, `RUNNER: NOT_READY`, `Q1: NO`, `Q2`: E1, E4, E5 acceptable, E2, E3 not, `Q3`: no defect in the adopted texts (2 blocking, applied) |
+| 17 (budget 22; block DM) | `6cd8f1d8c0826de891b235c74093e24414a7165b` | [`prompt-r17.md`](prompt-r17.md), 3,292 bytes, SHA-256 `e6aa8a73fbadebf2129d62d0789da45a078fc932353fc188f3d7be022bcc255a` | [`answer-r17.md`](answer-r17.md), 5,751 bytes, SHA-256 `ea9b6faee5881fd53ff1d4ea13c24036ca54ae6555d2a7b7e18330ac11490d21` | `NOT_APPROVABLE`, `TEXTS: SOUND`, `RUNNER: NOT_READY`, `Q1: NO`, `Q2: YES` (4 blocking, applied) |
 
 Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in every later round). Usage as
 each run reports it (a resumed run reports the thread's running total): round 1, 997,420 input
@@ -43,7 +44,8 @@ round 9, 15,799,905 (14,199,552 cached), 56,364 output (22,206 reasoning); round
 reasoning); round 13, 23,310,932 (21,412,736 cached), 100,479 output (39,414 reasoning); round 14,
 24,825,794 (22,905,216 cached), 107,877 output (42,572 reasoning); round 15, 26,777,456
 (24,830,208 cached), 115,982 output (46,758 reasoning); round 16, 29,972,469 (27,978,496 cached),
-127,206 output (52,799 reasoning).
+127,206 output (52,799 reasoning); round 17, 32,070,429 (30,059,520 cached), 136,031 output
+(57,731 reasoning).
 
 The answers' file links name the review checkout or the main folder; the files are the same as in
 the commits named above.
@@ -368,3 +370,15 @@ texts. Applied in block DM:
 | 1 | lose a record | `open_ledger` restored a missing file before `Journal` took the writer's lock; the lock is now taken first (`take_lock`, `Journal(..., held=True)`), and a contender that cannot take it leaves the file untouched |
 | 2 | lose a record | `git_publish` committed and pushed `HEAD:main` without requiring `HEAD` to be the fetched `origin/main`, so a later publication could carry an earlier failed outcome push; it now fetches, requires `HEAD` equal to `origin/main` and a clean index, checks the commit's parent and changed paths, and pushes that commit as a fast-forward; the count and eligibility steps refuse a checkout with a commit not on origin before any record or request (`fetched`) |
 | n1 | (non-blocking) | E1 made explicit in the draft's section 4 with Codex's text |
+
+Round 17 (budget 22; block DM) answers `NOT_APPROVABLE` with `TEXTS: SOUND` and
+`RUNNER: NOT_READY`: `Q1: NO` (round 16's fixes hold, two concurrency paths remain); `Q2: YES`
+(two more). Applied in block DM:
+
+| # | Harm | Applied (Codex's exact fix in `answer-r17.md`) |
+| --- | --- | --- |
+| 1 | lose a record | a header refusal released a held lock twice (`Journal` and `open_ledger`); with `held=True` only the caller releases it |
+| 2 | allow a request before its reservation is pushed | `git_publish` had no checkout-wide mutex, and its no-change branch read the local `HEAD`; one publication lock (`PUBLISH_LOCK`) is held from before the fetch to the last check, and with nothing staged `HEAD` must still be the fetched tip and each path's bytes its blob there |
+| 3 | publish a record outside the authorized step | the commit was compared with the whole staged index; the staged paths must now be among the requested ones before the commit |
+| 4 | change a recorded outcome | `Run.write` checked absence, then overwrote; a step present locally, committed or pushed refuses, and the file is created with `open("xb")` |
+| n1 | (non-blocking) | `take_lock` closes the descriptor in `finally` |

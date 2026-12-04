@@ -1580,6 +1580,121 @@ def test_git_publish_pushes_one_commit_on_the_fetched_tip_and_stops_after_a_fail
     assert git(work, "rev-parse", "origin/main") == head
 
 
+def test_a_refused_opener_never_releases_a_lock_it_no_longer_holds(tmp_path, monkeypatch):
+    """Codex lock round 17, finding 1: with a held lock, a failed ``Journal`` leaves the release
+    to its caller, so the lock is released once; a contender that takes it at that release keeps
+    it after the refused opener exits."""
+    lock = tmp_path / "j.lock"
+    r.take_lock(lock)
+    r.Journal(tmp_path / "j.jsonl", {"kind": "a"}, tmp_path / "other.lock").close()
+    with pytest.raises(r.JournalError, match="header"):
+        r.Journal(tmp_path / "j.jsonl", {"kind": "b"}, lock, held=True)
+    assert lock.is_file()  # still the caller's
+    w = RunWorld(tmp_path / "w")
+    r.step_lock_record(w.run, LC)
+    key = "count-001-110-PUBLIC"
+    other = r.open_ledger(w.run, key, {"step": "count-009"})  # another binding
+    other.append({"kind": "start", "n": 1, "reserved_utc": A1})  # pushed
+    other.close()
+    real = r.release_lock
+    calls = []
+
+    def release_then_contend(path):
+        calls.append(path)
+        real(path)
+        r.take_lock(path)  # a contender takes it at once
+
+    monkeypatch.setattr(r, "release_lock", release_then_contend)
+    with pytest.raises(r.StepRefused, match="does not check"):
+        r.open_ledger(w.run, key, {"step": "count-001"})
+    assert len(calls) == 1 and calls[0].is_file()  # the contender's lock survives
+
+
+def test_git_publish_holds_one_lock_and_publishes_only_its_own_paths(tmp_path, monkeypatch):
+    """Codex lock round 17, findings 2 and 3, on real git (no network): the publication lock
+    excludes a second publisher; a path staged by someone else after the clean-index check
+    refuses before the commit; a reservation committed by someone else between the staging and
+    the check is never returned as published (HEAD moved); nothing reaches origin."""
+
+    def git(cwd, *a):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",  # noqa: S603, S607
+                               "-c", "core.autocrlf=false", *a], cwd=cwd, check=True,
+                              capture_output=True, text=True).stdout.strip()  # fmt: skip
+
+    origin, work = tmp_path / "origin.git", tmp_path / "work"
+    git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    work.mkdir()
+    git(work, "init", "-q", "-b", "main")
+    git(work, "remote", "add", "origin", str(origin))
+    (work / ".gitignore").write_text(".cache/\n")
+    git(work, "add", ".gitignore")
+    git(work, "commit", "-q", "-m", "base")
+    git(work, "push", "-q", "origin", "main")
+    tip = git(work, "rev-parse", "HEAD")
+    rel = "docs/run/attempts/a.jsonl"
+    (work / rel).parent.mkdir(parents=True)
+    (work / rel).write_text("1\n")
+    (work / "unrelated.json").write_text("{}")
+
+    def commit(msg):
+        git(work, "commit", "-q", "-F", str(msg))
+
+    r.take_lock(work / r.PUBLISH_LOCK)  # another publisher
+    with pytest.raises(r.StepRefused, match="publication lock is held"):
+        r.git_publish(work, [rel], "t", commit=commit)
+    r.release_lock(work / r.PUBLISH_LOCK)
+    real = r.git_out
+
+    def add_more(root, *args):
+        out = real(root, *args)
+        if args[:1] == ("add",):
+            real(root, "add", "unrelated.json")  # staged by someone else
+        return out
+
+    monkeypatch.setattr(r, "git_out", add_more)
+    with pytest.raises(r.StepRefused, match="paths other than"):
+        r.git_publish(work, [rel], "t", commit=commit)
+    monkeypatch.setattr(r, "git_out", real)
+    assert git(work, "rev-parse", "HEAD") == tip
+    git(work, "reset", "-q")
+
+    def commit_between(root, *args):
+        out = real(root, *args)
+        if args[:1] == ("add",):
+            git(work, "commit", "-q", "-m", "another caller")  # the reservation, not pushed
+        return out
+
+    monkeypatch.setattr(r, "git_out", commit_between)
+    with pytest.raises(r.StepRefused, match="HEAD moved"):
+        r.git_publish(work, [rel], "t", commit=commit)
+    monkeypatch.setattr(r, "git_out", real)
+    assert git(work, "rev-parse", "origin/main") == tip
+    assert not (work / r.PUBLISH_LOCK).exists()  # released after each refusal
+
+
+def test_a_step_is_created_once_by_one_of_two_writers(tmp_path):
+    """Codex lock round 17, finding 4: two writers that both pass the absence check: the second
+    refuses when it creates the file and leaves the first one's bytes untouched; a step committed
+    or pushed but missing locally also refuses."""
+    w = RunWorld(tmp_path)
+    r.step_lock_record(w.run, LC)
+    rel = w.run.rel("count-001")
+
+    def first_writer_wins(x):  # called after the local absence check
+        if x == rel:
+            (tmp_path / rel).write_bytes(b"first")
+        return any(x in p for p in w.published)
+
+    run = w.make(committed=first_writer_wins)
+    with pytest.raises(r.StepRefused, match="another writer"):
+        run.write("count-001", {"sectors": []}, prev="lock-record")
+    assert (tmp_path / rel).read_bytes() == b"first"
+    assert not any(rel in p for p in w.published)
+    run = w.make(pushed=lambda x: "a" * 40 if x == w.run.rel("count-002") else w.pushed(x))
+    with pytest.raises(r.StepRefused, match="was committed"):
+        run.write("count-002", {"sectors": []}, prev="lock-record")
+
+
 def test_chain_of_refuses_a_line_that_is_not_an_object():
     """Codex lock round 15, non-blocking: a JSON scalar line is a journal refusal."""
     with pytest.raises(r.JournalError, match="breaks the chain"):
