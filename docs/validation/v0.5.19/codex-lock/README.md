@@ -31,6 +31,7 @@ resume round 1's thread. Round 3 is the last round the block allows for the lock
 | 17 (budget 22; block DM) | `6cd8f1d8c0826de891b235c74093e24414a7165b` | [`prompt-r17.md`](prompt-r17.md), 3,292 bytes, SHA-256 `e6aa8a73fbadebf2129d62d0789da45a078fc932353fc188f3d7be022bcc255a` | [`answer-r17.md`](answer-r17.md), 5,751 bytes, SHA-256 `ea9b6faee5881fd53ff1d4ea13c24036ca54ae6555d2a7b7e18330ac11490d21` | `NOT_APPROVABLE`, `TEXTS: SOUND`, `RUNNER: NOT_READY`, `Q1: NO`, `Q2: YES` (4 blocking, applied) |
 | 18 (budget 23; block DM; the last ADOPT2-V0519 allows) | `a40bec6a39afcab04fad2af42ebfca1ba52ad183` | [`prompt-r18.md`](prompt-r18.md), 4,907 bytes, SHA-256 `7ae67da6f94e8e99317fa84d8cc1b66be43316ae696745679ea61541c2447579` | [`answer-r18.md`](answer-r18.md), 3,125 bytes, SHA-256 `899dc476049ac25579184488e747ef32c9dea98d004ce763810a9cfd5599d4ac` | `APPROVABLE`, `TEXTS: SOUND`, `RUNNER: READY`, `Q1: YES`, `Q2`: E6 to E9 acceptable, `Q3`: no further blocker (0 blocking, 1 non-blocking applied) |
 | 19 (budget 24; block DN) | `08b356c7034791b5afef621c7787653cf7e98a36` | [`prompt-r19.md`](prompt-r19.md), 6,663 bytes, SHA-256 `4843bb82d2075f202bb79cbfb7ebf82ff3d4be7997aa2d490814486a215fcc5b` | [`answer-r19.md`](answer-r19.md), 13,744 bytes, SHA-256 `646c3074f1411f50e5e8a4bea6dff6a7280d1d37f2c231e03a427b37ab8014a9` | `NOT_APPROVABLE`, `INPUTS: DEFECT`, `BUILD: NOT_READY`, `Q1: NO`, `Q2`: E10 maintainer decision, E11 to E13 not acceptable, E14 acceptable, `Q3`: partly, `Q4: YES` (7 blocking, applied) |
+| 20 (budget 25; block DN; the last PREPLOCK-V0519 allows) | `9387ab5f67fa8d993fc997f36c06a162bf0156ce` | [`prompt-r20.md`](prompt-r20.md), 5,209 bytes, SHA-256 `1a0b1767362ed78ec85274480aa4ffffef5b67bdc9f8d01dadf65ee83d86a172` | [`answer-r20.md`](answer-r20.md), 13,714 bytes, SHA-256 `b18b475a575f656961472fa45da2978f6399c6b37515213193fca3c62b229ee6` | `NOT_APPROVABLE`, `INPUTS: DEFECT`, `BUILD: NOT_READY`, `Q1: NO`, `Q2: YES`, `Q3: YES` (8 blocking, 2 non-blocking, none applied: the last round of the block) |
 
 Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in every later round). Usage as
 each run reports it (a resumed run reports the thread's running total): round 1, 997,420 input
@@ -48,7 +49,8 @@ reasoning); round 13, 23,310,932 (21,412,736 cached), 100,479 output (39,414 rea
 (24,830,208 cached), 115,982 output (46,758 reasoning); round 16, 29,972,469 (27,978,496 cached),
 127,206 output (52,799 reasoning); round 17, 32,070,429 (30,059,520 cached), 136,031 output
 (57,731 reasoning); round 18, 34,280,739 (32,256,000 cached), 143,222 output (61,321 reasoning);
-round 19, 37,966,252 (35,512,192 cached), 153,853 output (66,514 reasoning).
+round 19, 37,966,252 (35,512,192 cached), 153,853 output (66,514 reasoning); round 20, 40,238,034
+(37,223,552 cached), 165,384 output (71,003 reasoning).
 
 The answers' file links name the review checkout or the main folder; the files are the same as in
 the commits named above.
@@ -420,3 +422,24 @@ Not applied (maintainer decisions, listed in the draft's section 10): E10 (the l
 size against the 5 MB rule), the image-pixel and native-code limits of the verified bounds, the
 path bounds of the v0.3 ML reproductions and the v0.5.2 plasmode shards, the secret files never
 opened, and the label of section 5a (round 19's longer wording is shown beside it).
+
+Round 20 reviewed `git diff 08b356c7 9387ab5f` (the tools after round 19, one further fix and the
+regenerated draft) and answered `NOT_APPROVABLE`, `INPUTS: DEFECT`, `BUILD: NOT_READY`. It was the
+last round PREPLOCK-V0519 allows, so its findings are recorded and **not applied**; `9387ab5f` is
+not lock-ready, and no lock is proposed. Its eight blocking findings, in short (the exact changes
+are in `answer-r20.md`):
+
+| Finding | Class | Defect |
+| --- | --- | --- |
+| 1 | (a) | the shard listing (names, sizes, modification times) misses same-size content changes with a restored time; the draft's dispositions read a saved merge while the inventory re-merges; `check_superset` accepts an empty `files` list; the build's state folder is excluded with no limit on its other contents |
+| 2 | (a) | UTF-16 text files take the frozen extractor or `stream_text` and skip the byte-order-mark reader; structured NumPy fields, deep pickles and PDF octal escapes return neither a TIC nor a residual; the malformed-file fallback drops integers over 100 digits |
+| 3 | (a) | a root with only `also_read` FITS files gets no content gap, so the supplemental read reaches no disposition |
+| 4 | (a) | git blobs are named by one path only (a renamed CSV loses its rule); index-only paths; the main repository's own store is read only if reached through another path; Zenodo records named only in history are not discovered |
+| 5 | (b) | content readers outside the secret guard: the frozen inventory's git body reads, `git grep HEAD` in `zenodo_superset.mentioned`, direct reads in `dispose`, and a blob whose other alias is secret-named |
+| 6 | (a) | a local `.dist-info/RECORD` does not establish package origin; the disposition keeps only counts, not the per-file evidence |
+| 7 | (b) | `column_tics` reads physical lines with a permissive `csv.reader`: an unterminated quote hides a TIC row |
+| 8 | (b) | `verify` takes the parent and the file set from the commit it verifies: a commit with only the build record passes |
+
+Non-blocking: the EB request follows redirects and checks only the final URL; an installation
+failure can leave a partial set (refused by the next preflight), so the draft's "nothing written"
+wording should be narrowed.
