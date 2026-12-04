@@ -383,7 +383,10 @@ def main() -> int:
       "lock taken before a record is checked or restored; publications serialized against the "
       "fetched `origin/main`) are applied (section 4), and so are round 17's four (a held lock "
       "released once, one publication lock, only the requested paths published, a step created "
-      "exclusively).")  # fmt: skip
+      "exclusively). Codex lock round 18 (budget round 23, the last ADOPT2-V0519 allows) "
+      "reviewed `a40bec6a` and answered `VERDICT: APPROVABLE`, `TEXTS: SOUND`, `RUNNER: READY`, "
+      "with no blocking finding; its one non-blocking wording is applied to section 4, and "
+      "`runner19.py` is byte-identical to the reviewed commit's.")  # fmt: skip
     w("")
     w("## 2. L1, σ_ref (binding; verbatim from the freeze review)")
     w("")
@@ -453,10 +456,11 @@ def main() -> int:
       "bytes at the fetched tip with `HEAD` unmoved; a step file is created exclusively and a "
       "step ever committed or pushed is never written again (round 17, findings 1 to 4). "
       "**Operating conditions (declared):** one runner process in one checkout of `main`, equal "
-      "to `origin/main` with a clean index at each publication; any other push to `main` during "
-      "a step (before the fetch, or between the fetch and the push) makes that publication "
-      "refuse and stops the run for the maintainer, so nothing else is pushed to `main` while the "
-      "run is active; a writer's or publication lock left by a crash is never waited on or "
+      "to `origin/main` with a clean index at each publication. No other actor pushes to `main` "
+      "while the run is active. A foreign push detected during publication stops the run for "
+      "the maintainer. If it lands after final verification, the verified reservation remains "
+      "valid and the next publication refuses the stale checkout (Codex lock round 18, "
+      "non-blocking). A writer's or publication lock left by a crash is never waited on or "
       "recovered (a stop); records are written as LF ASCII and `.gitattributes` "
       "(`* text=auto eol=lf`) keeps each working file equal to its blob. Each of these stops "
       "fails closed: it sends no request and changes no pushed record. A "
@@ -1076,9 +1080,11 @@ def main() -> int:
       "later round supplied the bracket: it is now closed as `unfinished`, counted as used, its "
       "sector is no longer polled and is unresolved; and, non-blocking, `chain_of` refuses a "
       "JSON scalar line as a `JournalError`. Codex's exact texts are in "
-      "`docs/validation/v0.5.19/codex-lock/answer-r15.md`; Codex lock rounds 16 to 18 (budget "
-      "rounds 21 to 23) review the fixes, and the lock is proposed only after a round answers "
-      "APPROVABLE.")  # fmt: skip
+      "`docs/validation/v0.5.19/codex-lock/answer-r15.md`. Codex lock rounds 16 and 17 (budget "
+      "rounds 21 and 22) found six more runner findings, all applied (section 1g); round 18 "
+      "(budget round 23) answered `APPROVABLE`, `TEXTS: SOUND`, `RUNNER: READY`, with no "
+      "blocking finding (`docs/validation/v0.5.19/codex-lock/answer-r18.md`). What remains is "
+      "the maintainer's lock approval (charter §6.4) and item 4.")  # fmt: skip
     w("")
     out = "\n".join(o)
     assert l1 in out and l2 in out and all(items[n] in out for n in (1, 2, 3, 4, 6))

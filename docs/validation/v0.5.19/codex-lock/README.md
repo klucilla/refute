@@ -29,6 +29,7 @@ resume round 1's thread. Round 3 is the last round the block allows for the lock
 | 15 (budget 20; block DL; the last) | `81724ec6935afd02fe673dd006c06c176cef844a` | [`prompt-r15.md`](prompt-r15.md), 4,763 bytes, SHA-256 `fbb45c5506afd8a60b15753ab4e2b280aeafe322fadb101ad4efa99cafaee6c9` | [`answer-r15.md`](answer-r15.md), 6,029 bytes, SHA-256 `c682f0abf563d906d8aa6890bcc4966e9df9b3983ad361915d55b799fe07f3ad` | `NOT_APPROVABLE`, `TEXTS: SOUND`, `RUNNER: NOT_READY`, `Q1: NO`, `Q2: NOT_ACCEPTABLE`, `Q3`: no separate blocker for adoption of the texts (3 blocking, not applied) |
 | 16 (budget 21; block DM) | `ee72b18d6f8b5e6202366f6ffc894d9446896615` | [`prompt-r16.md`](prompt-r16.md), 7,151 bytes, SHA-256 `d4d0310031b2910d2dc2d420ee7aac97c845506220f27151ff40384c8f8124e7` | [`answer-r16.md`](answer-r16.md), 5,808 bytes, SHA-256 `62e7d97efd64f438001a780e3b20bd4d8ec2631d44fcc950f9f53f2f56ef7f7f` | `NOT_APPROVABLE`, `TEXTS: SOUND`, `RUNNER: NOT_READY`, `Q1: NO`, `Q2`: E1, E4, E5 acceptable, E2, E3 not, `Q3`: no defect in the adopted texts (2 blocking, applied) |
 | 17 (budget 22; block DM) | `6cd8f1d8c0826de891b235c74093e24414a7165b` | [`prompt-r17.md`](prompt-r17.md), 3,292 bytes, SHA-256 `e6aa8a73fbadebf2129d62d0789da45a078fc932353fc188f3d7be022bcc255a` | [`answer-r17.md`](answer-r17.md), 5,751 bytes, SHA-256 `ea9b6faee5881fd53ff1d4ea13c24036ca54ae6555d2a7b7e18330ac11490d21` | `NOT_APPROVABLE`, `TEXTS: SOUND`, `RUNNER: NOT_READY`, `Q1: NO`, `Q2: YES` (4 blocking, applied) |
+| 18 (budget 23; block DM; the last ADOPT2-V0519 allows) | `a40bec6a39afcab04fad2af42ebfca1ba52ad183` | [`prompt-r18.md`](prompt-r18.md), 4,907 bytes, SHA-256 `7ae67da6f94e8e99317fa84d8cc1b66be43316ae696745679ea61541c2447579` | [`answer-r18.md`](answer-r18.md), 3,125 bytes, SHA-256 `899dc476049ac25579184488e747ef32c9dea98d004ce763810a9cfd5599d4ac` | `APPROVABLE`, `TEXTS: SOUND`, `RUNNER: READY`, `Q1: YES`, `Q2`: E6 to E9 acceptable, `Q3`: no further blocker (0 blocking, 1 non-blocking applied) |
 
 Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in every later round). Usage as
 each run reports it (a resumed run reports the thread's running total): round 1, 997,420 input
@@ -45,7 +46,7 @@ reasoning); round 13, 23,310,932 (21,412,736 cached), 100,479 output (39,414 rea
 24,825,794 (22,905,216 cached), 107,877 output (42,572 reasoning); round 15, 26,777,456
 (24,830,208 cached), 115,982 output (46,758 reasoning); round 16, 29,972,469 (27,978,496 cached),
 127,206 output (52,799 reasoning); round 17, 32,070,429 (30,059,520 cached), 136,031 output
-(57,731 reasoning).
+(57,731 reasoning); round 18, 34,280,739 (32,256,000 cached), 143,222 output (61,321 reasoning).
 
 The answers' file links name the review checkout or the main folder; the files are the same as in
 the commits named above.
@@ -382,3 +383,15 @@ Round 17 (budget 22; block DM) answers `NOT_APPROVABLE` with `TEXTS: SOUND` and
 | 3 | publish a record outside the authorized step | the commit was compared with the whole staged index; the staged paths must now be among the requested ones before the commit |
 | 4 | change a recorded outcome | `Run.write` checked absence, then overwrote; a step present locally, committed or pushed refuses, and the file is created with `open("xb")` |
 | n1 | (non-blocking) | `take_lock` closes the descriptor in `finally` |
+
+Also in block DM before round 18 (`a40bec6a`): `Journal.close` is one-shot, a test drives the
+real `Run` wiring on real git (a local bare repository as origin), and the draft declares the
+run's operating conditions.
+
+Round 18 (budget 23, the last ADOPT2-V0519 item 4 allows) reviewed `a40bec6a` and answers
+`VERDICT: APPROVABLE`, `TEXTS: SOUND`, `RUNNER: READY`: `Q1: YES`; `Q2`: E6 to E9 `ACCEPTABLE`
+under the declared single-runner operating conditions; `Q3`: no further runner or text blocker
+(the lock still needs the maintainer's §6.4 approval, full CI evidence on the exact pushed
+commit and the inputs of the draft's section 10). No blocking finding. Its one non-blocking
+finding (class (d), hardening: when a foreign push is detected) is applied verbatim to the
+draft's section 4; `runner19.py` is unchanged after `a40bec6a`.
