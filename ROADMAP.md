@@ -97,6 +97,19 @@ OPEN-V0519), which cites the charter's commit `ba44599e659c0cf0c4bfb3cb7fbd82b7d
   `e0d2c350` (Codex round 3 `APPROVABLE`), approved as committed at that SHA (OPEN-V0519, item 1).
   Its status header still reads "DRAFT, not approved"; this section records the approval, and the
   approved blob is not edited.
+- **Amendments** (ADOPT2-V0519,
+  [#218, comment 7412189864](https://github.com/klucilla/refute/issues/218#issuecomment-7412189864),
+  2026-12-04T12:58:46Z, citing `975ed56b78afc568e5c507e8c8f4aba41ce995fb`):
+  [pool rule amendment 1](docs/plans/v0.5.19-pool-rule-amendment-1.md), SHA-256
+  `dfdbb9e4c350f204584707c000948ffa3c569a75e102dbb15e3503070fb24079`, **adopted** (item 1; its
+  reviewer copy [amendment-blind.md](docs/plans/v0.5.19-amendment-review/amendment-blind.md),
+  SHA-256 `2052c49ad2ba6398949b2411ccfcecfabfd5e19a9af2f3ff52040a41e68e0f3b`); and
+  [charter amendment 1](docs/plans/v0.5.19-charter-amendment-1.md), SHA-256
+  `11b35cc3f11489a01690a6af1845ce8b6393cbfb7023eda1b2e6b7fcabbca070`, **approved** (item 2): pool
+  rule amendment 1 replaces lines 33 to 36 of revision 3's §2 for this phase, and the Codex budget of
+  §8 is 30 rounds. Both are not edited; the amendment's §5 sentence on the runner's revision 10
+  describes the runner when it was drafted, and the runner bound by the lock's code hash governs
+  (item 3).
 - **Round rule** (OPEN-V0519, item 2): a terminal non-success after this approval spends #224's
   round 3 of 3; no fourth round and no second attempt run.
 - **Reviews authorized** (OPEN-V0519, item 3), each run by the adviser on a clean pushed SHA,
@@ -108,7 +121,7 @@ OPEN-V0519), which cites the charter's commit `ba44599e659c0cf0c4bfb3cb7fbd82b7d
   comment, with its reason and the exact UTC deadline (the locked walk-completion cutoff plus seven
   days).
 - **Caps:** the charter's §7 (10 CPU-h with the caps ledger, 6 GB of downloads, 8 GB peak disk).
-  **Codex budget:** 20 rounds (§8).
+  **Codex budget:** 20 rounds (§8); 30 rounds from charter amendment 1 (ADOPT2-V0519, item 2).
 - **Time box:** seven calendar days, to 2026-12-10T12:56:37Z, unless extended under item 4.
   **Extended** by the maintainer (LOCKPREP-V0519, item 6,
   [#218, comment 7388615839](https://github.com/klucilla/refute/issues/218#issuecomment-7388615839),
