@@ -1,0 +1,484 @@
+{
+ "authority": "SOURCE-V0519 item 1 (#218, comment 7398690642); block DJ",
+ "caom_fields_page": {
+  "bytes": 18626,
+  "completed_utc": "2026-12-04T02:30:36.884586Z",
+  "declared": "18626",
+  "last_modified": "Fri, 14 Aug 2026 14:57:08 GMT",
+  "requested_utc": "2026-12-04T02:30:36.136903Z",
+  "rows": [
+   "dataRights | Data Rights | Data Rights | valid values: public,exclusive_access,restricted | string | |",
+   "obs_id | Observation ID | Unique, mission-specific identifier for the Observation | U24Z0101T, N4QF18030 | string | |",
+   "t_max | End Time | Observation end datetime | May be displayed in the Portal as YYY-MM-DD HH:MM, but should be searched as MJD | float | MJD |",
+   "t_min | Start Time | Observation start datetime | May be displayed in the Portal as YYY-MM-DD HH:MM, but should be searched as MJD | float | MJD |",
+   "t_obs_release | Release Date | Dataset release date | May be displayed in the Portal as YYY-MM-DD HH:MM, but should be searched as MJD | float | MJD |"
+  ],
+  "sha256": "18bca08d3b5c7513310967f1a0e39f0a6fefae1d9530998d1de56a38b838ed80",
+  "status": 200,
+  "url": "https://mast.stsci.edu/api/v0/_c_a_o_mfields.html",
+  "why": null
+ },
+ "counts": {
+  "107": [
+   {
+    "completed_utc": "2026-12-04T02:32:29.162272Z",
+    "count": 13000,
+    "request": {
+     "format": "json",
+     "params": {
+      "columns": "COUNT_BIG(*)",
+      "filters": [
+       {
+        "paramName": "obs_collection",
+        "values": [
+         "TESS"
+        ]
+       },
+       {
+        "paramName": "dataproduct_type",
+        "values": [
+         "timeseries"
+        ]
+       },
+       {
+        "paramName": "provenance_name",
+        "values": [
+         "SPOC"
+        ]
+       },
+       {
+        "paramName": "dataRights",
+        "values": [
+         "PUBLIC"
+        ]
+       },
+       {
+        "paramName": "sequence_number",
+        "values": [
+         107
+        ]
+       },
+       {
+        "paramName": "t_exptime",
+        "values": [
+         {
+          "max": 121,
+          "min": 119
+         }
+        ]
+       }
+      ]
+     },
+     "service": "Mast.Caom.Filtered"
+    },
+    "requested_utc": "2026-12-04T02:32:15.772511Z",
+    "response_sha256": "54c55b887c946f2546379b4fc7d85a36e2aabbcaaf9ba6c808310d78097a2914",
+    "response_text": "{\"status\" : \"COMPLETE\",\"msg\" : \"\",\"data\":[{\"Column1\":13000}],\"fields\":[{\"name\":\"Column1\",\"type\":\"string\"}],\"paging\":{\"page\":1,\"pageSize\":1,\"pagesFiltered\":1,\"rows\":1,\"rowsFiltered\":1,\"rowsTotal\":1}}",
+    "rights": "PUBLIC",
+    "sector": 107,
+    "status": 200,
+    "url": "https://mast.stsci.edu/api/v0/invoke",
+    "why": null
+   },
+   {
+    "completed_utc": "2026-12-04T02:32:33.598664Z",
+    "count": 13000,
+    "request": {
+     "format": "json",
+     "params": {
+      "columns": "COUNT_BIG(*)",
+      "filters": [
+       {
+        "paramName": "obs_collection",
+        "values": [
+         "TESS"
+        ]
+       },
+       {
+        "paramName": "dataproduct_type",
+        "values": [
+         "timeseries"
+        ]
+       },
+       {
+        "paramName": "provenance_name",
+        "values": [
+         "SPOC"
+        ]
+       },
+       {
+        "paramName": "sequence_number",
+        "values": [
+         107
+        ]
+       },
+       {
+        "paramName": "t_exptime",
+        "values": [
+         {
+          "max": 121,
+          "min": 119
+         }
+        ]
+       }
+      ]
+     },
+     "service": "Mast.Caom.Filtered"
+    },
+    "requested_utc": "2026-12-04T02:32:29.162365Z",
+    "response_sha256": "54c55b887c946f2546379b4fc7d85a36e2aabbcaaf9ba6c808310d78097a2914",
+    "response_text": "{\"status\" : \"COMPLETE\",\"msg\" : \"\",\"data\":[{\"Column1\":13000}],\"fields\":[{\"name\":\"Column1\",\"type\":\"string\"}],\"paging\":{\"page\":1,\"pageSize\":1,\"pagesFiltered\":1,\"rows\":1,\"rowsFiltered\":1,\"rowsTotal\":1}}",
+    "rights": "any",
+    "sector": 107,
+    "status": 200,
+    "url": "https://mast.stsci.edu/api/v0/invoke",
+    "why": null
+   }
+  ],
+  "108": [
+   {
+    "completed_utc": "2026-12-04T02:33:04.040803Z",
+    "count": null,
+    "request": {
+     "format": "json",
+     "params": {
+      "columns": "COUNT_BIG(*)",
+      "filters": [
+       {
+        "paramName": "obs_collection",
+        "values": [
+         "TESS"
+        ]
+       },
+       {
+        "paramName": "dataproduct_type",
+        "values": [
+         "timeseries"
+        ]
+       },
+       {
+        "paramName": "provenance_name",
+        "values": [
+         "SPOC"
+        ]
+       },
+       {
+        "paramName": "dataRights",
+        "values": [
+         "PUBLIC"
+        ]
+       },
+       {
+        "paramName": "sequence_number",
+        "values": [
+         108
+        ]
+       },
+       {
+        "paramName": "t_exptime",
+        "values": [
+         {
+          "max": 121,
+          "min": 119
+         }
+        ]
+       }
+      ]
+     },
+     "service": "Mast.Caom.Filtered"
+    },
+    "requested_utc": "2026-12-04T02:32:33.598767Z",
+    "response_sha256": null,
+    "response_text": null,
+    "rights": "PUBLIC",
+    "sector": 108,
+    "status": null,
+    "url": "https://mast.stsci.edu/api/v0/invoke",
+    "why": "TimeoutError: The read operation timed out"
+   },
+   {
+    "completed_utc": "2026-12-04T02:33:15.691732Z",
+    "count": 10802,
+    "request": {
+     "format": "json",
+     "params": {
+      "columns": "COUNT_BIG(*)",
+      "filters": [
+       {
+        "paramName": "obs_collection",
+        "values": [
+         "TESS"
+        ]
+       },
+       {
+        "paramName": "dataproduct_type",
+        "values": [
+         "timeseries"
+        ]
+       },
+       {
+        "paramName": "provenance_name",
+        "values": [
+         "SPOC"
+        ]
+       },
+       {
+        "paramName": "sequence_number",
+        "values": [
+         108
+        ]
+       },
+       {
+        "paramName": "t_exptime",
+        "values": [
+         {
+          "max": 121,
+          "min": 119
+         }
+        ]
+       }
+      ]
+     },
+     "service": "Mast.Caom.Filtered"
+    },
+    "requested_utc": "2026-12-04T02:33:04.040960Z",
+    "response_sha256": "5f241f8e8bab06434ac0d93e0b6e3a7e0a2f7764b1483d660d1cb5d1a5e08a06",
+    "response_text": "{\"status\" : \"COMPLETE\",\"msg\" : \"\",\"data\":[{\"Column1\":10802}],\"fields\":[{\"name\":\"Column1\",\"type\":\"string\"}],\"paging\":{\"page\":1,\"pageSize\":1,\"pagesFiltered\":1,\"rows\":1,\"rowsFiltered\":1,\"rowsTotal\":1}}",
+    "rights": "any",
+    "sector": 108,
+    "status": 200,
+    "url": "https://mast.stsci.edu/api/v0/invoke",
+    "why": null
+   }
+  ]
+ },
+ "finished_utc": "2026-12-04T02:33:15.691752Z",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "obscore_rec_1_1": {
+  "bytes": 486356,
+  "completed_utc": "2026-12-04T02:31:53.379071Z",
+  "declared": "486356",
+  "last_modified": "Fri, 09 Oct 2020 12:29:37 GMT",
+  "paragraph_count": 2397,
+  "paragraphs": [
+   {
+    "index": 127,
+    "text": "B.4.4.Data Rights (data_rights) 46"
+   },
+   {
+    "index": 128,
+    "text": "B.4.5.Release Date (obs_release_date) 46"
+   },
+   {
+    "index": 182,
+    "text": "Version 1.0 and Version 1.1 of ObsCore are focused on public data. However optional fields like obs_release_date and data_rights are proposed to also support proprietary data."
+   },
+   {
+    "index": 374,
+    "text": "Level 0: Raw instrumental data, in a proprietary or internal data-provider defined format, that needs instrument specific tools to be handled."
+   },
+   {
+    "index": 1113,
+    "text": "obs_release_date"
+   },
+   {
+    "index": 1117,
+    "text": "Observation release date (ISO 8601)"
+   },
+   {
+    "index": 1137,
+    "text": "data_rights"
+   },
+   {
+    "index": 1141,
+    "text": "Public/Secure/Proprietary/"
+   },
+   {
+    "index": 1460,
+    "text": "Data Rights (data_rights)"
+   },
+   {
+    "index": 1461,
+    "text": "This parameter allows mentioning the availability of a dataset. Possible values are: public, secure, or proprietary as stated in the VODataService recommendation (Plante et al. 2010)."
+   },
+   {
+    "index": 1462,
+    "text": "Release Date (obs_release_date)"
+   },
+   {
+    "index": 1464,
+    "text": "It specifies the date of public release for an observation or a data product. This time stamp is a convenient way to distinguish public and private observations and also tell users when a specific data product will become available. The value is in ISO 8601 format reusing this pattern: (\u201cYYYY-MM-DDThh:mm:ss\u201d) and could be NULL. An observation with a NULL value in the releaseDate attribute is proprietary by definition."
+   },
+   {
+    "index": 2065,
+    "text": "data_rights"
+   },
+   {
+    "index": 2074,
+    "text": "obs_release_date"
+   },
+   {
+    "index": 2293,
+    "text": "<FIELD name=\"obs_release_date\" datatype=\"char\" ucd=\"time.release\" utype=\"obscore:Curation.releaseDate\" xtype=\"adql:TIMESTAMP\" arraysize=\"*\">"
+   }
+  ],
+  "requested_utc": "2026-12-04T02:31:51.304468Z",
+  "sha256": "db43354b0f6297578f03afc039be366e40342307e2f46accec82824eb0f33544",
+  "status": 200,
+  "url": "https://ivoa.net/documents/ObsCore/20170509/REC-ObsCore-v1.1-20170509.docx",
+  "why": null
+ },
+ "runner_release_query": {
+  "107": {
+   "completed_utc": "2026-12-04T02:31:58.777092Z",
+   "declared": null,
+   "first_release_utc": "2026-10-01T00:00:00.000000Z",
+   "inbound": 67,
+   "last_modified": null,
+   "query": "SELECT COUNT(*) AS n, COUNT(t_obs_release) AS n_dated, MIN(t_obs_release) AS first_release, MAX(t_obs_release) AS last_release FROM dbo.obspointing WHERE obs_collection='TESS' AND provenance_name='SPOC' AND dataproduct_type='timeseries' AND t_exptime BETWEEN 119 AND 121 AND sequence_number=107",
+   "release": {
+    "first_mjd": 61314.0,
+    "last_mjd": 61314.0,
+    "n": 13000,
+    "n_dated": 13000
+   },
+   "requested_utc": "2026-12-04T02:31:53.408667Z",
+   "sha256": "a490ed43ca623345937142a85c5a0a7f0aa2d6e1fdc9afc672bcd12f2c90b7af",
+   "status": 200,
+   "text": "n,n_dated,first_release,last_release\r\n13000,13000,61314.0,61314.0\r\n",
+   "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+COUNT%28%2A%29+AS+n%2C+COUNT%28t_obs_release%29+AS+n_dated%2C+MIN%28t_obs_release%29+AS+first_release%2C+MAX%28t_obs_release%29+AS+last_release+FROM+dbo.obspointing+WHERE+obs_collection%3D%27TESS%27+AND+provenance_name%3D%27SPOC%27+AND+dataproduct_type%3D%27timeseries%27+AND+t_exptime+BETWEEN+119+AND+121+AND+sequence_number%3D107",
+   "why": null
+  },
+  "108": {
+   "completed_utc": "2026-12-04T02:32:15.772381Z",
+   "declared": null,
+   "first_release_utc": "2026-11-11T00:00:00.000000Z",
+   "inbound": 67,
+   "last_modified": null,
+   "query": "SELECT COUNT(*) AS n, COUNT(t_obs_release) AS n_dated, MIN(t_obs_release) AS first_release, MAX(t_obs_release) AS last_release FROM dbo.obspointing WHERE obs_collection='TESS' AND provenance_name='SPOC' AND dataproduct_type='timeseries' AND t_exptime BETWEEN 119 AND 121 AND sequence_number=108",
+   "release": {
+    "first_mjd": 61355.0,
+    "last_mjd": 61355.0,
+    "n": 10802,
+    "n_dated": 10802
+   },
+   "requested_utc": "2026-12-04T02:31:58.777135Z",
+   "sha256": "8d2abcc78bde9d862caa6f4b2c7fe71a0c4133fcedcbe18b00ae9ee723c9a45f",
+   "status": 200,
+   "text": "n,n_dated,first_release,last_release\r\n10802,10802,61355.0,61355.0\r\n",
+   "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+COUNT%28%2A%29+AS+n%2C+COUNT%28t_obs_release%29+AS+n_dated%2C+MIN%28t_obs_release%29+AS+first_release%2C+MAX%28t_obs_release%29+AS+last_release+FROM+dbo.obspointing+WHERE+obs_collection%3D%27TESS%27+AND+provenance_name%3D%27SPOC%27+AND+dataproduct_type%3D%27timeseries%27+AND+t_exptime+BETWEEN+119+AND+121+AND+sequence_number%3D108",
+   "why": null
+  }
+ },
+ "schema": "refute-v0519-tobs-evidence-1",
+ "started_utc": "2026-12-04T02:30:36.136890Z",
+ "tap": {
+  "columns_named": {
+   "bytes": 629,
+   "completed_utc": "2026-12-04T02:30:37.571015Z",
+   "csv": "table_name,column_name,description,ucd,unit,datatype\r\ndbo.allpointing,datarights,current data access rights,meta.code.status,n.n,char\r\ndbo.allpointing,t_obs_release,release date mjd,time.release;meta.dataset,d,double\r\ndbo.calpointing,datarights,current data access rights,meta.code.status,n.n,char\r\ndbo.calpointing,t_obs_release,release date mjd,time.release;meta.dataset,n.n,double\r\ndbo.caomplane,datarights,current data access rights,meta.code.status,n.n,char\r\ndbo.obspointing,datarights,current data access rights,meta.code.status,n.n,char\r\ndbo.obspointing,t_obs_release,release date mjd,time.release;meta.dataset,n.n,double\r\n",
+   "declared": null,
+   "last_modified": null,
+   "query": "SELECT table_name, column_name, description, ucd, unit, datatype FROM TAP_SCHEMA.columns WHERE column_name IN ('t_obs_release','obs_release_date','datarights','data_rights') ORDER BY table_name, column_name",
+   "requested_utc": "2026-12-04T02:30:36.886297Z",
+   "sha256": "048e7edf6bcad5b48973e27e0007030269b1820698efe2fbd240b15a02043d44",
+   "status": 200,
+   "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+table_name%2C+column_name%2C+description%2C+ucd%2C+unit%2C+datatype+FROM+TAP_SCHEMA.columns+WHERE+column_name+IN+%28%27t_obs_release%27%2C%27obs_release_date%27%2C%27datarights%27%2C%27data_rights%27%29+ORDER+BY+table_name%2C+column_name",
+   "why": null
+  },
+  "obscore_columns": {
+   "bytes": 1970,
+   "completed_utc": "2026-12-04T02:30:38.183236Z",
+   "csv": "column_name,description,ucd,unit,datatype\r\naccess_estsize,estimated size of download,phys.size;meta.file,kbyte,long\r\naccess_format,format of the data file(s),meta.code.mime,n.n,char\r\naccess_url,url to download the data,meta.ref.url,n.n,char\r\ncalib_level,calibration level (-1 through 5),meta.code;obs.calib,n.n,int\r\ndataproduct_type,type of product,meta.code.class,n.n,char\r\nem_max,maximum wavelength,em.wl;stat.max,m,double\r\nem_min,minimum wavelength,em.wl;stat.min,m,double\r\nem_res_power,typical spectral resolution,spect.resolution,n.n,double\r\nem_xel,dimensions along energy axis (naxis),meta.number,n.n,int\r\nfacility_name,telescope name,meta.id;instr.tel,n.n,char\r\ninstrument_name,instrument name,meta.id;instr,n.n,char\r\no_ucd,ucd describing observable axis,meta.ucd,n.n,char\r\nobjid,primary key,meta.record,n.n,long\r\nobs_collection,name of data collection,meta.id,n.n,char\r\nobs_id,internal dataset identifier,meta.id,n.n,char\r\nobs_publisher_did,publisher dataset identifier,meta.ref.ivoid,n.n,char\r\npol_states,polarization states in data,meta.code;phys.polarization,n.n,char\r\npol_xel,dimensions along polarization axis,meta.number,n.n,int\r\ns_dec,dec of central coordinates,pos.eq.dec,deg,double\r\ns_fov,size of region covered,phys.angSize;instr.fov,deg,double\r\ns_ra,ra of central coordinates,pos.eq.ra,deg,double\r\ns_region,region bounded by observation,pos.outline;obs.field,n.n,char\r\ns_resolution,typical spatial resolution,pos.angResolution,arcsec,double\r\ns_xel1,dimensions along one spatial axis (naxis1),meta.number,n.n,int\r\ns_xel2,dimensions along other spatial axis (naxis2),meta.number,n.n,int\r\nt_exptime,total exposure time,time.duration;obs.exposure,s,double\r\nt_max,observation end mjd,time.end;obs.exposure,d,double\r\nt_min,observation start mjd,time.start;obs.exposure,d,double\r\nt_resolution,typical temporal resolution,time.resolution,s,double\r\nt_xel,dimensions along time axis (naxis),meta.number,n.n,int\r\ntarget_name,name of target,meta.id;src,n.n,char\r\n",
+   "declared": null,
+   "last_modified": null,
+   "query": "SELECT column_name, description, ucd, unit, datatype FROM TAP_SCHEMA.columns WHERE table_name = 'ivoa.obscore' ORDER BY column_name",
+   "requested_utc": "2026-12-04T02:30:37.571806Z",
+   "sha256": "6b932f4805ec36fb9e3b9a02e4cc678b8f69f03d0af6f5542035e18deb8a02bc",
+   "status": 200,
+   "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+column_name%2C+description%2C+ucd%2C+unit%2C+datatype+FROM+TAP_SCHEMA.columns+WHERE+table_name+%3D+%27ivoa.obscore%27+ORDER+BY+column_name",
+   "why": null
+  },
+  "plane_release_columns": {
+   "bytes": 528,
+   "completed_utc": "2026-12-04T02:30:38.805947Z",
+   "csv": "column_name,description,ucd,unit,datatype\r\ndatarelease,date of data release,time.release,n.n,char\r\ndatarights,current data access rights,meta.code.status,n.n,char\r\nlastmodified,timestamp of last modification of this row,time.processing,n.n,char\r\nmetarelease,date of metadata release,time.release,n.n,char\r\nrecordcreated,timestamp of first load into database,time.processing,n.n,char\r\nrecordmodified,timestamp of last modification to database,time.processing,n.n,char\r\nreleasedate,datetime of release,time.processing,n.n,double\r\n",
+   "declared": null,
+   "last_modified": null,
+   "query": "SELECT column_name, description, ucd, unit, datatype FROM TAP_SCHEMA.columns WHERE table_name = 'dbo.caomplane' AND column_name IN ('datarelease','metarelease','releasedate','datarights','recordcreated','recordmodified','lastmodified') ORDER BY column_name",
+   "requested_utc": "2026-12-04T02:30:38.184012Z",
+   "sha256": "294beb3f09f6ec60f387cd0f7bbdd2857a05ae3f2c5b0148723b365b8f2cdb9c",
+   "status": 200,
+   "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+column_name%2C+description%2C+ucd%2C+unit%2C+datatype+FROM+TAP_SCHEMA.columns+WHERE+table_name+%3D+%27dbo.caomplane%27+AND+column_name+IN+%28%27datarelease%27%2C%27metarelease%27%2C%27releasedate%27%2C%27datarights%27%2C%27recordcreated%27%2C%27recordmodified%27%2C%27lastmodified%27%29+ORDER+BY+column_name",
+   "why": null
+  },
+  "s107_planes": {
+   "bytes": 323,
+   "completed_utc": "2026-12-04T02:31:21.411214Z",
+   "csv": "datarelease,metarelease,datarights,n,created_min,created_max,rel_min,rel_max\r\n2026-10-01 00:00:00,2018-12-06 14:00:00,PUBLIC,20,2026-10-01 19:41:16.350000,2026-10-01 19:49:40.580000,61314.0,61314.0\r\n2026-10-01 00:00:00,2026-10-01 00:00:00,PUBLIC,25978,2026-10-01 19:39:33.247000,2026-10-02 00:19:41.370000,61314.0,61314.0\r\n",
+   "declared": null,
+   "last_modified": null,
+   "query": "SELECT p.datarelease, p.metarelease, p.datarights, COUNT(*) AS n, MIN(p.recordcreated) AS created_min, MAX(p.recordcreated) AS created_max, MIN(p.releasedate) AS rel_min, MAX(p.releasedate) AS rel_max FROM dbo.caomplane AS p JOIN dbo.obspointing AS o ON p.observationtid = o.obsid WHERE o.obs_collection='TESS' AND o.provenance_name='SPOC' AND o.dataproduct_type='timeseries' AND o.t_exptime BETWEEN 119 AND 121 AND o.sequence_number=107 GROUP BY p.datarelease, p.metarelease, p.datarights",
+   "requested_utc": "2026-12-04T02:30:54.891755Z",
+   "sha256": "ecd3fcb54a6a79f4e09b0417a88320e00400b578307d63b8ca51ceb2eaa83e57",
+   "status": 200,
+   "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+p.datarelease%2C+p.metarelease%2C+p.datarights%2C+COUNT%28%2A%29+AS+n%2C+MIN%28p.recordcreated%29+AS+created_min%2C+MAX%28p.recordcreated%29+AS+created_max%2C+MIN%28p.releasedate%29+AS+rel_min%2C+MAX%28p.releasedate%29+AS+rel_max+FROM+dbo.caomplane+AS+p+JOIN+dbo.obspointing+AS+o+ON+p.observationtid+%3D+o.obsid+WHERE+o.obs_collection%3D%27TESS%27+AND+o.provenance_name%3D%27SPOC%27+AND+o.dataproduct_type%3D%27timeseries%27+AND+o.t_exptime+BETWEEN+119+AND+121+AND+o.sequence_number%3D107+GROUP+BY+p.datarelease%2C+p.metarelease%2C+p.datarights",
+   "why": null
+  },
+  "s107_release": {
+   "bytes": 50,
+   "completed_utc": "2026-12-04T02:30:54.890967Z",
+   "csv": "t_obs_release,datarights,n\r\n61314.0,PUBLIC,13000\r\n",
+   "declared": null,
+   "last_modified": null,
+   "query": "SELECT o.t_obs_release, o.datarights, COUNT(*) AS n FROM dbo.obspointing AS o WHERE o.obs_collection='TESS' AND o.provenance_name='SPOC' AND o.dataproduct_type='timeseries' AND o.t_exptime BETWEEN 119 AND 121 AND o.sequence_number=107 GROUP BY o.t_obs_release, o.datarights",
+   "requested_utc": "2026-12-04T02:30:39.408034Z",
+   "sha256": "4c5e2422af643721ec16f868042873d8652c755ac2f4bccfed69ab22db65bc14",
+   "status": 200,
+   "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+o.t_obs_release%2C+o.datarights%2C+COUNT%28%2A%29+AS+n+FROM+dbo.obspointing+AS+o+WHERE+o.obs_collection%3D%27TESS%27+AND+o.provenance_name%3D%27SPOC%27+AND+o.dataproduct_type%3D%27timeseries%27+AND+o.t_exptime+BETWEEN+119+AND+121+AND+o.sequence_number%3D107+GROUP+BY+o.t_obs_release%2C+o.datarights",
+   "why": null
+  },
+  "s108_planes": {
+   "bytes": 322,
+   "completed_utc": "2026-12-04T02:31:51.303736Z",
+   "csv": "datarelease,metarelease,datarights,n,created_min,created_max,rel_min,rel_max\r\n2026-11-11 00:00:00,2018-12-06 14:00:00,PUBLIC,6,2026-11-12 21:22:29.777000,2026-11-12 21:50:26.053000,61355.0,61355.0\r\n2026-11-11 00:00:00,2026-11-11 00:00:00,PUBLIC,21594,2026-11-12 19:51:56.770000,2026-11-12 22:43:19.090000,61355.0,61355.0\r\n",
+   "declared": null,
+   "last_modified": null,
+   "query": "SELECT p.datarelease, p.metarelease, p.datarights, COUNT(*) AS n, MIN(p.recordcreated) AS created_min, MAX(p.recordcreated) AS created_max, MIN(p.releasedate) AS rel_min, MAX(p.releasedate) AS rel_max FROM dbo.caomplane AS p JOIN dbo.obspointing AS o ON p.observationtid = o.obsid WHERE o.obs_collection='TESS' AND o.provenance_name='SPOC' AND o.dataproduct_type='timeseries' AND o.t_exptime BETWEEN 119 AND 121 AND o.sequence_number=108 GROUP BY p.datarelease, p.metarelease, p.datarights",
+   "requested_utc": "2026-12-04T02:31:40.926914Z",
+   "sha256": "5bc19a3247f10e6c066e534cda3c2b6872d2f9c31bad8a3f9656c87540b3e303",
+   "status": 200,
+   "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+p.datarelease%2C+p.metarelease%2C+p.datarights%2C+COUNT%28%2A%29+AS+n%2C+MIN%28p.recordcreated%29+AS+created_min%2C+MAX%28p.recordcreated%29+AS+created_max%2C+MIN%28p.releasedate%29+AS+rel_min%2C+MAX%28p.releasedate%29+AS+rel_max+FROM+dbo.caomplane+AS+p+JOIN+dbo.obspointing+AS+o+ON+p.observationtid+%3D+o.obsid+WHERE+o.obs_collection%3D%27TESS%27+AND+o.provenance_name%3D%27SPOC%27+AND+o.dataproduct_type%3D%27timeseries%27+AND+o.t_exptime+BETWEEN+119+AND+121+AND+o.sequence_number%3D108+GROUP+BY+p.datarelease%2C+p.metarelease%2C+p.datarights",
+   "why": null
+  },
+  "s108_release": {
+   "bytes": 50,
+   "completed_utc": "2026-12-04T02:31:40.926135Z",
+   "csv": "t_obs_release,datarights,n\r\n61355.0,PUBLIC,10802\r\n",
+   "declared": null,
+   "last_modified": null,
+   "query": "SELECT o.t_obs_release, o.datarights, COUNT(*) AS n FROM dbo.obspointing AS o WHERE o.obs_collection='TESS' AND o.provenance_name='SPOC' AND o.dataproduct_type='timeseries' AND o.t_exptime BETWEEN 119 AND 121 AND o.sequence_number=108 GROUP BY o.t_obs_release, o.datarights",
+   "requested_utc": "2026-12-04T02:31:21.411890Z",
+   "sha256": "883ea829df3bd1bb34f05fd85642c778ae13f2d89c55d16c65fc8d928c1cf337",
+   "status": 200,
+   "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+o.t_obs_release%2C+o.datarights%2C+COUNT%28%2A%29+AS+n+FROM+dbo.obspointing+AS+o+WHERE+o.obs_collection%3D%27TESS%27+AND+o.provenance_name%3D%27SPOC%27+AND+o.dataproduct_type%3D%27timeseries%27+AND+o.t_exptime+BETWEEN+119+AND+121+AND+o.sequence_number%3D108+GROUP+BY+o.t_obs_release%2C+o.datarights",
+   "why": null
+  },
+  "tables": {
+   "bytes": 991,
+   "completed_utc": "2026-12-04T02:30:39.407174Z",
+   "csv": "schema_name,table_name,description\r\ndbo,dbo.allpointing,MAST portal view of all observations\r\ndbo,dbo.calpointing,MAST portal view of observations marked as cailbration\r\ndbo,dbo.caomartifact,physical data artifacts (e.g. files)\r\ndbo,dbo.caommembers,links simple and derived observations\r\ndbo,dbo.caomobservation,the main CAOM Observation table\r\ndbo,dbo.caomplane,the products of the observation\r\ndbo,dbo.mastlinks,links related observations\r\ndbo,dbo.mastproductdescription,descriptions of data products\r\ndbo,dbo.obspointing,MAST portal view of observations marked as science\r\nivoa,ivoa.obscore,ObsCore-1.1 observation table\r\ntap_schema,tap_schema.columns,description of columns in this dataset\r\ntap_schema,tap_schema.key_columns,description of foreign key columns in this dataset\r\ntap_schema,tap_schema.keys,description of foreign keys in this dataset\r\ntap_schema,tap_schema.schemas,description of schemas in this dataset\r\ntap_schema,tap_schema.tables,description of tables in this dataset\r\n",
+   "declared": null,
+   "last_modified": null,
+   "query": "SELECT schema_name, table_name, description FROM TAP_SCHEMA.tables ORDER BY table_name",
+   "requested_utc": "2026-12-04T02:30:38.806639Z",
+   "sha256": "791a44ee5a63286f3e470178cfc1c080b7c939e610949bfe23185b52dd957f75",
+   "status": 200,
+   "url": "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+schema_name%2C+table_name%2C+description+FROM+TAP_SCHEMA.tables+ORDER+BY+table_name",
+   "why": null
+  }
+ }
+}

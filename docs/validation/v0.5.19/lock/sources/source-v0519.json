@@ -1,0 +1,14 @@
+{
+ "schema": "refute-v0519-approval-record-1",
+ "url": "https://github.com/klucilla/refute/issues/218#issuecomment-7398690642",
+ "api_url": "https://api.github.com/repos/klucilla/refute/issues/comments/7398690642",
+ "id": 7398690642,
+ "author": "klucilla",
+ "created_at": "2026-12-04T02:12:23Z",
+ "updated_at": "2026-12-04T02:12:23Z",
+ "issue_url": "https://api.github.com/repos/klucilla/refute/issues/218",
+ "retrieved_utc": "2026-12-04T02:33:16Z",
+ "body": "SOURCE-V0519 3e5155b0\n\n1. The DRN path is dropped (Codex lock round 8: Q1 NO). Evidence for pool rule \u00a72: MAST's per-product release date, t_obs_release (the IVOA ObsCore obs_release_date), of the sector's SPOC 2-minute light-curve observations, queried as metadata only after the lock push and recorded with URL, UTC time and SHA-256, provided Codex finds, from MAST's TAP schema or documentation and the IVOA ObsCore standard (retrieved and recorded with URL, date and SHA-256), that this field is the date the product became publicly available at MAST. A sector is eligible only if the earliest such date over its SPOC 2-minute light-curve rows is strictly after the lock push and at or before the release cutoff, and ELIG-V0519's counts agree (a zero count after the lock push and before that date's first non-zero observation). Missing evidence or a contradiction leaves the sector unresolved.\n2. If Codex answers NO to item 1, no lock is proposed: the agent drafts a dated amendment to pool rule \u00a72 that accepts Refute's own witnessed bracket (ELIG-V0519) as the dated evidence, declared as a rule change made with no #224 data known and citing every earlier attempt, and I authorize one fresh read-only Fable blind review of that amendment by the adviser (claude-fable-5-2, at most 400,000 tokens, about 300,000 expected). Its adoption remains my stop.\n3. Apply Codex lock round 8's findings 2 and 4; remove the DRN code (its findings 1 and 3 become moot). Codex: at most two rounds (budget rounds 14 and 15 of 20), same blocking criterion as LOCKPREP-V0519 item 5.\n4. Recorded for clarity: under charter \u00a75, a lock that never comes leaves the measurement 'not run' and spends round 3 of 3.",
+ "body_sha256": "f6b723b96a587606fd7f0347f12b470554076b2111289b2e743b9862bdcd6ac6",
+ "first_line": "SOURCE-V0519 3e5155b0"
+}

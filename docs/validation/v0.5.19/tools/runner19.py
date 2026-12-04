@@ -14,13 +14,18 @@ bound or a conservative superset (item 4). Revision 5 (block DH, ELIG-V0519, #21
 to MAST's anonymous public API (the pre-lock zero count; a zero count right after the lock is
 pushed; later counts, each committed and pushed, until the first non-zero one); the bulk script is
 no longer eligibility evidence (it is only the product lookup); the CPU check before each star.
-Revision 8 (block DI, EVID-V0519, #218 comment 7396910293): the evidence that dates the product
-release itself is the sector's MAST data release note, captured at the release cutoff and kept by
-its SHA-256, which must state the public release date of the SPOC 2-minute light curves
-(``DRN_STATEMENT``), strictly after the lock push and by the cutoff; the counts stay as a required
-consistency guard; no such date, or a contradiction with the counts, leaves the sector unresolved.
-The results read the measurement journal from its pushed blob, after checking that its last
-commit is pushed, and before the start's push witness is looked up.
+Revision 8 (block DI) read the release date from the sector's MAST data release note; Codex lock
+round 8 found that path unproven and SOURCE-V0519 (#218 comment 7398690642) dropped it. Revision 9
+(block DJ, SOURCE-V0519 item 1): the evidence that dates the release is MAST's per-product release
+date ``t_obs_release`` (the IVOA ObsCore ``obs_release_date``) of the sector's SPOC 2-minute
+light-curve rows, queried as aggregate metadata from MAST's CAOM TAP service at the release cutoff
+(``tap_release_query``): its earliest value must be strictly after the lock push and at or before
+the cutoff, and the counts must agree with it; missing evidence or a contradiction leaves the
+sector unresolved. The counts' consistency uses the PUBLIC response's own completion time (Codex
+lock round 8, finding 2), and a results step whose working journal is missing or differs from the
+pushed one records the measurement ``interrupted`` (finding 4). The results read the measurement
+journal from its pushed blob, after checking that its last commit is pushed, and before the
+start's push witness is looked up.
 
 - **L3, the read.** The locked parameters below; ``count_of_query``, ``zero_count_ok``,
   ``observation`` and ``sector_eligibility`` (the pool rule, section 2); ``list_versions`` and
@@ -47,6 +52,7 @@ import hashlib
 import html
 import io
 import json
+import math
 import os
 import re
 import subprocess
@@ -55,7 +61,6 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-import zlib
 from collections.abc import Callable
 from pathlib import Path
 
@@ -67,7 +72,7 @@ import harness19 as h  # noqa: E402  (refuses at import unless its pinned files 
 sc, sp = h.sc, h.sp
 ROOT = h.ROOT
 LABELS = ["exploratory", "method_status: not_validated"]
-SCHEMA = "refute-v0519-runner-6"
+SCHEMA = "refute-v0519-runner-7"
 
 # --- L3: the locked parameters ------------------------------------------------------------------
 PATH = 2  # ADOPT-V0519: Path 2 (L2)
@@ -124,24 +129,19 @@ FITS_MAGIC = b"SIMPLE  ="
 PRODUCT_NAME = re.compile(r"tess\d{13}-s\d{4}-\d{16}-\d{4}-s_lc\.fits")
 LIST_LINK = re.compile(r"""href=["']([^"']*all_targets_S0*(\d+)_v(\d+)\.csv)["']""", re.I)
 DRN_ROW = re.compile(r"DRN (\d+) Sector (\d+)\b")
-DRN_LINK = re.compile(r"""href=["']([^"']*/tess_sector_0*(\d+)_drn\d+_v\d+\.pdf)["']""", re.I)
-DRN_TEXT_BOUND = 50_000_000  # inflated bytes read from one release note
-MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september",
-          "october", "november", "december")  # fmt: skip
-DRN_STATEMENT = re.compile(  # EVID-V0519 item 1, on the note's text (whitespace removed, lowercase)
-    r"(?:2-?min(?:ute)?|two-?minute|120-?s(?:econd)?)[a-z-]*lightcurves?[^.]{0,200}?"
-    r"(?:publiclyreleased|publiclyavailable|releasedpublicly|releasedtothepublic|madepublic"
-    r"|availabletothepublic)[^.]{0,40}?on(?:(?P<month>"
-    + "|".join(MONTHS)
-    + r")(?P<day>\d{1,2}),?(?P<year>20\d\d)|(?P<iso>20\d\d-\d\d-\d\d))"
-)
-DRN_EVIDENCE = (  # EVID-V0519 item 1: the evidence the lock declares
-    "The date of a sector's public release is the date its MAST data release note (the PDF linked "
-    "for the sector from https://archive.stsci.edu/tess/tess_drn.html, captured at the release "
-    "cutoff and kept by its SHA-256) states for the public release of the sector's SPOC 2-minute "
-    "light curves (runner19.DRN_STATEMENT, one date only). It must be strictly after the lock push "
-    "and by the release cutoff, and the counts must agree with it: the last zero count requested "
-    "before that day ends, the first public count completed after it begins."
+TAP_URL = "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync"  # MAST's CAOM TAP service (sync)
+TAP_BYTES_BOUND = 100_000  # one aggregate row of CSV is about 100 bytes
+TAP_HEADER = "n,n_dated,first_release,last_release"
+MJD_ZERO = dt.datetime(1858, 11, 17, tzinfo=dt.UTC)
+RELEASE_EVIDENCE = (  # SOURCE-V0519 item 1: the evidence the lock declares
+    "The date of a sector's public release is the earliest t_obs_release (MAST's release date, "
+    "the IVOA ObsCore obs_release_date, MJD) over the sector's SPOC 2-minute light-curve rows "
+    "(runner19.tap_release_query), queried as metadata only from MAST's CAOM TAP service at the "
+    "release cutoff and recorded with URL, UTC times and SHA-256. Every row must carry a date and "
+    "the rows must not be fewer than the first public count. The date must be strictly after the "
+    "lock push and at or before the release cutoff, and the counts must agree with it: every "
+    "post-lock PUBLIC zero count requested before that date, the first PUBLIC count above zero "
+    "completed at or after it. Missing evidence or a contradiction leaves the sector unresolved."
 )
 DRN_COMPLETE_THROUGH = 107  # the 2026-12-03 capture lists Sectors 1 to 107 (lock/sources)
 REPOSITORY = "klucilla/refute"
@@ -323,55 +323,138 @@ def drn_sectors(drn_html: bytes) -> set[int] | None:
     return got if set(range(1, DRN_COMPLETE_THROUGH + 1)) <= got else None
 
 
-def drn_link(drn_html: bytes, sector: int) -> str | None:
-    """The one release-note PDF linked for ``sector`` in a captured index (absolute URL), or
-    None when there is none or more than one."""
-    found = DRN_LINK.findall(drn_html.decode("utf-8", "replace"))
-    links = {u for u, s in found if int(s) == sector}
-    if len(links) != 1:
+def tap_release_query(sector: int) -> str:
+    """SOURCE-V0519 item 1: the ADQL aggregate of a sector's SPOC 2-minute light-curve rows in
+    MAST's CAOM (``dbo.obspointing``): the rows, the rows with a ``t_obs_release``, and its
+    earliest and latest value (MJD). One row, no identifier, no product."""
+    return ("SELECT COUNT(*) AS n, COUNT(t_obs_release) AS n_dated, MIN(t_obs_release) AS "
+            "first_release, MAX(t_obs_release) AS last_release FROM dbo.obspointing WHERE "
+            "obs_collection='TESS' AND provenance_name='SPOC' AND dataproduct_type='timeseries' "
+            f"AND t_exptime BETWEEN 119 AND 121 AND sequence_number={int(sector)}")  # fmt: skip
+
+
+def tap_release_url(sector: int) -> str:
+    """The synchronous TAP GET of ``tap_release_query`` (CSV)."""
+    return TAP_URL + "?" + urllib.parse.urlencode({
+        "REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv",
+        "QUERY": tap_release_query(sector)})  # fmt: skip
+
+
+def mjd_utc(mjd: float) -> dt.datetime:
+    return MJD_ZERO + dt.timedelta(days=mjd)
+
+
+def tap_release_of(raw: bytes) -> dict | None:
+    """The parsed answer of ``tap_release_query``: exactly the header line ``TAP_HEADER`` and one
+    row, each ended by CRLF (the end shows the body is whole); ``n`` and ``n_dated`` integers, 0
+    <= n_dated <= n; the two dates finite numbers when n_dated > 0, empty otherwise. Returns
+    ``{n, n_dated, first_mjd, last_mjd}`` or None for anything else (never raises)."""
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
         return None
-    return urllib.parse.urljoin(DRN_INDEX_URL, html.unescape(links.pop()))
+    lines = text.split("\r\n")
+    if len(lines) != 3 or lines[0] != TAP_HEADER or lines[2] != "":
+        return None
+    cells = lines[1].split(",")
+    if len(cells) != 4 or not (cells[0].isdigit() and cells[1].isdigit()):
+        return None
+    n, nd = int(cells[0]), int(cells[1])
+    if nd > n:
+        return None
+    if nd == 0:
+        return ({"n": n, "n_dated": 0, "first_mjd": None, "last_mjd": None}
+                if cells[2] == cells[3] == "" else None)  # fmt: skip
+    try:
+        first, last = float(cells[2]), float(cells[3])
+    except ValueError:
+        return None
+    if not (math.isfinite(first) and math.isfinite(last) and 0 < first <= last):
+        return None
+    return {"n": n, "n_dated": nd, "first_mjd": first, "last_mjd": last}
 
 
-def _pdf_unescape(m: re.Match) -> bytes:
-    x = m.group(1)
-    return bytes([int(x, 8) & 0xFF]) if x[:1].isdigit() else x
-
-
-def pdf_text(raw: bytes) -> str:
-    """The text strings of a PDF's Flate content streams (standard library only; at most
-    DRN_TEXT_BOUND inflated bytes), whitespace removed, lowercase: DRN_STATEMENT's input."""
-    parts, left = [], DRN_TEXT_BOUND
-    for m in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", raw, re.S):
+def tap_get(url: str, deadline: float, *, bound: int = TAP_BYTES_BOUND, opener=None,
+            clock: Callable[[], float] = time.monotonic) -> dict:  # fmt: skip
+    """One anonymous GET of a TAP answer within ``deadline`` (``time.monotonic``). MAST's TAP
+    sends no Content-Length (the stored evidence of block DJ), so the body is read to its end
+    (a cut chunked transfer raises and is recorded) and its completeness is shown by the parse
+    (``tap_release_of``). Returns ``get``'s fields; ``data`` only for a whole HTTP 200 body
+    within ``bound``; an HTTP error's body is kept (truncated to ``bound``) as ``error_body``."""
+    opener = opener or plain_open
+    out = {"status": None, "declared": None, "last_modified": None, "why": None, "data": None}
+    buf = bytearray()
+    try:
+        left = deadline - clock()
         if left <= 0:
-            break
+            raise TimeoutError("the total deadline passed")
+        req = urllib.request.Request(url, headers=UA)
+        with opener(req, timeout=min(SOCKET_S, left)) as resp:
+            out["status"] = int(getattr(resp, "status", 0) or resp.getcode())
+            out["last_modified"] = resp.headers.get("Last-Modified")
+            read = getattr(resp, "read1", None) or resp.read
+            while len(buf) <= bound:
+                if clock() >= deadline:
+                    raise TimeoutError("the total deadline passed")
+                chunk = read(min(CHUNK, bound + 1 - len(buf)))
+                if not chunk:
+                    break
+                buf += chunk
+            if clock() >= deadline:
+                raise TimeoutError("the total deadline passed")
+    except urllib.error.HTTPError as exc:
+        out["status"], out["why"] = int(exc.code), f"HTTP {exc.code}"
         try:
-            t = zlib.decompressobj().decompress(m.group(1), left)
-        except zlib.error:
-            continue
-        left -= len(t)
-        for bt in re.findall(rb"BT(.*?)ET", t, re.S):
-            for s in re.findall(rb"\(((?:\\.|[^\\)])*)\)", bt, re.S):
-                parts.append(re.sub(rb"\\([0-7]{1,3}|.)", _pdf_unescape, s, flags=re.S))
-    return re.sub(r"\s+", "", b"".join(parts).decode("latin-1")).lower()
+            out["error_body"] = exc.read(bound).decode("utf-8", "replace")
+        except Exception:  # noqa: BLE001, S110 (the error body is a courtesy)
+            pass
+    except Exception as exc:  # noqa: BLE001 (any transfer problem is recorded, never consumed)
+        out["why"] = f"{type(exc).__name__}: {exc}"[:200]
+    out["inbound"] = len(buf)
+    if out["why"] is None:
+        if out["status"] != 200:
+            out["why"] = f"HTTP {out['status']}"
+        elif len(buf) > bound:
+            out["why"] = "above the byte bound"
+        elif tap_release_of(bytes(buf)) is None:
+            out["why"] = "not a whole answer of the release query"
+        else:
+            out["data"] = bytes(buf)
+    return out
 
 
-def drn_release(pdf: bytes) -> dict:
-    """The public release date a release note states for the 2-minute light curves
-    (``DRN_STATEMENT``): ``date`` (ISO) and ``passage``, or ``date`` None and why."""
-    dates, passage = set(), None
-    for m in DRN_STATEMENT.finditer(pdf_text(pdf)):
-        try:
-            d = (dt.date.fromisoformat(m["iso"]) if m["iso"] else
-                 dt.date(int(m["year"]), MONTHS.index(m["month"]) + 1, int(m["day"])))  # fmt: skip
-        except ValueError:
-            continue
-        dates.add(d.isoformat())
-        passage = passage or m.group(0)[:300]
-    if len(dates) != 1:
-        why = "states no public release date" if not dates else "states more than one date"
-        return {"date": None, "passage": passage, "why": f"the release note {why}"}
-    return {"date": dates.pop(), "passage": passage, "why": None}
+def release_capture(sector: int, moment: dt.datetime, now: Callable[[], dt.datetime], *,
+                    getter=None, sleep: Callable[[float], None] = time.sleep) -> dict:  # fmt: skip
+    """SOURCE-V0519 item 1: the sector's release query (``tap_release_url``) captured in the
+    cutoff's window (``capture``: its attempts, URL, UTC times, status and SHA-256), with the
+    answer's text and its parse (``tap_release_of``); ``release`` None and why when it fails."""
+    url = tap_release_url(sector)
+    data, rec = capture(url, moment, now, getter=getter or tap_get, sleep=sleep)
+    if data is None:
+        return {"capture": rec, "text": None, "release": None, "why": "the release query failed"}
+    return {"capture": rec, "text": data.decode("utf-8"), "release": tap_release_of(data),
+            "why": None}  # fmt: skip
+
+
+def release_of_record(rec: dict | None, sector: int) -> dict | None:
+    """A recorded release capture's parse, or None unless it checks: the locked URL, the stored
+    text's SHA-256 equal to the capture's, its parse equal to the recorded one, and a retrieval
+    time that parses (kept as ``retrieved``)."""
+    if not isinstance(rec, dict) or not isinstance(rec.get("text"), str):
+        return None
+    cap = rec.get("capture") or {}
+    if cap.get("url") != tap_release_url(sector):
+        return None
+    raw = rec["text"].encode("utf-8")
+    if sha_bytes(raw) != cap.get("sha256"):
+        return None
+    got = tap_release_of(raw)
+    if got is None or got != rec.get("release"):
+        return None
+    try:
+        return got | {"retrieved": parse_utc(cap.get("retrieved_utc"))}
+    except (ValueError, TypeError):
+        return None
 
 
 def caom_request(sector: int, rights: str | None) -> dict:
@@ -528,12 +611,14 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
     its completion, preceded by a zero observation (both counts checked and zero) requested after
     the lock timestamp and pushed, not before its completion, before the public observation was
     requested. Times of this machine and GitHub's are compared with CLOCK_TOLERANCE_S, against
-    eligibility. Then (EVID-V0519 item 1) ``release``, the sector's captured release note
-    (``drn_release``), must state one public release date, whose day begins strictly after the
-    lock timestamp and ends by the cutoff, and the counts must agree with it: the last zero
-    requested before that day ends, the first public count completed after it begins. Listed in
-    the index or no pre-lock zero: not eligible. A first public count without such a pair or
-    witnesses, a zero after a positive count (not monotonic), no dated release note, a
+    eligibility. Then (SOURCE-V0519 item 1, ``RELEASE_EVIDENCE``) ``release``, the sector's
+    checked release query (``release_of_record``), must show rows, every one with a
+    ``t_obs_release``, not fewer than the first PUBLIC count; its earliest date must be strictly
+    after the lock timestamp and at or before the cutoff; and the counts must agree with it: every
+    post-lock PUBLIC zero (checked, timed) requested before the date, and the first PUBLIC count
+    above zero completed (its own completion, Codex lock round 8, finding 2) at or after it.
+    Listed in the index or no pre-lock zero: not eligible. A first public count without such a
+    pair or witnesses, a zero after a positive count (not monotonic), no checked release date, a
     contradiction, and anything else missing or ambiguous: unresolved."""
     out = {"sector": int(sector), "eligible": False}
 
@@ -549,6 +634,7 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
     tol = dt.timedelta(seconds=CLOCK_TOLERANCE_S)
     lock_t, cut = parse_utc(lock_utc), parse_utc(cutoff_utc)
     zero, positive = None, None  # zero: (step, push, requested); positive: a listed count's step
+    zeros_requested = []  # every checked, timed post-lock PUBLIC zero: its request time
     for r in rounds:
         got = checked_counts(r.get("queries") or [], sector)
         ob = observation(r.get("queries") or [], sector)
@@ -557,6 +643,8 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
         except (ValueError, TypeError):
             pushed = None
         step = r.get("step")
+        if got.get("PUBLIC", (1,))[0] == 0 and got["PUBLIC"][1] is not None:
+            zeros_requested.append(got["PUBLIC"][1])
         if got.get("PUBLIC", (0,))[0] > 0:  # the first checked public count decides
             if ob is None or ob["any"] < ob["public"]:
                 return unresolved(f"{step}: the first public count is not a consistent, timed "
@@ -570,22 +658,28 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
             if not zero[1] + tol <= ob["requested"]:
                 return unresolved(f"{zero[0]} was not pushed before {step} began")
             bracket = {"last_zero": zero[0], "first_public": step}
-            if not isinstance(release, dict) or not isinstance(release.get("date"), str):
-                return unresolved(f"no dated release note: {(release or {}).get('why')}")
-            try:
-                d0 = parse_utc(release["date"] + "T00:00:00Z")
-            except ValueError:
-                return unresolved("the release note's date does not parse")
-            d1 = d0 + dt.timedelta(days=1)
-            if not d0 > lock_t:
-                return unresolved("the stated release date is not strictly after the lock push")
-            if not d1 <= cut:
-                return unresolved("the stated release date is not by the release cutoff")
-            if not (zero[2] < d1 and ob["completed"] >= d0):
-                return unresolved("the stated release date contradicts the counts")
-            why = "zero after the lock; first public count by the cutoff; dated release note"
+            if not isinstance(release, dict):
+                return unresolved("no checked release date (t_obs_release)")
+            if release["n"] == 0 or release["n_dated"] != release["n"]:
+                return unresolved("the release query shows no rows, or a row without a release "
+                                  "date")  # fmt: skip
+            if release["n"] < ob["public"]:
+                return unresolved("the release query shows fewer rows than the first public "
+                                  "count")  # fmt: skip
+            d = mjd_utc(release["first_mjd"])
+            if not d > lock_t:
+                return unresolved("the earliest release date is not strictly after the lock push")
+            if not d <= cut:
+                return unresolved("the earliest release date is not at or before the cutoff")
+            if any(t >= d for t in zeros_requested):
+                return unresolved("a PUBLIC zero count requested at or after the release date "
+                                  "contradicts it")  # fmt: skip
+            if not got["PUBLIC"][2] >= d:
+                return unresolved("the first PUBLIC count completed before the release date "
+                                  "contradicts it")  # fmt: skip
+            why = "zero after the lock; first public count by the cutoff; release date agrees"
             return out | {"eligible": True, "state": "eligible", "bracket": bracket,
-                          "release_date": release["date"], "why": why}  # fmt: skip
+                          "release_utc": utc_text(d), "why": why}  # fmt: skip
         if got.get("any", (0,))[0] > 0:
             positive = positive or step  # listed but not public: no later zero can bracket
         elif ob is not None and positive is not None:
@@ -1286,15 +1380,17 @@ def verified_records(panel: dict, recs: list[dict]) -> dict[int, dict]:
     return out
 
 
-def measurement_state(panel: dict, recs: list[dict], started: bool) -> str:
+def measurement_state(panel: dict, recs: list[dict], started: bool, lost: bool = False) -> str:
     """The deterministic measurement status (L4; scope: every admitted star, locked). ``not
     run``: no pushed start record. ``complete``: the journal is verified and closed ``done``, and
-    every panel star has its verified rows. ``interrupted``: started otherwise (no journal, no
-    closure, any other closure, a missing star): the batch did not complete or local state was
-    lost; nothing is ever rescored."""
+    every panel star has its verified rows, and the working journal is the pushed one. ``lost``
+    (the working journal missing or differing from the pushed one; Codex lock round 8, finding
+    4) and every other start (no journal, no closure, any other closure, a missing star):
+    ``interrupted``: the batch did not complete or local state was lost; nothing is ever
+    rescored."""
     if not started:
         return "not run"
-    if not recs:
+    if not recs or lost:
         return "interrupted"
     got = verified_records(panel, recs)
     if recs[-1].get("kind") != "closed" or recs[-1].get("reason") != "done":
@@ -1303,12 +1399,14 @@ def measurement_state(panel: dict, recs: list[dict], started: bool) -> str:
     return "complete" if ok else "interrupted"
 
 
-def final_decision(panel: dict | None, recs: list[dict], started: bool, upstream=()) -> dict:
+def final_decision(panel: dict | None, recs: list[dict], started: bool, upstream=(),
+                   lost: bool = False) -> dict:  # fmt: skip
     """``decide`` under Path 2. No finished walk (``panel`` None) gives ``results`` None. Every
-    admitted TIC of the panel is passed, with empty rows where it has no verified rows."""
+    admitted TIC of the panel is passed, with empty rows where it has no verified rows; ``lost``
+    as in ``measurement_state``."""
     if panel is None:
         return h.decide(None, PATH, "not run", upstream)
-    state = measurement_state(panel, recs, started)
+    state = measurement_state(panel, recs, started, lost)
     got = verified_records(panel, recs) if recs else {}
     results = {"quiet": [], "active": []}
     for s in panel["stars"]:
@@ -1696,28 +1794,13 @@ def step_count(run: Run, poster=caom_post, sleep=time.sleep) -> dict:
     return run.write(count_step(len(done) + 1), body, prev=prev)
 
 
-def release_note(sector: int, index: bytes | None, moment: dt.datetime, run: Run, getter,
-                 sleep) -> dict:  # fmt: skip
-    """EVID-V0519 item 1: the sector's release note, from the index captured at the cutoff,
-    captured in the same window and kept by its SHA-256 (``Run.keep``), with the date it states
-    (``drn_release``); ``date`` None and why when any of this fails."""
-    url = drn_link(index, sector) if index is not None else None
-    if url is None:
-        return {"url": None, "date": None, "why": "no single release note linked for the sector"}
-    pdf, rec = capture(url, moment, run.now, getter=getter, sleep=sleep)
-    if pdf is None:
-        return {"url": url, "capture": rec, "date": None, "why": "the release note not captured"}
-    run.keep(pdf)
-    return {"url": url, "capture": rec} | drn_release(pdf)
-
-
 def step_eligibility(run: Run, getter=None, sleep=time.sleep) -> dict:
     """At the release cutoff, inside its window, before any TIC is extracted: each priority
     sector's state (``sector_eligibility``) from the locked index, the locked pre-lock count,
     the committed post-lock counts, each with its push run's time (None when there is not exactly
     one), each count's commit a descendant of, and not, its predecessor's (from the lock
-    record's), and the sector's release note (``release_note``, from the release-note index
-    captured now); bound to the last count."""
+    record's), and the sector's release query (``release_capture``, made now, metadata only;
+    checked by ``release_of_record``); bound to the last count."""
     from refute.selection.publication import fetch_push_runs  # noqa: PLC0415
 
     run.final()
@@ -1736,19 +1819,17 @@ def step_eligibility(run: Run, getter=None, sleep=time.sleep) -> dict:
         except StepRefused:
             push = None
         rounds.append({"step": c["step"], "push_utc": push, "queries": c["queries"]})
-    index, index_rec = capture(DRN_INDEX_URL, moment, run.now, getter=getter, sleep=sleep)
-    if index is not None:
-        run.keep(index)
-    out, notes = [], {}
+    out, dates = [], {}
     for s in SECTOR_PRIORITY:
         zwhy = zero_count_ok(zero, s, lock["timestamp_utc"])
-        notes[str(s)] = release_note(s, index, moment, run, getter, sleep)
-        out.append(sector_eligibility(s, lock["timestamp_utc"], drn, zwhy, rounds, notes[str(s)]))
+        dates[str(s)] = release_capture(s, moment, run.now, getter=getter, sleep=sleep)
+        rel = release_of_record(dates[str(s)], s)
+        out.append(sector_eligibility(s, lock["timestamp_utc"], drn, zwhy, rounds, rel))
     witnesses = [{"step": r["step"], "push_utc": r["push_utc"]} for r in rounds]
     return run.write("eligibility", {
         "sectors": out, "eligible": [r["sector"] for r in out if r["eligible"]],
-        "counts": witnesses, "definition": PUBLICLY_AVAILABLE, "release_evidence": DRN_EVIDENCE,
-        "release_index": index_rec, "release_notes": notes,
+        "counts": witnesses, "definition": PUBLICLY_AVAILABLE,
+        "release_evidence": RELEASE_EVIDENCE, "release_dates": dates,
     }, prev=rounds[-1]["step"] if rounds else "lock-record")  # fmt: skip
 
 
@@ -2028,8 +2109,10 @@ def step_results(run: Run, abandon: str | None = None) -> dict:
     ``abandon_line`` decision (verified through the API). Bound to the claim, both journals and
     the start record's push run. After a pushed start (Codex lock round 7): first, the journal's
     last local commit must be its last pushed one (else a stop: nothing is pushed with results);
-    then the journal is read from that pushed blob, never the working file; only then is the
-    start's push run looked up. Without it, the result is written (closure and journal hash
+    then the journal is read from that pushed blob, never the working file (a working file
+    missing or differing from it makes the measurement ``interrupted``, the pushed rows, closure
+    and journal hash kept as evidence; Codex lock round 8, finding 4); only then is the start's
+    push run looked up. Without it, the result is written (closure and journal hash
     kept, the lookup's failure recorded) only if the journal holds no scored star; otherwise the
     step refuses, to be run again."""
     run.final()
@@ -2095,7 +2178,8 @@ def step_results(run: Run, abandon: str | None = None) -> dict:
                         "the results again; a lasting failure is a stop"
                     ) from exc
                 body["start_push"], body["witness_problem"] = None, str(exc)[:300]
-        dec = final_decision(p["panel"], recs, True, upstream)
+        lost = body.get("journal_local") in ("missing", "differs")  # round 8, finding 4
+        dec = final_decision(p["panel"], recs, True, upstream, lost)
         body |= {"decision": dec, "claim": st["claim"] if st else None,
                  "measure_journal_sha256": mlast,
                  "walk_journal_sha256": p["panel"]["walk_journal_sha256"]}  # fmt: skip

@@ -1,8 +1,8 @@
-"""v0.5.19 (#218, #224, blocks DG, DH and DI): the runner of the lock's L3 and L4
-(``docs/validation/v0.5.19/tools/runner19.py``, schema ``refute-v0519-runner-6``), on synthetic
-data only: no network (every transfer, capture, count query and GitHub call is a fake), no real
-light curve, no target list, no real release note (synthetic PDFs), no F1 call (the scorer is a
-fake). The real inputs read are the
+"""v0.5.19 (#218, #224, blocks DG to DJ): the runner of the lock's L3 and L4
+(``docs/validation/v0.5.19/tools/runner19.py``, schema ``refute-v0519-runner-7``), on synthetic
+data only: no network (every transfer, capture, count query, TAP release query and GitHub call is
+a fake), no real light curve, no target list, no F1 call (the scorer is a fake). The real inputs
+read are the
 committed pre-lock zero-count record (sector-level counts, no identifier) and the committed
 exposure records that ``exposed_tics.REQUIRED`` names."""
 
@@ -22,7 +22,6 @@ import subprocess
 import sys
 import urllib.error
 import urllib.parse
-import zlib
 from pathlib import Path
 
 import numpy as np
@@ -91,8 +90,11 @@ def test_the_locked_parameters_are_consistent():
     assert r.abandon_line(LC) == "ABANDON-V0519 " + LC
     assert not hasattr(r, "control_product") and not hasattr(r, "step_close")  # removed (item 4)
     assert "anonymous public API" in r.PUBLICLY_AVAILABLE and "PUBLIC" in r.PUBLICLY_AVAILABLE
-    assert r.SCHEMA == "refute-v0519-runner-6"
-    assert "release note" in r.DRN_EVIDENCE and "strictly after the lock push" in r.DRN_EVIDENCE
+    assert r.SCHEMA == "refute-v0519-runner-7"
+    assert "t_obs_release" in r.RELEASE_EVIDENCE and "strictly after the lock push" in (
+        r.RELEASE_EVIDENCE)  # fmt: skip
+    for gone in ("DRN_EVIDENCE", "DRN_STATEMENT", "drn_link", "drn_release", "pdf_text"):
+        assert not hasattr(r, gone)  # SOURCE-V0519 item 3: the release-note path is removed
 
 
 # --- transfers ----------------------------------------------------------------------------------
@@ -262,8 +264,39 @@ def rnd(step, t, pub, anyn=None, push=None, sector=110):
 
 A1 = "2026-12-08T13:00:00Z"  # an hour after the lock
 A2 = "2027-01-05T10:00:00Z"
+ZERO_LATE = "2027-01-04T10:00:00Z"  # a zero count the day before A2
 CUT = r.RELEASE_CUTOFF_UTC
-REL = {"date": "2027-01-05"}  # a release note stating A2's day (EVID-V0519 item 1)
+DAY2 = "2027-01-05T00:00:00Z"  # A2's day begins
+
+
+def mjd(t: str | dt.datetime) -> float:
+    t = r.parse_utc(t) if isinstance(t, str) else t
+    return (t - r.MJD_ZERO) / dt.timedelta(days=1)
+
+
+def rel(first: str = DAY2, n: int = 5, nd: int | None = None) -> dict:
+    """A checked release query (``release_of_record``): ``n`` rows, ``nd`` dated, the earliest
+    ``t_obs_release`` at ``first`` (SOURCE-V0519 item 1)."""
+    nd = n if nd is None else nd
+    if nd == 0:
+        return {"n": n, "n_dated": 0, "first_mjd": None, "last_mjd": None}
+    return {"n": n, "n_dated": nd, "first_mjd": mjd(first), "last_mjd": mjd(first)}
+
+
+def tap_body(n: int, first: str | dt.datetime | None = None, nd: int | None = None) -> bytes:
+    """MAST's TAP answer to ``tap_release_query`` (CSV, CRLF, no Content-Length)."""
+    nd = n if nd is None else nd
+    if not nd:
+        return f"{r.TAP_HEADER}\r\n{n},0,,\r\n".encode()
+    m = mjd(first)
+    return f"{r.TAP_HEADER}\r\n{n},{nd},{m!r},{m!r}\r\n".encode()
+
+
+def tap_ok(data: bytes) -> dict:
+    return ok_get(data) | {"declared": None}
+
+
+REL = rel()  # the earliest release date at A2's day
 
 
 FAILED = {"status": 503, "response_text": None, "count": None}
@@ -288,7 +321,12 @@ def backwards(step, t0, t1, pub=0, anyn=0):
         (set(), None, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "eligible"),
         (set(), None, [rnd("c1", A1, 0), rnd("c2", CUT, 5)], "eligible"),  # at the cutoff
         (set(), None, [rnd("c1", A1, 0), failed_round("c2", A2), rnd("c3", A2, 5)], "eligible"),
-        (set(), None, [rnd("c1", A1, 0), rnd("c2", A2, 0, 9), rnd("c3", A2, 5)], "eligible"),
+        (
+            set(),
+            None,
+            [rnd("c1", A1, 0), rnd("c2", ZERO_LATE, 0, 9), rnd("c3", A2, 5)],
+            "eligible",
+        ),  # fmt: skip
         (None, None, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "unresolved"),
         ({110}, None, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "not eligible"),
         (set(), "no checked pre-lock count", [rnd("c1", A1, 0), rnd("c2", A2, 5)], "not eligible"),
@@ -358,37 +396,47 @@ def test_sector_eligibility(drn, zero_why, rounds, state):
     assert got["state"] == state and got["eligible"] is (state == "eligible"), got
     if state == "eligible":
         assert got["bracket"]["first_public"] == rounds[-1]["step"]
-        assert got["release_date"] == REL["date"]
+        assert got["release_utc"] == r.utc_text(r.parse_utc(DAY2))
 
 
-ZERO_LATE = "2027-01-04T10:00:00Z"
+LATE_ANY = {  # finding 2: the PUBLIC answer completed on Jan 5, the unfiltered one on Jan 6
+    "step": "c2",
+    "push_utc": "2027-01-06T02:00:00Z",
+    "queries": [query(110, "PUBLIC", 5, A2), query(110, None, 5, A2, "2027-01-06T01:00:00Z")],
+}
 
 
 @pytest.mark.parametrize(
     ("release", "rounds", "why"),
     [
         (REL, [rnd("c1", A1, 0), rnd("c2", A2, 5)], None),
-        (None, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "no dated release note"),
-        ({"date": None, "why": "x"}, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "no dated release"),
-        ({"date": "2027-1-5"}, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "does not parse"),
-        ({"date": "2026-12-08"}, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "strictly after the lock"),
-        ({"date": "2027-02-07"}, [rnd("c1", A1, 0), rnd("c2", CUT, 5)], "by the release cutoff"),
-        ({"date": "2027-01-06"}, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "contradicts the counts"),
+        (rel(CUT), [rnd("c1", A1, 0), rnd("c2", CUT, 5)], None),  # the date at the cutoff
+        (REL, [rnd("c1", A1, 0), rnd("c2", ZERO_LATE, 0), rnd("c3", A2, 5)], None),
+        (None, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "no checked release date"),
+        (rel(n=0, nd=0), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "no rows"),
+        (rel(nd=4), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "without a release date"),
+        (rel(n=4), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "fewer rows"),
+        (rel(LOCK_TS), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "strictly after the lock push"),
+        (rel("2026-12-01T00:00:00Z"), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "strictly after"),
         (
-            {"date": "2027-01-03"},
-            [rnd("c1", A1, 0), rnd("c2", ZERO_LATE, 0), rnd("c3", A2, 5)],
-            "contradicts the counts",
-        ),  # a zero after the stated day  # fmt: skip
+            rel("2027-02-07T00:00:01Z"),
+            [rnd("c1", A1, 0), rnd("c2", CUT, 5)],
+            "at or before the cutoff",
+        ),  # fmt: skip
         (
-            {"date": "2027-01-04"},
+            rel("2027-01-04T00:00:00Z"),
             [rnd("c1", A1, 0), rnd("c2", ZERO_LATE, 0), rnd("c3", A2, 5)],
-            None,
-        ),  # the zero on the stated day, the public count after it  # fmt: skip
+            "PUBLIC zero count requested at or after",
+        ),  # the Sector 108 shape: a nominal date before the rows are public  # fmt: skip
+        (rel(A1), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "PUBLIC zero count requested at or after"),
+        (rel("2027-01-06T00:00:00Z"), [rnd("c1", A1, 0), rnd("c2", A2, 5)], "completed before"),
+        (rel("2027-01-06T00:00:00Z"), [rnd("c1", A1, 0), LATE_ANY], "completed before"),
     ],
 )
-def test_the_release_note_dates_the_release_and_the_counts_must_agree(release, rounds, why):
-    """EVID-V0519 item 1: the release note's date, strictly after the lock push and by the
-    cutoff, with the counts as a required consistency guard; otherwise unresolved."""
+def test_the_release_date_must_follow_the_lock_and_agree_with_the_counts(release, rounds, why):
+    """SOURCE-V0519 item 1: the earliest ``t_obs_release``, strictly after the lock push and at
+    or before the cutoff, every row dated, with the counts as a required consistency guard (the
+    PUBLIC answer's own completion: Codex lock round 8, finding 2); otherwise unresolved."""
     got = r.sector_eligibility(110, LOCK_TS, set(), None, rounds, release)
     if why is None:
         assert got["state"] == "eligible", got
@@ -397,41 +445,109 @@ def test_the_release_note_dates_the_release_and_the_counts_must_agree(release, r
 
 
 @pytest.mark.parametrize(
-    ("texts", "date"),
+    ("body", "parsed"),
     [
-        (["The 2-minute light curves were publicly released on January 5, 2027."], "2027-01-05"),
         (
-            ["SPOC 120-second cadence light curves were released to the public on 2027-01-20."],
-            "2027-01-20",
-        ),  # fmt: skip
-        (["TESS Data Release Notes: Sector 107, DR145", "October 1, 2026"], None),  # a cover date
-        (["The 2-minute light curves were made available on January 5, 2027."], None),  # not public
-        (["The light curves were publicly released on January 5, 2027."], None),  # not 2-minute
+            b"n,n_dated,first_release,last_release\r\n7,7,61410.0,61411.5\r\n",
+            {"n": 7, "n_dated": 7, "first_mjd": 61410.0, "last_mjd": 61411.5},
+        ),
         (
-            [
-                "The 2-minute light curves were publicly released on January 5, 2027.",
-                "The 2-minute light curves were publicly released on January 9, 2027.",
-            ],
-            None,
-        ),  # two dates
-        (["The 2-minute light curves. They were publicly released on January 5, 2027."], None),
-        (["The 2-minute light curves were publicly released on February 30, 2027."], None),
+            b"n,n_dated,first_release,last_release\r\n0,0,,\r\n",
+            {"n": 0, "n_dated": 0, "first_mjd": None, "last_mjd": None},
+        ),
+        (b"n,n_dated,first_release,last_release\r\n7,7,61410.0,61411.5", None),  # no end
+        (b"n,n_dated,first_release,last_release\r\n7,7,61410.0,61411.5\r\n\r\n", None),
+        (b"n,n_dated,first_release,last_release\n7,7,61410.0,61411.5\n", None),
+        (b"n,first_release,last_release\r\n7,61410.0,61411.5\r\n", None),
+        (b"n,n_dated,first_release,last_release\r\n7,8,61410.0,61411.5\r\n", None),
+        (b"n,n_dated,first_release,last_release\r\n7,7,61412.0,61411.5\r\n", None),
+        (b"n,n_dated,first_release,last_release\r\n7,7,nan,61411.5\r\n", None),
+        (b"n,n_dated,first_release,last_release\r\n7,7,,\r\n", None),
+        (b"n,n_dated,first_release,last_release\r\n7,0,61410.0,61410.0\r\n", None),
+        (b"n,n_dated,first_release,last_release\r\n-1,0,,\r\n", None),
+        (b"n,n_dated,first_release,last_release\r\n7,7,61410.0,61411.5,1\r\n", None),
+        (b"\xff", None),
     ],
 )
-def test_drn_release_reads_one_stated_public_release_date(texts, date):
-    got = r.drn_release(pdf(*texts))
-    assert got["date"] == date, got
-    assert (got["why"] is None) is (date is not None)
+def test_tap_release_of_reads_one_whole_aggregate_row(body, parsed):
+    assert r.tap_release_of(body) == parsed
 
 
-def test_drn_link_and_pdf_text():
-    idx = DRN_INDEX_110 + (b'<a href="/x/tess_sector_111_drn149_v01.pdf">'
-                           b'<a href="/y/tess_sector_111_drn149_v02.pdf">')  # fmt: skip
-    assert r.drn_link(idx, 110) == DRN_110
-    assert r.drn_link(idx, 111) is None  # two notes linked: none chosen
-    assert r.drn_link(idx, 112) is None
-    assert r.pdf_text(pdf("A \\(b\\) \\101 c")) == "a(b)ac"
-    assert r.pdf_text(b"%PDF-1.5\nstream\nnot zlib\nendstream\n") == ""
+def test_the_release_query_is_one_aggregate_and_mjd_converts():
+    q = r.tap_release_query(110)
+    assert q.startswith("SELECT COUNT(*) AS n, COUNT(t_obs_release) AS n_dated, MIN(t_obs_release)")
+    assert "sequence_number=110" in q and "t_exptime BETWEEN 119 AND 121" in q
+    assert "provenance_name='SPOC'" in q and "dbo.obspointing" in q
+    parts = urllib.parse.parse_qs(urllib.parse.urlsplit(r.tap_release_url(110)).query)
+    assert parts == {"REQUEST": ["doQuery"], "LANG": ["ADQL"], "FORMAT": ["csv"], "QUERY": [q]}
+    assert r.mjd_utc(61314.0) == r.parse_utc("2026-10-01T00:00:00Z")  # the Sector 107 control
+    assert r.mjd_utc(61355.0) == r.parse_utc("2026-11-11T00:00:00Z")  # the Sector 108 control
+
+
+class TapResp(io.BytesIO):
+    def __init__(self, data, status=200, cut=None):
+        super().__init__(data)
+        self.status, self.headers, self.cut = status, {}, cut
+
+    def read1(self, n=-1):
+        got = super().read1(n)
+        if not got and self.cut:
+            raise http.client.IncompleteRead(b"", self.cut)
+        return got
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def test_tap_get_reads_a_body_without_content_length():
+    good = tap_body(7, DAY2)
+
+    def tg(resp, **kw):
+        return r.tap_get(U, 10.0, opener=lambda req, timeout: resp, clock=lambda: 0.0, **kw)
+
+    got = tg(TapResp(good))
+    assert got["data"] == good and got["why"] is None and got["declared"] is None
+    cut = tg(TapResp(good[:-2], cut=2))
+    assert cut["data"] is None and cut["why"].startswith("IncompleteRead")
+    part = tg(TapResp(good[:-2]))
+    assert part["data"] is None and "not a whole answer" in part["why"]
+    big = tg(TapResp(good), bound=10)
+    assert big["data"] is None and big["why"] == "above the byte bound"
+
+    def err(req, timeout):
+        raise urllib.error.HTTPError(U, 400, "bad", {}, io.BytesIO(b"ERROR: no column"))
+
+    e = r.tap_get(U, 10.0, opener=err, clock=lambda: 0.0)
+    assert e["status"] == 400 and e["data"] is None and e["error_body"] == "ERROR: no column"
+    late = r.tap_get(U, 0.0, opener=lambda req, timeout: TapResp(good), clock=lambda: 1.0)
+    assert late["data"] is None and "deadline" in late["why"]
+
+
+def test_a_release_capture_checks_and_a_changed_one_does_not():
+    times = iter([IN_WINDOW, IN_WINDOW + dt.timedelta(seconds=2)])
+    good = tap_body(7, DAY2)
+    rec = r.release_capture(110, M0, lambda: next(times),
+                            getter=lambda u, d: tap_ok(good) if u == r.tap_release_url(110)
+                            else pytest.fail(u))  # fmt: skip
+    got = r.release_of_record(rec, 110)
+    assert got["n"] == 7 and r.mjd_utc(got["first_mjd"]) == r.parse_utc(DAY2)
+    assert rec["capture"]["sha256"] == hashlib.sha256(good).hexdigest()
+    assert got["retrieved"] == IN_WINDOW + dt.timedelta(seconds=2)
+    assert r.release_of_record(rec, 111) is None  # another sector's URL
+    for edit in (
+        lambda x: x.update(text=x["text"].replace("7,7", "8,8")),
+        lambda x: x.update(release=x["release"] | {"n": 8}),
+        lambda x: x["capture"].update(url=U),
+        lambda x: x["capture"].update(retrieved_utc=None),
+        lambda x: x.update(text=None),
+    ):
+        bad = copy.deepcopy(rec)
+        edit(bad)
+        assert r.release_of_record(bad, 110) is None
+    assert r.release_of_record(None, 110) is None
 
 
 def test_caom_query_records_the_response_and_never_raises():
@@ -506,32 +622,6 @@ def test_caom_count_of_reads_only_one_count_row(body):
 
 DRN_FULL = ("<html>" + "".join(f"<td>DRN {s + 38} Sector {s}</td>" for s in range(1, 108))
             + "</html>").encode()  # fmt: skip
-
-
-def pdf(*texts: str) -> bytes:
-    """A minimal synthetic PDF: one Flate content stream showing each text."""
-    show = b" ".join(b"BT (" + t.encode("latin-1") + b") Tj ET" for t in texts)
-    return b"%PDF-1.5\n1 0 obj\n<< >>\nstream\n" + zlib.compress(show) + b"\nendstream\nendobj\n"
-
-
-def note_url(sector: int) -> str:
-    return (f"https://archive.stsci.edu/missions/tess/doc/tess_drn/tess_sector_{sector}"
-            f"_drn{sector + 38}_v01.pdf")  # fmt: skip
-
-
-def note_pdf(released: dt.datetime | None) -> bytes:
-    """A synthetic release note: a cover date, and the stated public release day if any."""
-    if released is None:
-        return pdf("TESS Data Release Notes", "October 1, 2026")
-    day = f"{released:%B} {released.day}, {released.year}"
-    return pdf("TESS Data Release Notes", "October 1, 2026",
-               f"The 2-minute light curves were publicly released on {day}.")  # fmt: skip
-
-
-DRN_110 = note_url(110)
-DRN_INDEX_110 = b'<html><td><a href="/missions/tess/doc/tess_drn/tess_sector_110_drn148_v01.pdf">'
-DRN_INDEX = (b"<html>" + b"".join(f'<a href="{note_url(s)[25:]}">'.encode() for s in (110, 111))
-             + b"</html>")  # fmt: skip
 
 
 def test_drn_sectors_and_list_versions():
@@ -1375,11 +1465,11 @@ class RunWorld:
         self.clock[0] += dt.timedelta(seconds=s)
 
     def getter(self, url, deadline):
-        if url == r.DRN_INDEX_URL:
-            return ok_get(DRN_INDEX)
-        for s in (110, 111):
-            if url == note_url(s):
-                return ok_get(note_pdf(self.released.get(s)))
+        for s in (110, 111):  # MAST's TAP: a released sector's rows dated its release day
+            if url == r.tap_release_url(s):
+                t = self.released.get(s)
+                day = t.replace(hour=0, minute=0, second=0, microsecond=0) if t else None
+                return tap_ok(tap_body(7, day) if day else tap_body(0))
         if url == r.LC_SCRIPT_URL.format(sector=110):
             return ok_get(SCRIPT)
         if url == r.TARGET_LISTS_INDEX_URL:
@@ -1438,12 +1528,13 @@ def test_the_registered_sequence_end_to_end(tmp_path, fake_read, quota3):
     states = {x["sector"]: x["state"] for x in el["sectors"]}
     assert states == {110: "eligible", 111: "unresolved"}
     assert el["sectors"][0]["bracket"] == {"last_zero": "count-001", "first_public": "count-002"}
-    assert el["sectors"][0]["release_date"] == "2027-01-05"  # EVID-V0519: the note's date
-    note = el["release_notes"]["110"]
-    assert note["url"] == note_url(110) and note["capture"]["sha256"] == hashlib.sha256(
-        note_pdf(r.parse_utc(A2))).hexdigest()  # fmt: skip
-    assert (tmp_path / r.RUN_DIR_REL / "captures" / note["capture"]["sha256"]).is_file()
-    assert el["release_notes"]["111"]["date"] is None and el["release_evidence"] == r.DRN_EVIDENCE
+    assert el["sectors"][0]["release_utc"] == r.utc_text(r.parse_utc(DAY2))  # SOURCE-V0519
+    date = el["release_dates"]["110"]
+    assert date["capture"]["url"] == r.tap_release_url(110) and date["capture"]["sha256"] == (
+        hashlib.sha256(tap_body(7, DAY2)).hexdigest())  # fmt: skip
+    assert r.release_of_record(date, 110)["n"] == 7
+    assert el["release_dates"]["111"]["release"]["n"] == 0
+    assert el["release_evidence"] == r.RELEASE_EVIDENCE
     assert el["counts"] == [{"step": f"count-00{k}", "push_utc": r.utc_text(r.parse_utc(t))}
                             for k, t in ((1, A1), (2, A2))]  # fmt: skip
     with pytest.raises(r.StepRefused, match="eligibility is written"):
@@ -1512,9 +1603,10 @@ def test_an_interrupted_or_lost_measurement_is_inconclusive_and_never_rescored(t
     (tmp_path / "b" / r.RUN_DOC_REL / "measure.jsonl").unlink()  # local state lost
     with pytest.raises(r.StepRefused, match="no second start"):
         r.step_measure(w.run, scorer=Scorer())
-    res = r.step_results(w.run)  # Codex lock round 7, finding 1: the pushed journal decides
+    res = r.step_results(w.run)  # Codex lock round 7, finding 1: the pushed journal is read
     jrel = f"{r.RUN_DOC_REL}/{r.MEASURE_JOURNAL}"
-    assert res["decision"]["measurement"] == "complete" and "start_problem" not in res
+    assert res["decision"]["measurement"] == "interrupted" and "start_problem" not in res
+    assert "interrupted measurement" in res["decision"]["inconclusive_reasons"]  # round 8, f. 4
     assert res["journal_local"] == "missing" and res["closure"] == "done"
     assert res["measure_journal_sha256"] == r.chain_of(w.snap[jrel], "j")[1]
     assert res["prev"]["step"] == "measure-start"
@@ -1673,27 +1765,42 @@ def test_the_results_check_the_journal_push_first_and_read_the_pushed_blob(tmp_p
     assert len(w.published) == n and not w.run.exists("results")
     local = tmp_path / "f" / jrel
     local.write_bytes(local.read_bytes() + b'{"x": 1}\n')  # a local edit never counts
-    res = r.step_results(w.run)
-    assert res["decision"]["measurement"] == "complete" and res["journal_local"] == "differs"
+    res = r.step_results(w.run)  # Codex lock round 8, finding 4: never "complete"
+    assert res["decision"]["measurement"] == "interrupted" and res["journal_local"] == "differs"
     assert res["measure_journal_sha256"] == r.chain_of(w.snap[jrel], "j")[1]
+    assert res["closure"] == "done"  # the pushed rows, closure and hash stay as evidence
 
 
-def test_no_dated_release_note_leaves_the_sector_unresolved(tmp_path):
-    w = RunWorld(tmp_path)  # EVID-V0519 item 1: no note captured, no date
+def test_no_release_date_leaves_the_sector_unresolved(tmp_path):
+    w = RunWorld(tmp_path)  # SOURCE-V0519 item 1: the release query fails, no date
     r.step_lock_record(w.run, LC)
     w.counts(A1, A2)
 
     def getter(url, deadline):
-        if url == note_url(110):
-            return {"status": 404, "declared": None, "inbound": 0, "data": None,
-                    "why": "HTTP 404", "last_modified": None}  # fmt: skip
+        if url == r.tap_release_url(110):
+            return {"status": 400, "declared": None, "inbound": 0, "data": None,
+                    "why": "HTTP 400", "last_modified": None}  # fmt: skip
         return w.getter(url, deadline)
 
     el = r.step_eligibility(w.run, getter=getter, sleep=noop)
     assert el["eligible"] == []
     s110 = el["sectors"][0]
-    assert s110["state"] == "unresolved" and "no dated release note" in s110["why"]
-    assert len(el["release_notes"]["110"]["capture"]["attempts"]) == r.CAPTURE_ATTEMPTS
+    assert s110["state"] == "unresolved" and "no checked release date" in s110["why"]
+    assert len(el["release_dates"]["110"]["capture"]["attempts"]) == r.CAPTURE_ATTEMPTS
+
+
+def test_a_release_date_before_the_rows_are_public_leaves_the_sector_unresolved(tmp_path):
+    w = RunWorld(tmp_path)  # the Sector 108 shape: the date precedes a witnessed PUBLIC zero
+    r.step_lock_record(w.run, LC)
+    w.counts(A1, ZERO_LATE, A2)
+
+    def getter(url, deadline):
+        if url == r.tap_release_url(110):
+            return tap_ok(tap_body(7, "2027-01-04T00:00:00Z"))
+        return w.getter(url, deadline)
+
+    el = r.step_eligibility(w.run, getter=getter, sleep=noop)
+    assert el["eligible"] == [] and "PUBLIC zero count requested" in el["sectors"][0]["why"]
 
 
 def test_a_sizing_cap_stop_is_recorded_and_terminal(tmp_path, fake_read, quota3):
