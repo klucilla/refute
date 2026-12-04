@@ -14,6 +14,13 @@ bound or a conservative superset (item 4). Revision 5 (block DH, ELIG-V0519, #21
 to MAST's anonymous public API (the pre-lock zero count; a zero count right after the lock is
 pushed; later counts, each committed and pushed, until the first non-zero one); the bulk script is
 no longer eligibility evidence (it is only the product lookup); the CPU check before each star.
+Revision 8 (block DI, EVID-V0519, #218 comment 7396910293): the evidence that dates the product
+release itself is the sector's MAST data release note, captured at the release cutoff and kept by
+its SHA-256, which must state the public release date of the SPOC 2-minute light curves
+(``DRN_STATEMENT``), strictly after the lock push and by the cutoff; the counts stay as a required
+consistency guard; no such date, or a contradiction with the counts, leaves the sector unresolved.
+The results read the measurement journal from its pushed blob, after checking that its last
+commit is pushed, and before the start's push witness is looked up.
 
 - **L3, the read.** The locked parameters below; ``count_of_query``, ``zero_count_ok``,
   ``observation`` and ``sector_eligibility`` (the pool rule, section 2); ``list_versions`` and
@@ -48,6 +55,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from collections.abc import Callable
 from pathlib import Path
 
@@ -59,7 +67,7 @@ import harness19 as h  # noqa: E402  (refuses at import unless its pinned files 
 sc, sp = h.sc, h.sp
 ROOT = h.ROOT
 LABELS = ["exploratory", "method_status: not_validated"]
-SCHEMA = "refute-v0519-runner-5"
+SCHEMA = "refute-v0519-runner-6"
 
 # --- L3: the locked parameters ------------------------------------------------------------------
 PATH = 2  # ADOPT-V0519: Path 2 (L2)
@@ -116,6 +124,25 @@ FITS_MAGIC = b"SIMPLE  ="
 PRODUCT_NAME = re.compile(r"tess\d{13}-s\d{4}-\d{16}-\d{4}-s_lc\.fits")
 LIST_LINK = re.compile(r"""href=["']([^"']*all_targets_S0*(\d+)_v(\d+)\.csv)["']""", re.I)
 DRN_ROW = re.compile(r"DRN (\d+) Sector (\d+)\b")
+DRN_LINK = re.compile(r"""href=["']([^"']*/tess_sector_0*(\d+)_drn\d+_v\d+\.pdf)["']""", re.I)
+DRN_TEXT_BOUND = 50_000_000  # inflated bytes read from one release note
+MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september",
+          "october", "november", "december")  # fmt: skip
+DRN_STATEMENT = re.compile(  # EVID-V0519 item 1, on the note's text (whitespace removed, lowercase)
+    r"(?:2-?min(?:ute)?|two-?minute|120-?s(?:econd)?)[a-z-]*lightcurves?[^.]{0,200}?"
+    r"(?:publiclyreleased|publiclyavailable|releasedpublicly|releasedtothepublic|madepublic"
+    r"|availabletothepublic)[^.]{0,40}?on(?:(?P<month>"
+    + "|".join(MONTHS)
+    + r")(?P<day>\d{1,2}),?(?P<year>20\d\d)|(?P<iso>20\d\d-\d\d-\d\d))"
+)
+DRN_EVIDENCE = (  # EVID-V0519 item 1: the evidence the lock declares
+    "The date of a sector's public release is the date its MAST data release note (the PDF linked "
+    "for the sector from https://archive.stsci.edu/tess/tess_drn.html, captured at the release "
+    "cutoff and kept by its SHA-256) states for the public release of the sector's SPOC 2-minute "
+    "light curves (runner19.DRN_STATEMENT, one date only). It must be strictly after the lock push "
+    "and by the release cutoff, and the counts must agree with it: the last zero count requested "
+    "before that day ends, the first public count completed after it begins."
+)
 DRN_COMPLETE_THROUGH = 107  # the 2026-12-03 capture lists Sectors 1 to 107 (lock/sources)
 REPOSITORY = "klucilla/refute"
 APPROVER = "klucilla"
@@ -296,6 +323,57 @@ def drn_sectors(drn_html: bytes) -> set[int] | None:
     return got if set(range(1, DRN_COMPLETE_THROUGH + 1)) <= got else None
 
 
+def drn_link(drn_html: bytes, sector: int) -> str | None:
+    """The one release-note PDF linked for ``sector`` in a captured index (absolute URL), or
+    None when there is none or more than one."""
+    found = DRN_LINK.findall(drn_html.decode("utf-8", "replace"))
+    links = {u for u, s in found if int(s) == sector}
+    if len(links) != 1:
+        return None
+    return urllib.parse.urljoin(DRN_INDEX_URL, html.unescape(links.pop()))
+
+
+def _pdf_unescape(m: re.Match) -> bytes:
+    x = m.group(1)
+    return bytes([int(x, 8) & 0xFF]) if x[:1].isdigit() else x
+
+
+def pdf_text(raw: bytes) -> str:
+    """The text strings of a PDF's Flate content streams (standard library only; at most
+    DRN_TEXT_BOUND inflated bytes), whitespace removed, lowercase: DRN_STATEMENT's input."""
+    parts, left = [], DRN_TEXT_BOUND
+    for m in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", raw, re.S):
+        if left <= 0:
+            break
+        try:
+            t = zlib.decompressobj().decompress(m.group(1), left)
+        except zlib.error:
+            continue
+        left -= len(t)
+        for bt in re.findall(rb"BT(.*?)ET", t, re.S):
+            for s in re.findall(rb"\(((?:\\.|[^\\)])*)\)", bt, re.S):
+                parts.append(re.sub(rb"\\([0-7]{1,3}|.)", _pdf_unescape, s, flags=re.S))
+    return re.sub(r"\s+", "", b"".join(parts).decode("latin-1")).lower()
+
+
+def drn_release(pdf: bytes) -> dict:
+    """The public release date a release note states for the 2-minute light curves
+    (``DRN_STATEMENT``): ``date`` (ISO) and ``passage``, or ``date`` None and why."""
+    dates, passage = set(), None
+    for m in DRN_STATEMENT.finditer(pdf_text(pdf)):
+        try:
+            d = (dt.date.fromisoformat(m["iso"]) if m["iso"] else
+                 dt.date(int(m["year"]), MONTHS.index(m["month"]) + 1, int(m["day"])))  # fmt: skip
+        except ValueError:
+            continue
+        dates.add(d.isoformat())
+        passage = passage or m.group(0)[:300]
+    if len(dates) != 1:
+        why = "states no public release date" if not dates else "states more than one date"
+        return {"date": None, "passage": passage, "why": f"the release note {why}"}
+    return {"date": dates.pop(), "passage": passage, "why": None}
+
+
 def caom_request(sector: int, rights: str | None) -> dict:
     """The CAOM count of SPOC 2-minute timeseries of a sector, with ``dataRights`` ``rights``
     (``None``: no rights filter); one integer, no identifier (``lock/tools/caom_zero_count.py``)."""
@@ -438,7 +516,7 @@ def zero_count_ok(rec: dict, sector: int, lock_utc: str) -> str | None:
 
 
 def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
-                       zero_why: str | None, rounds: list[dict],
+                       zero_why: str | None, rounds: list[dict], release: dict | None,
                        cutoff_utc: str = RELEASE_CUTOFF_UTC) -> dict:  # fmt: skip
     """The pool rule, section 2, under ELIG-V0519 item 1. ``rounds`` are the post-lock count
     steps in their committed order, each ``{"step", "push_utc", "queries"}`` (``push_utc``: the
@@ -450,9 +528,13 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
     its completion, preceded by a zero observation (both counts checked and zero) requested after
     the lock timestamp and pushed, not before its completion, before the public observation was
     requested. Times of this machine and GitHub's are compared with CLOCK_TOLERANCE_S, against
-    eligibility. Listed in the index or no pre-lock zero: not eligible. A first public count
-    without such a pair or witnesses, a zero after a positive count (not monotonic), and anything
-    else missing or ambiguous: unresolved."""
+    eligibility. Then (EVID-V0519 item 1) ``release``, the sector's captured release note
+    (``drn_release``), must state one public release date, whose day begins strictly after the
+    lock timestamp and ends by the cutoff, and the counts must agree with it: the last zero
+    requested before that day ends, the first public count completed after it begins. Listed in
+    the index or no pre-lock zero: not eligible. A first public count without such a pair or
+    witnesses, a zero after a positive count (not monotonic), no dated release note, a
+    contradiction, and anything else missing or ambiguous: unresolved."""
     out = {"sector": int(sector), "eligible": False}
 
     def unresolved(why: str) -> dict:
@@ -466,7 +548,7 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
         return out | {"state": "not eligible", "why": f"no pre-lock zero count: {zero_why}"}
     tol = dt.timedelta(seconds=CLOCK_TOLERANCE_S)
     lock_t, cut = parse_utc(lock_utc), parse_utc(cutoff_utc)
-    zero, positive = None, None  # zero: (step, push); positive: a listed, non-public count's step
+    zero, positive = None, None  # zero: (step, push, requested); positive: a listed count's step
     for r in rounds:
         got = checked_counts(r.get("queries") or [], sector)
         ob = observation(r.get("queries") or [], sector)
@@ -488,15 +570,29 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
             if not zero[1] + tol <= ob["requested"]:
                 return unresolved(f"{zero[0]} was not pushed before {step} began")
             bracket = {"last_zero": zero[0], "first_public": step}
-            why = "zero after the lock; first public count by the cutoff"
-            return out | {"eligible": True, "state": "eligible", "bracket": bracket, "why": why}
+            if not isinstance(release, dict) or not isinstance(release.get("date"), str):
+                return unresolved(f"no dated release note: {(release or {}).get('why')}")
+            try:
+                d0 = parse_utc(release["date"] + "T00:00:00Z")
+            except ValueError:
+                return unresolved("the release note's date does not parse")
+            d1 = d0 + dt.timedelta(days=1)
+            if not d0 > lock_t:
+                return unresolved("the stated release date is not strictly after the lock push")
+            if not d1 <= cut:
+                return unresolved("the stated release date is not by the release cutoff")
+            if not (zero[2] < d1 and ob["completed"] >= d0):
+                return unresolved("the stated release date contradicts the counts")
+            why = "zero after the lock; first public count by the cutoff; dated release note"
+            return out | {"eligible": True, "state": "eligible", "bracket": bracket,
+                          "release_date": release["date"], "why": why}  # fmt: skip
         if got.get("any", (0,))[0] > 0:
             positive = positive or step  # listed but not public: no later zero can bracket
         elif ob is not None and positive is not None:
             return unresolved(f"{step}: a zero count after the positive count of {positive}")
         elif ob is not None and ob["requested"] > lock_t + tol and pushed is not None and (
                 pushed + tol >= ob["completed"]):  # fmt: skip
-            zero = (step, pushed)
+            zero = (step, pushed, ob["requested"])
     return unresolved("no public count witnessed by the cutoff")
 
 
@@ -680,17 +776,21 @@ def read_chain(path: Path) -> tuple[list[dict], str | None]:
     torn last line, a line that is not JSON or a broken chain."""
     if not path.is_file():
         return [], None
-    raw = path.read_bytes()
+    return chain_of(path.read_bytes(), path.name)
+
+
+def chain_of(raw: bytes, name: str) -> tuple[list[dict], str | None]:
+    """``read_chain`` on a journal's bytes (a pushed blob, for the results)."""
     if raw and not raw.endswith(b"\n"):
-        raise JournalError(f"{path.name}: the last line is torn")
+        raise JournalError(f"{name}: the last line is torn")
     out, last = [], None
     for i, line in enumerate(raw.splitlines(), 1):
         try:
             rec = json.loads(line)
         except ValueError as exc:
-            raise JournalError(f"{path.name}: line {i} is not JSON") from exc
+            raise JournalError(f"{name}: line {i} is not JSON") from exc
         if rec.get("prev") != last:
-            raise JournalError(f"{path.name}: line {i} breaks the chain")
+            raise JournalError(f"{name}: line {i} breaks the chain")
         out.append(rec)
         last = sha_bytes(line)
     return out, last
@@ -1408,11 +1508,13 @@ class Run:
     captures and writer locks under RUN_DIR_REL. Injectable for tests: ``evidence`` (a file
     committed and pushed), ``publish`` (commit and push), ``get_json`` (the GitHub API),
     ``code_hash`` (the working tree's), ``tree_hash`` (a commit's), ``blob`` (a file's bytes
-    at a commit) and ``pushed`` (the last commit of ``origin/main`` touching a file, or None)."""
+    at a commit), ``pushed`` (the last commit of ``origin/main`` touching a file, or None) and
+    ``last`` (the last commit of HEAD touching a file, or None)."""
 
     def __init__(self, root: Path = ROOT, *, evidence=None, publish=None, get_json=github_json,
                  now: Callable[[], dt.datetime] = utc_now, code_hash=None, tree_hash=None,
-                 committed=None, parent=None, ancestor=None, blob=None, pushed=None):  # fmt: skip
+                 committed=None, parent=None, ancestor=None, blob=None, pushed=None,
+                 last=None):  # fmt: skip
         self.root = Path(root)
         self.cache = self.root / RUN_DIR_REL
         self.evidence = evidence or (lambda rel, at=None: git_evidence(self.root, rel, at))
@@ -1430,6 +1532,8 @@ class Run:
             check=True).stdout)  # fmt: skip
         self.pushed = pushed or (lambda rel: git_out(  # the last pushed commit touching rel
             self.root, "log", "-1", "--format=%H", "origin/main", "--", rel) or None)  # fmt: skip
+        self.last = last or (lambda rel: git_out(  # the last local commit touching rel
+            self.root, "log", "-1", "--format=%H", "HEAD", "--", rel) or None)  # fmt: skip
 
     def path(self, rel: str) -> Path:
         return self.root / rel
@@ -1592,17 +1696,33 @@ def step_count(run: Run, poster=caom_post, sleep=time.sleep) -> dict:
     return run.write(count_step(len(done) + 1), body, prev=prev)
 
 
-def step_eligibility(run: Run) -> dict:
+def release_note(sector: int, index: bytes | None, moment: dt.datetime, run: Run, getter,
+                 sleep) -> dict:  # fmt: skip
+    """EVID-V0519 item 1: the sector's release note, from the index captured at the cutoff,
+    captured in the same window and kept by its SHA-256 (``Run.keep``), with the date it states
+    (``drn_release``); ``date`` None and why when any of this fails."""
+    url = drn_link(index, sector) if index is not None else None
+    if url is None:
+        return {"url": None, "date": None, "why": "no single release note linked for the sector"}
+    pdf, rec = capture(url, moment, run.now, getter=getter, sleep=sleep)
+    if pdf is None:
+        return {"url": url, "capture": rec, "date": None, "why": "the release note not captured"}
+    run.keep(pdf)
+    return {"url": url, "capture": rec} | drn_release(pdf)
+
+
+def step_eligibility(run: Run, getter=None, sleep=time.sleep) -> dict:
     """At the release cutoff, inside its window, before any TIC is extracted: each priority
-    sector's state (``sector_eligibility``) from the locked index, the locked pre-lock count and
+    sector's state (``sector_eligibility``) from the locked index, the locked pre-lock count,
     the committed post-lock counts, each with its push run's time (None when there is not exactly
     one), each count's commit a descendant of, and not, its predecessor's (from the lock
-    record's); bound to the last count."""
+    record's), and the sector's release note (``release_note``, from the release-note index
+    captured now); bound to the last count."""
     from refute.selection.publication import fetch_push_runs  # noqa: PLC0415
 
     run.final()
     lock = run.lock()
-    _in_window(run)
+    moment = _in_window(run)
     drn = drn_sectors(run.locked(lock, "drn"))
     zero = json.loads(run.locked(lock, "zero_count"))
     rounds, before = [], run.load("lock-record")["_commit"]
@@ -1616,14 +1736,19 @@ def step_eligibility(run: Run) -> dict:
         except StepRefused:
             push = None
         rounds.append({"step": c["step"], "push_utc": push, "queries": c["queries"]})
-    out = []
+    index, index_rec = capture(DRN_INDEX_URL, moment, run.now, getter=getter, sleep=sleep)
+    if index is not None:
+        run.keep(index)
+    out, notes = [], {}
     for s in SECTOR_PRIORITY:
         zwhy = zero_count_ok(zero, s, lock["timestamp_utc"])
-        out.append(sector_eligibility(s, lock["timestamp_utc"], drn, zwhy, rounds))
+        notes[str(s)] = release_note(s, index, moment, run, getter, sleep)
+        out.append(sector_eligibility(s, lock["timestamp_utc"], drn, zwhy, rounds, notes[str(s)]))
     witnesses = [{"step": r["step"], "push_utc": r["push_utc"]} for r in rounds]
     return run.write("eligibility", {
         "sectors": out, "eligible": [r["sector"] for r in out if r["eligible"]],
-        "counts": witnesses, "definition": PUBLICLY_AVAILABLE,
+        "counts": witnesses, "definition": PUBLICLY_AVAILABLE, "release_evidence": DRN_EVIDENCE,
+        "release_index": index_rec, "release_notes": notes,
     }, prev=rounds[-1]["step"] if rounds else "lock-record")  # fmt: skip
 
 
@@ -1901,7 +2026,12 @@ def step_results(run: Run, abandon: str | None = None) -> dict:
     committed but not pushed is a stop for the maintainer); the panel's sizing stopped on a cap;
     or, with no measurement start, the phase deadline passed or the maintainer's
     ``abandon_line`` decision (verified through the API). Bound to the claim, both journals and
-    the start record's push run."""
+    the start record's push run. After a pushed start (Codex lock round 7): first, the journal's
+    last local commit must be its last pushed one (else a stop: nothing is pushed with results);
+    then the journal is read from that pushed blob, never the working file; only then is the
+    start's push run looked up. Without it, the result is written (closure and journal hash
+    kept, the lookup's failure recorded) only if the journal holds no scored star; otherwise the
+    step refuses, to be run again."""
     run.final()
     lock = run.lock()
     upstream: list[str] = []
@@ -1928,26 +2058,43 @@ def step_results(run: Run, abandon: str | None = None) -> dict:
     if start_commit is not None:
         from refute.selection.publication import fetch_push_runs  # noqa: PLC0415
 
+        jrel = f"{RUN_DOC_REL}/{MEASURE_JOURNAL}"
+        jlast, jpushed = run.last(jrel), run.pushed(jrel)
+        if jlast != jpushed:  # e.g. a closure whose push failed: never pushed with results
+            raise StepRefused(f"{jrel}: committed but not pushed (last commit {jlast}, last pushed "
+                              f"{jpushed}): stop for the maintainer")  # fmt: skip
         p = run.load("panel")
-        recs, mlast, st = [], None, None
+        recs, mlast, st, raw = [], None, None, None
         body["start_commit"] = start_commit
         try:
             st = run.load("measure-start")
-            body["start_push"] = push_record(st["_commit"], fetch_push_runs(
-                REPOSITORY, st["_commit"], run.get_json))  # fmt: skip
-            jrel = f"{RUN_DOC_REL}/{MEASURE_JOURNAL}"
-            run.evidence(jrel)  # the pushed journal, unchanged locally, with the started header
-            raw = run.path(jrel).read_bytes()
-            recs, mlast = read_chain(run.path(jrel))
+            if jpushed is None:
+                raise StepRefused(f"{jrel} was never pushed")
+            raw = run.blob(jpushed, jrel)  # the pushed journal decides, not the working file
+            recs, mlast = chain_of(raw, MEASURE_JOURNAL)
             if sha_bytes(raw.split(b"\n", 1)[0]) != st["journal_header_sha256"]:
                 raise JournalError("the journal does not begin with the started header")
-        except NotPushed as exc:  # e.g. a closure whose push failed: never pushed with results
-            raise StepRefused(f"committed but not pushed ({exc}): stop for the maintainer") from exc
-        except (StepRefused, OSError, JournalError, ValueError) as exc:
-            recs, mlast = [], None  # lost or differing state: interrupted, never rescored
+        except (StepRefused, OSError, JournalError, ValueError,
+                subprocess.CalledProcessError) as exc:  # fmt: skip
+            recs, mlast = [], None  # lost state: interrupted, never rescored
             body["start_problem"] = str(exc)[:300]
+        if raw is not None:
+            loc = run.path(jrel)
+            body["journal_local"] = ("missing" if not loc.is_file() else
+                                     "same" if loc.read_bytes() == raw else "differs")  # fmt: skip
         if recs and recs[-1].get("kind") == "closed":
             body["closure"] = recs[-1].get("reason")
+        if st is not None:
+            try:
+                body["start_push"] = push_record(st["_commit"], fetch_push_runs(
+                    REPOSITORY, st["_commit"], run.get_json))  # fmt: skip
+            except Exception as exc:  # noqa: BLE001 (recorded; a scored journal waits for it)
+                if any(x.get("kind") == "start" for x in recs):
+                    raise StepRefused(
+                        f"the start's push run is not readable ({exc}): run "
+                        "the results again; a lasting failure is a stop"
+                    ) from exc
+                body["start_push"], body["witness_problem"] = None, str(exc)[:300]
         dec = final_decision(p["panel"], recs, True, upstream)
         body |= {"decision": dec, "claim": st["claim"] if st else None,
                  "measure_journal_sha256": mlast,

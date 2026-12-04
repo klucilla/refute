@@ -1,0 +1,14 @@
+{
+ "schema": "refute-v0519-approval-record-1",
+ "url": "https://github.com/klucilla/refute/issues/218#issuecomment-7396910293",
+ "api_url": "https://api.github.com/repos/klucilla/refute/issues/comments/7396910293",
+ "id": 7396910293,
+ "author": "klucilla",
+ "created_at": "2026-12-04T00:33:17Z",
+ "updated_at": "2026-12-04T00:33:17Z",
+ "issue_url": "https://api.github.com/repos/klucilla/refute/issues/218",
+ "retrieved_utc": "2026-12-04T00:46:48Z",
+ "body": "EVID-V0519 86813e1f\n\n1. Evidence for pool rule \u00a72 (completes ELIG-V0519). The evidence that dates the product release itself is MAST's data release note (DRN) for the sector, or its dated entry in MAST's TESS holdings schedule, retrieved after the release and recorded with URL, UTC retrieval time and SHA-256: it must state the public release date of the sector's SPOC 2-minute light curves, strictly after the lock push and by the release cutoff. ELIG-V0519's counts stay as a required consistency guard (a zero count after the lock push; the first non-zero count by the release cutoff). If the DRN gives no such date, or contradicts the counts, the sector is unresolved.\n2. Before the lock, Codex checks on the DRN of an already released and exposed sector (S107 or S108) whether DRNs date the public release of the SPOC 2-minute light curves themselves. If they do not, the agent stops and no lock is proposed.\n3. Fix Codex lock round 7's two blocking defects in step_results (read and verify the journal before the start-push query; check that the journal commit is on origin/main before any other check) and add its Q4 wording. Codex: at most two more rounds (budget rounds 13 and 14 of 20), same blocking criterion as LOCKPREP-V0519 item 5. If round 14 is not APPROVABLE, the agent stops with the findings.",
+ "body_sha256": "75fed589e607ca201f2984bf81c9abe31070a15cd18e41be271d17f0f21148cc",
+ "first_line": "EVID-V0519 86813e1f"
+}

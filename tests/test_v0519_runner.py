@@ -1,7 +1,8 @@
-"""v0.5.19 (#218, #224, blocks DG and DH): the runner of the lock's L3 and L4
-(``docs/validation/v0.5.19/tools/runner19.py``, schema ``refute-v0519-runner-5``), on synthetic
+"""v0.5.19 (#218, #224, blocks DG, DH and DI): the runner of the lock's L3 and L4
+(``docs/validation/v0.5.19/tools/runner19.py``, schema ``refute-v0519-runner-6``), on synthetic
 data only: no network (every transfer, capture, count query and GitHub call is a fake), no real
-light curve, no target list, no F1 call (the scorer is a fake). The real inputs read are the
+light curve, no target list, no real release note (synthetic PDFs), no F1 call (the scorer is a
+fake). The real inputs read are the
 committed pre-lock zero-count record (sector-level counts, no identifier) and the committed
 exposure records that ``exposed_tics.REQUIRED`` names."""
 
@@ -21,6 +22,7 @@ import subprocess
 import sys
 import urllib.error
 import urllib.parse
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -89,7 +91,8 @@ def test_the_locked_parameters_are_consistent():
     assert r.abandon_line(LC) == "ABANDON-V0519 " + LC
     assert not hasattr(r, "control_product") and not hasattr(r, "step_close")  # removed (item 4)
     assert "anonymous public API" in r.PUBLICLY_AVAILABLE and "PUBLIC" in r.PUBLICLY_AVAILABLE
-    assert r.SCHEMA == "refute-v0519-runner-5"
+    assert r.SCHEMA == "refute-v0519-runner-6"
+    assert "release note" in r.DRN_EVIDENCE and "strictly after the lock push" in r.DRN_EVIDENCE
 
 
 # --- transfers ----------------------------------------------------------------------------------
@@ -260,6 +263,7 @@ def rnd(step, t, pub, anyn=None, push=None, sector=110):
 A1 = "2026-12-08T13:00:00Z"  # an hour after the lock
 A2 = "2027-01-05T10:00:00Z"
 CUT = r.RELEASE_CUTOFF_UTC
+REL = {"date": "2027-01-05"}  # a release note stating A2's day (EVID-V0519 item 1)
 
 
 FAILED = {"status": 503, "response_text": None, "count": None}
@@ -350,10 +354,84 @@ def backwards(step, t0, t1, pub=0, anyn=0):
     ],
 )
 def test_sector_eligibility(drn, zero_why, rounds, state):
-    got = r.sector_eligibility(110, LOCK_TS, drn, zero_why, rounds)
+    got = r.sector_eligibility(110, LOCK_TS, drn, zero_why, rounds, REL)
     assert got["state"] == state and got["eligible"] is (state == "eligible"), got
     if state == "eligible":
         assert got["bracket"]["first_public"] == rounds[-1]["step"]
+        assert got["release_date"] == REL["date"]
+
+
+ZERO_LATE = "2027-01-04T10:00:00Z"
+
+
+@pytest.mark.parametrize(
+    ("release", "rounds", "why"),
+    [
+        (REL, [rnd("c1", A1, 0), rnd("c2", A2, 5)], None),
+        (None, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "no dated release note"),
+        ({"date": None, "why": "x"}, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "no dated release"),
+        ({"date": "2027-1-5"}, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "does not parse"),
+        ({"date": "2026-12-08"}, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "strictly after the lock"),
+        ({"date": "2027-02-07"}, [rnd("c1", A1, 0), rnd("c2", CUT, 5)], "by the release cutoff"),
+        ({"date": "2027-01-06"}, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "contradicts the counts"),
+        (
+            {"date": "2027-01-03"},
+            [rnd("c1", A1, 0), rnd("c2", ZERO_LATE, 0), rnd("c3", A2, 5)],
+            "contradicts the counts",
+        ),  # a zero after the stated day  # fmt: skip
+        (
+            {"date": "2027-01-04"},
+            [rnd("c1", A1, 0), rnd("c2", ZERO_LATE, 0), rnd("c3", A2, 5)],
+            None,
+        ),  # the zero on the stated day, the public count after it  # fmt: skip
+    ],
+)
+def test_the_release_note_dates_the_release_and_the_counts_must_agree(release, rounds, why):
+    """EVID-V0519 item 1: the release note's date, strictly after the lock push and by the
+    cutoff, with the counts as a required consistency guard; otherwise unresolved."""
+    got = r.sector_eligibility(110, LOCK_TS, set(), None, rounds, release)
+    if why is None:
+        assert got["state"] == "eligible", got
+    else:
+        assert got["state"] == "unresolved" and why in got["why"], got
+
+
+@pytest.mark.parametrize(
+    ("texts", "date"),
+    [
+        (["The 2-minute light curves were publicly released on January 5, 2027."], "2027-01-05"),
+        (
+            ["SPOC 120-second cadence light curves were released to the public on 2027-01-20."],
+            "2027-01-20",
+        ),  # fmt: skip
+        (["TESS Data Release Notes: Sector 107, DR145", "October 1, 2026"], None),  # a cover date
+        (["The 2-minute light curves were made available on January 5, 2027."], None),  # not public
+        (["The light curves were publicly released on January 5, 2027."], None),  # not 2-minute
+        (
+            [
+                "The 2-minute light curves were publicly released on January 5, 2027.",
+                "The 2-minute light curves were publicly released on January 9, 2027.",
+            ],
+            None,
+        ),  # two dates
+        (["The 2-minute light curves. They were publicly released on January 5, 2027."], None),
+        (["The 2-minute light curves were publicly released on February 30, 2027."], None),
+    ],
+)
+def test_drn_release_reads_one_stated_public_release_date(texts, date):
+    got = r.drn_release(pdf(*texts))
+    assert got["date"] == date, got
+    assert (got["why"] is None) is (date is not None)
+
+
+def test_drn_link_and_pdf_text():
+    idx = DRN_INDEX_110 + (b'<a href="/x/tess_sector_111_drn149_v01.pdf">'
+                           b'<a href="/y/tess_sector_111_drn149_v02.pdf">')  # fmt: skip
+    assert r.drn_link(idx, 110) == DRN_110
+    assert r.drn_link(idx, 111) is None  # two notes linked: none chosen
+    assert r.drn_link(idx, 112) is None
+    assert r.pdf_text(pdf("A \\(b\\) \\101 c")) == "a(b)ac"
+    assert r.pdf_text(b"%PDF-1.5\nstream\nnot zlib\nendstream\n") == ""
 
 
 def test_caom_query_records_the_response_and_never_raises():
@@ -428,6 +506,32 @@ def test_caom_count_of_reads_only_one_count_row(body):
 
 DRN_FULL = ("<html>" + "".join(f"<td>DRN {s + 38} Sector {s}</td>" for s in range(1, 108))
             + "</html>").encode()  # fmt: skip
+
+
+def pdf(*texts: str) -> bytes:
+    """A minimal synthetic PDF: one Flate content stream showing each text."""
+    show = b" ".join(b"BT (" + t.encode("latin-1") + b") Tj ET" for t in texts)
+    return b"%PDF-1.5\n1 0 obj\n<< >>\nstream\n" + zlib.compress(show) + b"\nendstream\nendobj\n"
+
+
+def note_url(sector: int) -> str:
+    return (f"https://archive.stsci.edu/missions/tess/doc/tess_drn/tess_sector_{sector}"
+            f"_drn{sector + 38}_v01.pdf")  # fmt: skip
+
+
+def note_pdf(released: dt.datetime | None) -> bytes:
+    """A synthetic release note: a cover date, and the stated public release day if any."""
+    if released is None:
+        return pdf("TESS Data Release Notes", "October 1, 2026")
+    day = f"{released:%B} {released.day}, {released.year}"
+    return pdf("TESS Data Release Notes", "October 1, 2026",
+               f"The 2-minute light curves were publicly released on {day}.")  # fmt: skip
+
+
+DRN_110 = note_url(110)
+DRN_INDEX_110 = b'<html><td><a href="/missions/tess/doc/tess_drn/tess_sector_110_drn148_v01.pdf">'
+DRN_INDEX = (b"<html>" + b"".join(f'<a href="{note_url(s)[25:]}">'.encode() for s in (110, 111))
+             + b"</html>")  # fmt: skip
 
 
 def test_drn_sectors_and_list_versions():
@@ -1200,6 +1304,7 @@ class RunWorld:
             )
         self.pushed_at = {LC: LOCK_TS}  # a commit's push run created_at
         self.local_only: set[str] = set()  # committed, never pushed
+        self.snap: dict[str, bytes] = {}  # each published file as last pushed
         self.run = self.make()
 
     def make(self, **over) -> r.Run:
@@ -1207,7 +1312,8 @@ class RunWorld:
               "now": lambda: self.clock[0], "code_hash": lambda: "c" * 64,
               "tree_hash": lambda c: "c" * 64, "parent": lambda c: PARENT,
               "committed": lambda rel: any(rel in p for p in self.published),
-              "pushed": self.pushed, "ancestor": lambda a, b: True, "blob": self.blob}  # fmt: skip
+              "pushed": self.pushed, "ancestor": lambda a, b: True, "blob": self.blob,
+              "last": self.last}  # fmt: skip
         return r.Run(self.root, **(kw | over))
 
     def pushed(self, rel):
@@ -1215,7 +1321,17 @@ class RunWorld:
             return None
         return hashlib.sha1(rel.encode()).hexdigest()
 
+    def last(self, rel):
+        """The last local commit touching ``rel``: an unpushed one for ``unpushed`` paths."""
+        if not any(rel in p for p in self.published):
+            return None
+        if rel in self.unpushed or rel in self.local_only:
+            return "e" * 40
+        return hashlib.sha1(rel.encode()).hexdigest()
+
     def blob(self, commit, rel):  # the lock parent's files are the repository's own
+        if rel in self.snap and commit == hashlib.sha1(rel.encode()).hexdigest():
+            return self.snap[rel]
         return ((ROOT if commit == PARENT else self.root) / rel).read_bytes()
 
     def evidence(self, rel, at=None):
@@ -1229,6 +1345,8 @@ class RunWorld:
         self.published.append(list(paths))
         for p in paths:
             self.pushed_at[hashlib.sha1(p.encode()).hexdigest()] = r.utc_text(self.clock[0])
+            if (self.root / p).is_file():
+                self.snap[p] = (self.root / p).read_bytes()
         return "f" * 40
 
     def get_json(self, url):
@@ -1257,6 +1375,11 @@ class RunWorld:
         self.clock[0] += dt.timedelta(seconds=s)
 
     def getter(self, url, deadline):
+        if url == r.DRN_INDEX_URL:
+            return ok_get(DRN_INDEX)
+        for s in (110, 111):
+            if url == note_url(s):
+                return ok_get(note_pdf(self.released.get(s)))
         if url == r.LC_SCRIPT_URL.format(sector=110):
             return ok_get(SCRIPT)
         if url == r.TARGET_LISTS_INDEX_URL:
@@ -1268,7 +1391,7 @@ class RunWorld:
     def through_order(self):
         r.step_lock_record(self.run, LC)
         self.counts(A1, A2)
-        r.step_eligibility(self.run)
+        r.step_eligibility(self.run, getter=self.getter)
         r.step_frame(self.run, getter=self.getter, sleep=noop)
         return r.step_order(self.run)
 
@@ -1310,11 +1433,17 @@ def test_the_registered_sequence_end_to_end(tmp_path, fake_read, quota3):
     assert c1["prev"]["step"] == "lock-record" and c2["prev"]["step"] == "count-001"
     assert c1["sectors"] == [110, 111] and c2["sectors"] == [110, 111]
     assert c1["definition"] == r.PUBLICLY_AVAILABLE and len(c2["queries"]) == 4
-    el = r.step_eligibility(run)
+    el = r.step_eligibility(run, getter=w.getter)
     assert el["eligible"] == [110] and el["prev"]["step"] == "count-002"
     states = {x["sector"]: x["state"] for x in el["sectors"]}
     assert states == {110: "eligible", 111: "unresolved"}
     assert el["sectors"][0]["bracket"] == {"last_zero": "count-001", "first_public": "count-002"}
+    assert el["sectors"][0]["release_date"] == "2027-01-05"  # EVID-V0519: the note's date
+    note = el["release_notes"]["110"]
+    assert note["url"] == note_url(110) and note["capture"]["sha256"] == hashlib.sha256(
+        note_pdf(r.parse_utc(A2))).hexdigest()  # fmt: skip
+    assert (tmp_path / r.RUN_DIR_REL / "captures" / note["capture"]["sha256"]).is_file()
+    assert el["release_notes"]["111"]["date"] is None and el["release_evidence"] == r.DRN_EVIDENCE
     assert el["counts"] == [{"step": f"count-00{k}", "push_utc": r.utc_text(r.parse_utc(t))}
                             for k, t in ((1, A1), (2, A2))]  # fmt: skip
     with pytest.raises(r.StepRefused, match="eligibility is written"):
@@ -1383,9 +1512,12 @@ def test_an_interrupted_or_lost_measurement_is_inconclusive_and_never_rescored(t
     (tmp_path / "b" / r.RUN_DOC_REL / "measure.jsonl").unlink()  # local state lost
     with pytest.raises(r.StepRefused, match="no second start"):
         r.step_measure(w.run, scorer=Scorer())
-    res = r.step_results(w.run)
-    assert res["decision"]["measurement"] == "interrupted" and res["start_problem"]
-    assert res["measure_journal_sha256"] is None and res["prev"]["step"] == "measure-start"
+    res = r.step_results(w.run)  # Codex lock round 7, finding 1: the pushed journal decides
+    jrel = f"{r.RUN_DOC_REL}/{r.MEASURE_JOURNAL}"
+    assert res["decision"]["measurement"] == "complete" and "start_problem" not in res
+    assert res["journal_local"] == "missing" and res["closure"] == "done"
+    assert res["measure_journal_sha256"] == r.chain_of(w.snap[jrel], "j")[1]
+    assert res["prev"]["step"] == "measure-start"
     w = RunWorld(tmp_path / "c")  # the pushed start record lost locally (round 4, finding 4)
     w.through_claim()
     r.step_measure(w.run, scorer=Scorer(), cpu=lambda: 0.0)
@@ -1481,6 +1613,89 @@ def test_a_start_witnessed_late_is_never_scored_and_a_local_start_is_a_stop(tmp_
         r.step_measure(w.run, scorer=Scorer())
 
 
+def runs_down(w):
+    """The GitHub API with the Actions runs unreadable (the comments still read)."""
+
+    def get_json(url):
+        if "/actions/runs?" in url:
+            raise OSError("down")
+        return w.get_json(url)
+
+    return get_json
+
+
+def test_the_results_check_the_journal_push_first_and_read_the_pushed_blob(tmp_path, fake_read,
+                                                                          quota3):  # fmt: skip
+    """Codex lock round 7: the journal's last commit is checked before anything else; the pushed
+    blob is read before the start's push run is looked up; a missing witness keeps the closure
+    and the journal hash; a scored journal waits for its witness."""
+    jrel = f"{r.RUN_DOC_REL}/{r.MEASURE_JOURNAL}"
+    w = RunWorld(tmp_path / "a")  # finding 1: the witness unavailable at the measure and after
+    w.through_claim()
+    down = w.make(get_json=runs_down(w))
+    got = r.step_measure(down, scorer=Scorer(), cpu=lambda: 0.0, sleep=noop)
+    assert got["reason"] == "start witness unavailable"
+    res = r.step_results(down)
+    assert res["closure"] == "start witness unavailable" and res["start_push"] is None
+    assert "down" in res["witness_problem"] and "start_problem" not in res
+    assert res["measure_journal_sha256"] == r.chain_of(w.snap[jrel], "j")[1]
+    assert res["decision"]["measurement"] == "interrupted"
+    for case in ("missing", "differs", "witness-down"):  # finding 2: an unpushed closure
+        w = RunWorld(tmp_path / case)
+        w.through_claim()
+        r.step_measure(w.run, scorer=Scorer(), cpu=lambda: 0.0)
+        w.unpushed.add(jrel)  # the closure commit's push failed
+        local = tmp_path / case / jrel
+        if case == "missing":
+            local.unlink()
+        elif case == "differs":
+            local.write_bytes(local.read_bytes() + b'{"x": 1}\n')
+        n = len(w.published)
+        run = w.make(get_json=runs_down(w)) if case == "witness-down" else w.run
+        with pytest.raises(r.StepRefused, match="committed but not pushed"):
+            r.step_results(run)
+        assert len(w.published) == n and not run.exists("results")
+    w = RunWorld(tmp_path / "e")  # no journal commit at all: the lost-state path
+    w.through_claim()
+    r.step_measure(w.run, scorer=Scorer(), cpu=lambda: 0.0)
+    none = w.make(last=lambda rel: None if rel == jrel else w.last(rel),
+                  pushed=lambda rel: None if rel == jrel else w.pushed(rel))  # fmt: skip
+    res = r.step_results(none)
+    assert res["decision"]["measurement"] == "interrupted" and "never pushed" in (
+        res["start_problem"])  # fmt: skip
+    assert res["measure_journal_sha256"] is None and res["start_push"]["commit"]
+    w = RunWorld(tmp_path / "f")  # a scored journal: no result without its witness
+    w.through_claim()
+    r.step_measure(w.run, scorer=Scorer(), cpu=lambda: 0.0)
+    n = len(w.published)
+    with pytest.raises(r.StepRefused, match="push run is not readable"):
+        r.step_results(w.make(get_json=runs_down(w)))
+    assert len(w.published) == n and not w.run.exists("results")
+    local = tmp_path / "f" / jrel
+    local.write_bytes(local.read_bytes() + b'{"x": 1}\n')  # a local edit never counts
+    res = r.step_results(w.run)
+    assert res["decision"]["measurement"] == "complete" and res["journal_local"] == "differs"
+    assert res["measure_journal_sha256"] == r.chain_of(w.snap[jrel], "j")[1]
+
+
+def test_no_dated_release_note_leaves_the_sector_unresolved(tmp_path):
+    w = RunWorld(tmp_path)  # EVID-V0519 item 1: no note captured, no date
+    r.step_lock_record(w.run, LC)
+    w.counts(A1, A2)
+
+    def getter(url, deadline):
+        if url == note_url(110):
+            return {"status": 404, "declared": None, "inbound": 0, "data": None,
+                    "why": "HTTP 404", "last_modified": None}  # fmt: skip
+        return w.getter(url, deadline)
+
+    el = r.step_eligibility(w.run, getter=getter, sleep=noop)
+    assert el["eligible"] == []
+    s110 = el["sectors"][0]
+    assert s110["state"] == "unresolved" and "no dated release note" in s110["why"]
+    assert len(el["release_notes"]["110"]["capture"]["attempts"]) == r.CAPTURE_ATTEMPTS
+
+
 def test_a_sizing_cap_stop_is_recorded_and_terminal(tmp_path, fake_read, quota3):
     w = RunWorld(tmp_path)  # round 5, finding 7
     w.through_order()
@@ -1506,7 +1721,7 @@ def test_the_pinned_exposure_tool_and_the_count_chain_are_checked(tmp_path, fake
     w = RunWorld(tmp_path / "a")  # round 5, finding 6
     r.step_lock_record(w.run, LC)
     w.counts(A1, A2)
-    r.step_eligibility(w.run)
+    r.step_eligibility(w.run, getter=w.getter)
     tool = tmp_path / "a" / r.EXPOSED_TOOL
     tool.write_bytes(tool.read_bytes() + b"\n# edited\n")
     with pytest.raises(r.StepRefused, match="TAMPERED"):
@@ -1535,7 +1750,7 @@ def test_the_counts_run_after_the_lock_until_the_cutoff_and_stop_once_public(tmp
     with pytest.raises(r.StepRefused, match="every priority sector"):
         w.counts("2027-01-06T00:00:00Z")
     w.clock[0] = IN_WINDOW
-    el = r.step_eligibility(run)
+    el = r.step_eligibility(run, getter=w.getter)
     assert el["eligible"] == [111]
     states = {x["sector"]: (x["state"], x["why"]) for x in el["sectors"]}
     assert states[110] == (
@@ -1576,7 +1791,7 @@ def test_the_launch_checks_the_pins_the_window_and_pushed_predecessors(tmp_path)
     with pytest.raises(r.StepRefused, match="not pushed"):
         r.step_eligibility(run)
     w.unpushed.clear()
-    assert r.step_eligibility(run)["eligible"] == [110]
+    assert r.step_eligibility(run, getter=w.getter)["eligible"] == [110]
 
 
 def test_no_eligible_sector_leaves_the_check_inconclusive(tmp_path):
@@ -1584,7 +1799,7 @@ def test_no_eligible_sector_leaves_the_check_inconclusive(tmp_path):
     run = w.run
     r.step_lock_record(run, LC)
     w.counts(A1, A2)
-    assert r.step_eligibility(run)["eligible"] == []
+    assert r.step_eligibility(run, getter=w.getter)["eligible"] == []
     fr = r.step_frame(run, getter=w.getter, sleep=noop)
     assert fr["state"] == "unresolved" and fr["why"] == "no eligible sector"
     with pytest.raises(r.StepRefused, match="nothing to order"):

@@ -1,0 +1,387 @@
+{
+ "authority": "EVID-V0519 item 2 (#218, comment 7396910293); block DI",
+ "finished_utc": "2026-12-04T00:46:47.403618Z",
+ "holdings": {
+  "banner": "Next TESS Data Expected: Sector 109 Data Ingest for non-FFI files Likely Date to Start Ingest: 03 Dec 2026 Status: IN PROGRESS Next TESS Early Release of Mission Calibrated FFIs: Sector 110 - Orbit 2, Part b Likely Date of Early Release: 01 Dec 2026 Status: COMPLETED TESS TESSCut availability: through Sector 110 - Orbit 2, Part b Next TESS \"Quick-Look, Early Release\" of TICA Calibrated FFIs : Sector 110 - Orbit 2, Part b Likely Date of Early Release: 01 Dec 2026 Status: COMPLETED ",
+  "bytes": 360825,
+  "completed_utc": "2026-12-04T00:46:39.895615Z",
+  "declared": null,
+  "last_modified": null,
+  "requested_utc": "2026-12-04T00:46:37.203127Z",
+  "sha256": "245539845369fc3ca9f9ad0a5cbdd429c63a5a15b912b3ac0ff7df0c2e46e620",
+  "status": 200,
+  "url": "https://outerspace.stsci.edu/display/TESS/TESS+Holdings+Available+by+MAST+Service",
+  "why": null
+ },
+ "holdings_history": {
+  "bytes": 3361796,
+  "completed_utc": "2026-12-04T00:46:47.371944Z",
+  "declared": null,
+  "last_modified": null,
+  "parsed": {
+   "oldest": [
+    "1",
+    "Feb 27, 2019 16:47"
+   ],
+   "rows": 1685,
+   "sector_107_108": [
+    {
+     "comment": "Travis Berger TICA Sector 108 updates",
+     "published": "Oct 23, 2026 14:43",
+     "version": 1823
+    },
+    {
+     "comment": "Travis Berger Added missing cadences for Sector 108 o1a",
+     "published": "Oct 21, 2026 09:12",
+     "version": 1820
+    },
+    {
+     "comment": "Travis Berger Sector 108 o2b FFIs complete",
+     "published": "Oct 09, 2026 10:29",
+     "version": 1810
+    },
+    {
+     "comment": "Travis Berger Sector 107 non-FFI files ingested.",
+     "published": "Oct 02, 2026 09:42",
+     "version": 1805
+    }
+   ]
+  },
+  "requested_utc": "2026-12-04T00:46:39.899971Z",
+  "sha256": "676b5146852c84fd528c1b5a5c6a71256d0f9177a5008ab3cd9047e9115b81cd",
+  "status": 200,
+  "url": "https://outerspace.stsci.edu/pages/viewpreviousversions.action?pageId=35094700",
+  "why": null
+ },
+ "index": {
+  "bytes": 68159,
+  "completed_utc": "2026-12-04T00:46:03.283713Z",
+  "declared": null,
+  "last_modified": null,
+  "requested_utc": "2026-12-04T00:46:02.417330Z",
+  "sha256": "ba8eccc5b63454f5e44a67971804fe8fccd925ce77174a8caaa39e5a1556630f",
+  "status": 200,
+  "url": "https://archive.stsci.edu/tess/tess_drn.html",
+  "why": null
+ },
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "schema": "refute-v0519-drn-evidence-1",
+ "sectors": {
+  "107": {
+   "counts": [
+    {
+     "completed_utc": "2026-12-04T00:46:15.349392Z",
+     "count": 13000,
+     "request": {
+      "format": "json",
+      "params": {
+       "columns": "COUNT_BIG(*)",
+       "filters": [
+        {
+         "paramName": "obs_collection",
+         "values": [
+          "TESS"
+         ]
+        },
+        {
+         "paramName": "dataproduct_type",
+         "values": [
+          "timeseries"
+         ]
+        },
+        {
+         "paramName": "provenance_name",
+         "values": [
+          "SPOC"
+         ]
+        },
+        {
+         "paramName": "dataRights",
+         "values": [
+          "PUBLIC"
+         ]
+        },
+        {
+         "paramName": "sequence_number",
+         "values": [
+          107
+         ]
+        },
+        {
+         "paramName": "t_exptime",
+         "values": [
+          {
+           "max": 121,
+           "min": 119
+          }
+         ]
+        }
+       ]
+      },
+      "service": "Mast.Caom.Filtered"
+     },
+     "requested_utc": "2026-12-04T00:46:05.631970Z",
+     "response_sha256": "54c55b887c946f2546379b4fc7d85a36e2aabbcaaf9ba6c808310d78097a2914",
+     "response_text": "{\"status\" : \"COMPLETE\",\"msg\" : \"\",\"data\":[{\"Column1\":13000}],\"fields\":[{\"name\":\"Column1\",\"type\":\"string\"}],\"paging\":{\"page\":1,\"pageSize\":1,\"pagesFiltered\":1,\"rows\":1,\"rowsFiltered\":1,\"rowsTotal\":1}}",
+     "rights": "PUBLIC",
+     "sector": 107,
+     "status": 200,
+     "url": "https://mast.stsci.edu/api/v0/invoke",
+     "why": null
+    },
+    {
+     "completed_utc": "2026-12-04T00:46:19.488726Z",
+     "count": 13000,
+     "request": {
+      "format": "json",
+      "params": {
+       "columns": "COUNT_BIG(*)",
+       "filters": [
+        {
+         "paramName": "obs_collection",
+         "values": [
+          "TESS"
+         ]
+        },
+        {
+         "paramName": "dataproduct_type",
+         "values": [
+          "timeseries"
+         ]
+        },
+        {
+         "paramName": "provenance_name",
+         "values": [
+          "SPOC"
+         ]
+        },
+        {
+         "paramName": "sequence_number",
+         "values": [
+          107
+         ]
+        },
+        {
+         "paramName": "t_exptime",
+         "values": [
+          {
+           "max": 121,
+           "min": 119
+          }
+         ]
+        }
+       ]
+      },
+      "service": "Mast.Caom.Filtered"
+     },
+     "requested_utc": "2026-12-04T00:46:15.349494Z",
+     "response_sha256": "54c55b887c946f2546379b4fc7d85a36e2aabbcaaf9ba6c808310d78097a2914",
+     "response_text": "{\"status\" : \"COMPLETE\",\"msg\" : \"\",\"data\":[{\"Column1\":13000}],\"fields\":[{\"name\":\"Column1\",\"type\":\"string\"}],\"paging\":{\"page\":1,\"pageSize\":1,\"pagesFiltered\":1,\"rows\":1,\"rowsFiltered\":1,\"rowsTotal\":1}}",
+     "rights": "any",
+     "sector": 107,
+     "status": 200,
+     "url": "https://mast.stsci.edu/api/v0/invoke",
+     "why": null
+    }
+   ],
+   "fetch": {
+    "bytes": 1848885,
+    "completed_utc": "2026-12-04T00:46:05.342981Z",
+    "declared": "1848885",
+    "last_modified": "Wed, 11 Nov 2026 14:25:21 GMT",
+    "requested_utc": "2026-12-04T00:46:03.285148Z",
+    "sha256": "0eb0a443508a67e7f2586f75f3949599762e62eed03c3eb9f42e4bf258180492",
+    "status": 200,
+    "url": "https://archive.stsci.edu/missions/tess/doc/tess_drn/tess_sector_107_drn145_v01.pdf",
+    "why": null
+   },
+   "linked_url": "https://archive.stsci.edu/missions/tess/doc/tess_drn/tess_sector_107_drn145_v01.pdf",
+   "note": {
+    "dates_in_text": [
+     {
+      "context": "senotes:sector107,dr145marziyejafariyazani,benjaminm.tof\u0003emire,douglasa.caldwelloctober1,2026nasastiprogram...inprolesinceitsfounding,nasahasbeendedicatedtotheadvancementofa",
+      "match": "october1,2026"
+     },
+     {
+      "context": "senotes:sector107,dr145marziyejafariyazani,benjaminm.tof\u0003emire,douglasa.caldwelloctober1,2026acknowledgementsthesedatareleasenotesprovideinformationontheprocessingandexporto",
+      "match": "october1,2026"
+     },
+     {
+      "context": "cussedinsection1.2.table1:sector107observationtimesutctjdacadence#orbit225astart2026-08-0914:01:094262.084932184934orbit225aend2026-08-1610:53:094268.954372189879orbit225",
+      "match": "2026-08-09"
+     },
+     {
+      "context": "imesutctjdacadence#orbit225astart2026-08-0914:01:094262.084932184934orbit225aend2026-08-1610:53:094268.954372189879orbit225bstart2026-08-1615:55:094269.164092190031orbit2",
+      "match": "2026-08-16"
+     },
+     {
+      "context": "094262.084932184934orbit225aend2026-08-1610:53:094268.954372189879orbit225bstart2026-08-1615:55:094269.164092190031orbit225bend2026-08-2318:19:084276.264092195142orbit226",
+      "match": "2026-08-16"
+     },
+     {
+      "context": "094268.954372189879orbit225bstart2026-08-1615:55:094269.164092190031orbit225bend2026-08-2318:19:084276.264092195142orbit226astart2026-08-2323:21:084276.473812195294orbit2",
+      "match": "2026-08-23"
+     },
+     {
+      "context": "094269.164092190031orbit225bend2026-08-2318:19:084276.264092195142orbit226astart2026-08-2323:21:084276.473812195294orbit226aend2026-08-3101:03:084283.544642200384orbit226",
+      "match": "2026-08-23"
+     },
+     {
+      "context": "084276.264092195142orbit226astart2026-08-2323:21:084276.473812195294orbit226aend2026-08-3101:03:084283.544642200384orbit226bstart2026-08-3105:55:084283.747422200531orbit2",
+      "match": "2026-08-31"
+     },
+     {
+      "context": "084276.473812195294orbit226aend2026-08-3101:03:084283.544642200384orbit226bstart2026-08-3105:55:084283.747422200531orbit226bend2026-09-0706:33:084290.773812205589atjd=tes",
+      "match": "2026-08-31"
+     },
+     {
+      "context": "084283.544642200384orbit226bstart2026-08-3105:55:084283.747422200531orbit226bend2026-09-0706:33:084290.773812205589atjd=tessjd=jd-2,457,000.0bthehorizontalblacklinesmarkg",
+      "match": "2026-09-07"
+     }
+    ],
+    "drn_release": {
+     "date": null,
+     "passage": null,
+     "why": "the release note states no public release date"
+    },
+    "pdf_creation_date": "D:20261105191300Z",
+    "text_chars": 16648
+   }
+  },
+  "108": {
+   "counts": [
+    {
+     "completed_utc": "2026-12-04T00:46:20.579073Z",
+     "count": 10802,
+     "request": {
+      "format": "json",
+      "params": {
+       "columns": "COUNT_BIG(*)",
+       "filters": [
+        {
+         "paramName": "obs_collection",
+         "values": [
+          "TESS"
+         ]
+        },
+        {
+         "paramName": "dataproduct_type",
+         "values": [
+          "timeseries"
+         ]
+        },
+        {
+         "paramName": "provenance_name",
+         "values": [
+          "SPOC"
+         ]
+        },
+        {
+         "paramName": "dataRights",
+         "values": [
+          "PUBLIC"
+         ]
+        },
+        {
+         "paramName": "sequence_number",
+         "values": [
+          108
+         ]
+        },
+        {
+         "paramName": "t_exptime",
+         "values": [
+          {
+           "max": 121,
+           "min": 119
+          }
+         ]
+        }
+       ]
+      },
+      "service": "Mast.Caom.Filtered"
+     },
+     "requested_utc": "2026-12-04T00:46:20.051662Z",
+     "response_sha256": "5f241f8e8bab06434ac0d93e0b6e3a7e0a2f7764b1483d660d1cb5d1a5e08a06",
+     "response_text": "{\"status\" : \"COMPLETE\",\"msg\" : \"\",\"data\":[{\"Column1\":10802}],\"fields\":[{\"name\":\"Column1\",\"type\":\"string\"}],\"paging\":{\"page\":1,\"pageSize\":1,\"pagesFiltered\":1,\"rows\":1,\"rowsFiltered\":1,\"rowsTotal\":1}}",
+     "rights": "PUBLIC",
+     "sector": 108,
+     "status": 200,
+     "url": "https://mast.stsci.edu/api/v0/invoke",
+     "why": null
+    },
+    {
+     "completed_utc": "2026-12-04T00:46:37.203101Z",
+     "count": 10802,
+     "request": {
+      "format": "json",
+      "params": {
+       "columns": "COUNT_BIG(*)",
+       "filters": [
+        {
+         "paramName": "obs_collection",
+         "values": [
+          "TESS"
+         ]
+        },
+        {
+         "paramName": "dataproduct_type",
+         "values": [
+          "timeseries"
+         ]
+        },
+        {
+         "paramName": "provenance_name",
+         "values": [
+          "SPOC"
+         ]
+        },
+        {
+         "paramName": "sequence_number",
+         "values": [
+          108
+         ]
+        },
+        {
+         "paramName": "t_exptime",
+         "values": [
+          {
+           "max": 121,
+           "min": 119
+          }
+         ]
+        }
+       ]
+      },
+      "service": "Mast.Caom.Filtered"
+     },
+     "requested_utc": "2026-12-04T00:46:20.579165Z",
+     "response_sha256": "5f241f8e8bab06434ac0d93e0b6e3a7e0a2f7764b1483d660d1cb5d1a5e08a06",
+     "response_text": "{\"status\" : \"COMPLETE\",\"msg\" : \"\",\"data\":[{\"Column1\":10802}],\"fields\":[{\"name\":\"Column1\",\"type\":\"string\"}],\"paging\":{\"page\":1,\"pageSize\":1,\"pagesFiltered\":1,\"rows\":1,\"rowsFiltered\":1,\"rowsTotal\":1}}",
+     "rights": "any",
+     "sector": 108,
+     "status": 200,
+     "url": "https://mast.stsci.edu/api/v0/invoke",
+     "why": null
+    }
+   ],
+   "fetch": {
+    "bytes": null,
+    "completed_utc": "2026-12-04T00:46:20.051461Z",
+    "declared": null,
+    "guessed": true,
+    "last_modified": null,
+    "requested_utc": "2026-12-04T00:46:19.489399Z",
+    "sha256": null,
+    "status": 404,
+    "url": "https://archive.stsci.edu/missions/tess/doc/tess_drn/tess_sector_108_drn146_v01.pdf",
+    "why": "HTTP 404"
+   },
+   "linked_url": null
+  }
+ },
+ "started_utc": "2026-12-04T00:46:02.417313Z"
+}
