@@ -18,16 +18,16 @@
  },
  "files": {
   "docs/plans/v0.5.19-amendment-review/amendment-blind.md": {
-   "bytes": 13358,
-   "sha256": "335d6400ae096b311493d19761a78c66c36715406e288cdde13544031bb5760e"
+   "bytes": 13375,
+   "sha256": "1e9ec81f097317664ba887496e2da42c9d42b8066c26e7133fec736d5d1d591e"
   },
   "docs/plans/v0.5.19-amendment-review/decision-extracts.md": {
    "bytes": 3996,
    "sha256": "aa79b6026b993afbe308a9272c31bb2faa5092047c305a1c685b8ade086162d7"
   },
   "docs/plans/v0.5.19-charter-amendment-1.md": {
-   "bytes": 2847,
-   "sha256": "0c22841689689241d5a77ff3f5e879d70df48ced8caa43c134321e984b4a5ee4"
+   "bytes": 2891,
+   "sha256": "8e42691b378450a465ef99ab816200574f38d48cad5ca38ba42407eeea94bb2e"
   },
   "docs/plans/v0.5.17-pool-rule.md": {
    "bytes": 7911,

@@ -72,7 +72,7 @@ records are those of the "known" list; the observations are quoted or summarized
 3. **A witnessed bracket of count-only queries,** in an earlier wording of this amendment's §3.
 4. **MAST's data release notes and the holdings page's edit history,** tried on Sectors 107 and
    108 (`drn-evidence-2026-12-04.json`). Observed: the Sector 107 note (DRN 145) carries the date
-   "October 1, 2026" under its authors' names and no stated release date of the light curves; the
+   "October 1, 2026" under its authors' names, and the recorded parser did not extract a public release date; the
    guessed address of a Sector 108 note returned HTTP 404 and the index linked none; the holdings
    page's history dates the page's edits (for example "Sector 107 non-FFI files ingested.",
    version 1805, Oct 02, 2026 09:42).
@@ -148,13 +148,13 @@ header stay as they are. The candidate sectors (110 and 111) and the cutoffs (re
    44 hours later (`tobs-evidence-2026-12-04.json`). The controls give no measured interval from
    the nominal release to first public API visibility or file access.
 3. **Why the counts are not compared with `t_obs_release`.** Because a nominal date can precede the
-   first load, a post-lock zero count requested after the earliest `t_obs_release` is expected and
-   is no contradiction. The supporting condition compares that date with the lock commit's push
-   only.
-4. **A release soon after the lock can be lost.** A sector released within about two days after the
-   lock push can carry an earliest `t_obs_release` at or before the push (the controls' dates
-   precede the first loads by up to about 44 hours) and is then unresolved. This can lose an
-   eligible sector; it cannot admit one.
+   first load, a post-lock zero count requested after the earliest `t_obs_release` can occur and
+   does not by itself contradict the bracket. The supporting condition compares that date with the
+   lock commit's push only.
+4. **A release after the lock can be lost.** A sector first visible after the lock can carry an
+   earliest `t_obs_release` at or before the push and is then unresolved. The historical controls
+   do not bound how long after the push this can happen. This can lose an eligible sector; it
+   cannot admit one.
 5. **Resolution is the bracket's width.** The date is an interval set by the count rounds' times;
    the push witnesses and the runner's clock tolerance decide order at its edges.
 6. **Before (b) only the pre-lock zero is known.** Part (a) is not a boundary of the bracket: the

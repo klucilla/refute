@@ -32,7 +32,12 @@ whole, show rows not fewer than the first PUBLIC count, every row dated, and its
 strictly after the lock push; it is no longer compared with the counts' times (Codex lock round 9,
 finding 1, retired). Round 9's findings 2 (a supplied Content-Length must equal the bytes
 received) and 3 (the parse takes ASCII digits only and converts the dates inside its failure
-boundary) are applied.
+boundary) are applied. Codex lock round 11's blocking findings are applied: the bracket's zero is
+the latest one pushed before the public request (1); a zero after the first public count leaves
+the sector unresolved (2); a missing pre-lock zero is unresolved, not "not eligible" (3); every
+byte received is kept, a failed answer's and a failed read's included (4: ``read_body``,
+``tap_get``'s ``response_bytes``, ``capture``'s ``response_base64``); a digit string too long to
+convert is no parse, and a declared length with leading zeros is accepted when equal (5).
 
 - **L3, the read.** The locked parameters below; ``count_of_query``, ``zero_count_ok``,
   ``observation`` and ``sector_eligibility`` (the pool rule, section 2); ``list_versions`` and
@@ -288,7 +293,8 @@ def capture(url: str, moment: dt.datetime, now: Callable[[], dt.datetime], *, ge
     GETs, CAPTURE_WAIT_S apart. An attempt counts only if it starts in the window, is a complete
     HTTP 200 and its body is read before the window ends (the completion time is taken after the
     body). Returns the bytes (or None) and every attempt (URL, start and completion times at full
-    precision, status, Last-Modified, bytes and SHA-256 of what was received)."""
+    precision, status, Last-Modified, bytes and SHA-256 of what was received; with a getter that
+    returns ``response_bytes``, those bytes themselves as base64, a failed attempt's included)."""
     getter = getter or (lambda u, d: get(u, d, bound=CAPTURE_BYTES_BOUND))
     end = moment + dt.timedelta(seconds=CAPTURE_WINDOW_S)
     rec = {"url": url, "attempts": []}
@@ -301,10 +307,13 @@ def capture(url: str, moment: dt.datetime, now: Callable[[], dt.datetime], *, ge
         r = getter(url, time.monotonic() + left)
         t1 = now()
         data = r.get("data")
+        raw = r.get("response_bytes", data)  # a getter that keeps every byte (tap_get)
         att = {"start_utc": utc_text(t0), "end_utc": utc_text(t1), "status": r.get("status"),
                "last_modified": r.get("last_modified"), "bytes": r.get("inbound"),
-               "sha256": sha_bytes(data) if data is not None else None,
+               "sha256": sha_bytes(raw) if raw is not None else None,
                "why": r.get("why")}  # fmt: skip
+        if r.get("response_bytes") is not None:  # Codex lock round 11, finding 4
+            att["response_base64"] = base64.b64encode(raw).decode("ascii")
         if data is not None and t1 > end:
             att["why"], data = "completed after the window", None
         rec["attempts"].append(att)
@@ -368,7 +377,10 @@ def tap_release_of(raw: bytes) -> dict | None:
     cells = lines[1].split(",")
     if len(cells) != 4 or not all(ASCII_DIGITS.fullmatch(c) for c in cells[:2]):
         return None
-    n, nd = int(cells[0]), int(cells[1])
+    try:  # a very long digit string exceeds int's limit (Codex lock round 11, finding 5)
+        n, nd = int(cells[0]), int(cells[1])
+    except ValueError:
+        return None
     if nd > n:
         return None
     if nd == 0:
@@ -390,12 +402,19 @@ def tap_get(url: str, deadline: float, *, bound: int = TAP_BYTES_BOUND, opener=N
     sends no Content-Length (the stored evidence of block DJ), so the body is read to its end
     (a cut chunked transfer raises and is recorded) and its completeness is shown by the parse
     (``tap_release_of``); a Content-Length the server does supply must equal the bytes received
-    (Codex lock round 9, finding 2). Returns ``get``'s fields; ``data`` only for a whole HTTP
-    200 body within ``bound``; an HTTP error's body is kept (truncated to ``bound``) as
-    ``error_body``."""
+    (Codex lock round 9, finding 2; leading zeros allowed: round 11, finding 5). Returns
+    ``get``'s fields; ``data`` only for a whole HTTP 200 body within ``bound``; every byte
+    received, an HTTP error's body and a failed read's partial bytes included, is kept as
+    ``response_bytes`` (at most ``bound`` + 1 bytes; Codex lock round 11, finding 4)."""
     opener = opener or plain_open
     out = {"status": None, "declared": None, "last_modified": None, "why": None, "data": None}
     buf = bytearray()
+
+    def keep_partial(exc: BaseException) -> None:
+        partial = getattr(exc, "partial", None)  # a truncated read's bytes (IncompleteRead)
+        if isinstance(partial, (bytes, bytearray)):
+            buf.extend(partial[: max(0, bound + 1 - len(buf))])
+
     try:
         left = deadline - clock()
         if left <= 0:
@@ -418,18 +437,21 @@ def tap_get(url: str, deadline: float, *, bound: int = TAP_BYTES_BOUND, opener=N
     except urllib.error.HTTPError as exc:
         out["status"], out["why"] = int(exc.code), f"HTTP {exc.code}"
         try:
-            out["error_body"] = exc.read(bound).decode("utf-8", "replace")
-        except Exception:  # noqa: BLE001, S110 (the error body is a courtesy)
-            pass
+            buf += exc.read(bound + 1)
+        except Exception as exc2:  # noqa: BLE001 (keep a truncated read's bytes)
+            keep_partial(exc2)
     except Exception as exc:  # noqa: BLE001 (any transfer problem is recorded, never consumed)
         out["why"] = f"{type(exc).__name__}: {exc}"[:200]
-    out["inbound"] = len(buf)
+        keep_partial(exc)
+    out.update(inbound=len(buf), response_bytes=bytes(buf))
+    decl = out["declared"]
     if out["why"] is None:
         if out["status"] != 200:
             out["why"] = f"HTTP {out['status']}"
         elif len(buf) > bound:
             out["why"] = "above the byte bound"
-        elif out["declared"] is not None and out["declared"] != str(len(buf)):
+        elif decl is not None and (not ASCII_DIGITS.fullmatch(decl)
+                                   or (decl.lstrip("0") or "0") != str(len(buf))):  # fmt: skip
             out["why"] = "a declared Content-Length that differs from the bytes received"
         elif tap_release_of(bytes(buf)) is None:
             out["why"] = "not a whole answer of the release query"
@@ -505,12 +527,38 @@ def caom_count_of(raw: bytes) -> int | None:
     return n if isinstance(n, int) and not isinstance(n, bool) and n >= 0 else None
 
 
+class BodyReadError(Exception):
+    """A body read that failed after receiving ``partial`` (every byte read before the failure)."""
+
+    def __init__(self, why: str, partial: bytes):
+        super().__init__(why)
+        self.partial = partial
+
+
+def read_body(resp) -> bytes:
+    """A response body read to its end in ``CHUNK``-sized reads. A failed read raises
+    ``BodyReadError`` carrying every byte received, a truncated read's own partial bytes included
+    (Codex lock round 11, finding 4)."""
+    buf = bytearray()
+    read = getattr(resp, "read1", None) or resp.read
+    try:
+        while chunk := read(CHUNK):
+            buf += chunk
+    except Exception as exc:  # noqa: BLE001 (re-raised with the bytes received)
+        partial = getattr(exc, "partial", None)
+        if isinstance(partial, (bytes, bytearray)):
+            buf += partial
+        raise BodyReadError(f"{type(exc).__name__}: {exc}", bytes(buf)) from exc
+    return bytes(buf)
+
+
 def caom_post(url: str, body: bytes, timeout: float) -> tuple[int, bytes]:
-    """One anonymous POST to MAST's public API (no token); returns the status and the body."""
+    """One anonymous POST to MAST's public API (no token); returns the status and the body
+    (``read_body``)."""
     req = urllib.request.Request(url, data=body, headers=UA | {
         "Content-Type": "application/x-www-form-urlencoded"})  # fmt: skip
     with plain_open(req, timeout) as resp:
-        return int(getattr(resp, "status", 0) or resp.getcode()), resp.read()
+        return int(getattr(resp, "status", 0) or resp.getcode()), read_body(resp)
 
 
 def caom_query(sector: int, rights: str | None, now: Callable[[], dt.datetime] = utc_now,
@@ -531,10 +579,9 @@ def caom_query(sector: int, rights: str | None, now: Callable[[], dt.datetime] =
     except urllib.error.HTTPError as exc:
         out["status"], out["why"] = int(exc.code), f"HTTP {exc.code}"
         try:
-            raw = exc.read()
-        except Exception as exc2:  # noqa: BLE001 (keep a truncated read's bytes, if any)
-            partial = getattr(exc2, "partial", None)
-            raw = partial if isinstance(partial, bytes) else None
+            raw = read_body(exc)
+        except BodyReadError as exc2:  # keep the bytes received before the failure
+            raw = exc2.partial
     except Exception as exc:  # noqa: BLE001 (a failed query is recorded; it is not evidence)
         out["why"] = f"{type(exc).__name__}: {exc}"[:200]
         partial = getattr(exc, "partial", None)  # a truncated read's bytes (IncompleteRead)
@@ -631,9 +678,11 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
     (``release_of_record``), must show rows, every one with a ``t_obs_release``, not fewer than
     the first PUBLIC count, and its earliest date must be strictly after the lock timestamp (the
     lock commit's push). The date is not compared with the counts' times (a nominal midnight date
-    can precede the first load: the amendment's limit 3). Listed in the index or no pre-lock
-    zero: not eligible. A first public count without such a pair or witnesses, a zero after a
-    positive count (not monotonic), no checked release query, a failed supporting condition, and
+    can precede the first load: the amendment's limit 3). The bracket's zero is the latest zero
+    observation pushed before the public request (Codex lock round 11, finding 1). Listed in the
+    index: not eligible. No checked pre-lock zero (finding 3), a first public count without such
+    a pair or witnesses, a zero after a positive count, before or after the first public count
+    (not monotonic; finding 2), no checked release query, a failed supporting condition, and
     anything else missing or ambiguous: unresolved."""
     out = {"sector": int(sector), "eligible": False}
 
@@ -644,12 +693,12 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
         return unresolved("the locked release-note index has no parse")
     if sector in locked_drn:
         return out | {"state": "not eligible", "why": "listed in the locked release-note index"}
-    if zero_why is not None:
-        return out | {"state": "not eligible", "why": f"no pre-lock zero count: {zero_why}"}
+    if zero_why is not None:  # Codex lock round 11, finding 3: missing evidence is unresolved
+        return unresolved(f"no checked pre-lock zero count: {zero_why}")
     tol = dt.timedelta(seconds=CLOCK_TOLERANCE_S)
     lock_t, cut = parse_utc(lock_utc), parse_utc(cutoff_utc)
-    zero, positive = None, None  # zero: (step, push, requested); positive: a listed count's step
-    for r in rounds:
+    zeros, positive = [], None  # zeros: (step, push) in order; positive: a listed count's step
+    for i, r in enumerate(rounds):
         got = checked_counts(r.get("queries") or [], sector)
         ob = observation(r.get("queries") or [], sector)
         try:
@@ -665,10 +714,15 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
                 return unresolved(f"{step}: no push witness of the first public count")
             if not (ob["completed"] <= cut and pushed <= cut):
                 return unresolved("the first public count is not witnessed by the cutoff")
+            # the latest zero pushed before the public request (Codex lock round 11, finding 1)
+            zero = next((z for z in reversed(zeros) if z[1] + tol <= ob["requested"]), None)
             if zero is None:
-                return unresolved("no zero count after the lock precedes the first public one")
-            if not zero[1] + tol <= ob["requested"]:
-                return unresolved(f"{zero[0]} was not pushed before {step} began")
+                return unresolved("no qualifying zero count precedes the first public request")
+            for later in rounds[i + 1 :]:  # round 11, finding 2: a later zero contradicts it
+                lob = observation(later.get("queries") or [], sector)
+                if lob is not None and lob["public"] == lob["any"] == 0:
+                    return unresolved(f"{later.get('step')}: a zero count after the positive "
+                                      f"count of {step}")  # fmt: skip
             bracket = {"last_zero": zero[0], "first_public": step}
             if not isinstance(release, dict):
                 return unresolved("no checked release query (t_obs_release)")
@@ -691,7 +745,7 @@ def sector_eligibility(sector: int, lock_utc: str, locked_drn: set[int] | None,
             return unresolved(f"{step}: a zero count after the positive count of {positive}")
         elif ob is not None and ob["requested"] > lock_t + tol and pushed is not None and (
                 pushed + tol >= ob["completed"]):  # fmt: skip
-            zero = (step, pushed, ob["requested"])
+            zeros.append((step, pushed))
     return unresolved("no public count witnessed by the cutoff")
 
 

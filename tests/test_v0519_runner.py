@@ -8,6 +8,7 @@ exposure records that ``exposed_tics.REQUIRED`` names."""
 
 from __future__ import annotations
 
+import base64
 import copy
 import datetime as dt
 import functools
@@ -330,7 +331,21 @@ def backwards(step, t0, t1, pub=0, anyn=0):
         ),  # fmt: skip
         (None, None, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "unresolved"),
         ({110}, None, [rnd("c1", A1, 0), rnd("c2", A2, 5)], "not eligible"),
-        (set(), "no checked pre-lock count", [rnd("c1", A1, 0), rnd("c2", A2, 5)], "not eligible"),
+        # Codex lock round 11, finding 3: missing pre-lock evidence is unresolved
+        (set(), "no checked pre-lock count", [rnd("c1", A1, 0), rnd("c2", A2, 5)], "unresolved"),
+        # finding 1: a later zero pushed too late does not displace an earlier qualifying one
+        (
+            set(),
+            None,
+            [
+                rnd("c1", A1, 0),
+                rnd("c2", "2027-01-05T09:58:00Z", 0, push="2027-01-05T09:59:30Z"),
+                rnd("c3", A2, 5),
+            ],
+            "eligible",
+        ),  # fmt: skip
+        # finding 2: a verified zero after the first public count contradicts it
+        (set(), None, [rnd("c1", A1, 0), rnd("c2", A2, 5), rnd("c3", A2, 0)], "unresolved"),
         (set(), None, [], "unresolved"),  # the post-lock count never ran
         (set(), None, [rnd("c1", A1, 5)], "unresolved"),  # public already at the first count
         (set(), None, [rnd("c1", A1, 0, 9), rnd("c2", A2, 5)], "unresolved"),  # no zero after lock
@@ -431,7 +446,7 @@ LATE_ANY = {  # finding 2: the PUBLIC answer completed on Jan 5, the unfiltered 
         (rel("2027-01-06T00:00:00Z"), [rnd("c1", A1, 0), rnd("c2", A2, 5)], None),
         (rel("2027-01-06T00:00:00Z"), [rnd("c1", A1, 0), LATE_ANY], None),
         # the bracket still decides: a date after the lock never rescues a failed bracket
-        (REL, [rnd("c1", A1, 0, 9), rnd("c2", A2, 5)], "no zero count after the lock"),
+        (REL, [rnd("c1", A1, 0, 9), rnd("c2", A2, 5)], "no qualifying zero count"),
         (REL, [rnd("c1", A1, 0), rnd("c2", A2, 5, 0)], "not a consistent"),
     ],
 )
@@ -533,7 +548,10 @@ def test_tap_get_reads_a_body_without_content_length():
         raise urllib.error.HTTPError(U, 400, "bad", {}, io.BytesIO(b"ERROR: no column"))
 
     e = r.tap_get(U, 10.0, opener=err, clock=lambda: 0.0)
-    assert e["status"] == 400 and e["data"] is None and e["error_body"] == "ERROR: no column"
+    assert e["status"] == 400 and e["data"] is None and e["response_bytes"] == b"ERROR: no column"
+    # Codex lock round 11, finding 4: every byte received is kept, a failed answer's included
+    assert part["response_bytes"] == good[:-2] and cut["response_bytes"] == good[:-2]
+    assert got["response_bytes"] == good
     late = r.tap_get(U, 0.0, opener=lambda req, timeout: TapResp(good), clock=lambda: 1.0)
     assert late["data"] is None and "deadline" in late["why"]
 
@@ -548,9 +566,70 @@ def test_tap_get_checks_a_supplied_content_length():
 
     ok = tg(str(len(good)))
     assert ok["data"] == good and ok["declared"] == str(len(good)) and ok["why"] is None
-    for wrong in (str(len(good) + 1), str(len(good) - 1), "0" + str(len(good)), "x"):
+    padded = tg("0" + str(len(good)))  # Codex lock round 11, finding 5: a leading zero is equal
+    assert padded["data"] == good and padded["why"] is None
+    for wrong in (str(len(good) + 1), str(len(good) - 1), "x", "+" + str(len(good)), " 1", "٧"):
         bad = tg(wrong)
         assert bad["data"] is None and "Content-Length" in bad["why"], wrong
+
+
+def test_a_failed_tap_attempt_keeps_its_bytes():
+    """Codex lock round 11, finding 4: a whole HTTP 200 answer that does not parse is recorded
+    with its bytes (base64) and their SHA-256."""
+    bad = b"n,n_dated\r\n7,7\r\n"
+    times = iter([IN_WINDOW + dt.timedelta(seconds=k) for k in range(2 * r.CAPTURE_ATTEMPTS)])
+
+    def getter(u, d):
+        return r.tap_get(u, 10.0, opener=lambda req, timeout: TapResp(bad), clock=lambda: 0.0)
+
+    rec = r.release_capture(110, M0, lambda: next(times), getter=getter, sleep=lambda s: None)
+    assert rec["release"] is None
+    atts = rec["capture"]["attempts"]
+    assert len(atts) == r.CAPTURE_ATTEMPTS
+    for a in atts:
+        assert base64.b64decode(a["response_base64"]) == bad
+        assert a["sha256"] == hashlib.sha256(bad).hexdigest() and "not a whole" in a["why"]
+
+
+def test_a_long_digit_count_is_no_parse():
+    body = f"{r.TAP_HEADER}\r\n{'9' * 5000},7,61410.0,61411.5\r\n".encode()
+    assert r.tap_release_of(body) is None  # finding 5: never raises
+
+
+class CutBody(io.BytesIO):
+    """A body whose read fails after ``n`` bytes, with ``extra`` as the failure's partial."""
+
+    def __init__(self, data, n, extra=b""):
+        super().__init__(data)
+        self.n, self.extra = n, extra
+
+    def read1(self, k=-1):
+        if self.tell() >= self.n:
+            raise http.client.IncompleteRead(self.extra, 99)
+        return super().read1(min(k, self.n - self.tell()))
+
+
+def test_read_body_keeps_the_bytes_received_before_a_failure():
+    assert r.read_body(io.BytesIO(b"x" * 200_000)) == b"x" * 200_000
+    with pytest.raises(r.BodyReadError) as exc:
+        r.read_body(CutBody(b"abcdefgh", 5, extra=b"fg"))
+    assert exc.value.partial == b"abcdefg" and "IncompleteRead" in str(exc.value)
+
+
+def test_a_failed_count_query_keeps_the_bytes_received():
+    def poster(url, body, timeout):
+        raise r.BodyReadError("TimeoutError: timed out", b'{"status": "COMPL')
+
+    q = r.caom_query(110, "PUBLIC", now=lambda: r.parse_utc(A1), poster=poster)
+    assert q["response_text"] == '{"status": "COMPL' and q["count"] is None
+    assert q["response_sha256"] == hashlib.sha256(b'{"status": "COMPL').hexdigest()
+    assert q["why"].startswith("BodyReadError")
+
+    def err(url, body, timeout):
+        raise urllib.error.HTTPError(url, 503, "busy", {}, CutBody(b"busy now", 4))
+
+    e = r.caom_query(110, None, now=lambda: r.parse_utc(A1), poster=err)
+    assert e["status"] == 503 and e["response_text"] == "busy" and e["count"] is None
 
 
 def test_a_release_capture_checks_and_a_changed_one_does_not():
@@ -618,6 +697,8 @@ def test_caom_query_records_the_response_and_never_raises():
     class Cut(io.BytesIO):
         def read(self, *a):
             raise http.client.IncompleteRead(b"bus", 9)
+
+        read1 = read  # read_body reads in read1 chunks (Codex lock round 11, finding 4)
 
     def cut_error(url, body, timeout):
         raise urllib.error.HTTPError(url, 503, "busy", {}, Cut())
@@ -1904,7 +1985,7 @@ def test_the_counts_run_after_the_lock_until_the_cutoff_and_stop_once_public(tmp
     states = {x["sector"]: (x["state"], x["why"]) for x in el["sectors"]}
     assert states[110] == (
         "unresolved",
-        "no zero count after the lock precedes the first public one",
+        "no qualifying zero count precedes the first public request",
     )
     w = RunWorld(tmp_path / "late")
     r.step_lock_record(w.run, LC)

@@ -421,7 +421,9 @@ def main() -> int:
       "committed at the release cutoff, inside its capture window, before any TIC is "
       "extracted).** The evidence is the witnessed bracket; `t_obs_release` is a required "
       "supporting condition only. A count is *checked* as in the table above, and every count "
-      "query keeps its exact request, URL, raw response, UTC times and SHA-256; a failed or "
+      "query keeps its exact request, URL, raw response (every byte received, read by "
+      "`runner19.read_body`, a failed read's bytes and an HTTP error's body included; Codex lock "
+      "round 11, finding 4), UTC times and SHA-256; a failed or "
       "unchecked query is no evidence either way. An *observation* is one round's two counts for "
       "a sector, both checked with usable times: **zero** when both are zero, **public** when the "
       "`PUBLIC` one is above zero and the unfiltered one not below it. The count steps are read in "
@@ -441,9 +443,11 @@ def main() -> int:
       "each priority sector, the step sends `runner19.tap_release_query` (one aggregate query, no "
       f"rights filter) to MAST's CAOM TAP service (`{r.TAP_URL}`; `tap_release_url`, up to "
       f"{r.CAPTURE_ATTEMPTS} attempts as for every capture) and keeps the answer's raw text with "
-      "URL, UTC times, status and SHA-256. `tap_get` reads the body to its end within the "
-      f"transfer deadline and at most {r.TAP_BYTES_BOUND:,} bytes, and refuses a declared "
-      "Content-Length that differs from the bytes received (Codex lock round 9, finding 2); the "
+      "URL, UTC times, status and SHA-256; every attempt, a failed one included, keeps the bytes "
+      "it received as base64 with their SHA-256 (finding 4). `tap_get` reads the body to its end "
+      f"within the transfer deadline and at most {r.TAP_BYTES_BOUND:,} bytes, and refuses a "
+      "declared Content-Length that is not ASCII digits or differs from the bytes received "
+      "(Codex lock round 9, finding 2; leading zeros allowed, round 11, finding 5); the "
       f"body is whole only if `tap_release_of` parses it: exactly the header `{r.TAP_HEADER}` and "
       "one row, each ended by CRLF, two non-negative integers of ASCII digits (the rows `n` and "
       "the rows with a `t_obs_release`, `n_dated`, never above `n`) and, when `n_dated` is above "
@@ -454,8 +458,10 @@ def main() -> int:
       "earliest `t_obs_release` (MJD converted at 1858-11-17T00:00Z plus the days, read as UTC) "
       "strictly after the lock timestamp. That date is not compared with the counts' times (a "
       "nominal date can precede the first load: amendment 1, limit 3). The declared definition "
-      f"(`runner19.RELEASE_EVIDENCE`): \"{r.RELEASE_EVIDENCE}\" Listed in the locked index, or no "
-      "checked pre-lock zero: **not eligible**. A first public count without a consistent, timed "
+      f"(`runner19.RELEASE_EVIDENCE`): \"{r.RELEASE_EVIDENCE}\" Listed in the locked index: **not "
+      "eligible**. No checked pre-lock zero: **unresolved** (Codex lock round 11, finding 3). "
+      "The bracket's zero is the latest qualifying zero observation pushed before the public "
+      "request (finding 1). A first public count without a consistent, timed "
       "pair or its witnesses, no qualifying zero before it, any checked count above zero (with or "
       "without the filter) that precedes a zero observation (visibility that is not monotonic), "
       "no public count by the cutoff, no checked release query or a failed supporting condition, "
@@ -856,9 +862,11 @@ def main() -> int:
     w("")
     w("For the maintainer at the lock approval; none is decided here:")
     w("")
-    w("The sectors and cutoffs are set by ELIG-V0519 item 2. The interval between the pre-lock "
-      "zero count and the lock is bounded by a qualifying post-lock zero count (section 4); the "
-      "first post-lock count alone does not cover it (Codex lock round 7, Q4).")  # fmt: skip
+    w("The sectors and cutoffs are set by ELIG-V0519 item 2. A qualifying post-lock zero supplies "
+      "the bracket's lower boundary (section 4). Using it to rule out earlier visibility assumes "
+      "monotonic visibility, as declared in pool rule amendment 1 §4.1; the first post-lock count "
+      "alone does not cover the interval from the pre-lock zero to the lock (Codex lock round 7, "
+      "Q4).")  # fmt: skip
     w("")
     w("1. **Adoption of pool rule amendment 1 and charter amendment 1 (AMENDPREP-V0519; section "
       "1e).** Section 4's eligibility is amendment 1's §3: the witnessed bracket dates the "
