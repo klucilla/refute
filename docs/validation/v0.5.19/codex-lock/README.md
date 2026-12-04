@@ -30,6 +30,7 @@ resume round 1's thread. Round 3 is the last round the block allows for the lock
 | 16 (budget 21; block DM) | `ee72b18d6f8b5e6202366f6ffc894d9446896615` | [`prompt-r16.md`](prompt-r16.md), 7,151 bytes, SHA-256 `d4d0310031b2910d2dc2d420ee7aac97c845506220f27151ff40384c8f8124e7` | [`answer-r16.md`](answer-r16.md), 5,808 bytes, SHA-256 `62e7d97efd64f438001a780e3b20bd4d8ec2631d44fcc950f9f53f2f56ef7f7f` | `NOT_APPROVABLE`, `TEXTS: SOUND`, `RUNNER: NOT_READY`, `Q1: NO`, `Q2`: E1, E4, E5 acceptable, E2, E3 not, `Q3`: no defect in the adopted texts (2 blocking, applied) |
 | 17 (budget 22; block DM) | `6cd8f1d8c0826de891b235c74093e24414a7165b` | [`prompt-r17.md`](prompt-r17.md), 3,292 bytes, SHA-256 `e6aa8a73fbadebf2129d62d0789da45a078fc932353fc188f3d7be022bcc255a` | [`answer-r17.md`](answer-r17.md), 5,751 bytes, SHA-256 `ea9b6faee5881fd53ff1d4ea13c24036ca54ae6555d2a7b7e18330ac11490d21` | `NOT_APPROVABLE`, `TEXTS: SOUND`, `RUNNER: NOT_READY`, `Q1: NO`, `Q2: YES` (4 blocking, applied) |
 | 18 (budget 23; block DM; the last ADOPT2-V0519 allows) | `a40bec6a39afcab04fad2af42ebfca1ba52ad183` | [`prompt-r18.md`](prompt-r18.md), 4,907 bytes, SHA-256 `7ae67da6f94e8e99317fa84d8cc1b66be43316ae696745679ea61541c2447579` | [`answer-r18.md`](answer-r18.md), 3,125 bytes, SHA-256 `899dc476049ac25579184488e747ef32c9dea98d004ce763810a9cfd5599d4ac` | `APPROVABLE`, `TEXTS: SOUND`, `RUNNER: READY`, `Q1: YES`, `Q2`: E6 to E9 acceptable, `Q3`: no further blocker (0 blocking, 1 non-blocking applied) |
+| 19 (budget 24; block DN) | `08b356c7034791b5afef621c7787653cf7e98a36` | [`prompt-r19.md`](prompt-r19.md), 6,663 bytes, SHA-256 `4843bb82d2075f202bb79cbfb7ebf82ff3d4be7997aa2d490814486a215fcc5b` | [`answer-r19.md`](answer-r19.md), 13,744 bytes, SHA-256 `646c3074f1411f50e5e8a4bea6dff6a7280d1d37f2c231e03a427b37ab8014a9` | `NOT_APPROVABLE`, `INPUTS: DEFECT`, `BUILD: NOT_READY`, `Q1: NO`, `Q2`: E10 maintainer decision, E11 to E13 not acceptable, E14 acceptable, `Q3`: partly, `Q4: YES` (7 blocking, applied) |
 
 Thread `01a23ca0-ace9-79f0-ba89-302e5a3ce1f9` (new in round 1, resumed in every later round). Usage as
 each run reports it (a resumed run reports the thread's running total): round 1, 997,420 input
@@ -46,7 +47,8 @@ reasoning); round 13, 23,310,932 (21,412,736 cached), 100,479 output (39,414 rea
 24,825,794 (22,905,216 cached), 107,877 output (42,572 reasoning); round 15, 26,777,456
 (24,830,208 cached), 115,982 output (46,758 reasoning); round 16, 29,972,469 (27,978,496 cached),
 127,206 output (52,799 reasoning); round 17, 32,070,429 (30,059,520 cached), 136,031 output
-(57,731 reasoning); round 18, 34,280,739 (32,256,000 cached), 143,222 output (61,321 reasoning).
+(57,731 reasoning); round 18, 34,280,739 (32,256,000 cached), 143,222 output (61,321 reasoning);
+round 19, 37,966,252 (35,512,192 cached), 153,853 output (66,514 reasoning).
 
 The answers' file links name the review checkout or the main folder; the files are the same as in
 the commits named above.
@@ -395,3 +397,26 @@ under the declared single-runner operating conditions; `Q3`: no further runner o
 commit and the inputs of the draft's section 10). No blocking finding. Its one non-blocking
 finding (class (d), hardening: when a foreign push is detected) is applied verbatim to the
 draft's section 4; `runner19.py` is unchanged after `a40bec6a`.
+
+## Block DN: the lock inputs (rounds 19 and 20, budget 24 and 25)
+
+Block DN (PREPLOCK-V0519) allows at most two rounds, budget 24 and 25 of 30. Round 19 reviewed
+the lock-input tools and the draft at `08b356c7` and answered `NOT_APPROVABLE`, `INPUTS: DEFECT`,
+`BUILD: NOT_READY` with seven blocking findings, all applied in the commit after it. Each case it
+names is reproduced by a synthetic test in `tests/test_v0519_lock_build.py` (round 19, finding n).
+`runner19.py`, `harness19.py`, its pinned files, `src/` and `exposed_tics.py` are unchanged.
+
+| Finding | Class | Change |
+| --- | --- | --- |
+| 1 | (a), (b) | a resumed scan is bound to the folders' state: each shard records its listing's digest (names, sizes, modification times, subfolders) before and after its scan; `merge` takes the plan and every listing again and stops on a difference; a superset must carry its merged scan's root, listing digest and unread-file digest (`build_lock.check_superset`, also in `draft_inputs`) |
+| 2 | (a) | CSV and TSV through one `csv.reader` over the whole stream (quoted fields across lines); a byte-order mark is read before the name (UTF-16 decoded, then read by its name's rule); a JSON member that does not parse gets every integer; PDF hex strings of the file and of its streams, and a filter other than Flate, DCT or JPX is residual; integers of any length, and JSON's `0`-`9` escapes; a FITS file whose name gives a TIC is also read by content (`also_read`) |
+| 3 | (a) | no object is skipped as already read elsewhere: each git object store is read once (deduplicated by its common directory, this repository's own included), Zenodo zip members are all read; temporary repositories and bundle files are private (`mkdtemp`, `mkstemp`) |
+| 4 | (a) | the secret rule runs on the path and its resolved path before any read, hash, extraction or download: in `scan_shard` (listed as not opened), in `one_file`, for git blobs (a secret-named path's blob is never requested) and for Zenodo keys (never downloaded) |
+| 5 | (a) | bounds are never read from a name: `structured` bounds (disk images, native software, images and fonts, installed package files, the v0.5.12 demo) are attached only by the reader that verified them, as `{member, bound, evidence}`; package files need the RECORD's SHA-256 and a pin in the environment's `uv.lock`, tracked and unmodified in its git checkout; the population cases are read (their metadata holds the case's TIC; the array sizes must close the file); `.pyc`, git indexes and pack indexes are read for tokens; the bounds `synthetic-population` and `git-metadata` are gone |
+| 6 | (b) | the TESS-EBs link must equal the stored page record's one link, the catalogue must be answered from it (no redirect); TOI and EB tables are read strictly (one identifier header, every row as wide as the header) |
+| 7 | (b), (c) | the state folder must be `.cache/v0519-lockbuild*`, new or a resume of the same approved parent; every input is staged and checked (git storage, the runner's own functions) before anything is written; `origin/main` is fetched and the preflight repeated just before installing; `verify --lock-commit` checks a lock commit's parent and bytes |
+
+Not applied (maintainer decisions, listed in the draft's section 10): E10 (the lock inputs'
+size against the 5 MB rule), the image-pixel and native-code limits of the verified bounds, the
+path bounds of the v0.3 ML reproductions and the v0.5.2 plasmode shards, the secret files never
+opened, and the label of section 5a (round 19's longer wording is shown beside it).

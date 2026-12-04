@@ -8,7 +8,10 @@ zero-count source, already committed) and one disposition record per exposure ga
 
 1. **Preflight.** ``HEAD`` is the approved commit (40 hex), equal to ``origin/main``; the working
    tree is clean (``git status --porcelain --untracked-files=all`` is empty); no lock input exists
-   yet (a lock input is never overwritten).
+   yet (a lock input is never overwritten). The state folder is the build's own (``own_state``:
+   ``.cache/v0519-lockbuild*``, new, or a resume of this same approved parent); it is the only
+   folder excluded from the scan. A resumed scan is checked against the folders as they are now
+   (``scan_shards.merge``), and each superset against its merged scan (``check_superset``).
 2. **Scan** (before anything is fetched). The content scan of ``exposed_tics.py`` over the Drive
    archive and ``.cache``, sharded and resumable (``scan_shards``), the build's own state folder
    excluded (its files are this build's outputs: a later scan would read them as exposure); then
@@ -23,19 +26,24 @@ zero-count source, already committed) and one disposition record per exposure ga
    or an unreadable file stops. ``kind`` is ``superset`` when nothing residual remains, else
    ``bounded`` with each bound's reason and evidence.
 4. **Fetch** (after the scan). The DRN index, the target-lists index, the ExoFOP TOI table and
-   the TESS-EBs v1.0 catalogue (its one link on the HLSP page whose name matches ``EB_HREF``; zero
-   or several stop): each retrieved twice, the two byte-identical, HTTP 200, a declared
+   the TESS-EBs v1.0 catalogue: each retrieved twice, the two byte-identical, HTTP 200, a declared
    Content-Length (when the server declares one) equal to the bytes, and each page closed by
-   ``</html>`` (the HLSP page is served chunked: ``sources/eb-page-2026-12-04.json``; its text
-   names the v1.0 file ``..._lcf_...`` and its one link reads ``..._lcf-ffi_...``). Every TOI
-   ``TIC ID`` and every EB ``tess_id`` must pass
-   ``harness19.canonical_tic``; one that does not stops (never skipped).
-5. **Write and check.** Each file is written, read back (same bytes) and hashed; git must store
-   it unchanged (``git hash-object --path`` equal to ``--no-filters``). Then the runner's own
-   checks: ``runner19.drn_sectors`` (a complete capture), ``runner19.exposure_exclusions`` (the
-   inventory, every disposition record and its SHA-256) and the TOI and EB lists as
-   ``runner19.step_frame`` reads them. A build record lists every written file's SHA-256 and every
-   retrieval.
+   ``</html>``. The catalogue's link is the HLSP page's one link that ``EB_HREF`` matches, and it
+   must equal exactly the one the stored page record holds (``EB_RECORD``:
+   ``..._lcf-ffi_...`` on ``archive.stsci.edu/hlsps/tess-ebs/``; the page's text also names
+   ``..._lcf_...``, which it does not link); the catalogue must be answered from that URL itself
+   (no redirect). Each table is read strictly (``column_tics``): exactly one header cell ``TIC
+   ID`` (TOI) or ``tess_id`` (EB), every row as wide as the header, every value through
+   ``harness19.canonical_tic``; any other table stops (no row is skipped).
+5. **Stage, check, install.** Every file is first staged in memory; git must store each unchanged
+   (``git hash-object --path`` equal to ``--no-filters``); the runner's own checks run on the
+   staged bytes: ``runner19.drn_sectors`` (a complete capture), ``runner19.list_versions``,
+   ``runner19.exposure_exclusions`` (the inventory, every disposition record and its SHA-256) and
+   the TOI and EB lists. Then ``origin/main`` is fetched again and the preflight repeated (the
+   parent, a clean tree, no lock input); only then is each file written and read back. A build
+   record lists every file's SHA-256 and every retrieval. ``verify --lock-commit <sha>`` checks a
+   lock commit: its one parent is the record's ``lock_parent`` and every recorded file is in it
+   with the recorded bytes.
 
 The raw TOI and EB tables stay in the state folder under their SHA-256 (``.cache``; archived to
 the Drive by the repository's rule); only TIC numbers enter the lock.
@@ -43,6 +51,7 @@ the Drive by the repository's rule); only TIC numbers enter the lock.
     python build_lock.py build --approved-parent <sha> [--workers 2] [--minutes 25]
                          [--state .cache/v0519-lockbuild] [--expect <root>=<sha256>]...
     python build_lock.py preflight --approved-parent <sha>
+    python build_lock.py verify --lock-commit <sha>
 """
 
 from __future__ import annotations
@@ -83,6 +92,9 @@ EB_PAGE = "https://archive.stsci.edu/hlsp/tess-ebs"
 EB_HREF = re.compile(
     r"""href=["']([^"']*hlsp_tess-ebs_tess_lcf[^"'/]*_s0001-s0026_tess_v1\.0_cat\.csv)["']""", re.I
 )
+EB_RECORD = f"{LOCK_REL}/sources/eb-page-2026-12-04.json"  # the link it records is the only one
+EB_PREFIX = "https://archive.stsci.edu/hlsps/tess-ebs/"
+STATE_PREFIX = "v0519-lockbuild"
 TOI_COLUMN, EB_COLUMN = "TIC ID", "tess_id"
 UA = {"User-Agent": "refute-capture"}
 BOUND = 200_000_000
@@ -163,14 +175,15 @@ def scan(root_dir: str, state: Path, workers: int, minutes: float, exclude: list
 # --- 3. dispositions -----------------------------------------------------------------------------
 
 
-def bounds_of(residual: list[str]) -> tuple[str, list[dict]]:
-    """The kind and the evidence of a residual list: every member under a declared bound."""
+def bounds_of(residual: list) -> tuple[str, list[dict]]:
+    """The kind and the evidence of a residual list: every member under a declared bound (a name,
+    or a bound a reader verified: ``gap_superset.classify``)."""
     by: dict[str, int] = {}
     unbound = []
     for x in residual:
-        b = gs.bound_of(x)
+        member, b = gs.classify(x)
         if b is None:
-            unbound.append(x)
+            unbound.append(member)
         else:
             by[b] = by.get(b, 0) + 1
     if unbound:
@@ -233,27 +246,31 @@ def dump(obj) -> bytes:
 
 
 def fetch(url: str) -> tuple[bytes, dict]:
-    """One GET: HTTP 200, at most BOUND bytes, a declared Content-Length equal to the bytes."""
+    """One GET: HTTP 200, at most BOUND bytes, a declared Content-Length equal to the bytes; the
+    URL finally answered (after any redirect) is recorded."""
     t0 = utc()
     req = urllib.request.Request(url, headers=UA)  # noqa: S310
     with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
         status, declared = resp.status, resp.headers.get("Content-Length")
+        final = resp.geturl()
         data = resp.read(BOUND + 1)
-    return data, {"url": url, "start_utc": t0, "end_utc": utc(), "status": status,
-                  "declared": None if declared is None else int(declared), "bytes": len(data),
-                  "sha256": sha(data)}  # fmt: skip
+    return data, {"url": url, "final_url": final, "start_utc": t0, "end_utc": utc(),
+                  "status": status, "declared": None if declared is None else int(declared),
+                  "bytes": len(data), "sha256": sha(data)}  # fmt: skip
 
 
-def twice(url: str, getter: Callable[[str], tuple[bytes, dict]], *,
-          html: bool = False) -> tuple[bytes, list[dict]]:  # fmt: skip
+def twice(url: str, getter: Callable[[str], tuple[bytes, dict]], *, html: bool = False,
+          same_url: bool = False) -> tuple[bytes, list[dict]]:  # fmt: skip
     """Two retrievals, byte-identical, each HTTP 200 within BOUND. A declared Content-Length must
     equal the bytes; a server that declares none (chunked) shows completeness only by the two
-    identical retrievals, and a page (``html``) must also close with ``</html>``. Anything else
-    stops."""
+    identical retrievals, and a page (``html``) must also close with ``</html>``. With
+    ``same_url`` the answer must come from ``url`` itself (no redirect). Anything else stops."""
     got = [getter(url) for _ in range(2)]
     for data, rec in got:
         if rec.get("status") != 200 or len(data) > BOUND:
             raise Stop(f"{url}: HTTP {rec.get('status')}, {len(data)} bytes")
+        if same_url and rec.get("final_url") != url:
+            raise Stop(f"{url}: answered from {rec.get('final_url')}")
         if rec.get("declared") is not None and rec["declared"] != len(data):
             raise Stop(f"{url}: declared Content-Length {rec['declared']} is not {len(data)}")
         if html and b"</html>" not in data.lower():
@@ -264,50 +281,115 @@ def twice(url: str, getter: Callable[[str], tuple[bytes, dict]], *,
 
 
 def column_tics(data: bytes, column: str, canonical: Callable) -> tuple[list[int], int]:
-    """Every value of ``column`` (lines starting with ``#`` skipped) as a TIC; any failure stops."""
+    """Every value of ``column`` as a TIC, strictly: lines starting with ``#`` skipped, exactly one
+    header cell equal to ``column``, every row as wide as the header, every value a TIC (one that
+    is not stops; none is skipped)."""
     lines = [ln for ln in data.decode("utf-8-sig").splitlines() if not ln.startswith("#")]
-    rows = list(csv.DictReader(lines))
-    if not rows or column not in rows[0]:
-        raise Stop(f"no {column!r} column")
+    rows = list(csv.reader(lines))
+    if not rows:
+        raise Stop("an empty table")
+    header, body = rows[0], rows[1:]
+    if [c.strip() for c in header].count(column) != 1:
+        raise Stop(f"the header holds {column!r} {header.count(column)} times, not once")
+    j = [c.strip() for c in header].index(column)
     out = set()
-    for i, row in enumerate(rows):
+    for i, row in enumerate(body):
+        if len(row) != len(header):
+            raise Stop(f"row {i + 1}: {len(row)} cells, the header has {len(header)}")
         try:
-            out.add(canonical(row[column]))
+            out.add(canonical(row[j]))
         except (ValueError, TypeError) as exc:
-            raise Stop(f"row {i + 1}: {column} {row[column]!r} is not a TIC") from exc
-    return sorted(out), len(rows)
+            raise Stop(f"row {i + 1}: {column} {row[j]!r} is not a TIC") from exc
+    if not body:
+        raise Stop("a table with no row")
+    return sorted(out), len(body)
 
 
-def eb_link(page: bytes) -> str:
+def recorded_eb_url() -> str:
+    """The one TESS-EBs v1.0 link the stored HLSP page record holds (``sources``)."""
+    rec = json.loads((ROOT / EB_RECORD).read_text(encoding="utf-8"))
+    links = rec["links_matching_eb_href"]
+    if len(links) != 1 or not links[0].startswith(EB_PREFIX):
+        raise Stop(f"{EB_RECORD}: not one MAST HTTPS link: {links}")
+    return links[0]
+
+
+def eb_link(page: bytes, recorded: str | None = None) -> str:
+    """The page's one link that ``EB_HREF`` matches; it must be the recorded one, exactly."""
     hrefs = sorted(set(EB_HREF.findall(page.decode("utf-8", "replace"))))
     if len(hrefs) != 1:
         raise Stop(f"the HLSP page links {len(hrefs)} TESS-EBs v1.0 catalogues: {hrefs}")
-    return urllib.parse.urljoin(EB_PAGE, hrefs[0])
+    url = urllib.parse.urljoin(EB_PAGE, hrefs[0])
+    want = recorded or recorded_eb_url()
+    if url != want:
+        raise Stop(f"the HLSP page links {url}, not the recorded {want}")
+    return url
 
 
-# --- 5. write and check --------------------------------------------------------------------------
+# --- 5. stage, check, install --------------------------------------------------------------------
 
 
-def write(root: Path, rel: str, data: bytes) -> str:
-    p = root / rel
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_bytes(data)
-    if p.read_bytes() != data:
-        raise Stop(f"{rel}: the bytes read back differ")
-    stored = git(root, "hash-object", f"--path={rel}", rel).strip()
-    plain = git(root, "hash-object", "--no-filters", rel).strip()
+def stage_check(root: Path, rel: str, data: bytes) -> str:
+    """A staged file: git must store it unchanged (``hash-object --path`` equal to
+    ``--no-filters``)."""
+    stored = subprocess.run(["git", "hash-object", f"--path={rel}", "--stdin"], cwd=root,  # noqa: S603, S607
+                            input=data, check=True, capture_output=True).stdout.strip()  # fmt: skip
+    plain = subprocess.run(["git", "hash-object", "--no-filters", "--stdin"], cwd=root,  # noqa: S603, S607
+                           input=data, check=True, capture_output=True).stdout.strip()  # fmt: skip
     if stored != plain:
         raise Stop(f"{rel}: git would store other bytes (a filter in .gitattributes)")
     return sha(data)
 
 
+def install(root: Path, staged: dict[str, bytes]) -> None:
+    """The staged files written, each read back (the same bytes)."""
+    for rel, data in staged.items():
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+        if p.read_bytes() != data:
+            raise Stop(f"{rel}: the bytes read back differ")
+
+
+def own_state(root: Path, state: Path, head: str) -> None:
+    """The build's own state folder: under ``.cache``, named ``v0519-lockbuild...``, new or holding
+    a ``build.json`` of this approved parent (a resume); anything else stops. Only this folder is
+    excluded from the scan."""
+    rp = (root / state).resolve() if not state.is_absolute() else state.resolve()
+    cache = (root / CACHE).resolve()
+    if rp.parent != cache or not rp.name.startswith(STATE_PREFIX):
+        raise Stop(f"the state folder must be .cache/{STATE_PREFIX}*: {state}")
+    mark = rp / "build.json"
+    want = {"schema": SCHEMA, "lock_parent": head}
+    if rp.exists():
+        if not mark.is_file() or json.loads(mark.read_text(encoding="utf-8")) != want:
+            raise Stop(f"{state} exists and is not this build's state for {head}")
+        return
+    rp.mkdir()
+    mark.write_text(json.dumps(want) + "\n", encoding="utf-8", newline="\n")
+
+
+def check_superset(sup: dict, m: dict) -> None:
+    """A superset must be of this merged scan: its root, its listing and its unread files."""
+    rows = [*m["unread"], *m.get("also_read", [])]
+    want = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+    if (sup.get("root"), sup.get("listing"), sup.get("unread_sha256")) != (
+        m["root"],
+        m.get("listing"),
+        want,
+    ):
+        raise Stop(f"the superset of {m['root']} is not of its merged scan")
+
+
 def build(root: Path, approved: str, *, state: Path, workers: int, minutes: float,
           expect: dict[str, str], drive: str = DRIVE, getter=fetch, zenodo=None, runner=None,
-          et=None) -> dict:  # fmt: skip
-    """The whole build (steps 1 to 5). ``getter``, ``zenodo``, ``runner`` and ``et`` are
-    injectable (tests: synthetic answers, the real runner functions)."""
+          et=None, refresh=None, eb_url_recorded: str | None = None) -> dict:  # fmt: skip
+    """The whole build (steps 1 to 5). ``getter``, ``zenodo``, ``runner``, ``et``, ``refresh``
+    (``git fetch origin main``) and ``eb_url_recorded`` are injectable (tests: synthetic answers,
+    the real runner functions). Nothing is written to the repository before every check passed."""
     t0 = utc()
     head = preflight(root, approved)
+    own_state(root, state, head)
     excluded = [state.as_posix()]
     roots = {drive: state / "scan-drive", CACHE: state / "scan-cache"}
     merged = {}
@@ -326,26 +408,27 @@ def build(root: Path, approved: str, *, state: Path, workers: int, minutes: floa
         raise Stop("the inventory did not run on the approved parent")
     supersets = {}
     for rd, st in roots.items():
-        supersets[Path(rd).as_posix()] = gs.files(st / "merged.json", st / "superset.json",
-                                                  workers, state / "git-tmp")  # fmt: skip
+        sup = gs.files(st / "merged.json", st / "superset.json", workers, state / "git-tmp")
+        check_superset(sup, merged[Path(rd).as_posix()])
+        supersets[Path(rd).as_posix()] = sup
     try:
         zen = zenodo(root, state) if zenodo is not None else None
     except (ValueError, KeyError, OSError) as exc:
         raise Stop(f"the Zenodo records: {exc}") from exc
     ctx = {"root": root, "supersets": supersets, "zenodo": zen,
            "excluded": {Path(x).as_posix() for x in excluded}}  # fmt: skip
-    files: dict[str, str] = {}
+    staged: dict[str, bytes] = {}
     for i, g in enumerate(inv["gaps"]):
         rel = f"{DISPOSITIONS}/{i:04d}.json"
-        files[rel] = write(root, rel, dump(dispose(g, ctx)))
-        g["disposition"] = {"record": rel, "record_sha256": files[rel]}
+        staged[rel] = dump(dispose(g, ctx))
+        g["disposition"] = {"record": rel, "record_sha256": sha(staged[rel])}
     caps: dict[str, list[dict]] = {}
     drn, caps["drn"] = twice(DRN_URL, getter, html=True)
     tl, caps["target_lists_index"] = twice(TARGET_LISTS_URL, getter, html=True)
     toi_csv, caps["toi"] = twice(TOI_URL, getter)
     page, caps["eb_page"] = twice(EB_PAGE, getter, html=True)
-    eb_url = eb_link(page)
-    eb_csv, caps["ebs"] = twice(eb_url, getter)
+    eb_url = eb_link(page, eb_url_recorded)
+    eb_csv, caps["ebs"] = twice(eb_url, getter, same_url=True)
     r = runner
     if r is None:
         import runner19 as r  # noqa: PLC0415  (harness19 checks its pinned files at import)
@@ -358,53 +441,86 @@ def build(root: Path, approved: str, *, state: Path, workers: int, minutes: floa
         raise Stop("the DRN index capture is not complete")
     if not r.list_versions(tl):
         raise Stop("the target-lists index links no target list")
-    files[OUT["drn"]] = write(root, OUT["drn"], drn)
-    files[OUT["target_lists_index"]] = write(root, OUT["target_lists_index"], tl)
     toi = {"schema": "refute-v0519-toi-1", "labels": LABELS, "url": TOI_URL, "column": TOI_COLUMN,
            "retrievals": caps["toi"], "csv_sha256": sha(toi_csv), "rows": toi_rows,
            "tics": toi_tics}  # fmt: skip
     ebs = {"schema": "refute-v0519-ebs-1", "labels": LABELS, "page": EB_PAGE, "url": eb_url,
            "column": EB_COLUMN, "page_retrievals": caps["eb_page"], "retrievals": caps["ebs"],
            "csv_sha256": sha(eb_csv), "rows": eb_rows, "tics": eb_tics}  # fmt: skip
-    files[OUT["toi"]] = write(root, OUT["toi"], dump(toi))
-    files[OUT["ebs"]] = write(root, OUT["ebs"], dump(ebs))
-    files[OUT["exposed"]] = write(root, OUT["exposed"], dump(inv))
-    excl = r.exposure_exclusions(json.loads((root / OUT["exposed"]).read_bytes()), head,
-                                 lambda rel: (root / rel).read_bytes(),
-                                 lambda rel: git(root, "show", f"{head}:{rel}"),
-                                 et)  # fmt: skip
+    staged[OUT["drn"]] = drn
+    staged[OUT["target_lists_index"]] = tl
+    staged[OUT["toi"]] = dump(toi)
+    staged[OUT["ebs"]] = dump(ebs)
+    staged[OUT["exposed"]] = dump(inv)
+    files = {rel: stage_check(root, rel, data) for rel, data in staged.items()}
+
+    def read_lock(rel: str) -> bytes:
+        return staged[rel] if rel in staged else (root / rel).read_bytes()
+
+    excl = r.exposure_exclusions(json.loads(staged[OUT["exposed"]]), head, read_lock,
+                                 lambda rel: git(root, "show", f"{head}:{rel}"), et)  # fmt: skip
     for name in ("toi", "ebs"):
-        excl |= {r.h.canonical_tic(t) for t in json.loads((root / OUT[name]).read_bytes())["tics"]}
+        excl |= {r.h.canonical_tic(t) for t in json.loads(staged[OUT[name]])["tics"]}
+    (refresh or (lambda rt: git(rt, "fetch", "-q", "origin", "main")))(root)
+    if preflight(root, approved) != head:  # again, just before anything is written
+        raise Stop("the approved parent changed during the build")
     record = {"schema": SCHEMA, "labels": LABELS, "lock_parent": head, "start_utc": t0,
               "end_utc": utc(), "state": state.as_posix(), "excluded": sorted(ctx["excluded"]),
-              "scans": {rd: m["totals"] | {"digest": scan_digest(m), "gaps": len(m["gaps"]),
-                                           "tics": len(m["union"])} for rd, m in merged.items()},
+              "scans": {rd: m["totals"] | {"digest": scan_digest(m), "listing": m["listing"],
+                                           "gaps": len(m["gaps"]), "tics": len(m["union"])}
+                        for rd, m in merged.items()},
               "inventory": {"tics": len(inv["tics"]), "gaps": len(inv["gaps"]),
-                            "kinds": sorted({json.loads((root / g["disposition"]["record"])
-                                             .read_bytes())["kind"] for g in inv["gaps"]})},
+                            "kinds": sorted({json.loads(staged[g["disposition"]["record"]])["kind"]
+                                             for g in inv["gaps"]})},
               "retrievals": caps, "eb_url": eb_url, "excluded_tics": len(excl),
               "files": dict(sorted(files.items()))}  # fmt: skip
-    write(root, RECORD, dump(record))
+    staged[RECORD] = dump(record)
+    stage_check(root, RECORD, staged[RECORD])
+    install(root, staged)
     return record
+
+
+def verify(root: Path, lock: str) -> dict:
+    """A lock commit: its parent is the build record's ``lock_parent`` and every file the record
+    lists (and the record itself) is in it with the recorded SHA-256. Paths the commit changes
+    beyond those are listed."""
+    record = json.loads(git(root, "show", f"{lock}:{RECORD}"))
+    parents = git(root, "rev-list", "--parents", "-n", "1", lock).decode().split()[1:]
+    if parents != [record["lock_parent"]]:
+        raise Stop(f"{lock}: parents {parents}, not {record['lock_parent']}")
+    for rel, digest in record["files"].items():
+        if sha(git(root, "show", f"{lock}:{rel}")) != digest:
+            raise Stop(f"{lock}: {rel} is not the recorded bytes")
+    changed = set(git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", lock)
+                  .decode().split("\n")) - {""}  # fmt: skip
+    missing = sorted({*record["files"], RECORD} - changed)
+    if missing:
+        raise Stop(f"{lock}: does not add {missing[:3]}")
+    return {"lock": lock, "parent": parents[0], "files": len(record["files"]),
+            "other_paths": sorted(changed - {*record["files"], RECORD})}  # fmt: skip
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["build", "preflight"])
-    ap.add_argument("--approved-parent", required=True)
+    ap.add_argument("cmd", choices=["build", "preflight", "verify"])
+    ap.add_argument("--approved-parent")
+    ap.add_argument("--lock-commit")
     ap.add_argument("--state", default=STATE)
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--minutes", type=float, default=25.0)
     ap.add_argument("--expect", action="append", default=[])
     a = ap.parse_args(argv)
     try:
+        if a.cmd == "verify":
+            print(json.dumps(verify(ROOT, a.lock_commit or "")))
+            return 0
         if a.cmd == "preflight":
-            print(preflight(ROOT, a.approved_parent))
+            print(preflight(ROOT, a.approved_parent or ""))
             return 0
         import zenodo_superset as zs  # noqa: PLC0415
 
         expect = dict(x.split("=", 1) for x in a.expect)
-        rec = build(ROOT, a.approved_parent, state=Path(a.state), workers=a.workers,
+        rec = build(ROOT, a.approved_parent or "", state=Path(a.state), workers=a.workers,
                     minutes=a.minutes, expect=expect,
                     zenodo=lambda root, st: zs.collect(st / "zenodo", root=root))  # fmt: skip
     except Stop as exc:

@@ -78,6 +78,7 @@ def main(argv: list[str] | None = None) -> int:
         pl = json.loads((Path(st) / "plan.json").read_text(encoding="utf-8"))
         rd = Path(m["root"]).as_posix()
         sup = json.loads(Path(sp).read_text(encoding="utf-8"))
+        bl.check_superset(sup, m)  # the superset of this very scan (root, listing, unread files)
         supersets[rd] = sup
         unread: dict[str, list[int]] = {}
         for _rel, k, size in m["unread"]:

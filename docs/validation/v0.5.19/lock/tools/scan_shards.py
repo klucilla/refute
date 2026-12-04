@@ -1,10 +1,19 @@
 """v0.5.19 block DN (#218, #224; PREPLOCK-V0519 item 2 (a)): the content scan of an off-repository
-root, sharded and resumable, with exactly the result of ``exposed_tics.scan_extra(root, False)``.
+root, sharded and resumable, with the result of ``exposed_tics.scan_extra(root, False)`` except
+that a secret-named file (``gap_superset.secret``) is never opened: ``scan_extra`` would read it
+when it is a small text file, here it is listed as unread (``SECRET_KIND``), its path's tokens
+kept. On a root with no secret-named file the two are equal.
 
 Labels: ``exploratory``, ``method_status: not_validated``. It reads only the project's own folders
 and keeps only TIC numbers, paths, sizes and hashes. ``exposed_tics.py`` (pinned by the lock) is
 imported, never edited: every file is read by its own ``tokens``, ``extract``, ``TEXT`` and
-``MAX_BYTES``, and the per-file steps below are those of its ``scan_extra``.
+``MAX_BYTES``, and the per-file steps below are those of its ``scan_extra``. A FITS file whose
+name gives a TIC is read by name here, as ``scan_extra`` does, and also listed (``also_read``) so
+that ``gap_superset`` reads its content.
+
+Resuming is bound to the folders' state: each shard records the digest of its listing (names,
+sizes, modification times, subfolders), taken before and after its scan; ``merge`` takes the plan
+again (``check_plan``) and every shard's listing again, and stops on any difference.
 
 - ``plan``: a names-only walk of the root splits it into shards in ``os.walk`` order: a folder
   whose subtree holds more than ``--split`` files becomes a shard of its own files followed by its
@@ -32,18 +41,25 @@ a later scan would otherwise read as exposure.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
+import sys
 import time
 import zipfile
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SCHEMA = "refute-v0519-scan-shards-1"
+sys.path.insert(0, str(HERE))
+
+from gap_superset import secret  # noqa: E402
+
+SCHEMA = "refute-v0519-scan-shards-2"
 FORBIDDEN = "seguran"
 EXCLUDED_SCOPE = "excluded from the scan: the lock build's own working state (never walked)"
+SECRET_KIND = "secret-named files (key material or credentials): not opened"
 
 
 def tool():
@@ -109,12 +125,42 @@ def plan(root: str, split: int, exclude: list[str] | tuple[str, ...] = ()) -> di
             "shards": [s | {"id": i} for i, s in enumerate(shards)]}  # fmt: skip
 
 
+def shard_listing(shard: dict) -> list:
+    """What a shard covers, names and metadata only (no content): each folder with its subfolder
+    names, each file with its size and modification time (or the error of its ``stat``)."""
+    out: list = []
+    walker = os.walk(shard["path"], onerror=lambda exc: out.append(["error", str(exc.filename)]))
+    steps = walker if shard["kind"] == "tree" else [next(walker, None)]
+    for step in steps:
+        if step is None:
+            continue
+        dirpath, dirs, files = step
+        out.append([Path(dirpath).as_posix(), sorted(dirs)])
+        for name in sorted(files):
+            p = Path(dirpath) / name
+            try:
+                st = p.stat()
+                out.append([p.as_posix(), st.st_size, st.st_mtime_ns])
+            except OSError as exc:
+                out.append([p.as_posix(), type(exc).__name__])
+    return out
+
+
+def digest(listing: list) -> str:
+    return hashlib.sha256(json.dumps(listing, sort_keys=True).encode("utf-8")).hexdigest()
+
+
 def scan_shard(shard: dict) -> dict:
-    """One shard, with ``scan_extra``'s per-file steps (``names_only`` false)."""
+    """One shard, with ``scan_extra``'s per-file steps (``names_only`` false), except that a
+    secret-named file (``gap_superset.secret``, on its path and its resolved path) is never
+    opened: it is listed as unread (``SECRET_KIND``). A FITS file whose name gives a TIC is also
+    listed (``also_read``) so that its content is read as well. The shard's listing is taken
+    before and after the scan; they must be equal, and ``merge`` checks it again."""
     et = tool()
     t0, c0 = time.time(), time.process_time()
+    before = digest(shard_listing(shard))
     events: list[dict] = []  # the gaps, in walk order
-    sources, unread, union, n, read_bytes = [], [], set(), 0, 0
+    sources, unread, also, union, n, read_bytes = [], [], [], set(), 0, 0
 
     def walk_error(exc: OSError) -> None:
         if FORBIDDEN in str(exc.filename or "").casefold():
@@ -139,7 +185,9 @@ def scan_shard(shard: dict) -> dict:
             suffix = p.suffix.lower()
             try:
                 size = p.stat().st_size
-                if suffix == ".zip":
+                if secret(rel) or secret(os.path.realpath(p)):
+                    unread.append([rel, SECRET_KIND, size])  # never opened
+                elif suffix == ".zip":
                     with zipfile.ZipFile(p) as z:
                         got |= et.tokens("\n".join(z.namelist()))
                     unread.append([rel, "zip members' content", size])
@@ -156,6 +204,8 @@ def scan_shard(shard: dict) -> dict:
                     unread.append([rel, f"binary files ({suffix or 'no suffix'})", size])
                 elif not got:
                     unread.append([rel, "FITS files whose name carries no TIC", size])
+                else:
+                    also.append([rel, "FITS files whose name carries a TIC", size])
             except (OSError, zipfile.BadZipFile) as exc:
                 events.append({"source": rel, "scope": f"unreadable: {type(exc).__name__}",
                                "bounded": False})  # fmt: skip
@@ -163,9 +213,12 @@ def scan_shard(shard: dict) -> dict:
                 union |= got
                 sources.append({"path": rel, "location": "off-repository",
                                 "distinct_tics": len(got)})  # fmt: skip
-    return {"schema": SCHEMA, "shard": shard, "n": n, "gaps": events, "sources": sources,
-            "union": sorted(union), "unread": unread, "read_bytes": read_bytes,
-            "wall_s": round(time.time() - t0, 3),
+    after = digest(shard_listing(shard))
+    if after != before:
+        raise ValueError(f"shard {shard.get('id')}: its listing changed during the scan")
+    return {"schema": SCHEMA, "shard": shard, "listing": after, "n": n, "gaps": events,
+            "sources": sources, "union": sorted(union), "unread": unread, "also_read": also,
+            "read_bytes": read_bytes, "wall_s": round(time.time() - t0, 3),
             "cpu_s": round(time.process_time() - c0, 3)}  # fmt: skip
 
 
@@ -199,19 +252,27 @@ def run(state: Path, workers: int, minutes: float) -> dict:
 
 
 def merge(state: Path) -> dict:
-    """``scan_extra(root, False)``'s answer from the finished shards, plus the unread files."""
+    """``scan_extra(root, False)``'s answer from the finished shards, plus the unread files. The
+    plan must be the root's current one (``check_plan``) and each shard's listing must equal the
+    one it was scanned on, taken again now (a resumed shard of a changed folder stops the merge)."""
     pl = json.loads((state / "plan.json").read_text(encoding="utf-8"))
+    check_plan(pl)
     root = Path(pl["root"])
-    sources, gaps, union, unread, n = [], [], set(), [], 0
+    sources, gaps, union, unread, also, n = [], [], set(), [], [], 0
     wall = cpu = read_bytes = 0.0
+    digests = []
     for s in pl["shards"]:
         r = json.loads((state / f"{s['id']:05d}.json").read_text(encoding="utf-8"))
         if r["shard"] != s:
             raise ValueError(f"shard {s['id']} is not the planned one")
+        if r.get("listing") != digest(shard_listing(s)):
+            raise ValueError(f"shard {s['id']}: its folder changed since it was scanned")
+        digests.append(r["listing"])
         sources += r["sources"]
         gaps += r["gaps"]
         union |= set(r["union"])
         unread += r["unread"]
+        also += r.get("also_read", [])
         n += r["n"]
         wall += r["wall_s"]
         cpu += r["cpu_s"]
@@ -230,10 +291,18 @@ def merge(state: Path) -> dict:
     if n == 0:
         gaps.append({"source": root.as_posix(), "bounded": False,
                      "scope": "no file listed: missing, empty or inaccessible"})  # fmt: skip
-    return {"schema": SCHEMA, "root": pl["root"], "sources": sources, "gaps": gaps,
-            "union": sorted(union), "n": n, "unread": unread,
+    return {"schema": SCHEMA, "root": pl["root"], "excluded": pl.get("excluded", []),
+            "listing": digest(digests), "sources": sources, "gaps": gaps,
+            "union": sorted(union), "n": n, "unread": unread, "also_read": also,
             "totals": {"shards": len(pl["shards"]), "files": n, "read_bytes": int(read_bytes),
                        "shard_wall_s": round(wall, 1), "shard_cpu_s": round(cpu, 1)}}  # fmt: skip
+
+
+def check_plan(pl: dict) -> None:
+    """The plan must be the one ``plan`` gives the root now (same shards, same exclusions)."""
+    again = plan(pl["root"], pl["split"], pl.get("excluded", []))
+    if again["shards"] != pl["shards"]:
+        raise ValueError(f"{pl['root']}: its folders changed since the plan")
 
 
 def inventory(out: str, states: list[Path], et=None) -> int:

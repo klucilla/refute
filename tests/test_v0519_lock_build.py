@@ -1,12 +1,14 @@
 """v0.5.19 block DN (#218, #224; PREPLOCK-V0519): the lock's input tools, on synthetic data only.
 
-``lock/tools/scan_shards.py`` must give exactly ``exposed_tics.scan_extra``'s answer and
-``exposed_tics.main``'s inventory, sharded and resumed; ``gap_superset.py`` never opens a secret
-and reads text by the history rule; ``zenodo_superset.collect`` reads every version and stops on
-an unread mention; ``build_lock.py`` builds the lock inputs that ``runner19`` reads (a real
-parent and lock commit), and stops on every difference it names. No network: every answer is
-synthetic; no real target list, product or catalogue. Labels: ``exploratory``,
-``method_status: not_validated``.
+``lock/tools/scan_shards.py`` must give ``exposed_tics.scan_extra``'s answer (on a root with no
+secret-named file) and ``exposed_tics.main``'s inventory, sharded and resumed, and stop when a
+folder changed since its shard was scanned; ``gap_superset.py`` never opens a secret, reads each
+format whole (or leaves it residual) and attaches a structured bound only where its reader
+verified it; ``zenodo_superset.collect`` reads every version and stops on an unread mention;
+``build_lock.py`` builds the lock inputs that ``runner19`` reads (a real parent and lock commit),
+and stops on every difference it names. The cases of Codex's lock round 19 are reproduced here.
+No network: every answer is synthetic; no real target list, product or catalogue. Labels:
+``exploratory``, ``method_status: not_validated``.
 """
 
 from __future__ import annotations
@@ -106,6 +108,45 @@ def test_shards_equal_serial_scan_extra(tmp_path: Path, split: int) -> None:
     kinds = {k for _r, k, _s in m["unread"]}
     assert kinds == {"zip members' content", "binary files (.png)", "binary files (no suffix)",
                      "FITS files whose name carries no TIC"}  # fmt: skip
+    assert m["also_read"] == [[(root / "d" / PRODUCT).as_posix(),
+                               "FITS files whose name carries a TIC", 11]]  # fmt: skip
+
+
+def test_merge_stops_when_a_folder_changed_since_its_shard(tmp_path: Path) -> None:
+    root = tmp_path / "extra"
+    make_tree(root)
+    st = tmp_path / "state"
+    sharded(root, st, 1)
+    ss.merge(st)  # unchanged: it merges
+    (root / "e" / "f" / "i.csv").write_bytes(b"tic_id\nTIC 1717\nTIC 1818\n")
+    with pytest.raises(ValueError, match="changed since it was scanned"):
+        ss.merge(st)
+    st2 = tmp_path / "state2"
+    sharded(root, st2, 1)
+    (root / "new" / "deeper").mkdir(parents=True)  # a folder the plan does not hold
+    (root / "new" / "deeper" / "x.txt").write_bytes(b"TIC 1919\n")
+    with pytest.raises(ValueError, match="changed since the plan"):
+        ss.merge(st2)
+
+
+def test_a_secret_is_never_opened_by_the_scan(tmp_path: Path, monkeypatch) -> None:
+    root = tmp_path / "extra"
+    make_tree(root)
+    (root / "keys").mkdir()
+    (root / "keys" / ".env").write_bytes(b"TIC 5555\n")
+    (root / "keys" / "notes.txt").write_bytes(b"TIC 5656\n")
+    real = Path.read_bytes
+
+    def guarded(self):
+        assert not gs.secret(str(self)), f"opened {self}"
+        return real(self)
+
+    monkeypatch.setattr(Path, "read_bytes", guarded)
+    st = tmp_path / "state"
+    sharded(root, st, 1)
+    m = ss.merge(st)
+    assert 5656 in m["union"] and 5555 not in m["union"]
+    assert [(root / "keys" / ".env").as_posix(), ss.SECRET_KIND, 9] in m["unread"]
 
 
 def test_run_resumes_and_skips_finished_shards(tmp_path: Path) -> None:
@@ -266,7 +307,103 @@ def test_text_of_no_rule_suffix_is_read_by_the_history_rule() -> None:
     assert {777, 8888} <= tics and res == []
     tics, res = gs.member_tics("blob.bin", b"\x00\x01TIC 31337")
     assert 31337 in tics and res == ["blob.bin"]
-    assert gs.all_integers(b"a 0042 b 1234567890123 c 77") == {42, 77}
+    assert gs.all_integers(b"a 0042 b 1234567890123 c 77") == {42, 1234567890123, 77}
+    assert 123 in gs.all_integers(b'{"tic": "\\u0031\\u0032\\u0033"}')  # JSON escapes
+
+
+def test_codex_r19_readers_drop_no_tic() -> None:
+    """Lock round 19, finding 2: each case read whole, or left residual."""
+    multiline = b'TIC ID,note\n"12345","a\nb"\n67890,x\n'
+    assert {12345, 67890} <= gs.member_tics("t.csv", multiline)[0]
+    tics, res = gs.member_tics("u.csv", "TIC ID,x\n24680,1\n".encode("utf-16"))
+    assert 24680 in tics and res == []
+    tics, res = gs.member_tics("m.json", b'{"tic": 13579, "x": [')  # malformed JSON member
+    assert 13579 in tics and res == []
+    hexed = b"%PDF-1.4\n1 0 obj<<>>\nBT <54494320313233343536> Tj ET\nendobj\n"  # TIC 123456
+    tics, res = gs.member_tics("p.pdf", hexed)
+    assert 123456 in tics and res == []
+    lzw = b"%PDF-1.4\n1 0 obj<</Length 3 /Filter /LZWDecode>>stream\nabc\nendstream endobj\n"
+    assert gs.member_tics("p.pdf", lzw)[1] == ["p.pdf"]
+    import base64  # noqa: PLC0415
+    import zlib  # noqa: PLC0415
+
+    a85 = base64.a85encode(zlib.compress(b"BT (TIC 97) Tj (8642) Tj ET")) + b"~>"
+    chained = (b"%PDF-1.4\n1 0 obj<</Filter [/ASCII85Decode /FlateDecode]>>stream\n" + a85
+               + b"\nendstream endobj\n")  # fmt: skip
+    tics, res = gs.member_tics("p.pdf", chained)
+    assert {97, 8642} <= tics and res == []
+    tics, res = gs.member_tics("x.rpc", b"not the bytes of the case\n")  # a tamper fixture
+    assert res == []
+    assert 1234567890123 in gs.member_tics("n.json", b'{"tic": 1234567890123}')[0]
+
+
+def rpc_case(meta: dict, body: bytes) -> bytes:
+    raw = json.dumps(meta).encode()
+    return gs.RPC_MAGIC + len(raw).to_bytes(8, "little") + raw + body
+
+
+def test_new_formats_are_read_or_bound_by_their_reader(tmp_path: Path, monkeypatch) -> None:
+    import zlib  # noqa: PLC0415
+
+    meta = {"target": "x", "tic": 314159, "arrays": [["flux", "<f8", [3]], ["ok", "|b1", [2]]]}
+    tics, res = gs.member_tics("c.rpc", rpc_case(meta, b"\0" * 26))
+    assert 314159 in tics and res == []
+    assert gs.member_tics("c.rpc", rpc_case(meta, b"\0" * 25))[1] == ["c.rpc"]  # sizes do not close
+    pyc = b"\x6f\x0d\r\n" + b"\0" * 12 + b"\xfa\x08TIC 2718"
+    tics, res = gs.member_tics("m.cpython-313.pyc", pyc)
+    assert 2718 in tics and res == []
+    chunk = b"Comment\0TIC 1618"
+    png = (b"\x89PNG\r\n\x1a\n" + len(chunk).to_bytes(4, "big") + b"tEXt" + chunk + b"\0" * 4
+           + b"\0\0\0\0IEND\xaeB`\x82")  # fmt: skip
+    tics, res = gs.member_tics("plot.png", png)
+    assert 1618 in tics and res == [{"member": "plot.png", "bound": "images-and-fonts",
+                                     "evidence": {"format": "PNG", "text_chunks": 1}}]  # fmt: skip
+    z = zlib.compress(b"TIC 1719")
+    ztxt = b"k\0\0" + z
+    png2 = png[:8] + len(ztxt).to_bytes(4, "big") + b"zTXt" + ztxt + b"\0" * 4
+    assert 1719 in gs.member_tics("p2.png", png2)[0]
+    idx2 = b"DIRC" + (2).to_bytes(4, "big") + b"\0" * 20 + b"TIC-3141/a.json\0"
+    tics, res = gs.member_tics("clone/.git/index", idx2)
+    assert 3141 in tics and res == []
+    idx4 = b"DIRC" + (4).to_bytes(4, "big") + b"\0" * 20
+    assert gs.member_tics("clone/.git/index", idx4)[1] == ["clone/.git/index"]
+    dll = b"MZ" + b"\0" * 100 + b"TIC 4444"
+    tics, res = gs.member_tics("lib/a.dll", dll)
+    assert 4444 in tics and gs.classify(res[0]) == ("lib/a.dll", "third-party-software")
+    tics, res = gs.member_tics("w.zip", zip_bytes({"in/a.dll": dll}))
+    assert gs.classify(res[0]) == ("w.zip!in/a.dll", "third-party-software")
+    monkeypatch.setattr(gs, "DEMO_BYTES", 64)
+    demo = tmp_path / "v0512" / "runs" / "demo__ab" / "out" / "retained.bin"
+    demo.parent.mkdir(parents=True)
+    demo.write_bytes(b"\x01\x00" * 32)
+    rec = gs.one_file((demo.as_posix(), "binary files (.bin)", 64, str(tmp_path / ".cache" / "t")))
+    assert gs.classify(rec["residual"][0])[1] == "v0512-demo-random"
+    other = tmp_path / "v0513" / "retained.bin"
+    other.parent.mkdir(parents=True)
+    other.write_bytes(b"\x01\x00" * 32)
+    rec = gs.one_file((other.as_posix(), "binary files (.bin)", 64, str(tmp_path / ".cache" / "t")))
+    assert gs.classify(rec["residual"][0])[1] is None
+
+
+def test_a_bound_is_never_read_from_a_name() -> None:
+    """Lock round 19, finding 5: a structured bound comes only from its reader."""
+    for b in gs.BOUNDS:
+        if b["match"].get("structured"):
+            assert gs.bound_of(f"x/{b['id']}.bin") is None
+            assert gs.bound_of(f"x/evil.bin [{b['id']}: ok]") is None
+    assert gs.classify({"member": "x", "bound": "no-such-bound"}) == ("x", None)
+
+
+def test_secret_blobs_and_zenodo_keys_are_never_opened(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(gs, "GIT_TMP", tmp_path / ".cache" / "git-tmp")
+    repo = small_repo(tmp_path)
+    (repo / "keys").mkdir()
+    (repo / "keys" / "id_rsa").write_bytes(b"TIC 7777 key\n")
+    git_run(repo, "add", "-A")
+    git_run(repo, "commit", "-q", "-m", "k")
+    tics, n, res = gs.git_repo_tics(str(repo / ".git"), "R")
+    assert 424242 in tics and 7777 not in tics and "R!keys/id_rsa" in res and n == 2
+    assert gs.common_dir(str(ROOT / ".git")) == (ROOT / ".git").resolve().as_posix()
 
 
 def git_run(cwd: Path, *args: str) -> bytes:
@@ -333,8 +470,7 @@ def test_formats_are_read_by_content_as_well_as_by_name(tmp_path: Path, monkeypa
     members = {f"clone/.git/objects/pack/{pack.name}": pack.read_bytes(),
                f"clone/.git/objects/pack/{idx.name}": idx.read_bytes()}  # fmt: skip
     tics, res = gs.member_tics("vm.tar", tar_bytes(members))
-    assert 424242 in tics and res == [f"vm.tar!clone/.git/objects/pack/{idx.name}"]
-    assert gs.bound_of(res[0]) == "git-metadata"
+    assert 424242 in tics and res == []  # the pack's index is read for tokens: no residual
     assert not list((tmp_path / ".cache" / "git-tmp").iterdir())  # read-only packs removed too
 
 
@@ -373,7 +509,8 @@ def test_declared_bounds_match_only_where_their_evidence_holds(tmp_path: Path) -
     vm = "K:/drive/arquivo-v0.3-selo/vm/vm-records.tar.gz!"
     assert gs.bound_of(vm + "papers/p230212465/work/source/model.pth") == "v0.3-ml-reproductions"
     assert gs.bound_of(vm + "papers/p999999999/work/source/model.pth") is None
-    assert gs.bound_of(vm + "measure/lra/clone/.git/index") == "git-metadata"
+    assert gs.bound_of(vm + "measure/lra/clone/.git/index") == "v0.3-ml-reproductions"
+    assert gs.bound_of("K:/drive/other/clone/.git/index") is None
     assert gs.bound_of("K:/drive/data/mnist/train-images.idx") is None
     ro = tmp_path / ".cache" / "t" / "x"
     ro.mkdir(parents=True)
@@ -381,44 +518,62 @@ def test_declared_bounds_match_only_where_their_evidence_holds(tmp_path: Path) -
     (ro / "f").chmod(0o444)
     gs.remove_tree(ro, tmp_path / ".cache" / "t")
     assert not ro.exists()
-    assert gs.same_repository(str(ROOT / ".git"))
-    assert not gs.same_repository(str(small_repo(tmp_path) / ".git"))
     demo = "K:/drive/cache-archive-2026-11-26-v0512-close/v0512/runs/demo__1bc307ef44d2/out/"
-    assert gs.bound_of(demo + "retained.bin") == "v0512-demo-random"
-    assert gs.bound_of("K:/drive/v0513/demo/retained.bin") is None
+    assert gs.bound_of(demo + "retained.bin") is None  # only one_file's size check binds it
     tb = ".cache/lock-compat/wt/tests/fixtures/tensorboard/tf1/events.out.tfevents.1"
     assert gs.bound_of(tb) == "v0.3-ml-reproductions"
 
 
-def test_package_files_are_bound_only_when_their_record_matches(tmp_path: Path) -> None:
+def test_package_files_are_bound_only_when_their_record_and_pin_match(tmp_path: Path) -> None:
     import base64  # noqa: PLC0415
 
-    site = tmp_path / "venv" / "Lib" / "site-packages"
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    git_run(proj, "init", "-q")
+    git_run(proj, "config", "user.email", "t@example.invalid")
+    git_run(proj, "config", "user.name", "t")
+    git_run(proj, "config", "core.autocrlf", "false")
+    lock = b'version = 1\n\n[[package]]\nname = "pkg"\nversion = "1.0"\n'
+    (proj / "uv.lock").write_bytes(lock)
+    git_run(proj, "add", "uv.lock")
+    git_run(proj, "commit", "-q", "-m", "lock")
+    (proj / ".venv").mkdir()
+    (proj / ".venv" / "pyvenv.cfg").write_text("home = x\n", encoding="utf-8")
+    site = proj / ".venv" / "Lib" / "site-packages"
     (site / "pkg" / "data").mkdir(parents=True)
     (site / "pkg-1.0.dist-info").mkdir()
     blobs = {
         name: b"\x00\x01" + name.encode() + b"\x00" * 20 for name in ("x.mat", "y.mat", "z.mat")
     }
+    blobs["w.tar"] = tar_bytes({"m.bin": b"\x00\x02 member"})  # its member is residual
     rows = []
     for name, data in blobs.items():
         (site / "pkg" / "data" / name).write_bytes(data)
-        digest = hashlib.sha256(data if name == "x.mat" else b"other").digest()
+        digest = hashlib.sha256(data if name in ("x.mat", "w.tar") else b"other").digest()
         b64 = base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
         if name != "z.mat":  # z is not listed; y is listed with another hash
             rows.append(f"pkg/data/{name},sha256={b64},{len(data)}")
     (site / "pkg-1.0.dist-info" / "RECORD").write_text("\n".join(rows) + "\n", encoding="utf-8")
-    gs.package_records.cache_clear()
     tmp = str(tmp_path / ".cache" / "gt")
-    got = {}
-    for name in blobs:
-        p = (site / "pkg" / "data" / name).as_posix()
-        rec = gs.one_file((p, "file", len(blobs[name]), tmp))
-        assert len(rec["residual"]) == 1, name
-        got[name] = (rec.get("package_record"), gs.bound_of(rec["residual"][0]))
-    assert got == {"x.mat": ("pkg-1.0.dist-info", "installed-package-files"),
-                   "y.mat": (None, None), "z.mat": (None, None)}  # fmt: skip
-    assert gs.bound_of(str(site / "pkg" / "data" / "x.mat") + gs.RECORD_OK) is None  # needs SITE
-    assert gs.bound_of((site / "pkg" / "data" / "x.mat").as_posix()) is None  # needs the check
+
+    def bounds() -> dict:
+        gs.venv_records.cache_clear()
+        gs.uv_pins.cache_clear()
+        got = {}
+        for name in blobs:
+            p = (site / "pkg" / "data" / name).as_posix()
+            rec = gs.one_file((p, "file", len(blobs[name]), tmp))
+            assert len(rec["residual"]) == 1, name
+            got[name] = gs.classify(rec["residual"][0])[1]
+        return got
+
+    assert bounds() == {"x.mat": "installed-package-files", "y.mat": None, "z.mat": None,
+                        "w.tar": "installed-package-files"}  # fmt: skip
+    (proj / "uv.lock").write_bytes(lock.replace(b"1.0", b"1.1"))  # modified: not authenticated
+    assert bounds()["x.mat"] is None
+    git_run(proj, "commit", "-q", "-am", "pin 1.1")  # tracked, but 1.0 is no longer pinned
+    assert bounds()["x.mat"] is None
+    assert gs.bound_of((site / "pkg" / "data" / "x.mat").as_posix()) is None  # never by name
 
 
 def test_profiles_and_thin_bundles_are_read(tmp_path: Path, monkeypatch) -> None:
@@ -460,10 +615,11 @@ def zenodo_api(files: dict[str, bytes], rid: int = RID, concept: int = CONCEPT) 
     return {zs.API.format(id=rid): page} | {f"https://z.invalid/{k}": b for k, b in files.items()}
 
 
-def answer(table: dict[str, bytes]):
+def answer(table: dict[str, bytes], final: dict[str, str] | None = None):
     def get(url: str):
         data = table[url]
-        return data, {"url": url, "status": 200, "declared": len(data), "bytes": len(data),
+        return data, {"url": url, "final_url": (final or {}).get(url, url), "status": 200,
+                      "declared": len(data), "bytes": len(data),
                       "sha256": hashlib.sha256(data).hexdigest()}  # fmt: skip
 
     return get
@@ -488,7 +644,8 @@ def test_zenodo_collect_reads_every_file_and_stops_on_an_unread_mention(tmp_path
     assert {31, 4141, 5151} <= set(out["tics"]) and out["unbound"] == []
     assert out["mentioned"] == [CONCEPT, RID]
     assert collect("store", zenodo_api(files))["tics"] == out["tics"]  # reused by its MD5
-    (repo / "README.md").write_text("zenodo.org/records/999999\n")
+    # Built in parts: the repository's own HEAD must not name a record that does not exist.
+    (repo / "README.md").write_text("zenodo.org/" + "records/" + "9" * 6 + "\n")
     git(repo, "commit", "-q", "-am", "y")
     with pytest.raises(ValueError, match="not read"):
         collect("store", zenodo_api(files))
@@ -496,6 +653,17 @@ def test_zenodo_collect_reads_every_file_and_stops_on_an_unread_mention(tmp_path
     bad["https://z.invalid/s.json"] = b"other bytes"
     with pytest.raises(ValueError, match="MD5"):
         collect("store2", bad)
+    git(repo, "commit", "-q", "--allow-empty", "-m", "z")
+    (repo / "README.md").write_text(f"zenodo.org/records/{RID}\n")
+    git(repo, "commit", "-q", "-am", "back")
+    keyed = zenodo_api(files | {"deploy/.env": b"TIC 6161"})
+    del keyed["https://z.invalid/deploy/.env"]  # a request for it fails (KeyError)
+    out = collect("store3", keyed)
+    assert 6161 not in out["tics"] and out["unbound"] == []
+    f = next(f for f in out["records"][0]["files"] if f["key"] == "deploy/.env")
+    assert f["method"] == "secret: not downloaded" and f["residual_bounds"] == {
+        "secrets-not-opened": 1
+    }
 
 
 # --- build_lock -------------------------------------------------------------------------------
@@ -608,11 +776,17 @@ def test_build_lock_round_trips_through_the_runner(tmp_path: Path, monkeypatch) 
     toi = json.loads(git(repo, "show", f"{lock}:{bl.OUT['toi']}"))
     ebs = json.loads(git(repo, "show", f"{lock}:{bl.OUT['ebs']}"))
     assert toi["tics"] == [9000001, 9000002] and ebs["tics"] == [9000003] and ebs["rows"] == 2
-    assert ebs["url"] == "https://archive.stsci.edu" + EB_LINK
+    assert ebs["url"] == "https://archive.stsci.edu" + EB_LINK == bl.recorded_eb_url()
     assert r.drn_sectors(git_bytes(repo, f"{lock}:{bl.OUT['drn']}")) is not None
     for rel, digest in rec["files"].items():
         assert hashlib.sha256(git_bytes(repo, f"{lock}:{rel}")).hexdigest() == digest
     assert set(rec["scans"]) == {(tmp_path / "drive").as_posix(), ".cache"}
+    v = bl.verify(repo, lock)
+    assert v["parent"] == parent and v["other_paths"] == []
+    (repo / bl.OUT["toi"]).write_text("{}", encoding="utf-8")
+    git(repo, "commit", "-q", "-am", "tampered")
+    with pytest.raises(bl.Stop, match="parents"):
+        bl.verify(repo, git(repo, "rev-parse", "HEAD"))
 
 
 def git_bytes(repo: Path, spec: str) -> bytes:
@@ -621,10 +795,16 @@ def git_bytes(repo: Path, spec: str) -> bytes:
 
 @pytest.mark.parametrize(("over", "match"), [
     ({bl.TOI_URL: b'"TIC ID"\n"12x"\n'}, "not a TIC"),
-    ({bl.TOI_URL: b'"TOI"\n"1.01"\n'}, "no 'TIC ID' column"),
+    ({bl.TOI_URL: b'"TOI"\n"1.01"\n'}, "not once"),
+    ({bl.TOI_URL: b'"TIC ID","TIC ID"\n"111","222"\n'}, "not once"),  # round 19, finding 6
+    ({bl.TOI_URL: b'"TOI","TIC ID"\n"1.01","9000001","extra"\n'}, "cells"),
     ({bl.EB_PAGE: (f'<html><a href="{EB_LINK}">a</a>'
                    f'<a href="{EB_LINK.replace("lcf-ffi", "lcf")}">b</a></html>').encode()},
      "links 2"),
+    ({bl.EB_PAGE: f'<html><a href="https://evil.invalid{EB_LINK}">a</a></html>'.encode()},
+     "not the recorded"),
+    ({bl.EB_PAGE: f'<html><a href="{EB_LINK.replace("lcf-ffi", "lcf")}">a</a></html>'.encode()},
+     "not the recorded"),
     ({bl.DRN_URL: b"<html>DRN 1 Sector 1</html>"}, "not complete"),
     ({bl.TARGET_LISTS_URL: b"<html></html>"}, "no target list"),
 ])  # fmt: skip
@@ -663,6 +843,46 @@ def test_build_lock_stops_when_two_retrievals_differ(tmp_path: Path, monkeypatch
 def test_build_lock_stops_on_an_unbound_residual(tmp_path: Path, monkeypatch) -> None:
     with pytest.raises(bl.Stop, match="under no bound"):
         run_build(tmp_path, monkeypatch, extra={".cache/blob.bin": b"\x00\x01\x02"})
+
+
+def test_build_lock_stops_on_a_redirected_catalogue(tmp_path: Path, monkeypatch) -> None:
+    url = "https://archive.stsci.edu" + EB_LINK
+    with pytest.raises(bl.Stop, match="answered from"):
+        run_build(tmp_path, monkeypatch, getter=answer(web(), {url: "https://evil.invalid/x"}))
+
+
+def test_build_lock_writes_nothing_before_its_checks(tmp_path: Path, monkeypatch) -> None:
+    """Lock round 19, finding 7: a stop after the dispositions leaves no lock input."""
+    with pytest.raises(bl.Stop):
+        run_build(tmp_path, monkeypatch, table=web(**{bl.TOI_URL: b'"TOI"\n"1.01"\n'}))
+    repo = tmp_path / "repo"
+    assert not (repo / bl.DISPOSITIONS).exists() and not (repo / bl.OUT["exposed"]).exists()
+
+
+def test_build_lock_state_folder_is_its_own(tmp_path: Path) -> None:
+    root = tmp_path / "r"
+    (root / ".cache").mkdir(parents=True)
+    head = "a" * 40
+    for bad in (Path(".cache/other"), Path("docs/v0519-lockbuild"), Path(".cache")):
+        with pytest.raises(bl.Stop, match="must be"):
+            bl.own_state(root, bad, head)
+    bl.own_state(root, Path(".cache/v0519-lockbuild"), head)
+    bl.own_state(root, Path(".cache/v0519-lockbuild"), head)  # a resume of the same parent
+    with pytest.raises(bl.Stop, match="not this build's state"):
+        bl.own_state(root, Path(".cache/v0519-lockbuild"), "b" * 40)
+    (root / ".cache" / "v0519-lockbuild-x").mkdir()
+    with pytest.raises(bl.Stop, match="not this build's state"):
+        bl.own_state(root, Path(".cache/v0519-lockbuild-x"), head)
+
+
+def test_a_superset_must_be_of_its_merged_scan() -> None:
+    m = {"root": "K:/d", "listing": "L", "unread": [["a", "k", 1]], "also_read": []}
+    rows = json.dumps([["a", "k", 1]], sort_keys=True).encode()
+    good = {"root": "K:/d", "listing": "L", "unread_sha256": hashlib.sha256(rows).hexdigest()}
+    bl.check_superset(good, m)
+    for k, v in (("root", "K:/e"), ("listing", "M"), ("unread_sha256", "0" * 64)):
+        with pytest.raises(bl.Stop, match="not of its merged scan"):
+            bl.check_superset(good | {k: v}, m)
 
 
 def test_build_lock_preflight_stops(tmp_path: Path, monkeypatch) -> None:

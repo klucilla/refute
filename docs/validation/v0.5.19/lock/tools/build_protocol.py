@@ -64,6 +64,18 @@ TOOLS = "docs/validation/v0.5.19/lock/tools"
 # PREPLOCK-V0519 item 2 (c): the one literal label of pool rule amendment 1 §4's six limits.
 LIMITS_LABEL = ("pool rule amendment 1 §4, limits 1-6: monotonic visibility assumed; public = the "
                 "API's view; dated only to the count bracket")  # fmt: skip
+CODEX_R19 = "docs/validation/v0.5.19/codex-lock/answer-r19.md"
+
+
+def codex_label() -> str:
+    """The label Codex lock round 19 proposed, read from its stored answer (never retyped)."""
+    text = (ROOT / CODEX_R19).read_text(encoding="utf-8")
+    lines = [ln for ln in text.splitlines() if "Replace the §5a label with “" in ln]
+    if len(lines) != 1:
+        raise SystemExit(f"refused: {CODEX_R19} has {len(lines)} label lines")
+    return lines[0].split("“", 1)[1].split("”", 1)[0]
+
+
 HASHED = [
     "docs/validation/v0.5.19/tools/harness19.py",
     *h.PINNED,
@@ -755,17 +767,33 @@ def main() -> int:
       "bound is adequate is judged at the lock approval. Numbers under a pool key are taken "
       "whatever they are: over-inclusion only removes stars from the frame.")  # fmt: skip
     w("   **The disposition rules** (`build_lock.dispose`; any other gap stops the lock build): a "
-      "file or blob that does not parse (JSON, JSONL lines): every run of 1 to 12 digits in it "
-      "(`gap_superset.all_integers`, a superset of every integer any rule reads); a root's unread "
-      "files and a binary history blob naming a TIC: `gap_superset`'s rules by format (containers "
-      "member by member, FITS headers and TIC-named table columns, NumPy arrays, pickles through a "
-      "restricted unpickler, git directories and bundles blob by blob, text above the size bound "
-      "streamed, other bytes for `TIC <n>` tokens and product names); the Zenodo records: "
-      "`zenodo_superset` on every file of every version; the lock build's own state folder: no "
-      "TIC (it holds only this build's outputs). Bytes that no rule reads are **residual** and must "
-      "fall under a declared bound (`gap_superset.BOUNDS`, each with its reason and evidence); a "
-      "residual under no bound stops the lock build. `kind` is `superset` when nothing residual "
-      "remains, else `bounded`.")  # fmt: skip
+      "file or blob that does not parse (JSON, JSONL lines): every run of digits in it, of any "
+      "length and with JSON's digit escapes (`gap_superset.all_integers`, a superset of every "
+      "integer any rule reads); a root's unread files (and the FITS files whose name gives a "
+      "TIC, read by content too) and a binary history blob naming a TIC: `gap_superset`'s rules "
+      "by format, a byte-order mark first (containers member by member; CSV through one reader "
+      "over the whole stream; FITS headers and TIC-named table columns; NumPy arrays; pickles "
+      "through a restricted unpickler; the population cases' metadata, their array sizes checked; "
+      "PDF digits, Flate streams and hex strings; `.pyc`, git and pack indexes for tokens; PNG "
+      "text chunks; git object stores, each read once, bundles and packs blob by blob; other "
+      "bytes for `TIC <n>` tokens and product names); the Zenodo records: `zenodo_superset` on "
+      "every file of every version; the lock build's own state folder: no TIC (it holds only "
+      "this build's outputs). A secret-named file (key material or credentials, by name and "
+      "folder) is never opened, hashed, extracted, requested from git or downloaded. Bytes that "
+      "no rule reads are **residual** and must fall under a declared bound "
+      "(`gap_superset.BOUNDS`, each with its reason and evidence); a bound marked structured "
+      "(disk images, native code, images and fonts, installed package files, the v0.5.12 demo) "
+      "is attached only by the reader that verified its condition, with that evidence, never from "
+      "a name; a residual under no bound stops the lock build. `kind` is `superset` when nothing "
+      "residual remains, else `bounded`.")  # fmt: skip
+    w("   **Correction to the draft of `08b356c7`** (Codex lock round 19, finding 5): its bound "
+      "`synthetic-population` left the v0.2.1 population cases (`.rpc`) unread, as synthetic; "
+      "their metadata names the case's target and TIC "
+      "(`docs/validation/v0.2.1/population-study.md`, amendment 1 b), so the bound was wrong. "
+      "They are read now, and the bounds `synthetic-population` and `git-metadata` are gone. The "
+      "earlier draft also read secret-named small text files in the content scan and requested "
+      "secret-named git blobs; the names-only report of what it opened is in the stop report of "
+      "block DN.")  # fmt: skip
     rt = exp["roots"]
     inv = exp["inventory"]
     dsp = exp["dispositions"]
@@ -826,7 +854,11 @@ def main() -> int:
       f"`{ebp['sha256']}`) names the file `{EB_FILE}` in its text "
       f"({', '.join(f'`{x}`' for x in ebp['names_in_page'])}) while its one matching link is "
       f"{', '.join(f'`{x}`' for x in ebp['links_matching_eb_href'])}; the lock build takes the "
-      "one link that `build_lock.EB_HREF` matches (zero or several stop) and records its URL.")  # fmt: skip
+      "one link that `build_lock.EB_HREF` matches (zero or several stop), which must equal "
+      "exactly the link that capture records, and the catalogue must be answered from that URL "
+      "itself (no redirect). The TOI and EB tables are read strictly: exactly one identifier "
+      "header, every row as wide as the header, every value a TIC; any other table stops the "
+      "lock build.")  # fmt: skip
     w("")
     w("Before the lock nothing of the TOI table or TESS-EBs is fetched; the draft above is the "
       "project's own. Every list is taken whole: over-inclusion only removes stars from the frame "
@@ -845,6 +877,12 @@ def main() -> int:
       "compared with `t_obs_release`; 4, a release after the lock can be lost; 5, resolution is "
       "the bracket's width; 6, before (b) only the pre-lock zero is known. The label relaxes no "
       "target and changes no verdict.")  # fmt: skip
+    w("")
+    w("Codex lock round 19 (`docs/validation/v0.5.19/codex-lock/answer-r19.md`, non-blocking, "
+      "class (d)) proposed a longer wording instead; the choice is the maintainer's at the lock "
+      "approval:")  # fmt: skip
+    w("")
+    w(f"> {codex_label()}")
     w("")
     w("## 6. L4, the runner (`docs/validation/v0.5.19/tools/runner19.py`, schema "
       f"`{r.SCHEMA}`)")  # fmt: skip
@@ -1169,21 +1207,33 @@ def main() -> int:
     w("3. **Exposure gaps (PREPLOCK-V0519 item 2 (a) and (b); section 1h).** The Drive archive and "
       "`.cache/` are now read by content (section 5), and every gap of the draft has a "
       f"disposition record (schema `{r.GAP_SCHEMA}`): {len(dsp['undisposed'])} gaps without one. "
-      "At the lock approval the maintainer judges whether the declared bounds "
-      "(`gap_superset.BOUNDS`) are adequate; the lock build applies the same rules and stops on a "
-      "gap or a residual they do not cover.")  # fmt: skip
+      "At the lock approval the maintainer decides, each on its own: (a) E10 of Codex lock round "
+      f"19: the lock inputs ({inv['bytes']:,} bytes of inventory and the disposition records, "
+      "section 5) enter git above the 5 MB rule for raw outputs, because `runner19` reads them "
+      "from the lock commit (moving them needs a runner change); an explicit exception, or not; "
+      "(b) whether the verified bounds are enough: image pixels and native machine code are not "
+      "read (their strings and text chunks are); package files rest on the installed RECORD and "
+      "a tracked `uv.lock` pin, not on the wheel fetched again; (c) the path bounds of the v0.3 "
+      "ML reproductions and the v0.5.2 plasmode shards (by archive path and producer, not by "
+      "content); (d) the secret-named files, never opened, so whether one holds a TIC is not "
+      "known (Codex lock round 19, E12); (e) the label of section 5a. The lock build applies the "
+      "same rules and stops on a gap or a residual they do not cover.")  # fmt: skip
     w("4. **At the lock** (`lock/tools/build_lock.py`, run after the maintainer's approval on the "
       "approved commit, which becomes the lock commit's parent): (1) preflight: `HEAD` is the "
-      "approved commit and `origin/main`, the tree is clean, no lock input exists; (2) the content "
-      "scan of the Drive archive and `.cache/` (its own state folder excluded and disposed) and "
+      "approved commit and `origin/main`, the tree is clean, no lock input exists, the state "
+      "folder is the build's own (`.cache/v0519-lockbuild*`, new or a resume of this parent); "
+      "(2) the content scan of the Drive archive and `.cache/` (its own state folder excluded "
+      "and disposed; a resumed shard checked against its folder as it is now) and "
       "`exposed_tics.main` on `HEAD`; (3) one disposition record per gap, under "
-      "`lock/dispositions/`; (4) the DRN index, the target-lists index, the ExoFOP TOI table, the "
-      "HLSP page and the TESS-EBs v1.0 catalogue, each retrieved twice and byte-identical, HTTP "
-      "200, a declared length (when given) equal to the bytes, a page closed by `</html>`; "
-      "(5) every file written, read back, hashed and stored by git unchanged, then "
-      "`runner19.drn_sectors`, `runner19.exposure_exclusions` and the TOI and EB lists as "
-      "`step_frame` reads them; a build record lists every SHA-256 and retrieval. Any difference "
-      "stops it with nothing committed. The limits label is section 5a. Then "
+      "`lock/dispositions/`, staged; (4) the DRN index, the target-lists index, the ExoFOP TOI "
+      "table, the HLSP page and the TESS-EBs v1.0 catalogue (the recorded link, no redirect), "
+      "each retrieved twice and byte-identical, HTTP 200, a declared length (when given) equal to "
+      "the bytes, a page closed by `</html>`, the tables read strictly; (5) every file staged and "
+      "checked (stored by git unchanged, `runner19.drn_sectors`, `runner19.exposure_exclusions` "
+      "and the TOI and EB lists on the staged bytes), then `origin/main` fetched and the preflight "
+      "repeated, and only then written and read back; a build record lists every SHA-256 and "
+      "retrieval; `build_lock.py verify --lock-commit <sha>` checks the lock commit's parent and "
+      "bytes. Any difference stops it with nothing written. The limits label is section 5a. Then "
       "`scripts/ci_evidence.py <sha> --level full` on the lock commit's parent, as before.")  # fmt: skip
     w("5. **Right after the lock push:** `runner19.py lock-record --lock-commit <sha>` writes the "
       "lock record and the first post-lock count (`count-001`), each committed and pushed, before "

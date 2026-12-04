@@ -5,8 +5,8 @@ exposure gap: every file of every Zenodo record of the project, read with the ru
 Labels: ``exploratory``, ``method_status: not_validated``. It reads only the project's own
 published records through Zenodo's public API (no token): each API answer is kept with its URL,
 UTC time and SHA-256; each file is downloaded, its MD5 checked against the record's checksum, and
-read by format; a member of an archive that is a blob of this repository's history (its git blob
-ID is in ``git cat-file --batch-all-objects``) was read by the history scan. The raw files stay
+read by format, whole (no member is skipped as already read elsewhere); a file whose key is
+secret-named (``gap_superset.secret``) is never downloaded or opened. The raw files stay
 under ``.cache`` (regenerable from Zenodo; a file already stored under its MD5 is reused); only TIC
 numbers, keys, sizes and hashes are kept.
 
@@ -24,13 +24,11 @@ import argparse
 import base64
 import datetime as dt
 import hashlib
-import io
 import json
 import re
 import subprocess
 import sys
 import urllib.request
-import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -69,11 +67,6 @@ def git(root: Path, *args: str) -> bytes:
     return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True).stdout  # noqa: S603, S607
 
 
-def history_blobs(root: Path) -> set[str]:
-    out = git(root, "cat-file", "--batch-all-objects", "--batch-check").decode()
-    return {ln.split()[0] for ln in out.splitlines() if ln.split()[1] == "blob"}
-
-
 def mentioned(root: Path) -> set[int]:
     """Every Zenodo record ID that a file of ``HEAD`` names (URL or DOI)."""
     try:
@@ -84,14 +77,11 @@ def mentioned(root: Path) -> set[int]:
     return {int(m) for m in MENTION.findall(out.decode("utf-8", "replace"))}
 
 
-def blob_id(data: bytes) -> str:
-    return hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False).hexdigest()
-
-
 def collect(store: Path, root: Path = ROOT, getter=fetch, seeds=SEEDS) -> dict:
-    """Every file of every version of the seeds' records, read; ValueError on any difference."""
+    """Every file of every version of the seeds' records, read; ValueError on any difference. A
+    secret-named file key is never downloaded or opened (residual under ``secrets-not-opened``);
+    every other file is read whole, whatever else holds the same bytes."""
     store.mkdir(parents=True, exist_ok=True)
-    known = history_blobs(root)
     captures, records, seen, concepts = [], [], set(), set()
     for seed in seeds:
         raw, cap = getter(API.format(id=seed))
@@ -110,6 +100,13 @@ def collect(store: Path, root: Path = ROOT, getter=fetch, seeds=SEEDS) -> dict:
             rec = {"id": hit["id"], "doi": hit.get("doi"), "conceptrecid": hit.get("conceptrecid"),
                    "version": hit["metadata"].get("version"), "files": []}  # fmt: skip
             for f in hit["files"]:
+                if gs.secret(f["key"]):  # checked before any download or open
+                    rec["files"].append({"key": f["key"], "size": f["size"],
+                                         "method": "secret: not downloaded",
+                                         "tics": sorted(gs.ET.tokens(f["key"])),
+                                         "residual": [f["key"]],
+                                         "residual_bounds": {"secrets-not-opened": 1}})  # fmt: skip
+                    continue
                 md5_want = f["checksum"].removeprefix("md5:")
                 kept = store / f"md5-{md5_want}"
                 if kept.is_file():
@@ -124,27 +121,13 @@ def collect(store: Path, root: Path = ROOT, getter=fetch, seeds=SEEDS) -> dict:
                     raise ValueError(f"{f['key']}: MD5 {md5} is not {f['checksum']}")
                 kept.write_bytes(data)
                 tics, residual = gs.member_tics(f["key"], data)
-                in_history = []
-                if f["key"].lower().endswith(".zip"):
-                    with zipfile.ZipFile(io.BytesIO(data)) as z:
-                        members = {i.filename: z.read(i) for i in z.infolist()
-                                   if not i.is_dir() and not gs.secret(i.filename)}  # fmt: skip
-                    left = []
-                    for res in residual:
-                        name = res.split("!", 1)[1] if "!" in res else res
-                        if name in members and blob_id(members[name]) in known:
-                            in_history.append(name)
-                        else:
-                            left.append(res)
-                    residual = left
                 bounds: dict[str, int] = {}
                 for x in residual:
-                    b = gs.bound_of(x)
+                    b = gs.classify(x)[1]
                     if b:
                         bounds[b] = bounds.get(b, 0) + 1
                 rec["files"].append({"key": f["key"], "size": f["size"], "md5": md5,
                                      "capture": fcap, "tics": sorted(tics),
-                                     "residual_in_history": len(in_history),
                                      "residual": residual,
                                      "residual_bounds": dict(sorted(bounds.items()))})  # fmt: skip
             records.append(rec)
@@ -157,7 +140,10 @@ def collect(store: Path, root: Path = ROOT, getter=fetch, seeds=SEEDS) -> dict:
     for rec in records:
         for f in rec["files"]:
             union |= set(f["tics"])
-            unbound += [f"{rec['id']}/{x}" for x in f["residual"] if gs.bound_of(x) is None]
+            for x in f["residual"]:
+                member, b = gs.classify(x)
+                if b is None:
+                    unbound.append(f"{rec['id']}/{member}")
     return {"schema": SCHEMA, "labels": ["exploratory", "method_status: not_validated"],
             "seeds": list(seeds), "captures": captures, "records": records,
             "concepts": sorted(concepts), "mentioned": sorted(mentioned(root)),
