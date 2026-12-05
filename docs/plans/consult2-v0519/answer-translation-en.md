@@ -83,7 +83,7 @@ of digits"), extended to all files. I see no rule change in that.
 
 ## 2. Risk of emptying the frame
 
-**N.** The Sector 56 page says 13,000 targets were selected at 2 minutes; the repository's records
+**N.** The Sector 56 page says 13,000 targets were selected for 2-minute cadence; the repository's records
 give 13,000 (S107) and 10,802 (S108). I estimate 11 to 13 thousand per sector, up to about 24
 thousand raw with two sectors, before exclusions.
 
@@ -100,7 +100,7 @@ GB.
 
 With N = 12 thousand, between 45 and 290 TICs remain; with 24 thousand, between 90 and 580. The
 charter (§7) estimates about 220 usable TICs for 100 quiet stars. **Yes, it empties below what
-Path 2 needs.** "Aligned only" cuts λ by 4, still loses more than half and has no definition inside
+Path 2 needs.** "Aligned only" divides λ by four, still loses more than half and has no definition inside
 containers.
 
 **Recommendation with a number.** No raw 4-byte search over the archive. Search 4 bytes (LE and BE,

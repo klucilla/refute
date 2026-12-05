@@ -215,7 +215,7 @@ jobs:
       # SHA-256) is not reformatted: ruff formats Python code blocks inside Markdown
       # (CLOSE-V0519 item 5, the v0.5.19 gate's A6).
       - name: Format
-        run: uv run ruff format --check . --extend-exclude "calibration/*/audit" --extend-exclude "docs/validation/v0.2.1/pre-document-runs" --extend-exclude "docs/validation/v0.2.1/population" --extend-exclude "docs/validation/v0.5.8/zenodo" --extend-exclude "docs/maintenance/cache-archive-2026-11-24/a" --extend-exclude "docs/maintenance/cache-archive-2026-11-24/b" --extend-exclude "docs/plans/v0.5.12-correction-2-blind-review" --extend-exclude "docs/plans/v0.5.12-correction-2-blind-review-result" --extend-exclude "**/*codex*/**/*.md"
+        run: uv run ruff format --check . --extend-exclude "calibration/*/audit" --extend-exclude "docs/validation/v0.2.1/pre-document-runs" --extend-exclude "docs/validation/v0.2.1/population" --extend-exclude "docs/validation/v0.5.8/zenodo" --extend-exclude "docs/maintenance/cache-archive-2026-11-24/a" --extend-exclude "docs/maintenance/cache-archive-2026-11-24/b" --extend-exclude "docs/plans/v0.5.12-correction-2-blind-review" --extend-exclude "docs/plans/v0.5.12-correction-2-blind-review-result" --extend-exclude="docs/**/*codex*/**/*.md,calibration/**/*codex*/**/*.md"
       # The tests that spread work over processes use REFUTE_WORKERS when it is set
       # (src/refute/core/runner.py). In CI it is every core of the runner; locally the
       # default stays os.cpu_count() - 2. The number of workers should change only the
@@ -315,7 +315,7 @@ jobs:
       # SHA-256) is not reformatted: ruff formats Python code blocks inside Markdown
       # (CLOSE-V0519 item 5, the v0.5.19 gate's A6).
       - name: Format
-        run: uv run ruff format --check . --extend-exclude "calibration/*/audit" --extend-exclude "docs/validation/v0.2.1/pre-document-runs" --extend-exclude "docs/validation/v0.2.1/population" --extend-exclude "docs/validation/v0.5.8/zenodo" --extend-exclude "docs/maintenance/cache-archive-2026-11-24/a" --extend-exclude "docs/maintenance/cache-archive-2026-11-24/b" --extend-exclude "docs/plans/v0.5.12-correction-2-blind-review" --extend-exclude "docs/plans/v0.5.12-correction-2-blind-review-result" --extend-exclude "**/*codex*/**/*.md"
+        run: uv run ruff format --check . --extend-exclude "calibration/*/audit" --extend-exclude "docs/validation/v0.2.1/pre-document-runs" --extend-exclude "docs/validation/v0.2.1/population" --extend-exclude "docs/validation/v0.5.8/zenodo" --extend-exclude "docs/maintenance/cache-archive-2026-11-24/a" --extend-exclude "docs/maintenance/cache-archive-2026-11-24/b" --extend-exclude "docs/plans/v0.5.12-correction-2-blind-review" --extend-exclude "docs/plans/v0.5.12-correction-2-blind-review-result" --extend-exclude="docs/**/*codex*/**/*.md,calibration/**/*codex*/**/*.md"
       # The tests that spread work over processes use REFUTE_WORKERS when it is set
       # (src/refute/core/runner.py). In CI it is every core of the runner; locally the
       # default stays os.cpu_count() - 2. The number of workers should change only the

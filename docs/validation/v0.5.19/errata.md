@@ -4,6 +4,8 @@ Append-only (Process diet 2, item 5): each entry is dated and gives the source c
 correction and its impact. Working exploratory reports are corrected in place with an entry here;
 approved, published, locked or hashed records get a separate dated correction file instead.
 
+Both entries are `exploratory`, `method_status: not_validated`, and post hoc.
+
 - **2026-12-05, block DR (CLOSE-V0519, item 5; gate finding A3).** These entries replace the
   placeholder line "(No entry yet.)". They record in-place corrections that were made without an
   entry at the time:

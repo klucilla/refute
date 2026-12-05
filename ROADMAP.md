@@ -130,7 +130,8 @@ OPEN-V0519), citing the charter's commit `ba44599e659c0cf0c4bfb3cb7fbd82b7d101f6
   a breach of the cap, not as a slip. No result depends on it.
 - **Charter:** [docs/plans/v0.5.19-charter.md](docs/plans/v0.5.19-charter.md), SHA-256
   `360f835287d6283532827a2680e2cfe609db0e9b4907e64cc93eda60e42123f1`, approved as committed at
-  `e0d2c350` (OPEN-V0519, item 1). Its status header still reads "DRAFT, not approved", and the
+  `ba44599e659c0cf0c4bfb3cb7fbd82b7d101f6b7` (OPEN-V0519, item 1), with the charter blob unchanged
+  since `e0d2c350`. Its status header still reads "DRAFT, not approved", and the
   approved blob is not edited.
 - **Amendments** (ADOPT2-V0519,
   [#218, comment 7412189864](https://github.com/klucilla/refute/issues/218#issuecomment-7412189864)):
