@@ -3,9 +3,9 @@
 ## Delivery (for the adviser)
 
 The adviser pins the reviewed commit SHA, runs
-`python docs/plans/proportionality-review/build_manifest.py check --ref <sha>` (it only reads),
-and exports the payloads from that commit into an empty directory, with no repository history and
-no other file:
+`docs/plans/proportionality-review/build_manifest.py check --ref <sha>` with the project's
+virtual-environment Python (it only reads), and exports only the listed files from that commit
+into an empty directory, with no repository history:
 
 ```
 git archive --format=zip -o proportionality-review.zip <sha> docs/plans/proportionality-rule-draft.md CLAUDE.md docs/plans/proportionality-review/roadmap-how-phases-work.md docs/data-publication.md docs/plans/proportionality-review/prompt.md docs/plans/proportionality-review/MANIFEST.json
@@ -66,6 +66,7 @@ Then answer questions 1 to 5 in order, with file and line references. For each r
 give the file and lines and the exact old and replacement text. Mark each finding blocking or
 non-blocking; a finding is blocking if, left as it is, it could weaken a safeguard, let a lock or a
 result escape a rule that applies today without saying so, or leave a bound that cannot be checked.
-Choose no number for the maintainer (k, M and the round cap are the maintainer's); if the draft
-cannot be made sound by text changes, say `NOT_APPROVABLE` and say why. End with the list of files
-read and the SHA-256 values checked.
+Choose no number or numeric policy for the maintainer (k, M and the round cap are the
+maintainer's); if text changes cannot make the draft sound, say `NOT_APPROVABLE` and say why. End
+with the list of files read and their SHA-256 values as recorded in the manifest the adviser
+checked.
