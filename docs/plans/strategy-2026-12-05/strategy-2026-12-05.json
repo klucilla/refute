@@ -1,0 +1,14 @@
+{
+ "schema": "refute-v0519-approval-record-1",
+ "url": "https://github.com/klucilla/refute/issues/218#issuecomment-7442130282",
+ "api_url": "https://api.github.com/repos/klucilla/refute/issues/comments/7442130282",
+ "id": 7442130282,
+ "author": "klucilla",
+ "created_at": "2026-12-05T17:24:35Z",
+ "updated_at": "2026-12-05T17:24:35Z",
+ "issue_url": "https://api.github.com/repos/klucilla/refute/issues/218",
+ "retrieved_utc": "2026-12-05T17:25:36Z",
+ "body": "STRATEGY-2026-12-05 2ca997d3d9335a11decfde36595c37ffff67af72\n\n1. A strategic consult ran at my request in chat: one fresh read-only Fable session (claude-fable-5-2, about 236,000 tokens) by the adviser on a clean checkout of this SHA, with internet research. Prompt SHA-256 f0d5a551b0886193628f67a02ad909fe712a79bbd0d18b4d23c2a316dda083cd (5,421 bytes); answer SHA-256 d6e50404225a01a85c254f7fec518554bc25ae02d6ac9aec4530799760a1086b (14,869 bytes). It is stored as advice, not a verdict.\n2. RELEASE-0520, authorized as engineering work outside a phase (no charter, no gate, no verdict label): the `refute demo` bytecode fix (v0.5.15 gate finding, tracked in #59) with a test that fails before and passes after; version 0.5.20; the README status box brought up to date; release notes listing every change since 0.5.12 (f1_c5 included as code not used on real data; #224 paused; the carried limits labels). One stop: my approval of the release notes and the tag, after scripts/ci_evidence.py <sha> --level full passes on the exact commit. I approve the PyPI deployment and publish the Zenodo record myself.\n3. #224 stays paused. v0.6 is not opened. No confirmatory phase opens before item 4 is decided.\n4. A one-page proportionality rule is drafted (the cost of preparing a confirmatory measurement is bounded by a declared multiple of the measurement's own cost; exposure declared from committed records as a limit; at most 5 Codex rounds per lock, a missed cap being a stop and never a budget amendment; three maintainer stops per phase; engineering releases are not phases). I authorize one fresh read-only Fable blind review of it, run by the adviser (claude-fable-5-2, at most 400,000 tokens, about 250,000 expected). Its adoption is my decision and may share the release comment.\n5. The next phase after these is the visual side of `refute demo` (a self-contained HTML report and the six-scene animation, driven by a real demo run, labelled synthetic and not validated).",
+ "body_sha256": "f834d91828ed1807da3b37ca5dc8be786d6e38a3169a102e8d97718601cc5f8a",
+ "first_line": "STRATEGY-2026-12-05 2ca997d3d9335a11decfde36595c37ffff67af72"
+}
