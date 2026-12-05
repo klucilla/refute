@@ -1,0 +1,12 @@
+APPROVABLE
+
+1. **Non-blocking. The Windows baseline is sound for the inspected launcher.** Its embedded `__main__.py` imports `refute` only after Python starts the ZIP through `runpy`. The `importlib` caches accounted for by the baseline therefore precede Refute. The assertion compares final cache paths, so it cannot detect a later rewrite of a path already in the baseline. Replace the final sentence of the release-note bullet with “A test compares the bytecode paths left by both entry points with their startup baselines and allows the cache for this package’s `__init__.py`.” [tests/test_demo.py:94](C:/Projetos/refute/tests/test_demo.py:94) · [docs/releases/v0.5.20.md:39](C:/Projetos/refute/docs/releases/v0.5.20.md:39)
+
+2. **Non-blocking. The preparation record still describes only the first regression run.** Keep the original failure and pass counts as historical evidence. Append “The revised test covers both `python -m refute.cli demo` and the installed `refute demo` launcher, with two workers and a startup baseline for each. The Windows/Python 3.13.16 run recorded 20 tests and zero failures.” [docs/releases/v0.5.20-record.md:14](C:/Projetos/refute/docs/releases/v0.5.20-record.md:14)
+
+3. **Non-blocking. The proposed snapshot includes the separately authorized step 4 draft.** The `d1336595` patch changes only the seven expected files relative to its direct parent, `e47a52f4`. That parent adds five proportionality-review files since `0d54657c`. They are part of the repository snapshot and outside the wheel and sdist file lists. Add “The proposed repository snapshot also includes the proportionality-rule draft and blind-review materials from `e47a52f4` (STRATEGY-2026-12-05, item 4). These files are outside the wheel and sdist.” [docs/releases/v0.5.20-record.md:10](C:/Projetos/refute/docs/releases/v0.5.20-record.md:10) · [pyproject.toml:68](C:/Projetos/refute/pyproject.toml:68)
+
+The console shim and `-m` guard fix the library-import side effect, and the regression now covers both launchers, forces two workers, and exempts only the package’s exact cache path. The changelog documents the startup exception. All seven phase labels match literally, both release-note precision edits are present, all six Zenodo link targets exist, and `uv.lock` is byte-identical to the round-1 commit.
+
+The local checkout was at `afc0db2f` on `main`, so I reviewed the requested `d1336595` through Git objects. I inspected the Windows launcher without executing it and did not rerun the demo or its tests.
+

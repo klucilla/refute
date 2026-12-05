@@ -1,0 +1,172 @@
+{
+ "clone": "C:\\Projetos\\refute\\.cache\\v0520dt\\build-co",
+ "utc": "2026-12-05T18:35:24Z",
+ "head": "d13365958eb4b1559f94e4fa5eb5db2e7d5d0627",
+ "git_status_clean": true,
+ "build": {
+  "cmd": [
+   "uv",
+   "build",
+   "--offline",
+   "--out-dir",
+   "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\dist"
+  ],
+  "exit": 0,
+  "seconds": 3.2,
+  "stdout_tail": "",
+  "stderr_tail": "Building source distribution...\nBuilding wheel from source distribution...\nSuccessfully built C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\dist\\refute-0.5.20.tar.gz\nSuccessfully built C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\dist\\refute-0.5.20-py3-none-any.whl\n"
+ },
+ "dist": {
+  ".gitignore": {
+   "bytes": 1,
+   "sha256": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1"
+  },
+  "refute-0.5.20-py3-none-any.whl": {
+   "bytes": 636688,
+   "sha256": "e8dec4d13b26aa342839d4c8a494a1a8c15bce83271f3a2af178091f7bceb25d"
+  },
+  "refute-0.5.20.tar.gz": {
+   "bytes": 1543212,
+   "sha256": "317e56e9229ee97c6678d2a2aea4d26044d3912c956de84a29ac66ca8c62bd04"
+  }
+ },
+ "export": {
+  "cmd": [
+   "uv",
+   "export",
+   "--frozen",
+   "--offline",
+   "--no-dev",
+   "--no-default-groups",
+   "--no-hashes",
+   "--no-emit-project",
+   "-o",
+   "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\constraints.txt"
+  ],
+  "exit": 0,
+  "seconds": 0.0,
+  "stdout_tail": "py\npygments==2.21.0\n    # via rich\npyparsing==3.3.3\n    # via matplotlib\npython-dateutil==2.9.0.post0\n    # via\n    #   aiobotocore\n    #   botocore\n    #   matplotlib\n    #   pandas\npytz==2026.4\n    # via pandas\npyvo==1.9.1\n    # via astroquery\npywin32-ctypes==0.2.3 ; sys_platform == 'win32'\n    # via keyring\npyyaml==6.0.3\n    # via\n    #   astropy\n    #   bokeh\n    #   refute\nrequests==2.34.2\n    # via\n    #   astroquery\n    #   lightkurve\n    #   pyvo\nrich==15.0.0\n    # via typer\ns3fs==2026.9.0\n    # via lightkurve\nscikit-learn==1.9.1\n    # via lightkurve\nscipy==1.18.1\n    # via\n    #   lightkurve\n    #   scikit-learn\nsecretstorage==3.5.0 ; sys_platform == 'linux'\n    # via keyring\nshellingham==1.5.4\n    # via typer\nsix==1.17.0\n    # via\n    #   html5lib\n    #   python-dateutil\nsoupsieve==4.1\n    # via beautifulsoup4\nthreadpoolctl==3.7.0\n    # via scikit-learn\ntornado==6.6.1 ; sys_platform != 'emscripten'\n    # via bokeh\ntqdm==4.70.1\n    # via lightkurve\ntyper==0.27.2\n    # via refute\ntyping-extensions==4.16.0\n    # via\n    #   aiohttp\n    #   aiosignal\n    #   beautifulsoup4\n    #   pydantic\n    #   pydantic-core\n    #   typing-inspection\ntyping-inspection==0.4.4\n    # via pydantic\ntzdata==2026.4\n    # via pandas\nuncertainties==3.2.3\n    # via lightkurve\nurllib3==2.8.0\n    # via\n    #   botocore\n    #   lightkurve\n    #   requests\nwebencodings==0.6.1\n    # via html5lib\nwrapt==2.5.0\n    # via aiobotocore\nxyzservices==2026.9.1\n    # via bokeh\nyarl==1.25.1\n    # via aiohttp\n",
+  "stderr_tail": ""
+ },
+ "cases": {
+  "pip-default": {
+   "venv": {
+    "cmd": [
+     "C:\\uv\\python\\cpython-3.13.16-windows-x86_64-none\\python.exe",
+     "-m",
+     "venv",
+     "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\venv-pip-default"
+    ],
+    "exit": 0,
+    "seconds": 4.8,
+    "stdout_tail": "",
+    "stderr_tail": ""
+   },
+   "install": {
+    "cmd": [
+     "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\venv-pip-default\\Scripts\\python.exe",
+     "-m",
+     "pip",
+     "install",
+     "-c",
+     "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\constraints.txt",
+     "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\dist\\refute-0.5.20-py3-none-any.whl"
+    ],
+    "exit": 0,
+    "seconds": 106.6,
+    "stdout_tail": "matplotlib, keyring, botocore, bokeh, astropy, aiohttp, typer, pyvo, aiobotocore, s3fs, astroquery, lightkurve, refute\n\nSuccessfully installed MarkupSafe-3.0.3 aiobotocore-3.9.2 aiohappyeyeballs-2.7.1 aiohttp-3.14.5 aioitertools-0.13.0 aiosignal-1.4.0 annotated-doc-0.0.5 annotated-types-0.8.0 astropy-8.0.1 astropy-iers-data-0.2026.9.28.0.59.37 astroquery-0.4.11 attrs-26.1.0 beautifulsoup4-4.15.0 bokeh-3.10.0 botocore-1.43.106 certifi-2026.10.19 charset_normalizer-3.5.2 cloudpickle-3.1.2 colorama-0.4.6 contourpy-1.4.0 cycler-0.12.1 fbpca-1.0 fonttools-4.66.1 frozenlist-1.8.0 fsspec-2026.9.0 html5lib-1.1 idna-3.20 jaraco.classes-3.4.0 jaraco.context-6.1.2 jaraco.functools-4.6.0 jinja2-3.1.6 jmespath-1.1.0 joblib-1.6.0 keyring-25.7.0 kiwisolver-1.5.1 lightkurve-2.6.0 markdown-it-py-4.2.0 matplotlib-3.11.2 mdurl-0.1.2 memoization-0.4.0 more-itertools-11.1.0 multidict-6.9.1 narwhals-2.26.0 numpy-2.5.3 packaging-26.3 pandas-2.3.3 patsy-1.0.3 pillow-13.0.0 propcache-0.5.4 pydantic-2.13.5 pydantic-core-2.46.5 pyerfa-2.0.1.5 pygments-2.21.0 pyparsing-3.3.3 python-dateutil-2.9.0.post0 pytz-2026.4 pyvo-1.9.1 pywin32-ctypes-0.2.3 pyyaml-6.0.3 refute-0.5.20 requests-2.34.2 rich-15.0.0 s3fs-2026.9.0 scikit-learn-1.9.1 scipy-1.18.1 shellingham-1.5.4 six-1.17.0 soupsieve-4.1 threadpoolctl-3.7.0 tornado-6.6.1 tqdm-4.70.1 typer-0.27.2 typing-extensions-4.16.0 typing-inspection-0.4.4 tzdata-2026.4 uncertainties-3.2.3 urllib3-2.8.0 webencodings-0.6.1 wrapt-2.5.0 xyzservices-2026.9.1 yarl-1.25.1\n",
+    "stderr_tail": ""
+   },
+   "demo": {
+    "cmd": [
+     "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\venv-pip-default\\Scripts\\refute.exe",
+     "demo",
+     "--out",
+     "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\demo-pip-default\\out"
+    ],
+    "exit": 0,
+    "seconds": 20.6,
+    "stdout_tail": "Refute demo: exploratory, a synthetic demonstration; method_status: not_validated; not a verdict on any real star.\nplan executed: fast_plan_dict() (refute.packs.tess.synthetic.fast_plan_dict()), the test suite's fast plan; seed 3\n  planet: SURVIVED (expected SURVIVED)\n  eb_secondary: REFUTED (expected REFUTED)\n  eb_odd_even: REFUTED (expected REFUTED)\n  blend: REFUTED (expected REFUTED)\n  noise: INCONCLUSIVE (expected INCONCLUSIVE)\nDEMO OK: 5 of 5 classes as expected\nreport: C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\demo-pip-default\\out\\report.md and C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\demo-pip-default\\out\\report.html\nelapsed: 19.3 s\n",
+    "stderr_tail": ""
+   },
+   "outside_out_created_or_changed": [],
+   "pyc_outside_out": [],
+   "cwd_entries": [
+    "out"
+   ],
+   "out_files": 8,
+   "version": {
+    "cmd": [
+     "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\venv-pip-default\\Scripts\\refute.exe",
+     "--version"
+    ],
+    "exit": 0,
+    "seconds": 0.3,
+    "stdout_tail": "refute 0.5.20\n",
+    "stderr_tail": ""
+   }
+  },
+  "pip-no-compile": {
+   "venv": {
+    "cmd": [
+     "C:\\uv\\python\\cpython-3.13.16-windows-x86_64-none\\python.exe",
+     "-m",
+     "venv",
+     "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\venv-pip-no-compile"
+    ],
+    "exit": 0,
+    "seconds": 4.9,
+    "stdout_tail": "",
+    "stderr_tail": ""
+   },
+   "install": {
+    "cmd": [
+     "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\venv-pip-no-compile\\Scripts\\python.exe",
+     "-m",
+     "pip",
+     "install",
+     "--no-compile",
+     "-c",
+     "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\constraints.txt",
+     "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\dist\\refute-0.5.20-py3-none-any.whl"
+    ],
+    "exit": 0,
+    "seconds": 19.7,
+    "stdout_tail": "matplotlib, keyring, botocore, bokeh, astropy, aiohttp, typer, pyvo, aiobotocore, s3fs, astroquery, lightkurve, refute\n\nSuccessfully installed MarkupSafe-3.0.3 aiobotocore-3.9.2 aiohappyeyeballs-2.7.1 aiohttp-3.14.5 aioitertools-0.13.0 aiosignal-1.4.0 annotated-doc-0.0.5 annotated-types-0.8.0 astropy-8.0.1 astropy-iers-data-0.2026.9.28.0.59.37 astroquery-0.4.11 attrs-26.1.0 beautifulsoup4-4.15.0 bokeh-3.10.0 botocore-1.43.106 certifi-2026.10.19 charset_normalizer-3.5.2 cloudpickle-3.1.2 colorama-0.4.6 contourpy-1.4.0 cycler-0.12.1 fbpca-1.0 fonttools-4.66.1 frozenlist-1.8.0 fsspec-2026.9.0 html5lib-1.1 idna-3.20 jaraco.classes-3.4.0 jaraco.context-6.1.2 jaraco.functools-4.6.0 jinja2-3.1.6 jmespath-1.1.0 joblib-1.6.0 keyring-25.7.0 kiwisolver-1.5.1 lightkurve-2.6.0 markdown-it-py-4.2.0 matplotlib-3.11.2 mdurl-0.1.2 memoization-0.4.0 more-itertools-11.1.0 multidict-6.9.1 narwhals-2.26.0 numpy-2.5.3 packaging-26.3 pandas-2.3.3 patsy-1.0.3 pillow-13.0.0 propcache-0.5.4 pydantic-2.13.5 pydantic-core-2.46.5 pyerfa-2.0.1.5 pygments-2.21.0 pyparsing-3.3.3 python-dateutil-2.9.0.post0 pytz-2026.4 pyvo-1.9.1 pywin32-ctypes-0.2.3 pyyaml-6.0.3 refute-0.5.20 requests-2.34.2 rich-15.0.0 s3fs-2026.9.0 scikit-learn-1.9.1 scipy-1.18.1 shellingham-1.5.4 six-1.17.0 soupsieve-4.1 threadpoolctl-3.7.0 tornado-6.6.1 tqdm-4.70.1 typer-0.27.2 typing-extensions-4.16.0 typing-inspection-0.4.4 tzdata-2026.4 uncertainties-3.2.3 urllib3-2.8.0 webencodings-0.6.1 wrapt-2.5.0 xyzservices-2026.9.1 yarl-1.25.1\n",
+    "stderr_tail": ""
+   },
+   "demo": {
+    "cmd": [
+     "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\venv-pip-no-compile\\Scripts\\refute.exe",
+     "demo",
+     "--out",
+     "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\demo-pip-no-compile\\out"
+    ],
+    "exit": 0,
+    "seconds": 26.2,
+    "stdout_tail": "Refute demo: exploratory, a synthetic demonstration; method_status: not_validated; not a verdict on any real star.\nplan executed: fast_plan_dict() (refute.packs.tess.synthetic.fast_plan_dict()), the test suite's fast plan; seed 3\n  planet: SURVIVED (expected SURVIVED)\n  eb_secondary: REFUTED (expected REFUTED)\n  eb_odd_even: REFUTED (expected REFUTED)\n  blend: REFUTED (expected REFUTED)\n  noise: INCONCLUSIVE (expected INCONCLUSIVE)\nDEMO OK: 5 of 5 classes as expected\nreport: C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\demo-pip-no-compile\\out\\report.md and C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\demo-pip-no-compile\\out\\report.html\nelapsed: 23.8 s\n",
+    "stderr_tail": ""
+   },
+   "outside_out_created_or_changed": [
+    "C:/Projetos/refute/.cache/v0520dt/wheel-b/venv-pip-no-compile/Lib/site-packages/refute/__pycache__/__init__.cpython-313.pyc"
+   ],
+   "pyc_outside_out": [
+    "C:/Projetos/refute/.cache/v0520dt/wheel-b/venv-pip-no-compile/Lib/site-packages/refute/__pycache__/__init__.cpython-313.pyc"
+   ],
+   "cwd_entries": [
+    "out"
+   ],
+   "out_files": 8,
+   "version": {
+    "cmd": [
+     "C:\\Projetos\\refute\\.cache\\v0520dt\\wheel-b\\venv-pip-no-compile\\Scripts\\refute.exe",
+     "--version"
+    ],
+    "exit": 0,
+    "seconds": 0.6,
+    "stdout_tail": "refute 0.5.20\n",
+    "stderr_tail": ""
+   }
+  }
+ }
+}

@@ -1,0 +1,57 @@
+"""Block DT, step 3, second part: a fresh `pip install --no-compile` of the same wheel, with
+`refute demo --out` as the very first command (in the first part `refute --version` ran before the
+snapshot and wrote the bytecode of the CLI's import chain). Records every file created or changed
+outside --out. Synthetic data only. Labels: exploratory, method_status: not_validated.
+
+    wheel_check2.py <work folder>
+"""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+work = Path(sys.argv[1]).resolve()
+base = Path(sys.base_prefix)
+env = {**os.environ, "PIP_CACHE_DIR": str(work / "pip-cache"), "TMP": str(work / "tmp"),
+       "TEMP": str(work / "tmp"), "PIP_DISABLE_PIP_VERSION_CHECK": "1"}  # fmt: skip
+for k in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX", "VIRTUAL_ENV", "PYTHONPATH"):
+    env.pop(k, None)
+
+
+def run(cmd, cwd):
+    p = subprocess.run([str(c) for c in cmd], cwd=cwd, env=env, capture_output=True, text=True)
+    return {"cmd": [str(c) for c in cmd], "exit": p.returncode, "stdout_tail": p.stdout[-800:],
+            "stderr_tail": p.stderr[-800:]}  # fmt: skip
+
+
+def snapshot(roots):
+    return {p.as_posix(): (p.stat().st_size, p.stat().st_mtime_ns)
+            for r in roots for p in r.rglob("*") if p.is_file()}  # fmt: skip
+
+
+wheel = next((work / "dist").glob("refute-*-py3-none-any.whl"))
+venv = work / "venv-no-compile-demo-first"
+r = {"wheel": wheel.name, "venv": run([base / "python.exe", "-m", "venv", venv], work)}
+r["install"] = run([venv / "Scripts" / "python.exe", "-m", "pip", "install", "--no-compile", "-c",
+                    work / "constraints.txt", wheel], work)  # fmt: skip
+site = venv / "Lib" / "site-packages"
+r["pyc_in_site_packages_after_install"] = len(list(site.rglob("*.pyc")))
+cwd = work / "demo-no-compile-demo-first"
+cwd.mkdir()
+out = cwd / "out"
+roots = [venv, base, cwd]
+before = snapshot(roots)
+r["demo"] = run([venv / "Scripts" / "refute.exe", "demo", "--out", out], cwd)
+after = snapshot(roots)
+outp = out.as_posix() + "/"
+changed = sorted(p for p in after if not p.startswith(outp) and before.get(p) != after[p])
+r["outside_out_created_or_changed"] = changed
+r["pyc_in_site_packages_after_demo"] = len(list(site.rglob("*.pyc")))
+r["cwd_entries"] = sorted(p.name for p in cwd.iterdir())
+r["out_files"] = len([p for p in out.rglob("*") if p.is_file()])
+(work / "wheel-check-2.json").write_text(json.dumps(r, indent=1) + "\n", "utf-8")
+print("install", r["install"]["exit"], "demo", r["demo"]["exit"], "pyc after install",
+      r["pyc_in_site_packages_after_install"], "after demo", r["pyc_in_site_packages_after_demo"])  # fmt: skip
+print("outside --out:", changed)
