@@ -455,9 +455,9 @@ def demo_command(
     import os
 
     # the demo writes only under --out: no bytecode for the modules it imports from here on, in
-    # this process or in its workers (which inherit the variable). From the command line,
-    # refute/__init__.py has already done this before the CLI was imported; this covers a call
-    # made in-process (typer's CliRunner, for example)
+    # this process or in its workers (which inherit the variable). From the command line (the
+    # console command `refute`, or `python -m refute.cli`), refute/__init__.py has already done
+    # this before the CLI was imported; this covers a call made in-process (typer's CliRunner)
     sys.dont_write_bytecode = True
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     from refute.core.runner import default_workers

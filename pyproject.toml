@@ -38,7 +38,7 @@ Repository = "https://github.com/klucilla/refute"
 Issues = "https://github.com/klucilla/refute/issues"
 
 [project.scripts]
-refute = "refute.cli:main"
+refute = "refute:main"
 
 [project.entry-points."refute.packs"]
 tess = "refute.packs.tess:PACK"
