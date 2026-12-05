@@ -1,0 +1,33 @@
+{
+ "schema": "refute-proportionality-review-manifest-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated"
+ ],
+ "review": "STRATEGY-2026-12-05 item 4 (#218, comment 7442130282): one fresh read-only Fable blind review (claude-fable-5-2) by the adviser of the one-page proportionality rule draft; at most 400,000 tokens",
+ "roadmap_excerpt": {
+  "of": "ROADMAP.md",
+  "sha256": "6097e18c749007d6494b3267296d058f4b7bb1d5651d33252565c71557e90c6b",
+  "from_line": "## How phases work",
+  "to_before": "## Cross-cutting principles"
+ },
+ "prompt": {
+  "path": "docs/plans/proportionality-review/prompt.md",
+  "bytes": 4365,
+  "sha256": "cdf728fb92b449a2f41bc83b77a0149bdf17dab03cedb5dc239344610602c806"
+ },
+ "files": {
+  "docs/plans/proportionality-rule-draft.md": {
+   "bytes": 5777,
+   "sha256": "3ff195477a77f416ed02565c2f9dea6f5cdbcbc3752b6fa707893c8ae77a64c5"
+  },
+  "CLAUDE.md": {
+   "bytes": 38218,
+   "sha256": "12e46f913cdc2014f570f2bec00131d01a0973b48e0ad75bc426bba0c9619f5e"
+  },
+  "docs/plans/proportionality-review/roadmap-how-phases-work.md": {
+   "bytes": 5919,
+   "sha256": "8e8d4a7ce6ff9f5ae58ebabe29e5a0d3530fbab278edeed9a3eb7ae2164ea7ee"
+  }
+ }
+}
