@@ -18,7 +18,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 HERE = ROOT / "docs" / "plans" / "proportionality-review"
 EXCERPT = "docs/plans/proportionality-review/roadmap-how-phases-work.md"
-FILES = ("docs/plans/proportionality-rule-draft.md", "CLAUDE.md", EXCERPT)
+FILES = (
+    "docs/plans/proportionality-rule-draft.md",
+    "CLAUDE.md",
+    EXCERPT,
+    "docs/data-publication.md",
+)
 PROMPT = "docs/plans/proportionality-review/prompt.md"
 START, END = "## How phases work\n", "## Cross-cutting principles\n"
 

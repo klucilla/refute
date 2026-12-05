@@ -2,26 +2,29 @@
 
 ## Delivery (for the adviser)
 
-Give the reviewer only the files of this package, exported from the pushed commit that holds this
-prompt (or any later commit in which every listed file still matches `MANIFEST.json`) into an
-empty directory, with no repository history and no other file:
+The adviser pins the reviewed commit SHA, runs
+`python docs/plans/proportionality-review/build_manifest.py check --ref <sha>` (it only reads),
+and exports the payloads from that commit into an empty directory, with no repository history and
+no other file:
 
 ```
-git archive --format=zip -o proportionality-review.zip HEAD docs/plans/proportionality-rule-draft.md CLAUDE.md docs/plans/proportionality-review/roadmap-how-phases-work.md docs/plans/proportionality-review/prompt.md docs/plans/proportionality-review/MANIFEST.json
+git archive --format=zip -o proportionality-review.zip <sha> docs/plans/proportionality-rule-draft.md CLAUDE.md docs/plans/proportionality-review/roadmap-how-phases-work.md docs/data-publication.md docs/plans/proportionality-review/prompt.md docs/plans/proportionality-review/MANIFEST.json
 ```
 
-(`HEAD` is the checked-out commit.) Run the review in one fresh read-only Fable session
-(`claude-fable-5-2`), at most 400,000 tokens, on the unpacked directory only.
+The adviser checks every exported file against that commit's `MANIFEST.json` and confirms that the
+draft fits on one printed page, then gives only these files to one fresh read-only Fable session
+(`claude-fable-5-2`), with network and write access off, no repository history and no earlier
+review context, at most 400,000 tokens in all.
 
 ## Instructions (for the reviewer)
 
 You are a fresh, read-only reviewer for the Refute project (github.com/klucilla/refute). You
 receive only the files listed in `MANIFEST.json` (next to this prompt), with their repository
-paths. Check every file's size and SHA-256 against the manifest first, and stop if one differs or
-is missing. Read nothing else, use no internet, run no code, fetch no data, create or change no
-file, and keep the review static. `roadmap-how-phases-work.md` is the section "How phases work" of
-`ROADMAP.md`, cut as the manifest's `roadmap_excerpt` states. Answer in English. Budget: at most
-400,000 tokens. This is a language-model review, not a verdict; the maintainer decides adoption.
+paths; the adviser has checked them against it. Review only these files: read no other material,
+use no internet, run no code, fetch no data, create or change no file. `roadmap-how-phases-work.md`
+is the section "How phases work" of `ROADMAP.md`, cut as the manifest's `roadmap_excerpt` states.
+Answer in English. Budget: at most 400,000 tokens. This is a language-model review, not a verdict;
+the maintainer decides adoption.
 
 ## Context
 
@@ -32,7 +35,10 @@ maintainer asked for a one-page rule that makes the preparation of a confirmator
 proportional to the measurement, with the five points quoted under "Mandate" at the top of
 `docs/plans/proportionality-rule-draft.md`. The draft is not adopted and neither `CLAUDE.md` nor
 `ROADMAP.md` has been edited for it; its section 7 lists what adoption would change. ROADMAP.md,
-"How phases work", item 6 requires a fresh blind review before a rule change in either file.
+"How phases work", item 6 requires a fresh blind review before a rule change in either file. A
+standing record outside the excerpt (`ROADMAP.md`, line 105) states: "Process diet 3: the lanes are
+on hold and not in force". `docs/data-publication.md` holds the rules for public text and
+publication that section 5 of the draft names.
 
 ## Questions
 
@@ -42,8 +48,8 @@ proportional to the measurement, with the five points quoted under "Mandate" at 
    item 7; the pre-registration process; the non-negotiable rules; "results are never tuned to pass
    a gate"; "no earlier verdict changes") or the advance rule and its amendment of 2026-11-21? Look
    in particular at option (a) of section 6, at the exposure search of section 2, at a projection M
-   or a multiple k chosen to suit the work, at what counts as a Codex round on a lock, and at the
-   stops section 4 removes or keeps.
+   or a multiple k chosen to suit the work, at what counts as a Codex round on a lock, at the stops
+   section 4 plans and keeps, and at what section 5 lets a release do outside a phase.
 3. **Checkability.** Can every bound, count and choice in the draft be checked later from committed
    records by deterministic code or by a reader, without the builder's account? Name every term that
    a charter or a lock would still have to define.
@@ -60,6 +66,6 @@ Then answer questions 1 to 5 in order, with file and line references. For each r
 give the file and lines and the exact old and replacement text. Mark each finding blocking or
 non-blocking; a finding is blocking if, left as it is, it could weaken a safeguard, let a lock or a
 result escape a rule that applies today without saying so, or leave a bound that cannot be checked.
-Choose no number for the maintainer (k, M, the floors and the round cap are his); if the draft
+Choose no number for the maintainer (k, M and the round cap are the maintainer's); if the draft
 cannot be made sound by text changes, say `NOT_APPROVABLE` and say why. End with the list of files
 read and the SHA-256 values checked.

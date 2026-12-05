@@ -13,13 +13,13 @@
  },
  "prompt": {
   "path": "docs/plans/proportionality-review/prompt.md",
-  "bytes": 4365,
-  "sha256": "cdf728fb92b449a2f41bc83b77a0149bdf17dab03cedb5dc239344610602c806"
+  "bytes": 4795,
+  "sha256": "8bfee3dd52735aa16d846bf54526dfc4dd13c00fda1f9b5d42c9f5a016a186a5"
  },
  "files": {
   "docs/plans/proportionality-rule-draft.md": {
-   "bytes": 5777,
-   "sha256": "3ff195477a77f416ed02565c2f9dea6f5cdbcbc3752b6fa707893c8ae77a64c5"
+   "bytes": 4735,
+   "sha256": "eb59a88488b328cbb7198b3e742de30bc0c7d9eef1ccd27c16919fffd0c67771"
   },
   "CLAUDE.md": {
    "bytes": 38218,
@@ -28,6 +28,10 @@
   "docs/plans/proportionality-review/roadmap-how-phases-work.md": {
    "bytes": 5919,
    "sha256": "8e8d4a7ce6ff9f5ae58ebabe29e5a0d3530fbab278edeed9a3eb7ae2164ea7ee"
+  },
+  "docs/data-publication.md": {
+   "bytes": 10282,
+   "sha256": "c2093080ff19c60a5ccb94086fe8c7f3725a5d26eaf0f0a779b675ec70508b48"
   }
  }
 }
