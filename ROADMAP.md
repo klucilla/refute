@@ -88,63 +88,107 @@ how later work is done.
 
 ## Current phase
 
-**v0.5.19 #224's third and last round: one confirmatory measurement of F1 on fresh stars.** Open
-since 2026-12-03T12:56:37Z, the timestamp of the maintainer's approval
+**No phase is open.** v0.5.19 closed on 2026-12-05 (record below). CLOSE-V0519 plans no next
+phase; the next phase is the maintainer's.
+
+**Not changed:** Part B stays blocked: a close with declared limits does not satisfy a failed
+precondition (the v0.5.13 charter, section 2). **#224 is paused** (CLOSE-V0519, item 4,
+[#218, comment 7429470983](https://github.com/klucilla/refute/issues/218#issuecomment-7429470983)):
+after three correction rounds without success, under the advance rule. F1 stays off real data; no
+further round runs; reopening #224 needs a new charter with a change of
+approach, approved by the maintainer. This is not an infeasibility record: infeasibility was not
+shown. #224 stays open and unmet ([its comment](https://github.com/klucilla/refute/issues/224#issuecomment-7429542867)).
+The v0.5.14 charter draft on #224's follow-up was not approved and stays as a record
+([DIRECTION-2026-11-30](https://github.com/klucilla/refute/issues/218#issuecomment-7291090958),
+items 1 and 2).
+
+**Process diet 3:** the lanes are on hold and not in force
+([PD3-HOLD](https://github.com/klucilla/refute/issues/218#issuecomment-7311276904)); commit 3 was
+not made, and `scripts/lane.py`, its tests and the `lane` job report only. Limits:
+[docs/plans/process-diet-3-impl/limits.md](docs/plans/process-diet-3-impl/limits.md).
+
+### Previous phase record: v0.5.19 #224's third and last round: one confirmatory measurement of F1 on fresh stars
+
+**Closed on 2026-12-05: 'closed with declared limits (gate REFUTED: criterion 1 not run, END-V0519, procedural; criterion 2 met; #224 round 3 of 3 spent; #224 paused; charter §7 download cap breached in block DN)'**, by the maintainer's decision in
+[#218, comment 7429470983](https://github.com/klucilla/refute/issues/218#issuecomment-7429470983)
+(CLOSE-V0519, stored as
+[close-v0519.json](docs/validation/v0.5.19/lock/sources/close-v0519.json)), under the advance
+rule's amendment of 2026-11-21, case (c). It had opened on 2026-12-03T12:56:37Z
 ([#218, comment 7379077007](https://github.com/klucilla/refute/issues/218#issuecomment-7379077007),
-OPEN-V0519), which cites the charter's commit `ba44599e659c0cf0c4bfb3cb7fbd82b7d101f6b7`.
+OPEN-V0519), citing the charter's commit `ba44599e659c0cf0c4bfb3cb7fbd82b7d101f6b7`.
+- **The limits label:** the label above, carried with v0.5.13's, v0.5.16's, v0.5.17's and v0.5.18's,
+  literally (quoted below). Every later result that uses this phase's work carries it. This relaxes
+  no target and changes no verdict. #224 stays open and unmet, and is paused; Part B stays blocked.
+- **Round count and #224** (OPEN-V0519, item 2; END-V0519; CLOSE-V0519, item 4): the measurement's
+  terminal non-success spends **#224's round 3 of 3**. After three correction rounds without
+  success, the maintainer decides a **pause**. F1 stays off real data, and no further round runs. A
+  new charter with a change of approach, approved by the maintainer, is needed to reopen #224. This
+  is not an infeasibility record.
+- **The cap breach** (CLOSE-V0519, item 3): reading the Drive archive counts as downloads under
+  charter §7, as END-V0519 treated it. Block DN's two full content scans read at least
+  9,529,010,934 bytes from the Drive, against the 6 GB cap, with no prior raise. This is recorded as
+  a breach of the cap, not as a slip. No result depends on it.
 - **Charter:** [docs/plans/v0.5.19-charter.md](docs/plans/v0.5.19-charter.md), SHA-256
-  `360f835287d6283532827a2680e2cfe609db0e9b4907e64cc93eda60e42123f1`, 150 lines, unchanged since
-  `e0d2c350` (Codex round 3 `APPROVABLE`), approved as committed at that SHA (OPEN-V0519, item 1).
-  Its status header still reads "DRAFT, not approved"; this section records the approval, and the
+  `360f835287d6283532827a2680e2cfe609db0e9b4907e64cc93eda60e42123f1`, approved as committed at
+  `e0d2c350` (OPEN-V0519, item 1). Its status header still reads "DRAFT, not approved", and the
   approved blob is not edited.
 - **Amendments** (ADOPT2-V0519,
-  [#218, comment 7412189864](https://github.com/klucilla/refute/issues/218#issuecomment-7412189864),
-  2026-12-04T12:58:46Z, citing `975ed56b78afc568e5c507e8c8f4aba41ce995fb`):
-  [pool rule amendment 1](docs/plans/v0.5.19-pool-rule-amendment-1.md), SHA-256
-  `dfdbb9e4c350f204584707c000948ffa3c569a75e102dbb15e3503070fb24079`, **adopted** (item 1; its
-  reviewer copy [amendment-blind.md](docs/plans/v0.5.19-amendment-review/amendment-blind.md),
-  SHA-256 `2052c49ad2ba6398949b2411ccfcecfabfd5e19a9af2f3ff52040a41e68e0f3b`); and
-  [charter amendment 1](docs/plans/v0.5.19-charter-amendment-1.md), SHA-256
-  `11b35cc3f11489a01690a6af1845ce8b6393cbfb7023eda1b2e6b7fcabbca070`, **approved** (item 2): pool
-  rule amendment 1 replaces lines 33 to 36 of revision 3's §2 for this phase, and the Codex budget of
-  §8 is 30 rounds. Both are not edited; the amendment's §5 sentence on the runner's revision 10
-  describes the runner when it was drafted, and the runner bound by the lock's code hash governs
-  (item 3).
-- **Round rule** (OPEN-V0519, item 2): a terminal non-success after this approval spends #224's
-  round 3 of 3; no fourth round and no second attempt run.
-- **Reviews authorized** (OPEN-V0519, item 3), each run by the adviser on a clean pushed SHA,
-  read-only, at most 400,000 tokens each (about 300,000 expected): (a) one fresh Fable freeze
-  review (`claude-fable-5-2`) of §3's texts and §4's options, which chooses the Path and option and
-  weighs §4's three points; (b) one fresh Fable gate session at the end, with the gate protocol and
-  the phase name only. A second session of either needs a new authorization.
-- **Extension** (OPEN-V0519, item 4): §9's extension, if needed, is recorded in the lock approval
-  comment, with its reason and the exact UTC deadline (the locked walk-completion cutoff plus seven
-  days).
-- **Caps:** the charter's §7 (10 CPU-h with the caps ledger, 6 GB of downloads, 8 GB peak disk).
-  **Codex budget:** 20 rounds (§8); 30 rounds from charter amendment 1 (ADOPT2-V0519, item 2).
-- **Time box:** seven calendar days, to 2026-12-10T12:56:37Z, unless extended under item 4.
-  **Extended** by the maintainer (LOCKPREP-V0519, item 6,
-  [#218, comment 7388615839](https://github.com/klucilla/refute/issues/218#issuecomment-7388615839),
-  2026-12-03T18:44:55Z): the registered wait for a prospective TESS sector (S110, or S111 if the
-  lock follows S110's release) cannot fit in seven days. New phase deadline:
-  **2027-02-21T00:00:00Z**. Registered waits keep their locked cutoffs.
-- **Carried labels:** v0.5.13's, v0.5.16's, v0.5.17's and v0.5.18's, literally (the charter's
-  header; quoted in the next paragraph).
-- **Run log:** [docs/validation/v0.5.19/run-log.jsonl](docs/validation/v0.5.19/run-log.jsonl);
-  errata: [docs/validation/v0.5.19/errata.md](docs/validation/v0.5.19/errata.md).
-- **Measurement: not run** (END-V0519,
-  [#218, comment 7425888757](https://github.com/klucilla/refute/issues/218#issuecomment-7425888757),
-  2026-12-04T22:23:56Z, citing `5480f4d9a24f2ad261826ac6202231266b2f95a2`; stored as
-  [end-v0519.json](docs/validation/v0.5.19/lock/sources/end-v0519.json)): the maintainer ended the
-  measurement as 'not run' (charter §5). It never started: no lock, seed, ordering, frame, target
-  list, product or light curve exists for it. This is a terminal non-success: **#224's round 3 of 3
-  is spent**, #224 stays open and unmet, F1 stays off real data, and no fourth round or second
-  attempt runs. The reason is recorded as procedural: the lock's preparation did not converge
-  (Codex lock rounds, budget rounds 6 to 25 of 30), the adviser's per-TIC catch-all was withdrawn
-  after CONSULT2-V0519, and the probe that would decide the inverted catch-all exceeds §7's caps
-  (its plan only ran: [note](docs/validation/v0.5.19/probe/note.md)); the caps are not amended. **The
-  phase is not closed:** the report, one Codex round on it, the Fable gate (OPEN-V0519, item 3(b))
-  and the maintainer's final comment follow (charter §10).
+  [#218, comment 7412189864](https://github.com/klucilla/refute/issues/218#issuecomment-7412189864)):
+  - [pool rule amendment 1](docs/plans/v0.5.19-pool-rule-amendment-1.md), adopted for this phase. If
+    it is reused, its final text goes through a blind review before a lock (the gate's A7, noted in
+    #59).
+  - [charter amendment 1](docs/plans/v0.5.19-charter-amendment-1.md), approved: the Codex budget is
+    30 rounds.
+  - The phase deadline was extended to 2027-02-21T00:00:00Z (LOCKPREP-V0519, item 6).
+- **Report:** [docs/reports/v0.5.19-report.md](docs/reports/v0.5.19-report.md), approved as
+  committed at `3175eb0502ff490ac6ef6a754b445b92a19bc0bd` (CLOSE-V0519, item 1; SHA-256
+  `c7a5976757af63273c3670434b17f0ea051ccbe73a4de57266b568d80b3a174d`), not edited.
+  [The correction of 2026-12-05](docs/reports/v0.5.19-report-correction-2026-12-05.md) records the
+  gate's A2:
+  - both scans of block DN (9,529,010,934 bytes read from the Drive);
+  - the seven supplementary passes (no byte totals recorded);
+  - the recorded CPU of both, 5,646.5 CPU-s in all;
+  - the cap breach.
+- **The result:** a frozen package and no measurement. The package is the port of correction 5
+  (`src/refute/packs/tess/screen_d5.py`, the patch approved in SRC-V0519), its harness, and the
+  Fable freeze review (Path 2). The lock's preparation did not converge (Codex lock rounds, budget
+  6 to 25). PROBE-V0519 ran its plan only (names and sizes). The measurement was ended as 'not run'
+  (END-V0519,
+  [#218, comment 7425888757](https://github.com/klucilla/refute/issues/218#issuecomment-7425888757)).
+- **The gate:** one fresh read-only Fable session (`claude-fable-5-2`) by the adviser on a clean
+  checkout of `3175eb0502ff490ac6ef6a754b445b92a19bc0bd`: `REFUTED`
+  ([docs/gates/v0.5.19-review.md](docs/gates/v0.5.19-review.md), with
+  [its record](docs/gates/v0.5.19-review-record.md) and an English translation).
+  - Its two important findings are tracked in #59
+    ([comment 7429542385](https://github.com/klucilla/refute/issues/59#issuecomment-7429542385)).
+  - A1 (CI red on `3175eb05`: this file's open-phase paragraph said 'closed') is fixed by this
+    closing commit.
+- **Exit criteria** (the charter, section 10):
+  - [ ] 1. Confirmatory measurement, §5's success under the adopted Path: **not met** (not run,
+    END-V0519, a procedural reason; the gate, criterion 1).
+  - [x] 2. Frozen package: **met** (the gate, criterion 2). The evidence:
+    - the port's tests (57) and the harness's tests (71) pass, by JUnit, reproduced by the gate;
+    - the port's patch is the one approved in SRC-V0519, and `src/` changed only in that commit;
+    - the freeze review answer is stored with the SHA-256 that ADOPT-V0519 cites, verdict
+      `APPROVABLE`, Path 2;
+    - Codex `codex-port` round 3 and `codex-freeze-package` round 2 were `APPROVABLE`.
+
+    It was never bound to a lock.
+- **Cost:**
+  - Codex: 27 of 30 budget rounds, the 27th being this closing check.
+  - Fable: the freeze review, the amendment blind review, CONSULT2-V0519 and the gate, about
+    1,156,000 tokens in all.
+  - CPU: 5,646.5 CPU-s recorded in block DN alone. The records are partial, and there is no caps
+    ledger.
+- **Records:**
+  - `docs/validation/v0.5.19/`: the lock drafts and sources, the probe, the Codex rounds, the run
+    and errata logs, `a2-accounting.json`;
+  - `docs/plans/v0.5.19-freeze-review/`, `docs/plans/v0.5.19-amendment-review/`,
+    `docs/plans/consult2-v0519/` (with an English translation of the answer);
+  - the cache archive of 2026-12-04
+    ([docs/maintenance/cache-archive-2026-12-04/](docs/maintenance/cache-archive-2026-12-04/README.md)).
+
+  Labels: `exploratory`, `method_status: not_validated`.
 
 **v0.5.19's carried labels,** literally (the charter's header): v0.5.13: 'closed with declared
 limits (gate REFUTED: criteria 3 to 6 not met; #224 not met: F1 fails the real-curve null gate and
@@ -154,17 +198,6 @@ V was certified under the declared model; criterion 2 not run)'; v0.5.17: 'close
 (A1 tracked in #59: the pool rule's seed instruction)'; v0.5.18: 'closed with declared limits (gate
 REFUTED: criterion 1 not run by the maintainer's decision; criterion 2 met; correction round 2 of
 3 on #224)'.
-
-**Not changed:** #224 stays open and unmet; Part B stays blocked: a close with declared limits does
-not satisfy a failed precondition (the v0.5.13 charter, section 2). The v0.5.14 charter draft on
-#224's follow-up was not approved and stays as a record
-([DIRECTION-2026-11-30](https://github.com/klucilla/refute/issues/218#issuecomment-7291090958),
-items 1 and 2).
-
-**Process diet 3:** the lanes are on hold and not in force
-([PD3-HOLD](https://github.com/klucilla/refute/issues/218#issuecomment-7311276904)); commit 3 was
-not made, and `scripts/lane.py`, its tests and the `lane` job report only. Limits:
-[docs/plans/process-diet-3-impl/limits.md](docs/plans/process-diet-3-impl/limits.md).
 
 ### Previous phase record: v0.5.18 F1 correction 5 (red-noise-aware): a single design round
 
@@ -620,6 +653,7 @@ is the one its record gives.
 | v0.5.16 Sizing #224's real-noise gates by derivation | 2026-12-01 | closed with declared limits (gate `REFUTED`: criterion 1 not met: no gate design in V was certified under the declared model; criterion 2 not run) | [record](#previous-phase-record-v0516-sizing-224s-real-noise-gates-by-derivation) (in this file until it moves to the archive) | [report](docs/reports/v0.5.16-report.md) |
 | v0.5.17 #224's real-noise gates with margin: a single sizing round | 2026-12-02 | closed; gate WEAKENED (A1 tracked in #59: the pool rule's seed instruction) | [record](#previous-phase-record-v0517-224s-real-noise-gates-with-margin-a-single-sizing-round) (in this file until it moves to the archive) | [report](docs/reports/v0.5.17-report.md) |
 | v0.5.18 F1 correction 5 (red-noise-aware): a single design round | 2026-12-02 | closed with declared limits (gate REFUTED: criterion 1 not run by the maintainer's decision; criterion 2 met; correction round 2 of 3 on #224) | [record](#previous-phase-record-v0518-f1-correction-5-red-noise-aware-a-single-design-round) (in this file until it moves to the archive) | [report](docs/reports/v0.5.18-report.md) |
+| v0.5.19 #224's third and last round: one confirmatory measurement of F1 on fresh stars | 2026-12-05 | closed with declared limits (gate REFUTED: criterion 1 not run, END-V0519, procedural; criterion 2 met; #224 round 3 of 3 spent; #224 paused; charter §7 download cap breached in block DN) | [record](#previous-phase-record-v0519-224s-third-and-last-round-one-confirmatory-measurement-of-f1-on-fresh-stars) (in this file until it moves to the archive) | [report](docs/reports/v0.5.19-report.md) |
 
 The engineering lane's changelog is `CHANGELOG.md`.
 
