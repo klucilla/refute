@@ -68,5 +68,5 @@ non-blocking; a finding is blocking if, left as it is, it could weaken a safegua
 result escape a rule that applies today without saying so, or leave a bound that cannot be checked.
 Choose no number or numeric policy for the maintainer (k, M and the round cap are the
 maintainer's); if text changes cannot make the draft sound, say `NOT_APPROVABLE` and say why. End
-with the list of files read and their SHA-256 values as recorded in the manifest the adviser
-checked.
+with the list of files read and, for each payload, the SHA-256 recorded in the manifest verified by
+the adviser.

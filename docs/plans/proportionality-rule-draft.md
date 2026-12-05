@@ -13,10 +13,10 @@ relaxes no rule, and in doubt the existing rule applies.
 The approved charter commits, before preparation, the measurement's scope, a projection M of its
 cost in CPU-h and in GB downloaded (only the registered measurement, with the evidence for M) and a
 multiple k with the maintainer's reason. Per resource, preparation is capped at k × M; a zero cap
-allows zero use of that resource. Every scientific execution of the phase before its lock commit,
-failed and abandoned attempts included, has its reservation committed before launch and its actual
-use after it ends; it starts only if settled use plus all outstanding and new reservations fits both
-caps. Reaching a positive cap, a next required execution that cannot fit, or a compliance that
+allows zero use of that resource. For every pre-lock scientific execution, including failed and
+abandoned attempts, a maximum for each resource is committed before launch and actual use after it
+ends; each reserved maximum is enforced. An execution launches only if settled use plus all
+outstanding and new reservations fits both caps. Reaching a positive cap, a next required execution that cannot fit, or a compliance that
 cannot be checked is a stop under section 6. M, k and the caps never rise; existing budgets apply.
 
 ## 2. Exposure is declared from committed records

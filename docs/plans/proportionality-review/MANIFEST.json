@@ -13,13 +13,13 @@
  },
  "prompt": {
   "path": "docs/plans/proportionality-review/prompt.md",
-  "bytes": 4879,
-  "sha256": "f4e70c1a65ae2f1340d31e6327707e9f62969af194099ec05ee5cde6c951e385"
+  "bytes": 4890,
+  "sha256": "1a4a01465f80b29b23187ba6f684f387ba0e45270c1f91ce70a6ff427e7317ec"
  },
  "files": {
   "docs/plans/proportionality-rule-draft.md": {
-   "bytes": 5178,
-   "sha256": "8c0c381866f2e48fb854a84ed8459f833d46663aa2ce1eb7a60dffe0556b11f1"
+   "bytes": 5210,
+   "sha256": "325e77a35a9e7b349e463b0eba3b4ec9447208c0060bba4c8d424dd55422a778"
   },
   "CLAUDE.md": {
    "bytes": 38218,
