@@ -1,0 +1,14 @@
+{
+ "schema": "refute-v0519-approval-record-1",
+ "url": "https://github.com/klucilla/refute/issues/218#issuecomment-7429470983",
+ "api_url": "https://api.github.com/repos/klucilla/refute/issues/comments/7429470983",
+ "id": 7429470983,
+ "author": "klucilla",
+ "created_at": "2026-12-05T01:38:57Z",
+ "updated_at": "2026-12-05T01:38:57Z",
+ "issue_url": "https://api.github.com/repos/klucilla/refute/issues/218",
+ "retrieved_utc": "2026-12-05T01:40:23Z",
+ "body": "CLOSE-V0519 3175eb0502ff490ac6ef6a754b445b92a19bc0bd\n\n1. Report approved as committed at this SHA (docs/reports/v0.5.19-report.md, SHA-256 c7a5976757af63273c3670434b17f0ea051ccbe73a4de57266b568d80b3a174d); it is not edited after this. Its corrections go in one separate dated file (item 5).\n2. The gate authorized in OPEN-V0519 item 3(b): one fresh read-only Fable session (claude-fable-5-2, about 317,000 tokens) by the adviser on a clean checkout of this SHA; prompt = the gate-review protocol with the phase name \"v0.5.19 (#224's third and last round: one confirmatory measurement of F1 on fresh stars)\" (SHA-256 e778ee94f0f8f50676cac5f2d2483aff8177ffb10a6b1cf9841e85953b71cdc4, 4,934 bytes); answer SHA-256 6a51e511fec3a59d9a4d55033a9fc2229ca91189856153d97cacd620782886c1, 15,213 bytes: REFUTED. Criterion 1 NOT MET (not run, END-V0519); criterion 2 MET; no critical finding; two important (A1, A2) and five minor (A3 to A7).\n3. A2: I take the stricter reading. Reading the Drive archive counts as downloads under charter \u00a77, as END-V0519 treated it. Block DN's content scans read at least 9.53 GB from the Drive against the 6 GB cap with no prior raise: this is recorded as a breach of the cap, not as a slip. No result depends on it.\n4. #224, after three correction rounds without success (the advance rule): I decide a pause. F1 stays off real data and Part B stays blocked; no further round runs; reopening #224 needs a new charter with a change of approach, approved by me. This is not an infeasibility record: infeasibility was not shown.\n5. v0.5.19 is closed under the advance rule, case (c), with the label: 'closed with declared limits (gate REFUTED: criterion 1 not run, END-V0519, procedural; criterion 2 met; #224 round 3 of 3 spent; #224 paused; charter \u00a77 download cap breached in block DN)'. The v0.5.13, v0.5.16, v0.5.17 and v0.5.18 labels are carried. A dated correction file records A2 (both scans, the supplementary passes, the CPU of both, the breach) and the errata entries A3 asks for. A1 and A2 are tracked in #59. A1 is fixed in the closing commit, with tests/test_lane.py run; A5's translation is added as a new file; A6: the stored Codex answer folders are excluded from ruff format; A7 is noted for any reuse of the amendment. No phase is open after this.",
+ "body_sha256": "2139a74c93a26dc353ff0f56104514c3506a607eba95cc9250d21efc241a2ebb",
+ "first_line": "CLOSE-V0519 3175eb0502ff490ac6ef6a754b445b92a19bc0bd"
+}

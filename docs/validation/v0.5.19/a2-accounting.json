@@ -1,0 +1,167 @@
+{
+ "schema": "refute-v0519-a2-accounting-1",
+ "labels": [
+  "exploratory",
+  "method_status: not_validated",
+  "post hoc"
+ ],
+ "decision": "CLOSE-V0519, #218 comment 7429470983, items 3 and 5; gate finding A2",
+ "manifest_sha256": "5afb59bd10b9c1245fa9932854c9841f5caee62133c24eb8f9aec4ed36532acc",
+ "scans": [
+  {
+   "scan": "first",
+   "commit": "08b356c7",
+   "draft_sha256": "34a63ec3fd4c8fd6095f2fe4ca96915282bccdaf2cdc01513dbaec311845bc63",
+   "roots": {
+    "K:/Meu Drive/Pessoal/Projetos/refute": {
+     "totals": {
+      "shards": 208,
+      "files": 92667,
+      "read_bytes": 4764505467,
+      "shard_wall_s": 2182.8,
+      "shard_cpu_s": 496.0
+     },
+     "unread_files": 13951,
+     "unread_bytes": 27514980757,
+     "unread_rpc": {
+      "files": 306,
+      "bytes": 24380888491
+     },
+     "superset_files": 13951,
+     "superset_tics": 623318
+    },
+    ".cache": {
+     "totals": {
+      "shards": 4964,
+      "files": 158503,
+      "read_bytes": 3066175942,
+      "shard_wall_s": 256.4,
+      "shard_cpu_s": 255.0
+     },
+     "unread_files": 51847,
+     "unread_bytes": 3310434005,
+     "unread_rpc": null,
+     "superset_files": 51847,
+     "superset_tics": 23875
+    }
+   }
+  },
+  {
+   "scan": "second",
+   "commit": "9387ab5f",
+   "draft_sha256": "640b4221847ee7e438608a8a1e6a75918f5bd8ac849a4573e0f017f3621c1c8c",
+   "roots": {
+    "K:/Meu Drive/Pessoal/Projetos/refute": {
+     "totals": {
+      "shards": 208,
+      "files": 92667,
+      "read_bytes": 4764505467,
+      "shard_wall_s": 7160.3,
+      "shard_cpu_s": 613.6
+     },
+     "unread_files": 13951,
+     "unread_bytes": 27514980757,
+     "unread_rpc": {
+      "files": 306,
+      "bytes": 24380888491
+     },
+     "superset_files": 15632,
+     "superset_tics": 626100
+    },
+    ".cache": {
+     "totals": {
+      "shards": 4964,
+      "files": 158519,
+      "read_bytes": 3067097856,
+      "shard_wall_s": 663.9,
+      "shard_cpu_s": 403.8
+     },
+     "unread_files": 51849,
+     "unread_bytes": 3310569328,
+     "unread_rpc": null,
+     "superset_files": 51849,
+     "superset_tics": 24039
+    }
+   }
+  }
+ ],
+ "superset_passes": [
+  {
+   "file": ".cache/v0519dn/superset-drive.json",
+   "sha256": "bc21a5cb0d5638c68cef283a84e1b8ae20d16d6537189dadbb4133f5f844c7d8",
+   "root": "K:/Meu Drive/Pessoal/Projetos/refute",
+   "files": 13951,
+   "tics": 600777,
+   "unbound": 1234,
+   "wall_s": 458.8,
+   "cpu_s": 576.4
+  },
+  {
+   "file": ".cache/v0519dn/superset-drive3.json",
+   "sha256": "cb71065c5e39bb8b33d79e032195420c5d3ea7cf9cbbf581d3df71295990602d",
+   "root": "K:/Meu Drive/Pessoal/Projetos/refute",
+   "files": 13951,
+   "tics": 623318,
+   "unbound": 10,
+   "wall_s": 418.1,
+   "cpu_s": 620.3
+  },
+  {
+   "file": ".cache/v0519dn/superset-drive4.json",
+   "sha256": "3d775a2f81ebdc69dd5c117d3b8eba389652120484b70a2f7cf89b1cd8ae3d0b",
+   "root": "K:/Meu Drive/Pessoal/Projetos/refute",
+   "files": 13951,
+   "tics": 623318,
+   "unbound": 0,
+   "wall_s": 425.6,
+   "cpu_s": 619.2
+  },
+  {
+   "file": ".cache/v0519dn/r2/superset-drive.json",
+   "sha256": "8cb2425be3dcb84b72573df9ee52381a24577cd8ca43440b79351ddee34298d6",
+   "root": "K:/Meu Drive/Pessoal/Projetos/refute",
+   "files": 15632,
+   "tics": 626100,
+   "unbound": 0,
+   "wall_s": 175.1,
+   "cpu_s": 596.3
+  },
+  {
+   "file": ".cache/v0519dn/superset-cache3.json",
+   "sha256": "2a485c4969fef45cd1c33ac40a1eba1b9f9d6bc06d5ee2f4195c12a5b88787ff",
+   "root": ".cache",
+   "files": 51847,
+   "tics": 23875,
+   "unbound": 12961,
+   "wall_s": 268.4,
+   "cpu_s": 504.4
+  },
+  {
+   "file": ".cache/v0519dn/superset-cache4.json",
+   "sha256": "f7a10fa975131e833e94ab2ee5d940649dd10fbc6063c7bb362452f5ed25e266",
+   "root": ".cache",
+   "files": 51847,
+   "tics": 23875,
+   "unbound": 0,
+   "wall_s": 259.1,
+   "cpu_s": 481.3
+  },
+  {
+   "file": ".cache/v0519dn/r2/superset-cache.json",
+   "sha256": "7a0d25bf7e28a9fcca80beeb217dca695dec91cde6b2d99e5d8f885370034272",
+   "root": ".cache",
+   "files": 51849,
+   "tics": 24039,
+   "unbound": 0,
+   "wall_s": 196.8,
+   "cpu_s": 480.2
+  }
+ ],
+ "totals": {
+  "drive_bytes_read_by_the_two_scans": 9529010934,
+  "scan_cpu_s": 1768.4,
+  "superset_pass_cpu_s": 3878.1,
+  "recorded_cpu_s": 5646.5,
+  "superset_pass_bytes": "not recorded"
+ }
+}
