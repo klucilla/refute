@@ -2295,7 +2295,7 @@ wheels = [
 
 [[package]]
 name = "refute"
-version = "0.5.12"
+version = "0.5.20"
 source = { editable = "." }
 default-groups = ["calibration", "dev"]
 dependencies = [

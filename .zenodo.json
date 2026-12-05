@@ -1,14 +1,14 @@
 {
   "upload_type": "software",
   "title": "Refute: find signals, try to kill them, keep what survives",
-  "version": "0.5.12",
+  "version": "0.5.20",
   "creators": [
     {
       "name": "Lucilla, Klauber",
       "orcid": "0009-0002-4519-5457"
     }
   ],
-  "description": "<p>Refute is an open-source framework where agents try to break scientific claims before anyone believes them. Claims are pre-registered and locked with SHA-256 hashes, attacked by deterministic falsification tests and a blind holdout, and reported in reproducible evidence dossiers. Agents propose; deterministic tests decide. A claim is never proven: it only survives, or it does not.</p><p>Refute reports verdicts only, never a new planet, and its methods are labelled <code>method_status: not_validated</code>. What each phase tested, its verdict and its declared limits are recorded in the repository: the phase history in https://github.com/klucilla/refute/blob/main/docs/STATUS.md and the current phase in https://github.com/klucilla/refute/blob/main/ROADMAP.md. The v0.4 pilot's dossiers are in https://doi.org/10.5281/zenodo.23898648 and its reproduction inputs in https://doi.org/10.5281/zenodo.23874043.</p>",
+  "description": "<p>Refute is an open-source framework where agents try to break scientific claims before anyone believes them. Claims are pre-registered and locked with SHA-256 hashes, attacked by deterministic falsification tests and a blind holdout, and reported in reproducible evidence dossiers. Agents propose; deterministic tests decide. A claim is never proven: it only survives, or it does not.</p><p>Refute reports verdicts only, never a new planet, and its methods are labelled <code>method_status: not_validated</code>. What each phase tested, its verdict and its declared limits are recorded in the repository: the phase history in https://github.com/klucilla/refute/blob/main/docs/STATUS.md and the current phase in https://github.com/klucilla/refute/blob/main/ROADMAP.md. The v0.4 pilot's dossiers are in https://doi.org/10.5281/zenodo.23898648 and its reproduction inputs in https://doi.org/10.5281/zenodo.23874043.</p><p>Version 0.5.20 is an engineering release outside a phase: it ships <code>refute demo</code>, five synthetic scenarios run offline (a synthetic demonstration, <code>method_status: not_validated</code>, not a verdict on any real star). It validates no method and changes no earlier verdict. Release notes: https://github.com/klucilla/refute/blob/v0.5.20/docs/releases/v0.5.20.md</p>",
   "access_right": "open",
   "license": "apache-2.0",
   "keywords": [

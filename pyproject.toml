@@ -1,6 +1,6 @@
 [project]
 name = "refute"
-version = "0.5.12"
+version = "0.5.20"
 description = "Find signals. Try to kill them. Keep what survives."
 readme = "README-pypi.md"
 requires-python = ">=3.12"

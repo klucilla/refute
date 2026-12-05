@@ -58,16 +58,36 @@ def _no_word(text: str, where: str) -> None:
         assert not re.search(re.escape(word), text, re.IGNORECASE), f"{word!r} in {where}"
 
 
+def _pyc_written(prefix) -> set[str]:
+    """The bytecode files written under a PYTHONPYCACHEPREFIX, relative to it."""
+    if not prefix.exists():
+        return set()
+    return {p.relative_to(prefix).as_posix() for p in prefix.rglob("*.pyc")}
+
+
 def test_the_command_through_the_cli_and_its_wall_time(tmp_path):
     """The proposal's 2.2, item 2 (under 30 s on CI's ubuntu job): the command as a user runs it,
     in a new process with its two workers. The wall time, interpreter start included, is reported
     as a warning (it shows in the CI log's warnings summary); the time limit is assessed in the
     phase report, not by this test, so a slow runner records the criterion as not met instead of
-    failing CI."""
-    # bytecode the process would write goes here instead of into the checkout, so the test sees it
-    pyc = tmp_path / "pyc"
-    env = {**os.environ, "PYTHONPYCACHEPREFIX": str(pyc)}
-    env.pop("PYTHONDONTWRITEBYTECODE", None)
+    failing CI.
+
+    Bytecode (the v0.5.15 gate's finding, #59): the documented call runs in an environment without
+    a cache (a new, empty PYTHONPYCACHEPREFIX, so every module it compiles shows there). Beyond what
+    the interpreter's own start writes (measured by a bare process with its own empty prefix), the
+    only bytecode it may write is that of the package's ``__init__``, which Python compiles before
+    any code of Refute runs; nothing it imports afterwards (the CLI, the demo, the packs, typer,
+    numpy, matplotlib, the standard library) writes any."""
+    # bytecode the processes would write goes here instead of into the checkout, so the test sees it
+    pyc, pyc0 = tmp_path / "pyc", tmp_path / "pyc0"
+    base = {k: v for k, v in os.environ.items() if k != "PYTHONDONTWRITEBYTECODE"}
+    started = subprocess.run(
+        [sys.executable, "-c", "import runpy, importlib.util, importlib.machinery"],
+        cwd=tmp_path, capture_output=True, text=True, timeout=300,
+        env={**base, "PYTHONPYCACHEPREFIX": str(pyc0)},
+    )  # fmt: skip
+    assert started.returncode == 0, started.stderr
+    env = {**base, "PYTHONPYCACHEPREFIX": str(pyc)}
     start = time.perf_counter()
     done = subprocess.run(
         [sys.executable, "-m", "refute.cli", "demo", "--out", str(tmp_path / "o")],
@@ -82,12 +102,24 @@ def test_the_command_through_the_cli_and_its_wall_time(tmp_path):
     )
     assert done.returncode == 0, done.stdout + done.stderr
     assert "DEMO OK: 5 of 5 classes as expected" in done.stdout
-    assert sorted(p.name for p in tmp_path.iterdir() if p != pyc) == ["o"]
-    # nothing the demo imports writes bytecode (modules the CLI loads before the command may)
-    written = [p.as_posix() for p in pyc.rglob("*.pyc")] if pyc.exists() else []
-    assert not [p for p in written if "/refute/demo/" in p or "/refute/packs/" in p], written
+    assert sorted(p.name for p in tmp_path.iterdir() if p not in (pyc, pyc0)) == ["o"]
+    own = f"/refute/__init__.{sys.implementation.cache_tag}.pyc"
+    extra = sorted(_pyc_written(pyc) - _pyc_written(pyc0))
+    assert [p for p in extra if not p.endswith(own)] == [], extra
     _no_word(done.stdout, "stdout")
     _no_word(done.stderr, "stderr")
+
+
+def test_the_package_recognises_the_demo_command_line():
+    import refute
+
+    assert refute._runs_demo(["refute", "demo"])
+    assert refute._runs_demo(["-m", "demo", "--out", "x"])  # python -m refute.cli demo
+    assert refute._runs_demo(["refute.exe", "--version", "demo"])
+    assert not refute._runs_demo(["refute"])
+    assert not refute._runs_demo(["refute", "--version"])
+    assert not refute._runs_demo(["refute", "verify", "demo"])
+    assert not refute._runs_demo(["pytest", "tests/test_demo.py"])
 
 
 def test_the_socket_is_disabled_in_this_suite():
