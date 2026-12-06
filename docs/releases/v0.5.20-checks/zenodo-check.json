@@ -1,0 +1,90 @@
+{
+ "tag": "v0.5.20",
+ "tag_commit": "5b3eddf43aae78345060688aa13cc56973c106ce",
+ "version": "0.5.20",
+ "license": "apache-2.0",
+ "upload_type": "software",
+ "access_right": "open",
+ "creators": [
+  {
+   "name": "Lucilla, Klauber",
+   "orcid": "0009-0002-4519-5457"
+  }
+ ],
+ "related_identifiers": [
+  {
+   "identifier": "https://github.com/klucilla/refute",
+   "relation": "isSupplementTo",
+   "resource_type": "software"
+  },
+  {
+   "identifier": "10.5281/zenodo.23898648",
+   "relation": "isSupplementedBy",
+   "resource_type": "dataset"
+  },
+  {
+   "identifier": "10.5281/zenodo.23874043",
+   "relation": "isSupplementedBy",
+   "resource_type": "dataset"
+  }
+ ],
+ "dois_in_text": [
+  "10.5281/zenodo.23874043",
+  "10.5281/zenodo.23898648"
+ ],
+ "links": [
+  {
+   "ref": "main",
+   "path": "ROADMAP.md",
+   "exists": true
+  },
+  {
+   "ref": "main",
+   "path": "docs/STATUS.md",
+   "exists": true
+  },
+  {
+   "ref": "v0.5.20",
+   "path": "calibration/DATA_LICENSE.md",
+   "exists": true
+  },
+  {
+   "ref": "v0.5.20",
+   "path": "calibration/v0.2/eb_snapshot/DATA_LICENSE.md",
+   "exists": true
+  },
+  {
+   "ref": "v0.5.20",
+   "path": "calibration/v0.4/DATA_LICENSE-addendum-2026-11-06.md",
+   "exists": true
+  },
+  {
+   "ref": "v0.5.20",
+   "path": "calibration/v0.4/DATA_LICENSE.md",
+   "exists": true
+  },
+  {
+   "ref": "v0.5.20",
+   "path": "calibration/v0.5/DATA_LICENSE.md",
+   "exists": true
+  },
+  {
+   "ref": "v0.5.20",
+   "path": "docs/releases/v0.5.20.md",
+   "exists": true
+  },
+  {
+   "ref": "v0.5.20",
+   "path": "docs/third-party-data.md",
+   "exists": true
+  }
+ ],
+ "all_links_resolve": true,
+ "notes_at_tag_have_braced_fields": true,
+ "notes_at_tag_braced_fields": [
+  "{the tag's commit}",
+  "{the release run}",
+  "{wheel SHA-256}",
+  "{sdist SHA-256}"
+ ]
+}

@@ -1,0 +1,72 @@
+"""Block DV, step 1: create the DRAFT GitHub release of the existing tag v0.5.20 (draft=true), with
+the title "Refute 0.5.20" (the form of "Refute 0.5.12") and the body taken from
+docs/releases/v0.5.20.md at the given commit: the text below the line `---`, byte for byte. Then
+read the release back and compare the body's SHA-256 with that text. Writes no token; uses `gh`.
+
+    draft_release.py <commit> create|check
+"""
+
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+COMMIT, MODE = sys.argv[1], sys.argv[2]
+OUT = Path(__file__).parent
+REPO = "repos/klucilla/refute"
+
+
+def run(*args: str, stdin: bytes | None = None) -> bytes:
+    return subprocess.run(list(args), input=stdin, capture_output=True, check=True).stdout
+
+
+notes = run("git", "cat-file", "blob", f"{COMMIT}:docs/releases/v0.5.20.md").decode("utf-8")
+sep = "\n---\n\n"
+assert notes.count(sep) == 1, "the separator line must occur once"
+body = notes.split(sep, 1)[1]
+body_sha = hashlib.sha256(body.encode("utf-8")).hexdigest()
+(OUT / "body.md").write_bytes(body.encode("utf-8"))
+
+releases = json.loads(run("gh", "api", f"{REPO}/releases?per_page=100"))
+mine = [r for r in releases if r["tag_name"] == "v0.5.20"]
+
+if MODE == "create":
+    if mine:
+        sys.exit(f"a release for v0.5.20 already exists: {mine[0]['html_url']}")
+    payload = {"tag_name": "v0.5.20", "name": "Refute 0.5.20", "body": body, "draft": True}
+    created = json.loads(run("gh", "api", "-X", "POST", f"{REPO}/releases", "--input", "-",
+                             stdin=json.dumps(payload).encode("utf-8")))
+    release_id = created["id"]
+else:
+    assert len(mine) == 1, f"expected one release for v0.5.20, found {len(mine)}"
+    release_id = mine[0]["id"]
+
+rel = json.loads(run("gh", "api", f"{REPO}/releases/{release_id}"))
+got = rel["body"]
+tag_ref = json.loads(run("gh", "api", f"{REPO}/git/ref/tags/v0.5.20"))
+tag_obj = json.loads(run("gh", "api", f"{REPO}/git/tags/{tag_ref['object']['sha']}"))
+record = {
+    "notes_commit": COMMIT,
+    "notes_path": "docs/releases/v0.5.20.md",
+    "body_rule": "the text after the line '---' and the blank line below it, to the end of the file",
+    "body_bytes": len(body.encode("utf-8")),
+    "body_sha256_file": body_sha,
+    "body_sha256_release": hashlib.sha256(got.encode("utf-8")).hexdigest(),
+    "body_identical": got == body,
+    "release_id": release_id,
+    "html_url": rel["html_url"],
+    "name": rel["name"],
+    "draft": rel["draft"],
+    "prerelease": rel["prerelease"],
+    "tag_name": rel["tag_name"],
+    "target_commitish": rel["target_commitish"],
+    "assets": [a["name"] for a in rel["assets"]],
+    "tag_object": tag_ref["object"]["sha"],
+    "tag_object_type": tag_ref["object"]["type"],
+    "tag_points_to": tag_obj["object"]["sha"],
+}
+(OUT / f"release-{MODE}.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+print(json.dumps(record, indent=1))
+ok = record["draft"] and record["body_identical"] and record["tag_name"] == "v0.5.20"
+sys.exit(0 if ok else 1)

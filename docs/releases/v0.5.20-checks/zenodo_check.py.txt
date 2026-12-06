@@ -1,0 +1,45 @@
+"""Block DV, step 2: check .zenodo.json in the tree of the tag v0.5.20 (what the GitHub-Zenodo
+integration reads): valid JSON, version, license, creators, and every repository link pinned to a
+ref resolves to a file in that ref's tree. Reads Git objects only. Prints a JSON record.
+
+    zenodo_check.py
+"""
+
+import json
+import re
+import subprocess
+from pathlib import Path
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
+
+
+raw = git("show", "v0.5.20:.zenodo.json")
+z = json.loads(raw)
+text = json.dumps(z)
+links = sorted(set(re.findall(r"https://github\.com/klucilla/refute/blob/([^/\s\"<]+)/([^\s\"<,]+)", text)))
+rows = []
+for ref, path in links:
+    path = path.rstrip(".")
+    kind = subprocess.run(["git", "cat-file", "-t", f"{ref}:{path}"], capture_output=True, text=True)
+    rows.append({"ref": ref, "path": path, "exists": kind.returncode == 0 and kind.stdout.strip() == "blob"})
+notes_at_tag = git("show", "v0.5.20:docs/releases/v0.5.20.md")
+record = {
+    "tag": "v0.5.20",
+    "tag_commit": git("rev-parse", "v0.5.20^{commit}").strip(),
+    "version": z.get("version"),
+    "license": z.get("license"),
+    "upload_type": z.get("upload_type"),
+    "access_right": z.get("access_right"),
+    "creators": z.get("creators"),
+    "related_identifiers": z.get("related_identifiers"),
+    "dois_in_text": sorted(set(re.findall(r"10\.5281/zenodo\.\d+", text))),
+    "links": rows,
+    "all_links_resolve": all(r["exists"] for r in rows),
+    "notes_at_tag_have_braced_fields": bool(re.search(r"\{[^}\n]*\}", notes_at_tag)),
+    "notes_at_tag_braced_fields": re.findall(r"\{[^}\n]*\}", notes_at_tag),
+}
+out = Path(__file__).parent / "zenodo-check.json"
+out.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+print(json.dumps(record, indent=1))

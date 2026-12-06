@@ -1,0 +1,20 @@
+{
+ "notes_commit": "3a09ae7bf48369dc68fe0354de09e1b5eb0ef229",
+ "notes_path": "docs/releases/v0.5.20.md",
+ "body_rule": "the text after the line '---' and the blank line below it, to the end of the file",
+ "body_bytes": 5659,
+ "body_sha256_file": "1403eff407aa3cfdcad187aace99d6364150c89fc4f4d56fd826f502abf612b8",
+ "body_sha256_release": "1403eff407aa3cfdcad187aace99d6364150c89fc4f4d56fd826f502abf612b8",
+ "body_identical": true,
+ "release_id": 470793424,
+ "html_url": "https://github.com/klucilla/refute/releases/tag/untagged-bec5fa4d4c059e1fa48f",
+ "name": "Refute 0.5.20",
+ "draft": true,
+ "prerelease": false,
+ "tag_name": "v0.5.20",
+ "target_commitish": "main",
+ "assets": [],
+ "tag_object": "c8f2d8d5c4e981cb5146e1abc801ee6a5ec2f156",
+ "tag_object_type": "tag",
+ "tag_points_to": "5b3eddf43aae78345060688aa13cc56973c106ce"
+}
