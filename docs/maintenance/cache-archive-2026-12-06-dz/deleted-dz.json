@@ -1,0 +1,11 @@
+{
+ "utc": "2026-12-06T18:13:06Z",
+ "bases": [
+  ".cache/v0521dx",
+  ".cache/v0521dy"
+ ],
+ "files_deleted": 229,
+ "bytes_deleted": 25160487,
+ "folders_removed": 14,
+ "log": "deleted-dz.jsonl (one line per deleted file and per removed folder)"
+}
