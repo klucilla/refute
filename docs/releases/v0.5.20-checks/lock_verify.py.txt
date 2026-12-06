@@ -1,0 +1,68 @@
+"""Block DU, after the tag (Codex record-r1, findings 1 and 3): a stricter re-check of the pre-tag
+lock check of `lock_check.py`, which stays as the pre-tag record. Every `*.lock.json` in the whole
+tree at <sha> must be one of the ten known locks, each with a named committed results file that is
+a non-empty blob, and `calibration/OPEN-LOCKS.json` must be `[]`. The tip-of-main condition is not
+repeated: it held before the tag (`lock-check.json`) and `main` has moved on since. Reads Git
+objects only; no data, no network. Prints a JSON record and exits 1 if the condition fails.
+
+    lock_verify.py <sha>
+"""
+
+import json
+import subprocess
+import sys
+
+SHA = sys.argv[1]
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
+
+
+files = git("ls-tree", "-r", "--full-tree", "--name-only", SHA).splitlines()
+locks = sorted(p for p in files if p.endswith(".lock.json"))
+open_locks = json.loads(git("show", f"{SHA}:calibration/OPEN-LOCKS.json"))
+
+# one named results file per lock
+EVIDENCE = {
+    "calibration/self_claim.lock.json": "calibration/results/20261007T221214Z-5701c54c/summary.json",
+    "calibration/v0.2/self_claim.lock.json": (
+        "calibration/v0.2/results/20261009T155044Z-c9f341d2/summary.json"
+    ),
+    "calibration/v0.4/claim.lock.json": "calibration/v0.4/results/report-4.md",
+    "calibration/v0.5/claim.lock.json": "calibration/v0.5/runs/c3/report.json",
+    "calibration/v0.5.6/claim.lock.json": "calibration/v0.5.6/part-b-verdict.json",
+}
+for c in ("2302.12465", "2305.19518", "2309.15704", "2407.11735", "2502.16782"):
+    EVIDENCE[f"calibration/v0.3/main/claims/{c}/claim/claim.lock.json"] = (
+        f"calibration/v0.3/main/dossiers/{c}/dossier/dossier.json"
+    )
+
+
+def blob_size(path: str) -> int | None:
+    if path not in files or git("cat-file", "-t", f"{SHA}:{path}").strip() != "blob":
+        return None
+    return int(git("cat-file", "-s", f"{SHA}:{path}"))
+
+
+rows = [{"lock": lock, "results": EVIDENCE.get(lock)} for lock in locks]
+for r in rows:
+    r["bytes"] = blob_size(r["results"]) if r["results"] else None
+
+ok = (
+    set(locks) == set(EVIDENCE)
+    and open_locks == []
+    and all(r["bytes"] is not None and r["bytes"] > 0 for r in rows)
+)
+record = {
+    "commit": SHA,
+    "locks_found": len(locks),
+    "locks_expected": len(EVIDENCE),
+    "locks": rows,
+    "unknown_locks": sorted(set(locks) - set(EVIDENCE)),
+    "missing_locks": sorted(set(EVIDENCE) - set(locks)),
+    "open_locks": open_locks,
+    "every_lock_has_committed_results": ok,
+}
+print(json.dumps(record, indent=1))
+sys.exit(0 if ok else 1)

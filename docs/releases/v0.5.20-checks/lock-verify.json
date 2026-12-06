@@ -1,0 +1,61 @@
+﻿{
+ "commit": "5b3eddf43aae78345060688aa13cc56973c106ce",
+ "locks_found": 10,
+ "locks_expected": 10,
+ "locks": [
+  {
+   "lock": "calibration/self_claim.lock.json",
+   "results": "calibration/results/20261007T221214Z-5701c54c/summary.json",
+   "bytes": 13590
+  },
+  {
+   "lock": "calibration/v0.2/self_claim.lock.json",
+   "results": "calibration/v0.2/results/20261009T155044Z-c9f341d2/summary.json",
+   "bytes": 26692
+  },
+  {
+   "lock": "calibration/v0.3/main/claims/2302.12465/claim/claim.lock.json",
+   "results": "calibration/v0.3/main/dossiers/2302.12465/dossier/dossier.json",
+   "bytes": 27109
+  },
+  {
+   "lock": "calibration/v0.3/main/claims/2305.19518/claim/claim.lock.json",
+   "results": "calibration/v0.3/main/dossiers/2305.19518/dossier/dossier.json",
+   "bytes": 41395
+  },
+  {
+   "lock": "calibration/v0.3/main/claims/2309.15704/claim/claim.lock.json",
+   "results": "calibration/v0.3/main/dossiers/2309.15704/dossier/dossier.json",
+   "bytes": 32081
+  },
+  {
+   "lock": "calibration/v0.3/main/claims/2407.11735/claim/claim.lock.json",
+   "results": "calibration/v0.3/main/dossiers/2407.11735/dossier/dossier.json",
+   "bytes": 24775
+  },
+  {
+   "lock": "calibration/v0.3/main/claims/2502.16782/claim/claim.lock.json",
+   "results": "calibration/v0.3/main/dossiers/2502.16782/dossier/dossier.json",
+   "bytes": 1078507
+  },
+  {
+   "lock": "calibration/v0.4/claim.lock.json",
+   "results": "calibration/v0.4/results/report-4.md",
+   "bytes": 17172
+  },
+  {
+   "lock": "calibration/v0.5.6/claim.lock.json",
+   "results": "calibration/v0.5.6/part-b-verdict.json",
+   "bytes": 781938
+  },
+  {
+   "lock": "calibration/v0.5/claim.lock.json",
+   "results": "calibration/v0.5/runs/c3/report.json",
+   "bytes": 5404
+  }
+ ],
+ "unknown_locks": [],
+ "missing_locks": [],
+ "open_locks": [],
+ "every_lock_has_committed_results": true
+}
