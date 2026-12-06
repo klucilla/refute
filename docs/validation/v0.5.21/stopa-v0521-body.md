@@ -1,0 +1,13 @@
+STOPA-V0521 e0dded34b7d6ecac982aae6b6adcc789cd6b1f62
+
+Stop (a) of v0.5.21 (block DX). I looked at the four pages of run-log seq 1 (`.cache/v0521/prototype-a/`).
+
+1. **Decision 1, the prototype: changes requested.** Presentation only; no test, threshold, class, value or `expected.json` changes. The pages must read as a story for a lay person, as in my 2026-11-28 prototype, while keeping every label the charter requires:
+   a. Move the technical details (the plan dictionary, the seed, "every number comes from run.json", reasons and coverage units as the code writes them) into one collapsed "Technical details" / "Detalhes técnicos" section per page, opened by the reader. The labels of section 4 stay visible on every scene, as one short line, not the full strip repeated.
+   b. Each test in scene 4 is shown first by a plain-language name and an icon in the spirit of the prototype (for example "two stars dancing?", "did the camera blink?", "was it noise?", "a neighbour star?"; in pt-BR "duas estrelas dançando?", "a câmera piscou?", "foi barulho?", "estrela vizinha?"), as shields that light up held or broke; the code name, status and coverage stay beside it in smaller text.
+   c. In the pt-BR pages the seal shows the class in Portuguese (SOBREVIVEU, REFUTADO, ENFRAQUECIDO, INCONCLUSIVO), with the code value from `run.json` in smaller text; the English pages keep the code value.
+   d. The robot ("AI proposes" / "IA propõe", here the search code, as the pages already say) and the vault of scene 3, open and empty with "this run locks nothing" / "esta execução não tranca nada".
+   e. Known points 1 and 2: the missing period in the seal's line; keep the keyboard focus on a control when "Next scene" is disabled.
+2. **Run 2 approved (rerun rule).** Reason: render the revised pages. Procedure: the same logged command as seq 1 (default seed, the same `fast_plan_dict()`), once, recorded in the run-log before and after; its classes must equal seq 1's and `expected.json`, or it is a stop.
+3. **Decision 2, the first commit in `src/`: approved on conditions.** The revised `src/` and `tests/` patch is committed to `main` only if, in this order: ruff exits 0; `tests/test_demo_pages.py` and `tests/test_demo.py` pass (JUnit); run 2 prints "DEMO OK" with 5 of 5 as expected; one Codex round on the revised diff returns no blocking finding (a blocking finding fixed without changing a rule, threshold or case list is checked by the round's final review, as the Process diet says). Any failure is a stop and comes back to me. The patch's SHA-256 is recorded in the commit message. I see the revised pages at the public-text stop.
+4. Not changed: caps, time box, scope, the six scenes and the pt-BR pages of OPEN-V0521.

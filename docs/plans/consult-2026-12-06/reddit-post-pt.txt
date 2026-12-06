@@ -1,0 +1,75 @@
+Usei IA para pesquisar dados da NASA em busca de exoplanetas e acabei encontrando um sistema candidato de sete estrelas a 185 anos-luz de distância.
+
+Oi r/ClaudeAI!
+
+![video](ubgu94y2hq5i1)
+
+No [meu primeiro post](https://www.reddit.com/r/ClaudeAI/comments/1wzw8zd/i_think_i_found_a_planet_nobody_knew_existed_i/), escrevi sobre como usar o Claude Code para buscar candidatos a exoplanetas nos dados do TESS. Enquanto analisava os candidatos, continuei encontrando estrelas duplas e triplas. Fiz uma lista delas para poder pesquisá-las quando o Gaia DR4 fosse lançado.
+
+Claude, GPT e Gemini me ajudaram a escrever o código antes do lançamento. Quando o DR4 saiu esta semana, conferi minha lista e descobri que um sistema tinha quatro estrelas. Então verifiquei todas as 2.077 prováveis triplas para outras estrelas na mesma distância se movendo com elas.
+
+A busca encontrou 244 sistemas com quatro ou mais estrelas.
+
+|Estrelas por sistema|Sistemas encontrados|
+|:-|:-|
+|4|209|
+|5|33|
+|6|1|
+|7|1|
+|Total|244|
+
+O candidato de seis estrelas acabou tendo cinco estrelas (após verificação)
+
+**As sete estrelas**
+
+TYC 7188-1606-1 está a 185 anos-luz de distância em Antlia. Seus dois grupos aparecem a 6.450 ua de distância.
+
+* **A+B:** um par próximo em uma órbita de 17 dias, uma terceira estrela orbitando a cada 505 dias, e uma quarta estrela próxima.
+* **C+D:** um par em uma órbita de 477 dias, com uma terceira estrela próxima.
+
+![img](oa8sboz3hq5i1)
+
+**Quem encontrou o que**
+
+A+B estava no Catálogo de Estrelas Duplas de Washington. O Gaia DR4 forneceu C+D e todas as três órbitas.
+
+![img](9e34ihg4hq5i1)
+
+Eu linkei os grupos usando El-Badry et al. (2021). Versões anteriores do Gaia consideraram ambas as estrelas como únicas e indicaram distâncias com erros de 5 a 8
+
+![video](rkfwa5l4hq5i1)
+
+**Como eu tentei quebrar isso**
+
+Claude, GPT e Gemini ajudaram a codificar essas verificações
+
+* **Chance.** Nenhum sistema similar em 16 repetições com estrelas deslocadas.
+* **Perto de A.** Sem correspondências dentro de 10.000 ua em 2.000 posições de teste.
+* **Recuperação.** Plantei 41.540 companheiros falsos e recuperei 99,6% dos 39.294 dentro de 10.000 ua.
+* **Ajuste novo.** Os dados brutos do Gaia deram 477,3 dias para a órbita de 477 dias.
+* **Direção do escaneamento.** A órbita sobreviveu à correção do ângulo de escaneamento.
+* **Ruído.** Sem correspondência em 16.000 simulações por estrela.
+* **Velocidades.** C seguiu a órbita. Apenas 28 de 20.000 testes aleatórios combinaram seu sinal (0,14%).
+* **Distância.** A e C concordaram dentro dos erros quando ajustei suas órbitas.
+* **Movimento.** 0,17 km/s de distância no céu. A velocidade de fuga é 0,89 km/s.
+* **Estabilidade.** No grupo A+B, a órbita externa leva 29 vezes mais do que a interna. O limite de estabilidade é de 13 a 17, então 29 está acima.
+* **Código separado.** Mesmas órbitas e velocidades.
+* **Inteira repetição.** Todos os 55 arquivos não-figura corresponderam.
+
+**Por que ainda o chamo de candidato**
+
+Mover A para 2.000 outros lugares próximos não me deu uma única correspondência. Pelo número de estrelas próximas a uma distância similar se movendo da mesma forma, eu esperaria cerca de 8 correspondências em 100.000 tentativas.
+
+Então, será que os dois grupos orbitam um ao outro? O Gaia mistura a luz de C e D. Fiz as contas duas vezes com diferentes quantidades de luz de D. Obtive uma diferença de velocidade de 0,6 km/s de um lado e 1,3 km/s do outro. A velocidade de fuga é 0,89 km/s, bem no meio. Supongo (sou um amador) que precisamos de espectros separados de C e D e distâncias melhores. Eu adoraria saber o que os astrônomos aqui acham
+
+![video](gevcuj35hq5i1 "As velocidades medidas diferem em cerca de 2 km/s. O Gaia mistura a luz de C e D.")
+
+Fique à vontade para usar meu [GitHub](https://github.com/ipaulsmith/tyc7188-gaia-dr4-search) com todos os cálculos, você também pode reutilizá-lo para seu próprio pipeline. Está licenciado sob MIT.
+
+**Fontes**
+
+* Meu trabalho: [Preprint (§§ 3.2, 4)](https://doi.org/10.5281/zenodo.24843857) · [Todos os 244 sistemas](https://doi.org/10.5281/zenodo.24843286) · [Limites do código](https://github.com/ipaulsmith/tyc7188-gaia-dr4-search#known-limits-of-version-1)
+* Estabilidade: [Tokovinin (2018), Eq. 3](https://doi.org/10.3847/1538-4365/aaa1a5)
+* Teste de pares: [El-Badry et al. (2021), Eq. 5](https://academic.oup.com/mnras/article/506/2/2269/6131876)
+* Catálogos: [Gaia DR4](https://gea.esac.esa.int/archive/) · [TESS](https://archive.stsci.edu/missions-and-data/tess) · [WDS](https://crf.usno.navy.mil/wdstext)
+* Foto do céu: [DSS2, Telescópio Schmidt do Reino Unido](https://archive.stsci.edu/dss/getting_started.html)
