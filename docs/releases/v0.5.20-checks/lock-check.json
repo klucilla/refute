@@ -1,0 +1,257 @@
+{
+ "commit": "5b3eddf43aae78345060688aa13cc56973c106ce",
+ "locks": [
+  {
+   "lock": "calibration/self_claim.lock.json",
+   "results": "calibration/results/",
+   "files": 4,
+   "verdict_field": null
+  },
+  {
+   "lock": "calibration/v0.2/self_claim.lock.json",
+   "results": "calibration/v0.2/results/",
+   "files": 54,
+   "verdict_field": null
+  },
+  {
+   "lock": "calibration/v0.3/main/claims/2302.12465/claim/claim.lock.json",
+   "results": "calibration/v0.3/main/dossiers/2302.12465/dossier/dossier.json",
+   "files": 1,
+   "verdict_field": [
+    {
+     "attacks_incomplete": [],
+     "attacks_not_executed": [],
+     "basic_reproduction_obtained": true,
+     "gates_not_applicable": {},
+     "incomplete_coverage": false,
+     "reason": "every check passed",
+     "status": "",
+     "verdict": "REPRODUCED"
+    },
+    {
+     "attacks_incomplete": [],
+     "attacks_not_executed": [],
+     "basic_reproduction_obtained": true,
+     "gates_not_applicable": {},
+     "incomplete_coverage": false,
+     "reason": "every check passed",
+     "status": "",
+     "verdict": "REPRODUCED"
+    },
+    {
+     "attacks_incomplete": [],
+     "attacks_not_executed": [],
+     "basic_reproduction_obtained": true,
+     "gates_not_applicable": {},
+     "incomplete_coverage": false,
+     "reason": "every check passed",
+     "status": "",
+     "verdict": "REPRODUCED"
+    }
+   ]
+  },
+  {
+   "lock": "calibration/v0.3/main/claims/2305.19518/claim/claim.lock.json",
+   "results": "calibration/v0.3/main/dossiers/2305.19518/dossier/dossier.json",
+   "files": 1,
+   "verdict_field": [
+    {
+     "attacks_incomplete": [],
+     "attacks_not_executed": [
+      "leakage",
+      "trivial_baseline"
+     ],
+     "basic_reproduction_obtained": false,
+     "gates_not_applicable": {},
+     "incomplete_coverage": true,
+     "reason": "base gate 'run_completed' is INCONCLUSIVE (cause: refute_error)",
+     "status": "",
+     "verdict": "INCONCLUSIVE"
+    },
+    {
+     "attacks_incomplete": [],
+     "attacks_not_executed": [
+      "leakage",
+      "trivial_baseline"
+     ],
+     "basic_reproduction_obtained": false,
+     "gates_not_applicable": {},
+     "incomplete_coverage": true,
+     "reason": "base gate 'run_completed' is INCONCLUSIVE (cause: undetermined)",
+     "status": "",
+     "verdict": "INCONCLUSIVE"
+    },
+    {
+     "attacks_incomplete": [],
+     "attacks_not_executed": [
+      "leakage",
+      "trivial_baseline"
+     ],
+     "basic_reproduction_obtained": false,
+     "gates_not_applicable": {},
+     "incomplete_coverage": true,
+     "reason": "base gate 'run_completed' is INCONCLUSIVE (cause: refute_error)",
+     "status": "",
+     "verdict": "INCONCLUSIVE"
+    }
+   ]
+  },
+  {
+   "lock": "calibration/v0.3/main/claims/2309.15704/claim/claim.lock.json",
+   "results": "calibration/v0.3/main/dossiers/2309.15704/dossier/dossier.json",
+   "files": 1,
+   "verdict_field": [
+    {
+     "attacks_incomplete": [],
+     "attacks_not_executed": [],
+     "basic_reproduction_obtained": false,
+     "gates_not_applicable": {},
+     "incomplete_coverage": true,
+     "reason": "base gate 'run_completed' is INCONCLUSIVE (cause: undetermined)",
+     "status": "",
+     "verdict": "INCONCLUSIVE"
+    },
+    {
+     "attacks_incomplete": [],
+     "attacks_not_executed": [],
+     "basic_reproduction_obtained": false,
+     "gates_not_applicable": {},
+     "incomplete_coverage": true,
+     "reason": "base gate 'run_completed' is INCONCLUSIVE (cause: undetermined)",
+     "status": "",
+     "verdict": "INCONCLUSIVE"
+    },
+    {
+     "attacks_incomplete": [],
+     "attacks_not_executed": [],
+     "basic_reproduction_obtained": false,
+     "gates_not_applicable": {},
+     "incomplete_coverage": true,
+     "reason": "base gate 'run_completed' is INCONCLUSIVE (cause: undetermined)",
+     "status": "",
+     "verdict": "INCONCLUSIVE"
+    }
+   ]
+  },
+  {
+   "lock": "calibration/v0.3/main/claims/2407.11735/claim/claim.lock.json",
+   "results": "calibration/v0.3/main/dossiers/2407.11735/dossier/dossier.json",
+   "files": 1,
+   "verdict_field": [
+    {
+     "attacks_incomplete": [],
+     "attacks_not_executed": [
+      "seeds",
+      "leakage",
+      "trivial_baseline"
+     ],
+     "basic_reproduction_obtained": false,
+     "gates_not_applicable": {},
+     "incomplete_coverage": true,
+     "reason": "base gate 'environment_build' is INCONCLUSIVE (cause: refute_error)",
+     "status": "",
+     "verdict": "INCONCLUSIVE"
+    },
+    {
+     "attacks_incomplete": [],
+     "attacks_not_executed": [
+      "seeds",
+      "leakage"
+     ],
+     "basic_reproduction_obtained": false,
+     "gates_not_applicable": {},
+     "incomplete_coverage": true,
+     "reason": "base gate 'environment_build' is INCONCLUSIVE (cause: refute_error)",
+     "status": "",
+     "verdict": "INCONCLUSIVE"
+    },
+    {
+     "attacks_incomplete": [],
+     "attacks_not_executed": [
+      "seeds",
+      "leakage"
+     ],
+     "basic_reproduction_obtained": false,
+     "gates_not_applicable": {},
+     "incomplete_coverage": true,
+     "reason": "base gate 'environment_build' is INCONCLUSIVE (cause: refute_error)",
+     "status": "",
+     "verdict": "INCONCLUSIVE"
+    }
+   ]
+  },
+  {
+   "lock": "calibration/v0.3/main/claims/2502.16782/claim/claim.lock.json",
+   "results": "calibration/v0.3/main/dossiers/2502.16782/dossier/dossier.json",
+   "files": 1,
+   "verdict_field": [
+    {
+     "attacks_incomplete": [],
+     "attacks_not_executed": [],
+     "basic_reproduction_obtained": false,
+     "gates_not_applicable": {
+      "data_present": "generated_by_repository_code"
+     },
+     "incomplete_coverage": true,
+     "reason": "base gate 'environment_build' is INCONCLUSIVE (cause: refute_error)",
+     "status": "",
+     "verdict": "INCONCLUSIVE"
+    },
+    {
+     "attacks_incomplete": [],
+     "attacks_not_executed": [],
+     "basic_reproduction_obtained": false,
+     "gates_not_applicable": {
+      "data_present": "generated_by_repository_code"
+     },
+     "incomplete_coverage": true,
+     "reason": "base gate 'environment_build' is INCONCLUSIVE (cause: refute_error)",
+     "status": "",
+     "verdict": "INCONCLUSIVE"
+    },
+    {
+     "attacks_incomplete": [],
+     "attacks_not_executed": [],
+     "basic_reproduction_obtained": false,
+     "gates_not_applicable": {
+      "data_present": "generated_by_repository_code"
+     },
+     "incomplete_coverage": true,
+     "reason": "base gate 'environment_build' is INCONCLUSIVE (cause: refute_error)",
+     "status": "",
+     "verdict": "INCONCLUSIVE"
+    }
+   ]
+  },
+  {
+   "lock": "calibration/v0.4/claim.lock.json",
+   "results": "calibration/v0.4/results/",
+   "files": 8,
+   "verdict_field": null
+  },
+  {
+   "lock": "calibration/v0.5.6/claim.lock.json",
+   "results": "calibration/v0.5.6/part-b-verdict.json",
+   "files": 1,
+   "verdict_field": "SURVIVED"
+  },
+  {
+   "lock": "calibration/v0.5/claim.lock.json",
+   "results": "calibration/v0.5/results/",
+   "files": 9,
+   "verdict_field": null
+  }
+ ],
+ "open_locks": [],
+ "lock_tags": [
+  "v0.2.0-calibration-lock",
+  "v0.3.0-main-lock",
+  "v0.4.0-pilot-lock",
+  "v0.5.0-calibration-lock",
+  "v0.5.6-partb-lock"
+ ],
+ "every_lock_has_committed_results": true,
+ "origin_main": "5b3eddf43aae78345060688aa13cc56973c106ce",
+ "local_main": "5b3eddf43aae78345060688aa13cc56973c106ce",
+ "commit_is_tip_of_main": true
+}

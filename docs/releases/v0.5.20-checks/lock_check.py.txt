@@ -1,0 +1,68 @@
+"""Block DU, step 3 (RELEASE-0520-GO, item 3, from the blind review's B6): before the tag v0.5.20, (i)
+no claim is locked without committed results, and (ii) the proposed commit is still the tip of
+main on GitHub. Reads git objects only; no data. Prints a JSON record and exits 1 if either fails.
+
+    lock_check.py <sha>
+"""
+
+import json
+import subprocess
+import sys
+
+SHA = sys.argv[1]
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
+
+
+def tree(path: str) -> list[str]:
+    return [p for p in git("ls-tree", "-r", "--name-only", SHA, "--", path).splitlines() if p]
+
+
+files = tree("calibration")
+locks = sorted(p for p in files if p.endswith(".lock.json"))
+open_locks = json.loads(git("show", f"{SHA}:calibration/OPEN-LOCKS.json"))
+lock_tags = sorted(t for t in git("tag", "-l").splitlines() if "lock" in t)
+
+# where each lock's committed results are; every entry is checked to exist and to be non-empty
+RESULTS = {
+    "calibration/self_claim.lock.json": "calibration/results/",
+    "calibration/v0.2/self_claim.lock.json": "calibration/v0.2/results/",
+    "calibration/v0.4/claim.lock.json": "calibration/v0.4/results/",
+    "calibration/v0.5/claim.lock.json": "calibration/v0.5/results/",
+    "calibration/v0.5.6/claim.lock.json": "calibration/v0.5.6/part-b-verdict.json",
+}
+for c in ("2302.12465", "2305.19518", "2309.15704", "2407.11735", "2502.16782"):
+    RESULTS[f"calibration/v0.3/main/claims/{c}/claim/claim.lock.json"] = (
+        f"calibration/v0.3/main/dossiers/{c}/dossier/dossier.json"
+    )
+
+rows = []
+for lock in locks:
+    target = RESULTS.get(lock)
+    found = [p for p in files if target and (p == target or p.startswith(target))]
+    verdict = None
+    if target and target.endswith(".json") and found:
+        data = json.loads(git("show", f"{SHA}:{target}"))
+        verdict = data.get("verdict")
+        if verdict is None and isinstance(data.get("outcome"), dict):  # refute-ml-dossier-2
+            verdict = [c.get("verdict") for c in data["outcome"].get("claims", [])]
+    rows.append({"lock": lock, "results": target, "files": len(found), "verdict_field": verdict})
+
+remote = git("ls-remote", "origin", "refs/heads/main").split()[0]
+local_main = git("rev-parse", "main").strip()
+ok_locks = all(r["files"] > 0 for r in rows) and open_locks == []
+ok_tip = remote == SHA and local_main == SHA
+record = {
+    "commit": SHA,
+    "locks": rows,
+    "open_locks": open_locks,
+    "lock_tags": lock_tags,
+    "every_lock_has_committed_results": ok_locks,
+    "origin_main": remote,
+    "local_main": local_main,
+    "commit_is_tip_of_main": ok_tip,
+}
+print(json.dumps(record, indent=1, default=str))
+sys.exit(0 if ok_locks and ok_tip else 1)

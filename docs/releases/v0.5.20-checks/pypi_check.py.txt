@@ -1,0 +1,29 @@
+"""Block DU, step 4: read refute 0.5.20's file list on PyPI (JSON API), download both files into
+.cache without installing them, and compare their SHA-256 with the index digests and with the
+release run's build listing. Prints a JSON record."""
+
+import hashlib
+import json
+import sys
+import urllib.request
+from pathlib import Path
+
+out = Path(sys.argv[1])
+build = {"refute-0.5.20-py3-none-any.whl": sys.argv[2], "refute-0.5.20.tar.gz": sys.argv[3]}
+ua = {"User-Agent": "refute-release-check"}
+meta = json.load(urllib.request.urlopen(urllib.request.Request(
+    "https://pypi.org/pypi/refute/0.5.20/json", headers=ua), timeout=60))  # fmt: skip
+rows = []
+for f in meta["urls"]:
+    data = urllib.request.urlopen(urllib.request.Request(f["url"], headers=ua), timeout=120).read()
+    (out / f["filename"]).write_bytes(data)
+    got = hashlib.sha256(data).hexdigest()
+    rows.append({"file": f["filename"], "bytes": len(data), "size_index": f["size"],
+                 "sha256_downloaded": got, "equals_index": got == f["digests"]["sha256"],
+                 "equals_build_listing": got == build.get(f["filename"]),
+                 "upload_time_utc": f["upload_time_iso_8601"], "url": f["url"]})  # fmt: skip
+rec = {"project": meta["info"]["name"], "version": meta["info"]["version"],
+       "page": "https://pypi.org/project/refute/0.5.20/", "files": rows}  # fmt: skip
+print(json.dumps(rec, indent=1))
+ok = len(rows) == 2 and all(r["equals_index"] and r["equals_build_listing"] for r in rows)
+sys.exit(0 if ok else 1)

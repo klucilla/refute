@@ -3,7 +3,7 @@
 The engineering lane's changelog (CLAUDE.md, "Two lanes"; ROADMAP.md, below the closed-phases
 table). Confirmatory work is recorded in ROADMAP.md, by phase.
 
-## 0.5.20 (prepared 2026-12-05; not yet released)
+## 0.5.20 (released on PyPI 2026-12-06; tag `v0.5.20` on `5b3eddf4`)
 
 An engineering release outside a phase (STRATEGY-2026-12-05, item 2, #218 comment 7442130282); the
 release notes are [docs/releases/v0.5.20.md](docs/releases/v0.5.20.md).

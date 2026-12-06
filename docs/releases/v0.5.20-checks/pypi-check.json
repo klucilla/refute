@@ -1,0 +1,27 @@
+{
+ "project": "refute",
+ "version": "0.5.20",
+ "page": "https://pypi.org/project/refute/0.5.20/",
+ "files": [
+  {
+   "file": "refute-0.5.20-py3-none-any.whl",
+   "bytes": 636688,
+   "size_index": 636688,
+   "sha256_downloaded": "1074208a91bd9a62c0d2770b6ede595b2eab4b5dc28aac3514ea265005e6fedf",
+   "equals_index": true,
+   "equals_build_listing": true,
+   "upload_time_utc": "2026-12-06T00:44:01.068626Z",
+   "url": "https://files.pythonhosted.org/packages/0f/df/4434a4d41843efe4cde46a6e2f423ed4a6ebede104c009fc0510609aedc4/refute-0.5.20-py3-none-any.whl"
+  },
+  {
+   "file": "refute-0.5.20.tar.gz",
+   "bytes": 1543212,
+   "size_index": 1543212,
+   "sha256_downloaded": "317e56e9229ee97c6678d2a2aea4d26044d3912c956de84a29ac66ca8c62bd04",
+   "equals_index": true,
+   "equals_build_listing": true,
+   "upload_time_utc": "2026-12-06T00:44:02.716526Z",
+   "url": "https://files.pythonhosted.org/packages/92/13/0d96c6df52e24cff2da16dd9f6a8619fe6b71535f4356b1b9e35889bb0ae/refute-0.5.20.tar.gz"
+  }
+ ]
+}
