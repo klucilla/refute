@@ -1,0 +1,1964 @@
+diff --git a/src/refute/demo/__init__.py b/src/refute/demo/__init__.py
+index 91bc0992..e2bbf373 100644
+--- a/src/refute/demo/__init__.py
++++ b/src/refute/demo/__init__.py
+@@ -8,9 +8,17 @@ It writes no science of its own. It only wires existing code: the generator
+ ``refute.packs.tess.synthetic.scenario_data``, the test suite's fast plan ``fast_plan_dict()``
+ (not a v0.5-line battery), ``refute.packs.tess.pipeline.analyze_data`` and the dossier figure
+ ``plot_odd_even`` (``plot_full`` when nothing was found); it renders their outputs as
+-``report.md`` and ``report.html`` and compares each scenario's class with ``expected.json``. A
+-difference prints ``DEMO MISMATCH`` and exits 1. Changing ``expected.json`` is a reviewed change,
+-never an update to make the demo pass.
++``report.md`` and compares each scenario's class with ``expected.json``. A difference prints
++``DEMO MISMATCH`` and exits 1. Changing ``expected.json`` is a reviewed change, never an update to
++make the demo pass.
++
++From v0.5.21 (docs/plans/v0.5.21-charter.md, section 2; OPEN-V0521, #218 comment 7456706960) it
++also captures each scenario's plot inputs (the detrended curve binned to one hour, the dips the
++search found, the candidate's even and odd dips folded and binned), writes everything once as
++``run.json`` and renders four self-contained pages from that file alone (``refute.demo.pages``):
++``report.html`` and ``animation.html``, and their Brazilian Portuguese versions
++``report.pt-BR.html`` and ``animation.pt-BR.html``. The plot inputs are binned with the dossier
++figures' own rule; nothing of the search, the tests, their thresholds or the classes changes.
+ 
+ No network and no data cache: the light curves are made in memory. It writes only under its
+ output folder, which must be new or empty and whose parent must exist; matplotlib's configuration
+@@ -21,7 +29,6 @@ shown (the holdout's wording, written for real claims, would break the forbidden
+ 
+ from __future__ import annotations
+ 
+-import html
+ import json
+ import os
+ import sys
+@@ -38,6 +45,17 @@ METHOD_STATUS = "not_validated"
+ MPL_ENV = "MPLCONFIGDIR"
+ # docs/plans/refute-demo-proposal.md, section 2.2, item 5: no output says these words
+ FORBIDDEN_WORDS = ("confirmed", "discovery", "planet found")
++# The v0.5.21 charter, section 4: the pages also never say "new planet"; OPEN-V0521, item 4: the
++# Brazilian Portuguese pages never say these either (case-insensitive substrings: "descob" covers
++# descoberta, descobrir, descobriu; "confirm" covers confirmado, confirmada, confirmou).
++FORBIDDEN_WORDS_PAGES = (*FORBIDDEN_WORDS, "new planet")
++FORBIDDEN_WORDS_PT_BR = ("descob", "confirm", "novo planeta", "planeta encontrado", "é verdade")
++RUN_FILE = "run.json"
++RUN_SCHEMA = "refute-demo-run-1"
++# The plot inputs: the detrended curve is shown in one-hour bins, sectors side by side with the
++# gaps removed (3 days between sectors, as the dossier's full-curve figure lays them out).
++CURVE_BIN_DAYS = 1.0 / 24.0
++SECTOR_GAP_DAYS = 3.0
+ 
+ # What each scenario injects, as refute.packs.tess.synthetic.scenario_data makes it.
+ INJECTED = {
+@@ -125,6 +143,66 @@ def _candidate(cand: Any) -> dict[str, Any] | None:
+     }
+ 
+ 
++def _rounded(values: Any, digits: int) -> list[float]:
++    return [round(float(v), digits) for v in values]
++
++
++def plot_inputs(data: Any, flat: Any, found: Any, cand: Any) -> dict[str, Any]:
++    """What the pages draw, from the same analysis: the detrended curve in one-hour bins, sectors
++    side by side (gaps removed), with the found candidate's dip centres on that axis; and, when a
++    candidate was attacked, its even and odd dips folded within three durations and binned as the
++    dossier's odd/even figure bins them. Bins follow ``refute.packs.tess.plots._binned`` (bins
++    with fewer than three points dropped)."""
++    import numpy as np
++
++    from refute.packs.tess.events import phase_offset_days
++    from refute.packs.tess.plots import _binned
++
++    xs: list[float] = []
++    fs: list[float] = []
++    spans: list[dict[str, Any]] = []
++    dips: list[float] = []
++    offset = 0.0
++    for sector in sorted(data.sectors, key=lambda s: s.t_start):
++        sel = flat.sector == sector.sector
++        t, f = flat.time[sel], flat.flux[sel]
++        xb, yb = _binned(t - sector.t_start + offset, f, CURVE_BIN_DAYS)
++        xs += _rounded(xb, 4)
++        fs += _rounded(yb, 6)
++        spans.append({
++            "sector": int(sector.sector), "year": int(sector.year), "x_start": round(offset, 4),
++            "x_end": round(offset + sector.t_end - sector.t_start, 4),
++        })  # fmt: skip
++        if found is not None and t.size:
++            first = np.ceil((t.min() - found.t0) / found.period)
++            last = np.floor((t.max() - found.t0) / found.period)
++            for n in np.arange(first, last + 1):
++                dips.append(round(float(found.t0 + n * found.period - sector.t_start + offset), 4))
++        offset += (sector.t_end - sector.t_start) + SECTOR_GAP_DAYS
++    curve = {
++        "x_days": xs, "flux": fs, "bin_days": CURVE_BIN_DAYS, "n_cadences": int(flat.time.size),
++        "sectors": spans, "found_dips_x": dips,
++    }  # fmt: skip
++    fold = None
++    if cand is not None:
++        epoch = np.round((flat.time - cand.t0) / cand.period).astype(int)
++        window = 3.0 * cand.duration
++        fold = {"window_hours": round(window * 24.0, 4), "model_depth_ppm": float(cand.depth * 1e6)}
++        for parity, name in ((0, "even"), (1, "odd")):
++            lc = flat.select(epoch % 2 == parity)
++            dt = phase_offset_days(lc.time, cand.period, cand.t0)
++            sel = np.abs(dt) <= window
++            hours = dt[sel] * 24.0
++            width = max(cand.duration * 24.0 / 12.0, 5.0 / 60.0)
++            xb, yb = _binned(hours, lc.flux[sel], width)
++            fold[name] = {
++                "hours": _rounded(xb, 3),
++                "flux": _rounded(yb, 6),
++                "n_cadences": int(sel.sum()),
++            }
++    return {"curve": curve, "fold": fold}
++
++
+ def run_scenario(task: tuple[str, int, str]) -> dict[str, Any]:
+     """Top-level (picklable): generate, analyse and plot one scenario; a plain summary."""
+     from refute.packs.tess.params import TessTestPlan
+@@ -154,7 +232,12 @@ def run_scenario(task: tuple[str, int, str]) -> dict[str, Any]:
+         # (the holdout's says its predictions were "confirmed"), which the demo may not print
+         for t in analysis.tests
+     ]
++    for t, row in zip(analysis.tests, tests, strict=True):
++        # the holdout's hidden-year rounds (year: status), which scene 5 shows
++        if t.name == "holdout_by_year" and isinstance(t.metrics.get("rounds"), dict):
++            row["rounds"] = {str(k): str(v) for k, v in sorted(t.metrics["rounds"].items())}
+     return {
++        **plot_inputs(data, flat, analysis.search.candidate, cand),
+         "scenario": name,
+         "seed": seed,
+         "injected": INJECTED[name],
+@@ -201,6 +284,30 @@ def run_demo(out: Path, seed: int = DEFAULT_SEED, workers: int = MAX_WORKERS) ->
+             setattr(mpl, name, lambda folder=str(mpl_dir): folder)
+     try:
+         scenarios = run_processes(run_scenario, tasks, workers)
++        expected = None
++        mismatches = []
++        if spec is not None:
++            expected = dict(spec["classes"])
++            for s in scenarios:
++                if expected.get(s["scenario"]) != s["class"]:
++                    mismatches.append(
++                        f"{s['scenario']}: expected {expected.get(s['scenario'])}, got {s['class']}"
++                    )
++        (out / "report.md").write_text(
++            render_markdown(DemoResult(out, seed, scenarios, expected, mismatches, 0.0)),
++            encoding="utf-8",
++            newline="\n",
++        )
++        # run.json is written once; the four pages are rendered from that file alone. The report
++        # figures use matplotlib, so this stays inside the block that keeps its folders under --out.
++        (out / RUN_FILE).write_text(
++            json.dumps(run_record(seed, scenarios, expected, mismatches), sort_keys=True,
++                       indent=1, ensure_ascii=True, allow_nan=False) + "\n",
++            encoding="utf-8", newline="\n",
++        )  # fmt: skip
++        from refute.demo.pages import write_pages
++
++        write_pages(out, json.loads((out / RUN_FILE).read_text(encoding="utf-8")))
+     finally:
+         for name, fn in replaced.items():
+             setattr(mpl, name, fn)
+@@ -208,19 +315,47 @@ def run_demo(out: Path, seed: int = DEFAULT_SEED, workers: int = MAX_WORKERS) ->
+             os.environ.pop(MPL_ENV, None)
+         else:
+             os.environ[MPL_ENV] = saved
+-    expected = None
+-    mismatches = []
+-    if spec is not None:
+-        expected = dict(spec["classes"])
+-        for s in scenarios:
+-            if expected.get(s["scenario"]) != s["class"]:
+-                mismatches.append(
+-                    f"{s['scenario']}: expected {expected.get(s['scenario'])}, got {s['class']}"
+-                )
+-    result = DemoResult(out, seed, scenarios, expected, mismatches, time.perf_counter() - start)
+-    (out / "report.md").write_text(render_markdown(result), encoding="utf-8", newline="\n")
+-    (out / "report.html").write_text(render_html(result), encoding="utf-8", newline="\n")
+-    return result
++    return DemoResult(out, seed, scenarios, expected, mismatches, time.perf_counter() - start)
++
++
++def _plain(value: Any) -> Any:
++    """``value`` as plain JSON: numpy numbers as Python numbers, a non-finite number as None."""
++    if isinstance(value, dict):
++        return {str(k): _plain(v) for k, v in value.items()}
++    if isinstance(value, list | tuple):
++        return [_plain(v) for v in value]
++    if isinstance(value, bool) or value is None or isinstance(value, str):
++        return value
++    if isinstance(value, int):
++        return int(value)
++    try:
++        number = float(value)
++    except (TypeError, ValueError):
++        return str(value)
++    if number != number or number in (float("inf"), float("-inf")):
++        return None
++    return int(value) if float(number).is_integer() and "int" in type(value).__name__ else number
++
++
++def run_record(
++    seed: int, scenarios: list[dict[str, Any]], expected: dict[str, str] | None,
++    mismatches: list[str],
++) -> dict[str, Any]:  # fmt: skip
++    """``run.json``: everything the four pages show, from this run, and nothing that changes from
++    one run to the next (no time, no path)."""
++    return _plain({
++        "schema": RUN_SCHEMA,
++        "exploratory": True,
++        "synthetic": True,
++        "method_status": METHOD_STATUS,
++        "not_a_verdict_on_any_real_star": True,
++        "plan": {"name": PLAN_NAME, "value": plan_dict()},
++        "seed": seed,
++        "fixed_seed": DEFAULT_SEED,
++        "expected": expected,
++        "mismatches": mismatches,
++        "scenarios": scenarios,
++    })  # fmt: skip
+ 
+ 
+ def _plan_line() -> str:
+@@ -297,54 +432,6 @@ def render_markdown(result: DemoResult) -> str:
+     return "\n".join(lines)
+ 
+ 
+-def render_html(result: DemoResult) -> str:
+-    e = html.escape
+-    parts = [
+-        "<!doctype html>",
+-        '<html lang="en"><head><meta charset="utf-8">',
+-        "<title>Refute demo: five synthetic scenarios</title>",
+-        "<style>body{font-family:sans-serif;max-width:60em;margin:2em auto;padding:0 1em}"
+-        "table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2em .5em;"
+-        "text-align:left;vertical-align:top}img{max-width:100%}</style>",
+-        "</head><body>",
+-        "<h1>Refute demo: five synthetic scenarios</h1>",
+-        f"<p><strong>Exploratory: a synthetic demonstration.</strong> {e(INTRO)} "
+-        f"<code>method_status: {METHOD_STATUS}</code>.</p>",
+-        "<ul>",
+-        f"<li>{e(_plan_line())}</li>",
+-        f"<li>Seed: {result.seed}.</li>",
+-        f"<li>{e(_expectation_line(result))}</li>",
+-        "</ul>",
+-    ]
+-    for s in result.scenarios:
+-        expected = result.expected.get(s["scenario"]) if result.expected else None
+-        klass = e(s["class"]) + (f" (expected {e(expected)})" if expected is not None else "")
+-        parts += [
+-            f"<h2>{e(s['scenario'])}</h2>",
+-            "<ul>",
+-            f"<li><strong>Injected:</strong> {e(s['injected'])}.</li>",
+-            f"<li><strong>The search found:</strong> {e(_found_text(s['found']))}.</li>",
+-            "<li><strong>The tests attacked</strong> (the candidate after its refit): "
+-            f"{e(_found_text(s['tested']))}.</li>",
+-            f"<li><strong>Class:</strong> {klass}. {e(s['reason'])}</li>",
+-            "</ul>",
+-            "<table><tr><th>test</th><th>status</th><th>severity</th><th>coverage</th></tr>",
+-        ]
+-        for t in s["tests"]:
+-            parts.append(
+-                f"<tr><td>{e(t['name'])}</td><td>{e(shown_status(t))}</td>"
+-                f"<td>{e(t['severity'])}</td><td>{e(_coverage(t))}</td></tr>"
+-            )
+-        parts += ["</table>", f'<p><img src="{e(s["plot"])}" alt="{e(s["scenario"])}"></p>']
+-    parts += [
+-        "<hr><p>Synthetic demonstration; exploratory; <code>method_status: not_validated</code>. "
+-        "Not a verdict on any real star.</p>",
+-        "</body></html>",
+-        "",
+-    ]
+-    return "\n".join(parts)
+-
+-
+ def summary_lines(result: DemoResult) -> list[str]:
+     """What the command prints."""
+     lines = [
+@@ -364,5 +451,9 @@ def summary_lines(result: DemoResult) -> list[str]:
+     else:
+         lines.append(f"DEMO OK: {len(result.scenarios)} of {len(SCENARIOS)} classes as expected")
+     lines.append(f"report: {result.out / 'report.md'} and {result.out / 'report.html'}")
++    lines.append(
++        f"pages: {result.out / 'animation.html'}, {result.out / 'report.pt-BR.html'} and "
++        f"{result.out / 'animation.pt-BR.html'}; their record: {result.out / RUN_FILE}"
++    )
+     lines.append(f"elapsed: {result.elapsed_s:.1f} s")
+     return lines
+diff --git a/src/refute/demo/pages.py b/src/refute/demo/pages.py
+new file mode 100644
+index 00000000..aeb4e7d8
+--- /dev/null
++++ b/src/refute/demo/pages.py
+@@ -0,0 +1,745 @@
++"""The four pages of ``refute demo``, rendered from ``run.json`` only (the v0.5.21 charter,
++section 2; OPEN-V0521, #218 comment 7456706960, items 2 and 4).
++
++- ``report.html`` and ``report.pt-BR.html``: per scenario, the injected truth, what the search
++  found, the candidate the tests attacked, every test with its status and coverage (zero coverage
++  shown ``INCONCLUSIVE``), the class with its reason and the expectation check; one figure per
++  scenario, matplotlib's SVG output drawn from ``run.json``'s plot inputs, inline.
++- ``animation.html`` and ``animation.pt-BR.html``: the six scenes of OPEN-V0521, item 2, for each
++  of the five scenarios, with inline SVG, CSS and a short script. Without the script, every scene
++  and scenario is shown, one below the other. The script only shows and hides what is already on
++  the page, following the scene table embedded in it (``<script type="application/json"
++  id="scene-table">``); it computes nothing. ``prefers-reduced-motion`` turns off every animation
++  and the autoplay.
++
++Every page is self-contained: no file, font, script, style sheet or URL is loaded (no ``src``, no
++``href`` other than ``#``, no ``@import``, no ``url(`` other than ``url(#``). Nothing that changes
++from one run to the next (time, paths) is written, so two runs at the same seed give identical
++bytes. Exploratory, a synthetic demonstration: ``method_status: not_validated``; not a verdict on
++any real star.
++"""
++
++from __future__ import annotations
++
++import html
++import io
++import json
++import re
++from pathlib import Path
++from typing import Any
++
++from refute.demo.text import (
++    INJECTED_PT_BR,
++    LANGS,
++    QUESTIONS,
++    SCENARIO_NAMES,
++    SCENE_KEYS,
++    STATUS_GLOSS,
++    T,
++)
++
++PAGE_FILES = {
++    "en": ("report.html", "animation.html"),
++    "pt-BR": ("report.pt-BR.html", "animation.pt-BR.html"),
++}
++PAGES = tuple(name for lang in LANGS for name in PAGE_FILES[lang])
++
++# The animation's stage: the star on the left, the light-curve panel on the right (viewBox units).
++STAGE_W, STAGE_H = 1000, 320
++CURVE_BOX = (270.0, 40.0, 700.0, 240.0)  # x0, y0, width, height of the curve inside the panel
++FOLD_BOX = (50.0, 20.0, 530.0, 180.0)  # the odd/even panel of scene 4 (viewBox 600 x 230)
++# How long each scene stays on screen when the animation plays by itself (milliseconds).
++DWELL_MS = (6000, 7000, 8000, 14000, 9000, 12000)
++
++e = html.escape
++
++
++# --- values from run.json, written the same way on every page -----------------------------------
++
++
++def _num(value: Any, spec: str) -> str:
++    return "n/a" if value is None else format(value, spec)
++
++
++def found_text(found: dict[str, Any] | None, lang: str) -> str:
++    t = T[lang]
++    if found is None:
++        return str(t["no_candidate"])
++    return str(t["found_text"]).format(
++        period=_num(found.get("period_days"), ".4f"),
++        depth=_num(found.get("depth_ppm"), ".0f"),
++        duration=_num(found.get("duration_hours"), ".2f"),
++        snr=_num(found.get("snr"), ".1f"),
++        n=_num(found.get("n_transits"), "d"),
++    )
++
++
++def shown(test: dict[str, Any], lang: str) -> str:
++    """``refute.demo.shown_status`` in the page's language (the status codes stay Refute's)."""
++    from refute.demo import shown_status
++
++    if lang == "en" or test.get("coverage"):
++        return shown_status(test)
++    if test["status"] == "INCONCLUSIVE":
++        return "INCONCLUSIVE"
++    return str(T[lang]["zero_cov"]).format(status=test["status"])
++
++
++def coverage_text(test: dict[str, Any], lang: str) -> str:
++    if test.get("coverage") is None:
++        return str(T[lang]["none_declared"])
++    return f"{test['coverage']} {test.get('coverage_unit') or ''}".strip()
++
++
++def expectation_text(run: dict[str, Any], lang: str) -> str:
++    t = T[lang]
++    if run["expected"] is None:
++        return str(t["expect_none"]).format(seed=run["seed"], fixed=run["fixed_seed"])
++    if run["mismatches"]:
++        return str(t["expect_bad"]).format(items="; ".join(run["mismatches"]))
++    return str(t["expect_ok"]).format(fixed=run["fixed_seed"])
++
++
++def plan_text(run: dict[str, Any], lang: str) -> str:
++    return str(T[lang]["plan"]).format(plan=json.dumps(run["plan"]["value"], sort_keys=True))
++
++
++def injected_text(s: dict[str, Any], lang: str) -> str:
++    return s["injected"] if lang == "en" else INJECTED_PT_BR.get(s["scenario"], s["injected"])
++
++
++def holdout(s: dict[str, Any]) -> dict[str, Any] | None:
++    return next((t for t in s["tests"] if t["name"] == "holdout_by_year"), None)
++
++
++def rounds_text(test: dict[str, Any] | None, lang: str) -> str:
++    rounds = (test or {}).get("rounds") or {}
++    if not rounds:
++        return str(T[lang]["no_rounds"])
++    return ", ".join(
++        str(T[lang]["hidden_year"]).format(year=year, status=status)
++        for year, status in sorted(rounds.items())
++    )
++
++
++def years_text(curve: dict[str, Any]) -> str:
++    return ", ".join(str(y) for y in sorted({sec["year"] for sec in curve["sectors"]}))
++
++
++def expected_of(run: dict[str, Any], s: dict[str, Any]) -> str | None:
++    return None if run["expected"] is None else run["expected"].get(s["scenario"])
++
++
++# --- the report pages -----------------------------------------------------------------------------
++
++REPORT_CSS = (
++    "body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;max-width:62em;"
++    "margin:2em auto;padding:0 1em;line-height:1.45;color:#1b1d2a}"
++    "table{border-collapse:collapse;margin:.6em 0}td,th{border:1px solid #ccc;padding:.2em .5em;"
++    "text-align:left;vertical-align:top}.labels{color:#555;font-size:.85em;border-left:3px solid "
++    "#7cc6ff;padding-left:.6em}figure{margin:1em 0}figure svg{max-width:100%;height:auto}"
++    "figcaption{font-size:.85em;color:#555}code{font-size:.95em}"
++)
++
++
++def render_report(run: dict[str, Any], lang: str) -> str:
++    t = T[lang]
++    labels = f'<p class="labels">{e(str(t["labels"]))}</p>'
++    head = t["summary_head"]
++    parts = [
++        "<!doctype html>",
++        f'<html lang="{t["html_lang"]}"><head><meta charset="utf-8">',
++        '<meta name="viewport" content="width=device-width, initial-scale=1">',
++        f"<title>{e(str(t['report_title']))}</title>",
++        f"<style>{REPORT_CSS}</style>",
++        "</head><body>",
++        f"<h1>{e(str(t['report_title']))}</h1>",
++        labels,
++        f"<p><strong>{e(str(t['lead']))}</strong> {e(str(t['intro']))} "
++        f"<code>method_status: {e(run['method_status'])}</code>.</p>",
++        "<ul>",
++        f"<li>{e(plan_text(run, lang))}</li>",
++        f"<li>{e(str(t['seed']).format(seed=run['seed']))}</li>",
++        f"<li>{e(expectation_text(run, lang))}</li>",
++        f"<li>{e(str(t['from_run']))}</li>",
++        "</ul>",
++        f'<table class="summary"><tr><th>{e(head[0])}</th><th>{e(head[1])}</th>'
++        f"<th>{e(head[2])}</th></tr>",
++    ]
++    for s in run["scenarios"]:
++        expected = expected_of(run, s)
++        parts.append(
++            f'<tr><th scope="row">{e(s["scenario"])}</th><td>{e(s["class"])}</td>'
++            f"<td>{e(expected if expected is not None else str(t['not_checked']))}</td></tr>"
++        )
++    parts.append("</table>")
++    for k, s in enumerate(run["scenarios"]):
++        parts += _report_section(run, s, k, lang)
++    parts += [
++        f"<h2>{e(str(t['limits_title']))}</h2>",
++        labels,
++        f"<p>{e(str(t['limits']))}</p>",
++        "</body></html>",
++        "",
++    ]
++    return "\n".join(parts)
++
++
++def _report_section(run: dict[str, Any], s: dict[str, Any], k: int, lang: str) -> list[str]:
++    t = T[lang]
++    expected = expected_of(run, s)
++    klass = e(s["class"]) + (
++        f" ({e(str(t['expected_word']))} {e(expected)})" if expected is not None else ""
++    )
++    head = t["table_head"]
++    parts = [
++        f'<section class="scenario" id="scenario-{e(s["scenario"])}">',
++        f"<h2>{e(s['scenario'])}</h2>",
++        f'<p class="labels">{e(str(t["labels"]))}</p>',
++        f"<p><em>{e(SCENARIO_NAMES[lang].get(s['scenario'], s['scenario']))}</em></p>",
++        "<ul>",
++        f"<li><strong>{e(str(t['injected']))}:</strong> {e(injected_text(s, lang))}.</li>",
++        f"<li><strong>{e(str(t['found']))}:</strong> {e(found_text(s['found'], lang))}.</li>",
++        f"<li><strong>{e(str(t['tested']))}:</strong> {e(found_text(s['tested'], lang))}.</li>",
++        f"<li><strong>{e(str(t['klass']))}:</strong> {klass}. {e(s['reason'])}</li>",
++        "</ul>",
++        f"<table><tr><th>{e(head[0])}</th><th>{e(head[1])}</th><th>{e(head[2])}</th>"
++        f"<th>{e(head[3])}</th></tr>",
++    ]
++    for test in s["tests"]:
++        parts.append(
++            f"<tr><td>{e(test['name'])}</td><td>{e(shown(test, lang))}</td>"
++            f"<td>{e(test['severity'])}</td><td>{e(coverage_text(test, lang))}</td></tr>"
++        )
++    parts.append("</table>")
++    hold = holdout(s)
++    if hold is not None and hold.get("rounds"):
++        parts.append(f"<p>{e(str(t['rounds']).format(rounds=rounds_text(hold, lang)))}</p>")
++    if s.get("curve"):
++        parts += [
++            "<figure>",
++            figure_svg(s, lang, f"refute-demo-{lang}-{k}-{s['scenario']}"),
++            f"<figcaption>{e(str(t['figure_caption']))}</figcaption>",
++            "</figure>",
++        ]
++    else:
++        parts.append(f"<p>{e(str(t['fig_no_curve']))}</p>")
++    parts.append("</section>")
++    return parts
++
++
++def figure_svg(s: dict[str, Any], lang: str, salt: str) -> str:
++    """One scenario's figure from ``run.json``'s plot inputs: matplotlib's SVG output, cleaned of
++    its XML header, document type, metadata and namespace declarations so that it can sit inline
++    and names no URL. Text stays text (``svg.fonttype: none``); ``svg.hashsalt`` makes the element
++    ids fixed and distinct per figure."""
++    import matplotlib
++    from matplotlib.figure import Figure
++
++    t = T[lang]
++    curve, fold = s["curve"], s.get("fold")
++    with matplotlib.rc_context({"svg.hashsalt": salt, "svg.fonttype": "none"}):
++        fig = Figure(figsize=(9, 5.6))
++        top, bottom = fig.subplots(2, 1, gridspec_kw={"height_ratios": [1.0, 1.1]})
++        top.plot(curve["x_days"], curve["flux"], "-", lw=0.6, color="0.3")
++        for x in curve.get("found_dips_x") or []:
++            top.axvline(x, color="tab:red", alpha=0.3, lw=0.8)
++        top.set_xlabel(str(t["fig_curve_x"]))
++        top.set_ylabel(str(t["fig_curve_y"]))
++        top.set_title(s["scenario"], fontsize=10)
++        if fold:
++            bottom.plot(fold["even"]["hours"], fold["even"]["flux"], "o", ms=2.5,
++                        color="#2b7bba", label=str(t["fig_even"]))  # fmt: skip
++            bottom.plot(fold["odd"]["hours"], fold["odd"]["flux"], "o", ms=2.5,
++                        color="#e0533f", label=str(t["fig_odd"]))  # fmt: skip
++            bottom.axhline(1.0 - fold["model_depth_ppm"] / 1e6, color="0.4", lw=0.8,
++                           label=str(t["fig_box"]))  # fmt: skip
++            bottom.set_xlabel(str(t["fig_fold_x"]))
++            bottom.set_ylabel(str(t["fig_curve_y"]))
++            bottom.legend(fontsize=8)
++        else:
++            bottom.set_axis_off()
++            bottom.text(0.5, 0.5, str(t["fig_none"]), ha="center", va="center")
++        fig.tight_layout()
++        buf = io.StringIO()
++        fig.savefig(buf, format="svg", metadata={"Date": None, "Creator": None})
++    return clean_svg(buf.getvalue())
++
++
++def clean_svg(svg: str) -> str:
++    svg = re.sub(r"<\?xml[^>]*\?>\s*", "", svg)
++    svg = re.sub(r"<!DOCTYPE[^>]*>\s*", "", svg)
++    svg = re.sub(r"\s*<metadata>.*?</metadata>", "", svg, flags=re.DOTALL)
++    svg = re.sub(r'\s+xmlns(:\w+)?="[^"]*"', "", svg)
++    return svg.strip()
++
++
++# --- the animation pages --------------------------------------------------------------------------
++
++ANIMATION_CSS = """
++:root{--bg:#0a0d1f;--panel:#121735;--line:#262d5c;--text:#eef1ff;--soft:#a9b1e0;--star:#ffe7a8;
++--held:#7cc6ff;--broke:#ff7a6b;--undecided:#c3c6dd}
++*{box-sizing:border-box}
++body{margin:0;background:var(--bg);color:var(--text);line-height:1.45;
++font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}
++header,main,footer,.controls,.log{max-width:68em;margin:0 auto;padding:0 1em}
++h1{margin:.8em 0 .1em}.motto{color:var(--star);margin:.2em 0 .6em}
++.labels{color:var(--soft);font-size:.8em;border-left:3px solid var(--held);padding-left:.6em}
++.controls{display:flex;flex-wrap:wrap;gap:.6em;align-items:center;margin-top:.6em}
++.controls fieldset{border:1px solid var(--line);border-radius:10px;padding:.3em .6em}
++.controls label{margin-right:.6em;white-space:nowrap}
++button{background:var(--panel);color:var(--text);border:1px solid var(--soft);border-radius:8px;
++padding:.35em .8em;font:inherit;cursor:pointer}
++:focus-visible{outline:3px solid var(--star);outline-offset:2px}
++.bar{flex:1 1 10em;height:.5em;background:var(--line);border-radius:4px;overflow:hidden}
++.bar span{display:block;height:100%;width:0;background:var(--star)}
++.scene{border:1px solid var(--line);background:var(--panel);border-radius:14px;
++padding:.8em 1.1em;margin:1em 0}
++.scene h2{margin:.2em 0}.sc h3{margin:.6em 0 .2em;color:var(--soft);font-size:1em}
++.story{font-size:1.25em;margin:.4em 0}.real{color:var(--soft)}
++svg.stage,svg.fold{width:100%;height:auto;display:block}svg.fold{max-width:36em}
++svg text{fill:var(--text);font-family:inherit}
++.tests{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));
++gap:.6em}
++.shield{border:2px solid var(--undecided);border-radius:12px;padding:.5em .7em;background:#0e1230}
++.shield.st-PASS{border-color:var(--held)}.shield.st-FAIL{border-color:var(--broke)}
++.shield .verdict{font-weight:700}.st-PASS .verdict{color:var(--held)}
++.st-FAIL .verdict{color:var(--broke)}.st-INCONCLUSIVE .verdict{color:var(--undecided)}
++.shield .name{font-family:ui-monospace,Consolas,monospace;font-size:.9em}
++.card{display:inline-block;border:2px dashed var(--star);border-radius:12px;padding:.6em .9em;
++margin:.4em 0;background:#0e1230}
++.stamp{display:inline-block;border:4px solid var(--held);color:var(--held);border-radius:10px;
++padding:.2em .7em;font-size:1.8em;font-weight:800;letter-spacing:.06em;transform:rotate(-6deg);
++margin:.4em 0}
++.stamp.c-REFUTED{border-color:var(--broke);color:var(--broke)}
++.stamp.c-INCONCLUSIVE,.stamp.c-WEAKENED{border-color:var(--undecided);color:var(--undecided)}
++table.side{border-collapse:collapse;margin:.6em 0}
++table.side td,table.side th{border:1px solid var(--line);padding:.25em .6em;text-align:left}
++.limits{border:2px solid var(--soft);border-radius:12px;padding:.6em .9em;margin:.6em 0}
++.log ol{padding-left:1.4em;color:var(--soft);font-size:.9em}
++.log li.now{color:var(--star);font-weight:600}
++.dip{stroke:var(--broke);stroke-width:2;opacity:.75}
++.curve{fill:none;stroke:var(--star);stroke-width:1.2}
++.curtain{fill:#5b3c99;opacity:.55;transform-box:fill-box;transform-origin:right center}
++@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
++@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
++@keyframes open{from{transform:scaleX(1)}to{transform:scaleX(0)}}
++@keyframes orbit{to{transform:rotate(360deg)}}
++@keyframes twinkle{50%{opacity:.35}}
++.js .scene.on .appear{animation:rise .7s ease-out both}
++.js .scene.on .draw{stroke-dasharray:1;animation:draw 3.5s linear both}
++.js .scene.on .curtain{animation:open 2.4s ease-in-out 1.4s both}
++.js .scene.on .glow{animation:twinkle 3s ease-in-out infinite}
++.js .scene.on .orbit{transform-box:view-box;transform-origin:60px 60px;
++animation:orbit 4s linear infinite}
++.js .scene:not(.on){display:none}
++.js [data-scenario]:not(.on){display:none}
++@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;
++transition:none!important}}
++""".strip()
++
++ANIMATION_JS = """
++(function(){
++var d=document,root=d.documentElement;root.classList.add('js');
++var table=JSON.parse(d.getElementById('scene-table').textContent);
++var reduce=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
++var scenes=[].slice.call(d.querySelectorAll('.scene'));
++var st={i:0,sc:table.scenarios[0],playing:!reduce,timer:null};
++var controls=d.getElementById('controls');controls.hidden=false;
++var pause=d.getElementById('b-pause'),bar=d.getElementById('bar-fill');
++var prog=d.getElementById('prog');
++function each(sel,fn){[].forEach.call(d.querySelectorAll(sel),fn);}
++function show(){
++ scenes.forEach(function(s,k){s.classList.toggle('on',k===st.i);});
++ each('[data-scenario]',function(el){
++  el.classList.toggle('on',el.getAttribute('data-scenario')===st.sc);});
++ each('.log li',function(li){
++  li.classList.toggle('now',li.getAttribute('data-scene')===String(table.order[st.i]));});
++ bar.style.width=(100*(st.i+1)/table.order.length)+'%';
++ prog.textContent=table.labels.progress.replace('{i}',String(st.i+1));
++ pause.textContent=st.playing?table.labels.pause:table.labels.resume;
++ clearTimeout(st.timer);
++ if(st.playing&&st.i<table.order.length-1){st.timer=setTimeout(next,table.dwell_ms[st.i]);}
++}
++function next(){if(st.i<table.order.length-1){st.i+=1;}else{st.playing=false;}show();}
++function restart(){st.i=table.order.indexOf(table.restart_to);st.playing=!reduce;show();}
++pause.addEventListener('click',function(){st.playing=!st.playing;show();});
++d.getElementById('b-next').addEventListener('click',function(){st.playing=false;next();});
++d.getElementById('b-restart').addEventListener('click',restart);
++each('input[name=scenario]',function(r){r.addEventListener('change',function(){st.sc=r.value;restart();});});
++show();
++})();
++""".strip()
++
++
++def _scale(values: list[float], lo: float, hi: float, a: float, b: float) -> list[float]:
++    """Map ``values`` from [lo, hi] linearly onto [a, b] (the middle when lo == hi)."""
++    if hi == lo:
++        return [(a + b) / 2.0 for _ in values]
++    return [a + (v - lo) / (hi - lo) * (b - a) for v in values]
++
++
++def _points(xs: list[float], ys: list[float]) -> str:
++    return " ".join(f"{x:.1f},{y:.1f}" for x, y in zip(xs, ys, strict=True))
++
++
++def curve_points(curve: dict[str, Any]) -> str:
++    """The curve's polyline in the stage: x from [min, max] of ``x_days`` onto the box's width, y
++    from [min, max] of ``flux`` onto its height (brighter is higher)."""
++    x0, y0, w, h = CURVE_BOX
++    xd, fl = curve["x_days"], curve["flux"]
++    return _points(
++        _scale(xd, min(xd), max(xd), x0, x0 + w), _scale(fl, min(fl), max(fl), y0 + h, y0)
++    )
++
++
++def _x_of(curve: dict[str, Any], values: list[float]) -> list[float]:
++    x0, _, w, _ = CURVE_BOX
++    xd = curve["x_days"]
++    return _scale(values, min(xd), max(xd), x0, x0 + w)
++
++
++def _stage(s: dict[str, Any], scene: str, lang: str) -> str:
++    """The stage of scenes 1, 2 and 5: the star and the run's curve, with the dips (2) or the
++    curtains over each hidden year (5)."""
++    t = T[lang]
++    curve = s["curve"]
++    x0, y0, w, h = CURVE_BOX
++    out = [
++        f'<svg class="stage" viewBox="0 0 {STAGE_W} {STAGE_H}" role="img" '
++        f'aria-label="{e(s["scenario"])}">',
++        '<circle class="glow" cx="130" cy="160" r="92" fill="#ffe7a8" opacity="0.18"/>',
++        '<circle cx="130" cy="160" r="64" fill="#ffe7a8"/>',
++        f'<rect x="{x0 - 10:.0f}" y="{y0 - 20:.0f}" width="{w + 20:.0f}" height="{h + 40:.0f}" '
++        'rx="12" fill="#121735" stroke="#262d5c"/>',
++        f'<polyline class="curve draw" pathLength="1" data-series="curve" '
++        f'points="{curve_points(curve)}"/>',
++    ]
++    if scene == "dims":
++        lo, hi = min(curve["x_days"]), max(curve["x_days"])
++        for x in _x_of(curve, [v for v in curve.get("found_dips_x") or [] if lo <= v <= hi]):
++            out.append(
++                f'<line class="dip appear" x1="{x:.1f}" y1="{y0:.1f}" x2="{x:.1f}" '
++                f'y2="{y0 + h:.1f}"/>'
++            )
++    if scene == "curtain":
++        rounds = (holdout(s) or {}).get("rounds") or {}
++        for year in sorted({sec["year"] for sec in curve["sectors"]}):
++            secs = [sec for sec in curve["sectors"] if sec["year"] == year]
++            a, b = _x_of(curve, [min(x["x_start"] for x in secs), max(x["x_end"] for x in secs)])
++            a, b = max(a, x0), min(b, x0 + w)
++            status = rounds.get(str(year))
++            out.append(
++                f'<rect class="curtain" x="{a:.1f}" y="{y0:.1f}" width="{max(b - a, 1.0):.1f}" '
++                f'height="{h:.1f}"/>'
++            )
++            if status is not None:
++                label = str(t["hidden_year"]).format(year=year, status=status)
++                out.append(
++                    f'<text class="appear" x="{(a + b) / 2:.1f}" y="{y0 + h + 18:.1f}" '
++                    f'text-anchor="middle" font-size="15">{e(label)}</text>'
++                )
++    out.append("</svg>")
++    return "".join(out)
++
++
++def _fold_svg(s: dict[str, Any], lang: str) -> str:
++    fold = s["fold"]
++    x0, y0, w, h = FOLD_BOX
++    half = fold["window_hours"]
++    flux = fold["even"]["flux"] + fold["odd"]["flux"]
++    lo, hi = min(flux), max(flux)
++    out = [
++        '<svg class="fold" viewBox="0 0 600 230" role="img" aria-label="odd_even">',
++        f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" fill="#0e1230" stroke="#262d5c"/>',
++    ]
++    for part, color in (("even", "#7cc6ff"), ("odd", "#ff7a6b")):
++        xs = _scale(fold[part]["hours"], -half, half, x0, x0 + w)
++        ys = _scale(fold[part]["flux"], lo, hi, y0 + h, y0)
++        out.append(
++            f'<polyline fill="none" stroke="{color}" stroke-width="2" data-series="{part}" '
++            f'points="{_points(xs, ys)}"/>'
++        )
++    out.append(
++        f'<text x="{x0}" y="{y0 + h + 22}" font-size="14">{e(str(T[lang]["fig_even"]))} · '
++        f"{e(str(T[lang]['fig_odd']))}</text></svg>"
++    )
++    return "".join(out)
++
++
++TWO_STARS = (
++    '<svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">'
++    '<g class="orbit"><circle cx="38" cy="60" r="20" fill="#7cc6ff"/>'
++    '<circle cx="86" cy="60" r="14" fill="#ff7a6b"/></g></svg>'
++)
++ROBOT = (
++    '<svg viewBox="0 0 140 150" width="140" height="150" aria-hidden="true">'
++    '<line x1="70" y1="8" x2="70" y2="28" stroke="#a9b1e0" stroke-width="3"/>'
++    '<circle cx="70" cy="8" r="6" fill="#ffe7a8"/>'
++    '<rect x="25" y="28" width="90" height="64" rx="16" fill="#262d5c" stroke="#a9b1e0"/>'
++    '<circle cx="52" cy="58" r="9" fill="#7cc6ff"/><circle cx="88" cy="58" r="9" fill="#7cc6ff"/>'
++    '<rect x="45" y="98" width="50" height="40" rx="8" fill="#262d5c" stroke="#a9b1e0"/></svg>'
++)
++
++
++def _scene_block(run: dict[str, Any], s: dict[str, Any], scene: str, lang: str) -> list[str]:
++    t = T[lang]
++    sc = e(s["scenario"])
++    out = [
++        f'<div class="sc" data-scenario="{sc}">',
++        f"<h3>{sc}: {e(SCENARIO_NAMES[lang].get(s['scenario'], s['scenario']))}</h3>",
++    ]
++    curve = s.get("curve")
++    wh = f"<strong>{e(str(t['what_happens']))}</strong> "
++    if scene == "star":
++        if curve:
++            out.append(_stage(s, scene, lang))
++            real = str(t["star_real"]).format(
++                injected=injected_text(s, lang), n=curve["n_cadences"],
++                k=len(curve["sectors"]), years=years_text(curve),
++            )  # fmt: skip
++        else:
++            real = str(t["fig_no_curve"])
++        out += [
++            f'<p class="story">{e(str(t["star_story"]))}</p>',
++            f'<p class="real">{wh}{e(real)}</p>',
++        ]
++    elif scene == "dims":
++        if curve:
++            out.append(_stage(s, scene, lang))
++        if s["found"] is None:
++            story, real = t["dims_story_none"], t["dims_real_none"]
++        else:
++            story = t["dims_story_found"]
++            real = str(t["dims_real_found"]).format(found=found_text(s["found"], lang))
++        out += [f'<p class="story">{e(str(story))}</p>', f'<p class="real">{wh}{e(str(real))}</p>']
++    elif scene == "guess":
++        card = found_text(s["tested"], lang) if s["tested"] is not None else str(t["card_empty"])
++        real = (
++            str(t["guess_real_found"]).format(tested=found_text(s["tested"], lang))
++            if s["tested"] is not None
++            else str(t["guess_real_none"])
++        )
++        out += [
++            '<div class="appear">',
++            ROBOT,
++            f"<p><strong>{e(str(t['robot_label']))}</strong> ({e(str(t['robot_sub']))})</p>",
++            f'<div class="card"><strong>{e(str(t["card_title"]))}</strong><br>{e(card)}</div>',
++            "</div>",
++            f'<p class="story">{e(str(t["guess_story"]))}</p>',
++            f'<p class="real">{wh}{e(real)}</p>',
++        ]
++    elif scene == "tests":
++        out += [
++            f'<p class="story">{e(str(t["tests_story"]))}</p>',
++            f'<p class="real">{wh}{e(str(t["tests_real"]))}</p>',
++            '<ol class="tests">',
++        ]
++        for i, test in enumerate(s["tests"]):
++            status = shown(test, lang)
++            code = status.split(" ", 1)[0]
++            if code == "INCONCLUSIVE" and not test.get("coverage"):
++                answer = t["undecided_zero"]
++            else:
++                answer = STATUS_GLOSS[lang].get(code, code)
++            out.append(
++                f'<li class="shield appear st-{e(code)}" '
++                f'style="animation-delay:{0.6 + 1.1 * i:.1f}s">'
++                f'<div class="name">{e(test["name"])}</div>'
++                f"<div>{e(QUESTIONS[lang].get(test['name'], test['name']))}</div>"
++                f'<div class="verdict">{e(status)} · {e(str(answer))}</div>'
++                f"<div>{e(coverage_text(test, lang))} · {e(test['severity'])}</div></li>"
++            )
++        out.append("</ol>")
++        if s.get("fold"):
++            odd_even = next((x for x in s["tests"] if x["name"] == "odd_even"), None)
++            broke = odd_even is not None and shown(odd_even, lang) == "FAIL"
++            out += [
++                '<div class="appear">',
++                TWO_STARS if broke else "",
++                _fold_svg(s, lang),
++                f'<p class="real">{e(str(t["fold_caption"]))} '
++                f"{e(str(t['two_stars'] if broke else t['same_dips']))}</p>"
++                if odd_even is not None
++                else f'<p class="real">{e(str(t["fold_caption"]))}</p>',
++                "</div>",
++            ]
++    elif scene == "curtain":
++        hold = holdout(s)
++        if curve:
++            out.append(_stage(s, scene, lang))
++        status = shown(hold, lang) if hold else "INCONCLUSIVE"
++        code = status.split(" ", 1)[0]
++        outcome = {"PASS": t["curtain_pass"], "FAIL": t["curtain_fail"]}.get(
++            code, t["curtain_undecided"]
++        )
++        cov = coverage_text(hold, lang) if hold else str(t["none_declared"])
++        real = str(t["curtain_real"]).format(status=status, coverage=cov)
++        out += [
++            f'<p class="story">{e(str(t["curtain_story"]))}</p>',
++            f'<p class="story appear" style="animation-delay:3.9s">{e(str(outcome))}</p>',
++            f'<p class="real">{wh}{e(real)} {e(rounds_text(hold, lang))}.</p>',
++        ]
++    elif scene == "seal":
++        klass = s["class"]
++        expected = expected_of(run, s)
++        if expected is None:
++            check = str(t["seal_unchecked"])
++        else:
++            verdict = t["seal_match"] if expected == klass else t["seal_mismatch"]
++            check = str(t["seal_expected"]).format(expected=expected, verdict=verdict)
++        story = t["seal_story"].get(klass, klass)  # type: ignore[union-attr]
++        out += [
++            f'<div class="stamp appear c-{e(klass)}">{e(klass)}</div>',
++            f'<p class="story">{e(str(story))}</p>',
++            f'<p class="real">{wh}{e(str(t["seal_real"]).format(reason=s["reason"]))} '
++            f"{e(check)}</p>",
++        ]
++    out.append("</div>")
++    return out
++
++
++def _seal_common(run: dict[str, Any], lang: str) -> list[str]:
++    t = T[lang]
++    head = t["side_head"]
++    out = [
++        f"<h3>{e(str(t['side_title']))}</h3>",
++        f'<table class="side"><tr><th>{e(head[0])}</th><th>{e(head[1])}</th><th>{e(head[2])}</th>'
++        f"<th>{e(head[3])}</th></tr>",
++    ]
++    for s in run["scenarios"]:
++        expected = expected_of(run, s)
++        if expected is None:
++            check = str(t["seal_unchecked"])
++        else:
++            check = str(t["seal_match"] if expected == s["class"] else t["seal_mismatch"])
++        out.append(
++            f'<tr><th scope="row">{e(s["scenario"])}</th><td>{e(s["class"])}</td>'
++            f"<td>{e(expected if expected is not None else str(t['not_checked']))}</td>"
++            f"<td>{e(check)}</td></tr>"
++        )
++    out += [
++        "</table>",
++        f"<p>{e(expectation_text(run, lang))}</p>",
++        f'<div class="limits"><strong>{e(str(t["limits_title"]))}</strong>'
++        f"<p>{e(str(t['limits']))}</p></div>",
++    ]
++    return out
++
++
++def _events(run: dict[str, Any], s: dict[str, Any], lang: str) -> list[str]:
++    t = T[lang]
++    curve = s.get("curve")
++    out = [f'<ol data-scenario="{e(s["scenario"])}">']
++    if curve:
++        data = str(t["ev_data"]).format(
++            n=curve["n_cadences"], k=len(curve["sectors"]), years=years_text(curve)
++        )
++        out.append(f'<li data-scene="1">{e(data)}</li>')
++    search = str(t["ev_search"]).format(found=found_text(s["found"], lang))
++    guess = str(t["ev_guess"]).format(tested=found_text(s["tested"], lang))
++    out.append(f'<li data-scene="2">{e(search)}</li>')
++    out.append(f'<li data-scene="3">{e(guess)}</li>')
++    for test in s["tests"]:
++        line = str(t["ev_test"]).format(
++            name=test["name"], status=shown(test, lang), coverage=coverage_text(test, lang)
++        )
++        out.append(f'<li data-scene="4">{e(line)}</li>')
++    hold = holdout(s)
++    curtain = str(t["ev_curtain"]).format(
++        status=shown(hold, lang) if hold else "INCONCLUSIVE", rounds=rounds_text(hold, lang)
++    )
++    out.append(f'<li data-scene="5">{e(curtain)}</li>')
++    expected = expected_of(run, s)
++    tail = f" ({t['expected_word']} {expected})" if expected is not None else ""
++    out.append(
++        f'<li data-scene="6">{e(str(t["ev_seal"]).format(klass=s["class"], expected=tail))}</li>'
++    )
++    out.append("</ol>")
++    return out
++
++
++def scene_table(run: dict[str, Any], lang: str) -> dict[str, Any]:
++    """What the script follows: the scene order (1 to 6), where Restart goes, how long each scene
++    stays when playing by itself, the scenarios in run.json's order, and the controls' words."""
++    c = T[lang]["controls"]
++    return {
++        "order": list(range(1, len(SCENE_KEYS) + 1)),
++        "keys": list(SCENE_KEYS),
++        "restart_to": 1,
++        "dwell_ms": list(DWELL_MS),
++        "scenarios": [s["scenario"] for s in run["scenarios"]],
++        "labels": {k: c[k] for k in ("pause", "resume", "progress")},  # type: ignore[index]
++        "autoplay": "unless prefers-reduced-motion",
++    }
++
++
++def render_animation(run: dict[str, Any], lang: str) -> str:
++    t = T[lang]
++    c = t["controls"]
++    labels = f'<p class="labels">{e(str(t["labels"]))}</p>'
++    first = run["scenarios"][0]["scenario"] if run["scenarios"] else ""
++    radios = "".join(
++        f'<label><input type="radio" name="scenario" value="{e(s["scenario"])}"'
++        f"{' checked' if s['scenario'] == first else ''}> {e(s['scenario'])}</label>"
++        for s in run["scenarios"]
++    )
++    parts = [
++        "<!doctype html>",
++        f'<html lang="{t["html_lang"]}"><head><meta charset="utf-8">',
++        '<meta name="viewport" content="width=device-width, initial-scale=1">',
++        f"<title>{e(str(t['animation_title']))}</title>",
++        f"<style>{ANIMATION_CSS}</style>",
++        "</head><body>",
++        "<header>",
++        f"<h1>{e(str(t['animation_title']))}</h1>",
++        f'<p class="motto">{e(str(t["motto"]))}</p>',
++        labels,
++        f"<p>{e(str(t['from_run']))} {e(plan_text(run, lang))} "
++        f"{e(str(t['seed']).format(seed=run['seed']))}</p>",
++        f"<noscript><p>{e(str(t['noscript']))}</p></noscript>",
++        "</header>",
++        '<div class="controls" id="controls" hidden>',
++        f"<fieldset><legend>{e(c['scenario'])}</legend>{radios}</fieldset>",  # type: ignore[index]
++        f'<button type="button" id="b-pause">{e(c["pause"])}</button>',  # type: ignore[index]
++        f'<button type="button" id="b-next">{e(c["next"])}</button>',  # type: ignore[index]
++        f'<button type="button" id="b-restart">{e(c["restart"])}</button>',  # type: ignore[index]
++        '<div class="bar"><span id="bar-fill"></span></div>',
++        '<span id="prog" aria-live="polite"></span>',
++        "</div>",
++        "<main>",
++    ]
++    for n, key in enumerate(SCENE_KEYS, start=1):
++        parts += [
++            f'<section class="scene" id="scene-{n}" data-scene="{n}" data-key="{key}">',
++            f"<h2>{e(str(t['scene_title'][key]))}</h2>",  # type: ignore[index]
++            labels,
++        ]
++        for s in run["scenarios"]:
++            parts += _scene_block(run, s, key, lang)
++        if key == "seal":
++            parts += _seal_common(run, lang)
++        parts.append("</section>")
++    parts += ["</main>", '<aside class="log">', f"<h2>{e(str(t['events']))}</h2>", labels]
++    for s in run["scenarios"]:
++        parts += _events(run, s, lang)
++    table = json.dumps(scene_table(run, lang), sort_keys=True, ensure_ascii=True)
++    parts += [
++        "</aside>",
++        f"<footer>{labels}</footer>",
++        f'<script type="application/json" id="scene-table">{table.replace("</", "<\\/")}</script>',
++        f"<script>{ANIMATION_JS}</script>",
++        "</body></html>",
++        "",
++    ]
++    return "\n".join(parts)
++
++
++def write_pages(out: Path, run: dict[str, Any]) -> list[str]:
++    """Write the four pages under ``out`` from ``run`` (``run.json`` as loaded). Returns their
++    names."""
++    for lang in LANGS:
++        report, animation = PAGE_FILES[lang]
++        (out / report).write_text(render_report(run, lang), encoding="utf-8", newline="\n")
++        (out / animation).write_text(render_animation(run, lang), encoding="utf-8", newline="\n")
++    return list(PAGES)
+diff --git a/src/refute/demo/text.py b/src/refute/demo/text.py
+new file mode 100644
+index 00000000..665c4e10
+--- /dev/null
++++ b/src/refute/demo/text.py
+@@ -0,0 +1,469 @@
++"""The words of the ``refute demo`` pages, in English and Brazilian Portuguese (the v0.5.21 charter,
++sections 2 and 4; OPEN-V0521, #218 comment 7456706960, items 2 and 4).
++
++Only words live here: every number, status, class and reason on a page is read from ``run.json``.
++The test names, the coverage units, the classes' reasons and the plan stay as the code writes them
++(in English), so that they can be compared with ``run.json``; the pages say so.
++
++Vocabulary: the verdict words stay Refute's own (``SURVIVED``, ``REFUTED``, ``WEAKENED``,
++``INCONCLUSIVE``; tests ``PASS``, ``FAIL``, ``INCONCLUSIVE``), with a gloss. The forbidden words of
++``refute.demo`` (English) and ``FORBIDDEN_WORDS_PT_BR`` (Brazilian Portuguese) never appear.
++"""
++
++from __future__ import annotations
++
++LANGS = ("en", "pt-BR")
++
++# The scenes, in the order of OPEN-V0521, item 2.
++SCENE_KEYS = ("star", "dims", "guess", "tests", "curtain", "seal")
++
++T: dict[str, dict[str, object]] = {
++    "en": {
++        "html_lang": "en",
++        "report_title": "Refute demo: five synthetic scenarios",
++        "animation_title": "Refute in action: the demo, scene by scene",
++        "labels": (
++            "Synthetic demonstration · exploratory · method_status: not_validated · not a verdict "
++            "on any real star · plan executed: fast_plan_dict() (the test suite's fast plan, not a "
++            "v0.5-line battery)"
++        ),
++        "motto": (
++            "Agents propose. Deterministic tests decide. In this demo the proposer is the search "
++            "code; no AI agent runs."
++        ),
++        "intro": (
++            "Each light curve below is made by Refute's own generator: four carry a known injected "
++            "signal, and one (noise) carries none. Each is checked by the same code that checks "
++            "real data. It is not a verdict on any real star, and it validates nothing:"
++        ),
++        "lead": "Exploratory: a synthetic demonstration.",
++        "from_run": (
++            "Every number, status and class on this page is read from run.json, which this run "
++            "wrote once in the same folder. Test names, coverage units and reasons are shown as "
++            "the code writes them."
++        ),
++        "seed": "Seed: {seed}.",
++        "plan": (
++            "Plan executed: fast_plan_dict() = {plan}, the test suite's fast plan (not a v0.5-line "
++            "battery)."
++        ),
++        "expect_none": (
++            "Seed {seed}: the expectations are written for the fixed seed {fixed} only, so they "
++            "were not checked."
++        ),
++        "expect_bad": "Expectations (expected.json): DEMO MISMATCH: {items}",
++        "expect_ok": "Expectations (expected.json, seed {fixed}): every class as expected.",
++        "summary_head": ("scenario", "class", "expected"),
++        "not_checked": "not checked",
++        "injected": "Injected",
++        "found": "The search found",
++        "tested": "The tests attacked (the candidate after its refit)",
++        "klass": "Class",
++        "expected_word": "expected",
++        "table_head": ("test", "status", "severity", "coverage"),
++        "no_candidate": "no candidate",
++        "found_text": (
++            "a periodic dip: period {period} d, depth {depth} ppm, duration {duration} h, SNR "
++            "{snr}, {n} transits"
++        ),
++        "none_declared": "none declared",
++        "zero_cov": "INCONCLUSIVE (zero coverage; recorded {status})",
++        "rounds": "Hidden years of holdout_by_year: {rounds}.",
++        "figure_caption": (
++            "Drawn from run.json: top, the detrended synthetic curve binned to one hour, sectors "
++            "side by side (gaps removed), with red lines at the dips the search found; bottom, the "
++            "candidate's even and odd dips folded and binned, with its box depth."
++        ),
++        "fig_curve_y": "detrended flux",
++        "fig_curve_x": "days (sectors side by side)",
++        "fig_fold_x": "hours from the predicted centre",
++        "fig_even": "even dips",
++        "fig_odd": "odd dips",
++        "fig_box": "box depth",
++        "fig_none": "no candidate: nothing to fold",
++        "fig_no_curve": "no curve recorded",
++        "limits_title": "Limits",
++        "limits": (
++            "Synthetic demonstration; exploratory; method_status: not_validated. Not a verdict on "
++            "any real star. The pages only show: the classes come from the test code. Anyone can "
++            "make these pages again with one command: refute demo --out <a new folder>."
++        ),
++        # animation
++        "controls": {
++            "scenario": "Scenario",
++            "pause": "Pause",
++            "resume": "Continue",
++            "next": "Next scene",
++            "restart": "Restart",
++            "progress": "Scene {i} of 6",
++        },
++        "scene_title": {
++            "star": "1. The star",
++            "dims": "2. The light that dims",
++            "guess": "3. The guess, written before the tests (no lock in this demo)",
++            "tests": "4. The tests attack, one by one",
++            "curtain": "5. The curtain of hidden data",
++            "seal": "6. The seal",
++        },
++        "what_happens": "What this run did:",
++        "star_story": "A star's light, measured again and again. The line shows how bright it is.",
++        "star_real": (
++            "The computer made this curve: Refute's own generator, with {injected}. {n} "
++            "measurements in {k} sectors, observing years {years}, shown here after the slow trend "
++            "is removed and binned to one hour."
++        ),
++        "dims_story_found": "Now and then the light dims a little. Is something passing in front?",
++        "dims_story_none": "The search looked for a dip that comes back again and again.",
++        "dims_real_found": (
++            "The search code (a box search, astropy's BoxLeastSquares) found {found}. The red "
++            "lines mark where those dips fall."
++        ),
++        "dims_real_none": "The search code found no candidate: there is no dip to attack.",
++        "guess_story": (
++            "The proposer writes its guess on a card. In a real claim, Refute locks the card (a "
++            "SHA-256 hash) before any hidden data are read, so no one can change it later."
++        ),
++        "guess_real_found": (
++            "This demo run makes no lock and computes no hash: the card is the candidate held in "
++            "memory, refitted, and it goes straight to the tests. The card: {tested}."
++        ),
++        "guess_real_none": (
++            "This demo run makes no lock and computes no hash, and here there is no candidate, so "
++            "the card stays empty and the tests have nothing to attack."
++        ),
++        "robot_label": "proposes",
++        "robot_sub": "here: the search code",
++        "card_title": "The guess",
++        "card_empty": "no candidate",
++        "tests_story": "Each test tries to break the guess. Each one asks a question.",
++        "tests_real": (
++            "The ten tests of the plan, in the order the code ran them, with the status and the "
++            "coverage this run recorded. A test that examined no data is shown INCONCLUSIVE."
++        ),
++        "held": "held",
++        "broke": "broke",
++        "undecided": "could not decide",
++        "undecided_zero": "could not decide: it had no data to examine",
++        "fold_caption": (
++            "Even dips (blue) and odd dips (coral), folded on the candidate and binned, from "
++            "run.json."
++        ),
++        "two_stars": "The dips take turns: deep, shallow, deep... two stars dancing!",
++        "same_dips": "The odd and even dips match.",
++        "curtain_story": (
++            "Part of the data hides behind a curtain. The guess says where the next shadow should "
++            "fall. Let's open it!"
++        ),
++        "curtain_real": (
++            "In this run the holdout_by_year test hid one observing year at a time, predicted from "
++            "the other years where the dips should fall, and then measured only those windows. "
++            "The hidden years are part of the same synthetic curve, and nothing was locked first. "
++            "holdout_by_year: {status} ({coverage})."
++        ),
++        "curtain_pass": "The dips came back where the other years said.",
++        "curtain_fail": "The dips did not come back where the other years said.",
++        "curtain_undecided": "No hidden year could be decided: the curtain gave no answer.",
++        "hidden_year": "hidden year {year}: {status}",
++        "seal_story": {
++            "SURVIVED": (
++                "Nothing broke the guess. It SURVIVED, for now; tomorrow someone may try again."
++            ),
++            "REFUTED": "An attack broke the guess. It was REFUTED.",
++            "WEAKENED": "The guess held, with a warning: WEAKENED.",
++            "INCONCLUSIVE": "The tests could not decide: INCONCLUSIVE, no verdict either way.",
++        },
++        "seal_real": (
++            "The class comes from the test code, not from this animation. Reason: {reason}"
++        ),
++        "seal_expected": "expected.json says {expected}: {verdict}.",
++        "seal_match": "as expected",
++        "seal_mismatch": "DEMO MISMATCH",
++        "seal_unchecked": "not checked at this seed",
++        "side_title": "The five scenarios side by side",
++        "side_head": ("scenario", "class", "expected", "check"),
++        "events": "What happened in this run",
++        "ev_data": "data: {n} measurements, {k} sectors, years {years}",
++        "ev_search": "search: {found}",
++        "ev_guess": "candidate for the tests: {tested} (no lock)",
++        "ev_test": "test {name}: {status} ({coverage})",
++        "ev_curtain": "holdout_by_year: {status}; {rounds}",
++        "ev_seal": "class: {klass}{expected}",
++        "no_rounds": "no hidden-year round recorded",
++        "noscript": "Without a script, the six scenes are shown one below the other.",
++    },
++    "pt-BR": {
++        "html_lang": "pt-BR",
++        "report_title": "Demo do Refute: cinco cenários sintéticos",
++        "animation_title": "O Refute em ação: o demo, cena por cena",
++        "labels": (
++            "Demonstração sintética · exploratório (exploratory) · method_status: not_validated · "
++            "não é um veredito sobre nenhuma estrela real · plano executado: fast_plan_dict() (o "
++            "plano rápido da suíte de testes, não uma bateria da linha v0.5)"
++        ),
++        "motto": (
++            "Os robôs (a IA) propõem. Os testes decidem. Neste demo quem propõe é o código da "
++            "busca; nenhum agente de IA roda."
++        ),
++        "intro": (
++            "Cada curva de luz abaixo foi feita pelo gerador do próprio Refute: quatro levam um "
++            "sinal injetado conhecido, e uma (noise, ruído) não leva nenhum. Cada uma é checada "
++            "pelo mesmo código que checa dados reais. Não é um veredito sobre nenhuma estrela real "
++            "e não valida nada:"
++        ),
++        "lead": "Exploratório: uma demonstração sintética.",
++        "from_run": (
++            "Todo número, estado e classe desta página é lido do run.json, que esta execução "
++            "gravou uma vez na mesma pasta. Nomes dos testes, unidades de cobertura e motivos "
++            "aparecem como o código os escreve, em inglês."
++        ),
++        "seed": "Semente: {seed}.",
++        "plan": (
++            "Plano executado: fast_plan_dict() = {plan}, o plano rápido da suíte de testes (não "
++            "uma bateria da linha v0.5)."
++        ),
++        "expect_none": (
++            "Semente {seed}: as expectativas foram escritas só para a semente fixa {fixed}, então "
++            "não foram checadas."
++        ),
++        "expect_bad": "Expectativas (expected.json): DEMO MISMATCH: {items}",
++        "expect_ok": (
++            "Expectativas (expected.json, semente {fixed}): todas as classes como esperado."
++        ),
++        "summary_head": ("cenário", "classe", "esperada"),
++        "not_checked": "não checada",
++        "injected": "Injetado",
++        "found": "A busca achou",
++        "tested": "Os testes atacaram (o candidato depois do reajuste)",
++        "klass": "Classe",
++        "expected_word": "esperada",
++        "table_head": ("teste", "estado", "gravidade", "cobertura"),
++        "no_candidate": "nenhum candidato",
++        "found_text": (
++            "uma queda periódica: período {period} d, profundidade {depth} ppm, duração "
++            "{duration} h, SNR {snr}, {n} trânsitos"
++        ),
++        "none_declared": "nenhuma declarada",
++        "zero_cov": "INCONCLUSIVE (cobertura zero; registrado {status})",
++        "rounds": "Anos escondidos do holdout_by_year: {rounds}.",
++        "figure_caption": (
++            "Desenhado a partir do run.json: em cima, a curva sintética sem a tendência lenta, em "
++            "médias de uma hora, setores lado a lado (sem os intervalos), com linhas vermelhas nas "
++            "quedas que a busca achou; embaixo, as quedas pares e ímpares do candidato, dobradas e "
++            "em médias, com a profundidade da caixa."
++        ),
++        "fig_curve_y": "fluxo sem tendência",
++        "fig_curve_x": "dias (setores lado a lado)",
++        "fig_fold_x": "horas a partir do centro previsto",
++        "fig_even": "quedas pares",
++        "fig_odd": "quedas ímpares",
++        "fig_box": "profundidade da caixa",
++        "fig_none": "nenhum candidato: nada para dobrar",
++        "fig_no_curve": "nenhuma curva registrada",
++        "limits_title": "Limites",
++        "limits": (
++            "Demonstração sintética; exploratório; method_status: not_validated. Não é um veredito "
++            "sobre nenhuma estrela real. As páginas só mostram: as classes vêm do código dos "
++            "testes. Qualquer pessoa gera estas páginas de novo com um comando: refute demo --out "
++            "<uma pasta nova>."
++        ),
++        "controls": {
++            "scenario": "Cenário",
++            "pause": "Pausar",
++            "resume": "Continuar",
++            "next": "Próxima cena",
++            "restart": "Recomeçar",
++            "progress": "Cena {i} de 6",
++        },
++        "scene_title": {
++            "star": "1. A estrela",
++            "dims": "2. A luz que diminui",
++            "guess": "3. O palpite, escrito antes dos testes (sem tranca neste demo)",
++            "tests": "4. Os testes atacam, um por um",
++            "curtain": "5. A cortina dos dados escondidos",
++            "seal": "6. O selo",
++        },
++        "what_happens": "O que esta execução fez:",
++        "star_story": (
++            "A luz de uma estrela, medida o tempo todo. A linha mostra quanto ela brilha."
++        ),
++        "star_real": (
++            "O computador fez esta curva: o gerador do próprio Refute, com {injected}. {n} medidas "
++            "em {k} setores, anos de observação {years}, mostradas aqui sem a tendência lenta e em "
++            "médias de uma hora."
++        ),
++        "dims_story_found": (
++            "De vez em quando a luz diminui um pouquinho. Será que tem algo passando na frente?"
++        ),
++        "dims_story_none": "A busca procurou uma queda que volta de tempos em tempos.",
++        "dims_real_found": (
++            "O código da busca (uma busca de caixa, o BoxLeastSquares do astropy) achou {found}. "
++            "As linhas vermelhas marcam onde essas quedas caem."
++        ),
++        "dims_real_none": "O código da busca não achou nenhum candidato: não há queda para atacar.",
++        "guess_story": (
++            "Quem propõe escreve o palpite num cartão. Num pedido real, o Refute tranca o cartão "
++            "(um hash SHA-256) antes de ler qualquer dado escondido, e ninguém pode trocar depois."
++        ),
++        "guess_real_found": (
++            "Esta execução do demo não faz tranca nem calcula hash: o cartão é o candidato "
++            "guardado na memória, reajustado, e vai direto para os testes. O cartão: {tested}."
++        ),
++        "guess_real_none": (
++            "Esta execução do demo não faz tranca nem calcula hash e, aqui, não há candidato: o "
++            "cartão fica vazio e os testes não têm o que atacar."
++        ),
++        "robot_label": "propõe",
++        "robot_sub": "aqui: o código da busca",
++        "card_title": "O palpite",
++        "card_empty": "nenhum candidato",
++        "tests_story": "Cada teste tenta derrubar o palpite. Cada um faz uma pergunta.",
++        "tests_real": (
++            "Os dez testes do plano, na ordem em que o código os rodou, com o estado e a cobertura "
++            "que esta execução registrou. Um teste que não examinou dados aparece INCONCLUSIVE."
++        ),
++        "held": "aguentou",
++        "broke": "quebrou",
++        "undecided": "não deu para decidir",
++        "undecided_zero": "não deu para decidir: não havia dados para examinar",
++        "fold_caption": (
++            "Quedas pares (azul) e ímpares (coral), dobradas no candidato e em médias, a partir do "
++            "run.json."
++        ),
++        "two_stars": "As sombras se revezam: funda, rasa, funda... São duas estrelas dançando!",
++        "same_dips": "As sombras pares e ímpares são iguais.",
++        "curtain_story": (
++            "Uma parte dos dados fica escondida atrás da cortina. O palpite diz onde a próxima "
++            "sombra deve aparecer. Vamos abrir!"
++        ),
++        "curtain_real": (
++            "Nesta execução o teste holdout_by_year escondeu um ano de observação por vez, previu "
++            "com os outros anos onde as quedas deviam cair e então mediu só essas janelas. Os anos "
++            "escondidos são parte da mesma curva sintética, e nada foi trancado antes. "
++            "holdout_by_year: {status} ({coverage})."
++        ),
++        "curtain_pass": "As sombras voltaram onde os outros anos disseram.",
++        "curtain_fail": "As sombras não voltaram onde os outros anos disseram.",
++        "curtain_undecided": "Nenhum ano escondido pôde ser decidido: a cortina não deu resposta.",
++        "hidden_year": "ano escondido {year}: {status}",
++        "seal_story": {
++            "SURVIVED": (
++                "Ninguém conseguiu derrubar o palpite. Ele SOBREVIVEU (SURVIVED), por enquanto. "
++                "Amanhã alguém pode tentar de novo."
++            ),
++            "REFUTED": "Um ataque derrubou o palpite. Ele foi REFUTADO (REFUTED).",
++            "WEAKENED": "O palpite aguentou, com um aviso: ENFRAQUECIDO (WEAKENED).",
++            "INCONCLUSIVE": (
++                "Os testes não conseguiram decidir: INCONCLUSIVO (INCONCLUSIVE), sem veredito "
++                "para nenhum lado."
++            ),
++        },
++        "seal_real": (
++            "A classe vem do código dos testes, não desta animação. Motivo (como o código escreve, "
++            "em inglês): {reason}"
++        ),
++        "seal_expected": "o expected.json diz {expected}: {verdict}.",
++        "seal_match": "como esperado",
++        "seal_mismatch": "DEMO MISMATCH",
++        "seal_unchecked": "não checado nesta semente",
++        "side_title": "Os cinco cenários lado a lado",
++        "side_head": ("cenário", "classe", "esperada", "checagem"),
++        "events": "O que aconteceu nesta execução",
++        "ev_data": "dados: {n} medidas, {k} setores, anos {years}",
++        "ev_search": "busca: {found}",
++        "ev_guess": "candidato para os testes: {tested} (sem tranca)",
++        "ev_test": "teste {name}: {status} ({coverage})",
++        "ev_curtain": "holdout_by_year: {status}; {rounds}",
++        "ev_seal": "classe: {klass}{expected}",
++        "no_rounds": "nenhuma rodada de ano escondido registrada",
++        "noscript": "Sem script, as seis cenas aparecem uma abaixo da outra.",
++    },
++}
++
++# What each scenario injects, in Brazilian Portuguese (refute.demo.INJECTED says it in English).
++INJECTED_PT_BR = {
++    "planet": (
++        "uma queda tipo trânsito: período 3.7 d, profundidade 2000 ppm, duração 2.5 h (PLANET)"
++    ),
++    "eb_secondary": (
++        "uma binária eclipsante: período 2.9 d, profundidade primária 5000 ppm, duração 3 h, e um "
++        "eclipse secundário de 1500 ppm na fase 0.5"
++    ),
++    "eb_odd_even": (
++        "uma binária eclipsante: período 1.8 d, profundidade 6000 ppm, duração 2 h, eclipses "
++        "ímpares com 0.75 da profundidade dos pares"
++    ),
++    "blend": (
++        "nenhum sinal no alvo; uma vizinha a 2 pixels, com 0.3 do fluxo do alvo, eclipsa com "
++        "período 2.3 d e profundidade 80000 ppm (BLEND_NEIGHBOR, BLEND_SCENE)"
++    ),
++    "noise": "nenhum sinal: só ruído e uma tendência lenta",
++}
++
++# Each test of the plan, as a question a newcomer can follow (what the test's code checks).
++QUESTIONS = {
++    "en": {
++        "snr": "Was it just noise? The dip's depth must stand well above its uncertainty.",
++        "odd_even": "Two stars dancing? Odd and even dips must have the same depth.",
++        "secondary_eclipse": "Is there a second dip halfway between (a glowing companion star)?",
++        "plausibility": (
++            "Do the dip's depth and length fit an object passing in front of this star?"
++        ),
++        "centroid_shift": "Does the dip's light come from this star, or from a spot beside it?",
++        "aperture_depth": (
++            "Does the dip get deeper in a larger photo window (light from another star)?"
++        ),
++        "nearby_contamination": "Could a neighbour star in the catalogue make this dip?",
++        "period_alias": "Is it a dip, or just a smooth wave at the same period?",
++        "systematics": (
++            "Did the camera blink? (momentum dumps, raw versus corrected light, background)"
++        ),
++        "holdout_by_year": "Does the dip come back where the other years predict? (scene 5)",
++    },
++    "pt-BR": {
++        "snr": "E se foi só barulho? A profundidade da queda tem que ficar bem acima da incerteza.",
++        "odd_even": (
++            "E se forem duas estrelas dançando? As quedas ímpares e pares têm que ter a mesma "
++            "profundidade."
++        ),
++        "secondary_eclipse": (
++            "Tem uma segunda queda no meio do caminho (uma estrela companheira que brilha)?"
++        ),
++        "plausibility": (
++            "A profundidade e a duração da queda cabem num objeto passando na frente desta estrela?"
++        ),
++        "centroid_shift": "A luz da queda vem desta estrela ou de um ponto ao lado?",
++        "aperture_depth": (
++            "A queda fica mais funda numa janela de foto maior (luz de outra estrela)?"
++        ),
++        "nearby_contamination": "E se a sombra veio de uma estrela vizinha do catálogo?",
++        "period_alias": "É uma queda mesmo, ou só uma onda suave no mesmo período?",
++        "systematics": (
++            "E se foi a câmera do telescópio que piscou? (ajustes de rotação, luz bruta contra "
++            "corrigida, fundo do céu)"
++        ),
++        "holdout_by_year": "A queda volta onde os outros anos preveem? (cena 5)",
++    },
++}
++
++# Short names of the scenarios.
++SCENARIO_NAMES = {
++    "en": {
++        "planet": "a planet-like transit",
++        "eb_secondary": "an eclipsing binary with a secondary eclipse",
++        "eb_odd_even": "an eclipsing binary with unequal odd and even eclipses",
++        "blend": "a neighbour star's eclipse (a blend)",
++        "noise": "noise only (no signal)",
++    },
++    "pt-BR": {
++        "planet": "um trânsito tipo planeta",
++        "eb_secondary": "uma binária eclipsante com eclipse secundário",
++        "eb_odd_even": "uma binária eclipsante com eclipses ímpares e pares diferentes",
++        "blend": "o eclipse de uma estrela vizinha (uma mistura)",
++        "noise": "só ruído (sem sinal)",
++    },
++}
++
++STATUS_GLOSS = {
++    "en": {"PASS": "held", "FAIL": "broke", "INCONCLUSIVE": "could not decide"},
++    "pt-BR": {"PASS": "aguentou", "FAIL": "quebrou", "INCONCLUSIVE": "não deu para decidir"},
++}
+diff --git a/tests/test_demo.py b/tests/test_demo.py
+index 33cfa9ae..d44b7db7 100644
+--- a/tests/test_demo.py
++++ b/tests/test_demo.py
+@@ -171,7 +171,11 @@ def test_the_demo_runs_offline_and_matches_the_expectation_file(full):
+         p.relative_to(result.out).as_posix() for p in result.out.rglob("*") if p.is_file()
+     )
+     assert "report.md" in names and "report.html" in names
+-    assert all(n.startswith((*demo.SCENARIOS, "report.", ".matplotlib/")) for n in names)
++    # v0.5.21 (the charter, section 4: the output allowlist extended): run.json and the pages
++    assert all(
++        n.startswith((*demo.SCENARIOS, "report.", "animation.", "run.json", ".matplotlib/"))
++        for n in names
++    )
+ 
+ 
+ def _md_rows(md: str, scenario: str) -> list[list[str]]:
+diff --git a/tests/test_demo_pages.py b/tests/test_demo_pages.py
+new file mode 100644
+index 00000000..bd4d3674
+--- /dev/null
++++ b/tests/test_demo_pages.py
+@@ -0,0 +1,427 @@
++"""The pages of ``refute demo`` (the v0.5.21 charter, sections 2, 4 and 7, criteria 1 and 2;
++OPEN-V0521, #218 comment 7456706960, items 2 and 4): ``run.json`` written once, and
++``report.html``, ``animation.html``, ``report.pt-BR.html`` and ``animation.pt-BR.html`` rendered
++from it, self-contained, with the labels on every scene and section, every value equal to
++``run.json``, the forbidden words absent, the six scenes in order, the script-free fallback, and
++identical bytes from two runs at the default seed.
++
++No test here executes the animation's script (that would need a browser, a new dependency): the
++scene transitions are checked through the scene table the script follows and the markup it toggles.
++The suite runs with ``--disable-socket``; the demo runs here in this process and in two workers.
++"""
++
++from __future__ import annotations
++
++import html
++import json
++import re
++from html.parser import HTMLParser
++
++import pytest
++
++import refute.demo as demo
++from refute.demo import pages
++
++EN_PAGES = ("report.html", "animation.html")
++PT_PAGES = ("report.pt-BR.html", "animation.pt-BR.html")
++ALL_PAGES = EN_PAGES + PT_PAGES
++LABELS = {
++    "en": (
++        "synthetic demonstration", "exploratory", "method_status: not_validated",
++        "not a verdict on any real star", "fast_plan_dict()",
++    ),
++    "pt-BR": (
++        "demonstração sintética", "exploratório", "method_status: not_validated",
++        "não é um veredito sobre nenhuma estrela real", "fast_plan_dict()",
++    ),
++}  # fmt: skip
++LANG_OF = {"report.html": "en", "animation.html": "en", "report.pt-BR.html": "pt-BR",
++           "animation.pt-BR.html": "pt-BR"}  # fmt: skip
++SCENE_IDS = ("star", "dims", "guess", "tests", "curtain", "seal")
++
++
++@pytest.fixture(scope="module")
++def runs(tmp_path_factory):
++    """The real demo at the default seed, twice: in this process, then with two workers."""
++    base = tmp_path_factory.mktemp("pages")
++    first = demo.run_demo(base / "a", workers=1)
++    second = demo.run_demo(base / "b", workers=2)
++    return first, second
++
++
++def _read(result, name: str) -> str:
++    return (result.out / name).read_text(encoding="utf-8")
++
++
++def _run(result) -> dict:
++    return json.loads(_read(result, demo.RUN_FILE))
++
++
++# --- criterion 1 and 2: nothing external --------------------------------------------------------
++
++
++class _Refs(HTMLParser):
++    def __init__(self):
++        super().__init__(convert_charrefs=True)
++        self.bad: list[str] = []
++        self.tags: set[str] = set()
++
++    def handle_starttag(self, tag, attrs):
++        self.tags.add(tag)
++        for name, value in attrs:
++            value = value or ""
++            if name == "src" and not value.startswith("data:"):
++                self.bad.append(f"<{tag} {name}={value!r}>")
++            if name.endswith("href") and not value.startswith(("#", "data:")):
++                self.bad.append(f"<{tag} {name}={value!r}>")
++
++
++def _external(page: str) -> list[str]:
++    parser = _Refs()
++    parser.feed(page)
++    bad = list(parser.bad)
++    bad += [f"<{t}>" for t in ("link", "iframe", "object", "embed", "img") if t in parser.tags]
++    bad += re.findall(r"@import[^;]*", page)
++    bad += re.findall(r"url\((?!#)[^)]*\)", page)
++    bad += re.findall(r"https?://\S+", page)
++    return bad
++
++
++def test_the_run_record_and_the_four_pages_are_written_once(runs):
++    first, _ = runs
++    for name in (*ALL_PAGES, demo.RUN_FILE):
++        assert (first.out / name).is_file(), name
++    run = _run(first)
++    assert run["schema"] == demo.RUN_SCHEMA
++    assert run["exploratory"] is True and run["synthetic"] is True
++    assert run["method_status"] == "not_validated"
++    assert run["plan"] == {"name": demo.PLAN_NAME, "value": demo.plan_dict()}
++    assert [s["scenario"] for s in run["scenarios"]] == list(demo.SCENARIOS)
++    # the record is the run's: the classes and every test's status and coverage, unchanged
++    for s, r in zip(run["scenarios"], first.scenarios, strict=True):
++        assert s["class"] == r["class"] and s["reason"] == r["reason"]
++        assert [(t["name"], t["status"], t["coverage"]) for t in s["tests"]] == [
++            (t["name"], t["status"], t["coverage"]) for t in r["tests"]
++        ]
++        assert s["curve"]["x_days"] and len(s["curve"]["x_days"]) == len(s["curve"]["flux"])
++    # nothing that changes from run to run, and no path (it could name the user)
++    text = _read(first, demo.RUN_FILE)
++    assert str(first.out.parent) not in text and "elapsed" not in text
++
++
++@pytest.mark.parametrize("name", ALL_PAGES)
++def test_no_page_loads_anything(runs, name):
++    first, _ = runs
++    assert _external(_read(first, name)) == []
++
++
++def test_the_external_resource_check_catches_each_kind():
++    for bad in ('<img src="a.png">', '<a href="https://x.org">x</a>', '<link href="s.css">',
++                "<style>@import 'x.css';</style>", "<style>b{background:url(x.png)}</style>",
++                '<script src="a.js"></script>',
++                '<svg><use xlink:href="f.svg#a"/></svg>'):  # fmt: skip
++        assert _external(bad), bad
++    for good in ('<a href="#scene-1">x</a>', '<svg><use xlink:href="#m1"/></svg>',
++                 '<g clip-path="url(#p1)"></g>', '<img-free src-less="x">'):  # fmt: skip
++        assert _external(good) == [], good
++
++
++# --- labels and words ---------------------------------------------------------------------------
++
++
++@pytest.mark.parametrize("name", ALL_PAGES)
++def test_the_labels_are_on_every_scene_and_section(runs, name):
++    first, _ = runs
++    page = _read(first, name)
++    lang = LANG_OF[name]
++    assert f'<html lang="{lang}">' in page
++    kind = "scene" if name.startswith("animation") else "scenario"
++    sections = re.findall(rf'<section class="{kind}".*?</section>', page, re.DOTALL)
++    assert len(sections) == (6 if kind == "scene" else 5)
++    labels_line = html.escape(str(pages.T[lang]["labels"]))
++    for section in sections:
++        assert labels_line in section
++    low = html.unescape(page).lower()
++    for label in LABELS[lang]:
++        assert label in low, (name, label)
++    # the header and the end of the page carry them too
++    assert page.count(labels_line) >= len(sections) + 2
++
++
++def _forbidden(text: str, words) -> list[str]:
++    return [w for w in words if re.search(re.escape(w), text, re.IGNORECASE)]
++
++
++@pytest.mark.parametrize("name", ALL_PAGES)
++def test_no_page_says_a_forbidden_word(runs, name):
++    first, _ = runs
++    text = html.unescape(_read(first, name))
++    words = demo.FORBIDDEN_WORDS_PAGES
++    if LANG_OF[name] == "pt-BR":
++        words = (*words, *demo.FORBIDDEN_WORDS_PT_BR)
++    assert _forbidden(text, words) == []
++    assert _forbidden(html.unescape(_read(first, demo.RUN_FILE)), demo.FORBIDDEN_WORDS_PAGES) == []
++
++
++def test_the_word_lists():
++    assert demo.FORBIDDEN_WORDS_PAGES == (*demo.FORBIDDEN_WORDS, "new planet")
++    for word in ("descoberta", "descobrir", "descobriu", "confirmado", "confirmada"):
++        assert _forbidden(word, demo.FORBIDDEN_WORDS_PT_BR), word
++    assert _forbidden("um novo planeta", demo.FORBIDDEN_WORDS_PT_BR)
++    assert _forbidden("o planeta encontrado", demo.FORBIDDEN_WORDS_PT_BR)
++    # every word of the pages' own text, in both languages, passes its list
++    both = (*demo.FORBIDDEN_WORDS_PAGES, *demo.FORBIDDEN_WORDS_PT_BR)
++    for lang, words in (("en", demo.FORBIDDEN_WORDS_PAGES), ("pt-BR", both)):
++        blob = json.dumps(pages.T[lang], ensure_ascii=False) + json.dumps(
++            pages.QUESTIONS[lang], ensure_ascii=False
++        )
++        assert _forbidden(blob, words) == [], lang
++
++
++# --- values equal to run.json -------------------------------------------------------------------
++
++
++def _found(found, lang: str) -> str:
++    if found is None:
++        return "no candidate" if lang == "en" else "nenhum candidato"
++    p, d, h, snr, n = (found["period_days"], found["depth_ppm"], found["duration_hours"],
++                       found["snr"], found["n_transits"])  # fmt: skip
++    if lang == "en":
++        return (
++            f"period {p:.4f} d, depth {d:.0f} ppm, duration {h:.2f} h, SNR {snr:.1f}, {n} transits"
++        )
++    return (f"período {p:.4f} d, profundidade {d:.0f} ppm, duração {h:.2f} h, SNR {snr:.1f}, "
++            f"{n} trânsitos")  # fmt: skip
++
++
++def _status(test, lang: str) -> str:
++    if test["coverage"]:
++        return test["status"]
++    if test["status"] == "INCONCLUSIVE":
++        return "INCONCLUSIVE"
++    if lang == "en":
++        return f"INCONCLUSIVE (zero coverage; recorded {test['status']})"
++    return f"INCONCLUSIVE (cobertura zero; registrado {test['status']})"
++
++
++def _cov(test, lang: str) -> str:
++    if test["coverage"] is None:
++        return "none declared" if lang == "en" else "nenhuma declarada"
++    return f"{test['coverage']} {test['coverage_unit']}".strip()
++
++
++def _report_section(page: str, scenario: str) -> str:
++    return page.split(f"<h2>{scenario}</h2>", 1)[1].split("</section>", 1)[0]
++
++
++@pytest.mark.parametrize("name", ("report.html", "report.pt-BR.html"))
++def test_every_value_in_the_report_equals_run_json(runs, name):
++    first, _ = runs
++    lang = LANG_OF[name]
++    page = _read(first, name)
++    run = _run(first)
++    for s in run["scenarios"]:
++        section = _report_section(page, s["scenario"])
++        rows = re.findall(r"<tr><td>(.*?)</td><td>(.*?)</td><td>(.*?)</td><td>(.*?)</td></tr>",
++                          section)  # fmt: skip
++        assert [[html.unescape(c) for c in r] for r in rows] == [
++            [t["name"], _status(t, lang), t["severity"], _cov(t, lang)] for t in s["tests"]
++        ]
++        text = html.unescape(section)
++        assert _found(s["found"], lang) in text
++        assert _found(s["tested"], lang) in text
++        assert s["class"] in text and s["reason"] in text
++        if run["expected"] is not None:
++            assert run["expected"][s["scenario"]] in text
++        for year, status in (next(t for t in s["tests"] if t["name"] == "holdout_by_year")
++                             .get("rounds") or {}).items():  # fmt: skip
++            assert f"{year}: {status}" in text
++        assert "<svg" in section  # the figure, inline
++    text = html.unescape(page)
++    expectation = "every class as expected" if lang == "en" else "todas as classes como esperado"
++    assert (expectation in text) == (run["expected"] is not None and not run["mismatches"])
++
++
++def _scenes(page: str) -> list[tuple[str, str, str]]:
++    """(data-scene, data-key, body) of each scene section, in page order."""
++    return re.findall(
++        r'<section class="scene" id="scene-\d+" data-scene="(\d+)" data-key="(\w+)">'
++        r"(.*?)</section>",
++        page, re.DOTALL,
++    )  # fmt: skip
++
++
++def _block(scene_body: str, scenario: str) -> str:
++    part = scene_body.split(f'<div class="sc" data-scenario="{scenario}">', 1)[1]
++    return part.split('<div class="sc" data-scenario="', 1)[0]
++
++
++def _polyline(block: str, series: str) -> list[tuple[float, float]]:
++    m = re.search(rf'<polyline[^>]*data-series="{series}"[^>]*points="([^"]*)"', block)
++    assert m, series
++    return [tuple(map(float, p.split(","))) for p in m.group(1).split()]
++
++
++def _mapped(values, lo, hi, a, b):
++    return [(a + b) / 2 if hi == lo else a + (v - lo) / (hi - lo) * (b - a) for v in values]
++
++
++@pytest.mark.parametrize("name", ("animation.html", "animation.pt-BR.html"))
++def test_the_animation_has_the_six_scenes_in_order_with_the_run_values(runs, name):
++    first, _ = runs
++    lang = LANG_OF[name]
++    page = _read(first, name)
++    run = _run(first)
++    scenes = _scenes(page)
++    assert [(n, k) for n, k, _ in scenes] == [(str(i), k) for i, k in enumerate(SCENE_IDS, 1)]
++    assert pages.CURVE_BOX == (270.0, 40.0, 700.0, 240.0)
++    x0, y0, w, h = pages.CURVE_BOX
++    body = {k: b for _, k, b in scenes}
++    for s in run["scenarios"]:
++        sc = s["scenario"]
++        # every scene shows this scenario
++        blocks = {k: _block(b, sc) for k, b in body.items()}
++        text = {k: html.unescape(b) for k, b in blocks.items()}
++        curve = s["curve"]
++        # 1: the star and the curve: every point of the polyline is run.json's, mapped linearly
++        xs = _mapped(curve["x_days"], min(curve["x_days"]), max(curve["x_days"]), x0, x0 + w)
++        ys = _mapped(curve["flux"], min(curve["flux"]), max(curve["flux"]), y0 + h, y0)
++        for key in ("star", "dims", "curtain"):
++            points = _polyline(blocks[key], "curve")
++            assert len(points) == len(xs)
++            assert all(abs(px - x) <= 0.051 and abs(py - y) <= 0.051
++                       for (px, py), x, y in zip(points, xs, ys, strict=True))  # fmt: skip
++        assert f"{curve['n_cadences']} " in text["star"]
++        # 2: the dips the search found (one line per dip inside the curve), or no candidate
++        assert _found(s["found"], lang) in text["dims"]
++        lo, hi = min(curve["x_days"]), max(curve["x_days"])
++        inside = [x for x in curve["found_dips_x"] if lo <= x <= hi]
++        assert blocks["dims"].count('<line class="dip') == len(inside)
++        # 3: the card is the candidate the tests attacked; no lock, no hash shown
++        assert _found(s["tested"], lang) in text["guess"]
++        assert not re.search(r"\b[0-9a-f]{16,}\b", blocks["guess"])
++        # 4: every test of the plan, in run order, with its status and coverage
++        shields = re.findall(r'<li class="shield[^"]*"[^>]*>(.*?)</li>', blocks["tests"], re.S)
++        assert len(shields) == len(s["tests"])
++        for shield, t in zip(shields, s["tests"], strict=True):
++            plain = html.unescape(shield)
++            assert t["name"] in plain and _status(t, lang) in plain and _cov(t, lang) in plain
++        if s.get("fold"):
++            for part in ("even", "odd"):
++                assert len(_polyline(blocks["tests"], part)) == len(s["fold"][part]["hours"])
++        # 5: the curtain: the holdout's real status and coverage, and its hidden years
++        hold = next(t for t in s["tests"] if t["name"] == "holdout_by_year")
++        assert f"holdout_by_year: {_status(hold, lang)} ({_cov(hold, lang)})" in text["curtain"]
++        for year, status in (hold.get("rounds") or {}).items():
++            assert f"{year}: {status}" in text["curtain"]
++        # 6: the seal: the class and its reason, and the check against expected.json
++        assert s["class"] in text["seal"] and s["reason"] in text["seal"]
++        if run["expected"] is not None:
++            assert run["expected"][sc] in text["seal"]
++    # 6: the five scenarios side by side, the expectation check and the limits card
++    side = re.findall(r'<tr><th scope="row">(\w+)</th><td>(\w+)</td><td>(\w+)</td>',
++                      body["seal"])  # fmt: skip
++    assert [(a, b) for a, b, _ in side] == [(s["scenario"], s["class"]) for s in run["scenarios"]]
++    assert 'class="limits"' in body["seal"]
++
++
++# --- the transitions and the script-free fallback -----------------------------------------------
++
++
++@pytest.mark.parametrize("name", ("animation.html", "animation.pt-BR.html"))
++def test_the_scene_table_drives_the_transitions(runs, name):
++    first, _ = runs
++    page = _read(first, name)
++    run = _run(first)
++    m = re.search(r'<script type="application/json" id="scene-table">(.*?)</script>', page, re.S)
++    table = json.loads(m.group(1))
++    scenes = _scenes(page)
++    # Next goes 1 -> 2 -> ... -> 6 and stops; Restart goes to scene 1; one dwell per scene
++    assert table["order"] == [int(n) for n, _, _ in scenes] == [1, 2, 3, 4, 5, 6]
++    assert table["keys"] == list(SCENE_IDS)
++    assert table["restart_to"] == 1
++    assert len(table["dwell_ms"]) == 6 and all(ms > 0 for ms in table["dwell_ms"])
++    assert table["scenarios"] == [s["scenario"] for s in run["scenarios"]]
++    # the scenario chooser offers the same scenarios, the first one checked
++    radios = re.findall(r'<input type="radio" name="scenario" value="(\w+)"( checked)?>', page)
++    assert [v for v, _ in radios] == table["scenarios"]
++    assert [v for v, c in radios if c] == [table["scenarios"][0]]
++    # the event log: one list per scenario, its entries tied to scenes 1 to 6, in order
++    for s in run["scenarios"]:
++        log = re.search(rf'<ol data-scenario="{s["scenario"]}">(.*?)</ol>', page, re.S).group(1)
++        steps = [int(n) for n in re.findall(r'<li data-scene="(\d)">', log)]
++        assert steps == sorted(steps) and set(steps) == {1, 2, 3, 4, 5, 6}
++        assert steps.count(4) == len(s["tests"])
++    # the script reads that table and only toggles what is on the page: no fetch, no new code
++    script = re.findall(r"<script>(.*?)</script>", page, re.S)
++    assert len(script) == 1
++    js = script[0]
++    assert "getElementById('scene-table')" in js and "prefers-reduced-motion: reduce" in js
++    for word in ("fetch", "XMLHttpRequest", "import(", "eval(", "innerHTML", "document.write",
++                 "localStorage", "Date"):  # fmt: skip
++        assert word not in js, word
++
++
++@pytest.mark.parametrize("name", ("animation.html", "animation.pt-BR.html"))
++def test_without_the_script_every_scene_shows_one_below_the_other(runs, name):
++    first, _ = runs
++    page = _read(first, name)
++    css = re.search(r"<style>(.*?)</style>", page, re.S).group(1)
++    # every rule that hides something applies only once the script has marked the page (.js)
++    for selectors, block in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
++        if "display:none" in block.replace(" ", ""):
++            for selector in selectors.split(","):
++                assert selector.strip().startswith(".js "), selector
++    assert "<html" in page and 'class="js"' not in page
++    # the controls are hidden until the script shows them; the page says what happens without it
++    assert '<div class="controls" id="controls" hidden>' in page
++    assert "<noscript>" in page
++    # reduced motion: no animation at all, and no autoplay (the script checks the same query)
++    assert re.search(r"@media \(prefers-reduced-motion: reduce\)\{[^}]*animation:none!important",
++                     css)  # fmt: skip
++    # all six scenes and the five scenarios of each are in the markup, not built by the script
++    for _, _, body in _scenes(page):
++        assert body.count('<div class="sc" data-scenario="') == len(demo.SCENARIOS)
++
++
++def test_two_runs_at_the_default_seed_give_identical_bytes(runs):
++    first, second = runs
++    for name in (*ALL_PAGES, demo.RUN_FILE):
++        assert (first.out / name).read_bytes() == (second.out / name).read_bytes(), name
++
++
++# --- states the real run may not show: zero coverage, no candidate, no curve --------------------
++
++
++def _canned_run():
++    tests = [
++        {"name": "snr", "status": "PASS", "severity": "gate", "coverage": 0,
++         "coverage_unit": "transits"},
++        {"name": "holdout_by_year", "status": "PASS", "severity": "fatal", "coverage": None,
++         "coverage_unit": None},
++    ]  # fmt: skip
++    scenario = {
++        "scenario": "noise", "seed": 3, "injected": demo.INJECTED["noise"], "found": None,
++        "tested": None, "tests": tests, "class": "INCONCLUSIVE", "reason": "r", "plot": "p.png",
++    }  # fmt: skip
++    return json.loads(json.dumps(demo.run_record(3, [scenario], {"noise": "INCONCLUSIVE"}, [])))
++
++
++@pytest.mark.parametrize("lang", ("en", "pt-BR"))
++def test_zero_coverage_and_no_candidate_are_shown_as_such(lang):
++    run = _canned_run()
++    report = html.unescape(pages.render_report(run, lang))
++    animation = pages.render_animation(run, lang)
++    zero = _status(run["scenarios"][0]["tests"][0], lang)
++    assert zero.startswith("INCONCLUSIVE (") and zero in report
++    assert zero in html.unescape(animation)
++    assert 'class="shield appear st-INCONCLUSIVE"' in animation
++    assert "PASS" not in re.sub(
++        r"recorded PASS|registrado PASS", "", report.split("<h2>noise</h2>")[1]
++    )
++    no_candidate = "no candidate" if lang == "en" else "nenhum candidato"
++    blocks = {k: _block(b, "noise") for _, k, b in _scenes(animation)}
++    assert no_candidate in html.unescape(blocks["dims"])
++    assert no_candidate in html.unescape(blocks["guess"])
++    assert "<polyline" not in animation  # no curve recorded, so none drawn
++    assert _external(animation) == [] and _external(pages.render_report(run, lang)) == []
