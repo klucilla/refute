@@ -1,0 +1,3 @@
+CI run 47661127822 (push, full matrix, 32 jobs, all success) on 64cee073c881099ea458c89581a8ede56a80c5d7; ci_evidence.py --level full exit 0; read 2026-12-06
+ubuntu-24.04 / Python 3.12.15 / rest: module 20.7 s, console 20.6 s
+ubuntu-24.04 / Python 3.13.16 / rest: module 27.5 s, console 27.4 s
