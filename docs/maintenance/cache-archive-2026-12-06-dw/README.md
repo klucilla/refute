@@ -21,13 +21,17 @@ per-file inventory and log, and a stricter clone check.
   `.py.txt`, the Codex prompt and answer, the JSON outputs).
 - **Clone check:** `.cache/v0520dv/codex-co` was the top level of its own Git repository, at
   `accaf2369a3f1a667be5c0096f11339cc9427d74` (a commit of this repository), with an empty
-  `git status --porcelain --ignored` (no changed, untracked or ignored file).
+  `git status --porcelain --ignored` (no changed, untracked or ignored file). The clone check
+  covered the Git root, working-tree status and HEAD. Before reusing this script, establish that
+  the clone's refs, reflogs and objects are recoverable, or archive the clone (Codex's review of
+  block DW, round 1, finding 3).
 - **Deletion:** every file deleted on its own, with `cache_guard.check(path,
   inside=".cache/v0520dv")` called right before each `unlink` and the file hashed again first
   (against the manifest and its Drive copy if archived, against the inventory if regenerable); then
   770 folders removed bottom-up (the 769 inside and `.cache/v0520dv` itself), each with the guard
   right before its `rmdir`. 7,083 files and 545,208,373 bytes deleted. Every deleted file and
-  removed folder is one line of [`deleted-dw.jsonl`](deleted-dw.jsonl), written as it happened;
+  removed folder is one line of [`deleted-dw.jsonl`](deleted-dw.jsonl), written to a buffered log after each
+  successful removal;
   [`deleted-dw.json`](deleted-dw.json) is the summary.
 - **Kept:** `.cache/v0520dw` (this block's working folder, with the Zenodo archive downloaded for
   the publication check), and the folders the earlier cleanups kept.
