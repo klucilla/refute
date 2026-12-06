@@ -1,0 +1,9 @@
+{
+ "utc": "2026-12-06T01:41:35Z",
+ "base": ".cache/v0520dv",
+ "clone_head": "accaf2369a3f1a667be5c0096f11339cc9427d74",
+ "files_deleted": 7083,
+ "bytes_deleted": 545208373,
+ "folders_removed": 770,
+ "log": "deleted-dw.jsonl (one line per deleted file and per removed folder)"
+}

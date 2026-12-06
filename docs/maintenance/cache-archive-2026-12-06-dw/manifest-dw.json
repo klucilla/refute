@@ -1,0 +1,128 @@
+{
+ "utc": "2026-12-06T01:41:06Z",
+ "decision": "block DW step 2 (the maintainer's block message, 2026-12-06)",
+ "base": ".cache/v0520dv",
+ "regenerable_not_archived": ".cache/v0520dv/codex-co/",
+ "files": 13,
+ "bytes": 206537,
+ "all_match": true,
+ "rows": [
+  {
+   "source": ".cache/v0520dv/body.md",
+   "bytes": 5659,
+   "source_sha256": "1403eff407aa3cfdcad187aace99d6364150c89fc4f4d56fd826f502abf612b8",
+   "inventory_sha256": "1403eff407aa3cfdcad187aace99d6364150c89fc4f4d56fd826f502abf612b8",
+   "destination": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-06-dw/v0520dv/body.md",
+   "destination_sha256": "1403eff407aa3cfdcad187aace99d6364150c89fc4f4d56fd826f502abf612b8",
+   "match": true
+  },
+  {
+   "source": ".cache/v0520dv/draft_release.py",
+   "bytes": 3025,
+   "source_sha256": "9c671ba008d160a50cdee55b2ded8f0d911a54e8a679b2304ef05c59d3f90ae7",
+   "inventory_sha256": "9c671ba008d160a50cdee55b2ded8f0d911a54e8a679b2304ef05c59d3f90ae7",
+   "destination": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-06-dw/v0520dv/draft_release.py",
+   "destination_sha256": "9c671ba008d160a50cdee55b2ded8f0d911a54e8a679b2304ef05c59d3f90ae7",
+   "match": true
+  },
+  {
+   "source": ".cache/v0520dv/dv-r1-answer.md",
+   "bytes": 3551,
+   "source_sha256": "902632507910ab91eeeca144c88cbfa1d41d1443bca1e51e790444d60a31be9d",
+   "inventory_sha256": "902632507910ab91eeeca144c88cbfa1d41d1443bca1e51e790444d60a31be9d",
+   "destination": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-06-dw/v0520dv/dv-r1-answer.md",
+   "destination_sha256": "902632507910ab91eeeca144c88cbfa1d41d1443bca1e51e790444d60a31be9d",
+   "match": true
+  },
+  {
+   "source": ".cache/v0520dv/dv-r1-events.jsonl",
+   "bytes": 183471,
+   "source_sha256": "bb8dab013b008016bb80620487102f9256524ecc01ab7a11521c81a6d354ef3b",
+   "inventory_sha256": "bb8dab013b008016bb80620487102f9256524ecc01ab7a11521c81a6d354ef3b",
+   "destination": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-06-dw/v0520dv/dv-r1-events.jsonl",
+   "destination_sha256": "bb8dab013b008016bb80620487102f9256524ecc01ab7a11521c81a6d354ef3b",
+   "match": true
+  },
+  {
+   "source": ".cache/v0520dv/dv-r1-prompt.md",
+   "bytes": 2480,
+   "source_sha256": "3de49118d53e3b3774e3c884d50a4b3f48f2044c78204dc76d240000de14b422",
+   "inventory_sha256": "3de49118d53e3b3774e3c884d50a4b3f48f2044c78204dc76d240000de14b422",
+   "destination": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-06-dw/v0520dv/dv-r1-prompt.md",
+   "destination_sha256": "3de49118d53e3b3774e3c884d50a4b3f48f2044c78204dc76d240000de14b422",
+   "match": true
+  },
+  {
+   "source": ".cache/v0520dv/dv-r1.pid",
+   "bytes": 7,
+   "source_sha256": "67e5e0e9df5f6b5ba5faf561f909ba997c88aecccd69401f4d703343899f5cf1",
+   "inventory_sha256": "67e5e0e9df5f6b5ba5faf561f909ba997c88aecccd69401f4d703343899f5cf1",
+   "destination": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-06-dw/v0520dv/dv-r1.pid",
+   "destination_sha256": "67e5e0e9df5f6b5ba5faf561f909ba997c88aecccd69401f4d703343899f5cf1",
+   "match": true
+  },
+  {
+   "source": ".cache/v0520dv/msg-a.txt",
+   "bytes": 1119,
+   "source_sha256": "42a9d79213900d0f00a642b632d74d6d3a37394e64e25b1e1e106917a8b6a709",
+   "inventory_sha256": "42a9d79213900d0f00a642b632d74d6d3a37394e64e25b1e1e106917a8b6a709",
+   "destination": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-06-dw/v0520dv/msg-a.txt",
+   "destination_sha256": "42a9d79213900d0f00a642b632d74d6d3a37394e64e25b1e1e106917a8b6a709",
+   "match": true
+  },
+  {
+   "source": ".cache/v0520dv/msg-b.txt",
+   "bytes": 857,
+   "source_sha256": "819303b2ba4d9596755d44756c24aba90805fc411d38016016b6fee9be2b3093",
+   "inventory_sha256": "819303b2ba4d9596755d44756c24aba90805fc411d38016016b6fee9be2b3093",
+   "destination": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-06-dw/v0520dv/msg-b.txt",
+   "destination_sha256": "819303b2ba4d9596755d44756c24aba90805fc411d38016016b6fee9be2b3093",
+   "match": true
+  },
+  {
+   "source": ".cache/v0520dv/release-check.json",
+   "bytes": 853,
+   "source_sha256": "564d4c251aa2e7378303e84fcaa86963085debb7d685eb27aac2c82482502c66",
+   "inventory_sha256": "564d4c251aa2e7378303e84fcaa86963085debb7d685eb27aac2c82482502c66",
+   "destination": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-06-dw/v0520dv/release-check.json",
+   "destination_sha256": "564d4c251aa2e7378303e84fcaa86963085debb7d685eb27aac2c82482502c66",
+   "match": true
+  },
+  {
+   "source": ".cache/v0520dv/release-create.json",
+   "bytes": 853,
+   "source_sha256": "564d4c251aa2e7378303e84fcaa86963085debb7d685eb27aac2c82482502c66",
+   "inventory_sha256": "564d4c251aa2e7378303e84fcaa86963085debb7d685eb27aac2c82482502c66",
+   "destination": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-06-dw/v0520dv/release-create.json",
+   "destination_sha256": "564d4c251aa2e7378303e84fcaa86963085debb7d685eb27aac2c82482502c66",
+   "match": true
+  },
+  {
+   "source": ".cache/v0520dv/run_codex.ps1",
+   "bytes": 957,
+   "source_sha256": "62e4b7405260e86518f98950ede3c296fb593d8e44ce96543284692f34e19c2f",
+   "inventory_sha256": "62e4b7405260e86518f98950ede3c296fb593d8e44ce96543284692f34e19c2f",
+   "destination": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-06-dw/v0520dv/run_codex.ps1",
+   "destination_sha256": "62e4b7405260e86518f98950ede3c296fb593d8e44ce96543284692f34e19c2f",
+   "match": true
+  },
+  {
+   "source": ".cache/v0520dv/zenodo-check.json",
+   "bytes": 1867,
+   "source_sha256": "ed1ccef14dc4e5ee03a2f54ee3b000d23bb1abdf5f0a86aef7514502668c6eeb",
+   "inventory_sha256": "ed1ccef14dc4e5ee03a2f54ee3b000d23bb1abdf5f0a86aef7514502668c6eeb",
+   "destination": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-06-dw/v0520dv/zenodo-check.json",
+   "destination_sha256": "ed1ccef14dc4e5ee03a2f54ee3b000d23bb1abdf5f0a86aef7514502668c6eeb",
+   "match": true
+  },
+  {
+   "source": ".cache/v0520dv/zenodo_check.py",
+   "bytes": 1838,
+   "source_sha256": "972daee4598ca27014ae8877614e08de179d2b6b87d7dfa1b759dac9781dd255",
+   "inventory_sha256": "972daee4598ca27014ae8877614e08de179d2b6b87d7dfa1b759dac9781dd255",
+   "destination": "K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-06-dw/v0520dv/zenodo_check.py",
+   "destination_sha256": "972daee4598ca27014ae8877614e08de179d2b6b87d7dfa1b759dac9781dd255",
+   "match": true
+  }
+ ]
+}
