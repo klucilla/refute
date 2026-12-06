@@ -88,8 +88,42 @@ how later work is done.
 
 ## Current phase
 
-**No phase is open.** v0.5.19 closed on 2026-12-05 (record below). CLOSE-V0519 plans no next
-phase; the next phase is the maintainer's.
+**v0.5.21 The visual side of `refute demo`.** Open since 2026-12-06T11:35:07Z, the timestamp of
+the maintainer's approval
+([#218, comment 7456706960](https://github.com/klucilla/refute/issues/218#issuecomment-7456706960),
+OPEN-V0521), which cites the charter's commit `47fed6635143244f0112348fc8562419e10d0510`.
+- **Charter:** [docs/plans/v0.5.21-charter.md](docs/plans/v0.5.21-charter.md), SHA-256
+  `ce9d0196bd67f7a617093940aa4e269415513684b99c82958d010714c51c15d6`, 147 lines, approved as
+  committed at that SHA (OPEN-V0521, item 1). Its status header still reads "Draft, not approved;
+  the phase is not open"; this section records the approval, and the approved blob is not edited.
+  OPEN-V0521's body is stored byte for byte in
+  [docs/validation/v0.5.21/open-v0521-body.md](docs/validation/v0.5.21/open-v0521-body.md).
+- **Changes decided at approval** (they hold by OPEN-V0521 itself; the charter is not edited):
+  - *Item 2, the six scenes,* replacing the list of section 2 (ii): (1) the star; (2) the light that
+    dims (the dip the search found); (3) the guess written and locked before looking
+    (pre-registration); (4) the tests attacking one by one; (5) the curtain of hidden data; (6) the
+    outcome seal in Refute's verdict vocabulary, never "it is true". Each scene is triggered by a
+    real event or value of the run; the animation shows and never decides. Where the demo's run has
+    no such step (a lock, hidden data), the scene says plainly what this run does instead and never
+    shows a step that did not happen. The check against `expected.json` and the limits card stay.
+  - *Item 4, a scope addition:* both pages are also written in Brazilian Portuguese
+    (`report.pt-BR.html`, `animation.pt-BR.html`), from the same `run.json`, with the labels of
+    section 4 translated on every scene and section; the forbidden-word checks are extended to
+    their Brazilian Portuguese equivalents, listed in the phase's first `src/` commit; exit criteria
+    1 and 2 apply to these pages too. Section 12 is otherwise unchanged: no release of 0.5.21
+    inside the phase.
+- **Caps** (section 6; OPEN-V0521, item 3, unchanged by items 2 and 4): at most 5 agent blocks of
+  preparation and 6 Codex rounds to the phase report (the gate and reviews a standing rule requires
+  are outside); 2 CPU-h, 0 GB of downloads (any download is a stop), 2 GB peak disk. Reaching a cap
+  is a stop, never a budget amendment.
+- **Stops** (section 8): the first commit in `src/`, with Codex's review of the diff attached; any
+  dependency change; any public text; the phase report; and the charter's own (a) the first
+  rendered prototype of the pages, (b) the preparation cap, (c) the Codex cap.
+- **Time box:** seven calendar days, to 2026-12-13T11:35:07Z.
+- **Labels:** `exploratory`, `method_status: not_validated`; the demo runs `fast_plan_dict()`, not a
+  v0.5-line battery, and the charter's header carries no earlier phase's limits label.
+- **Run log:** [docs/validation/v0.5.21/run-log.jsonl](docs/validation/v0.5.21/run-log.jsonl);
+  errata: [docs/validation/v0.5.21/errata.md](docs/validation/v0.5.21/errata.md).
 
 **Not changed:** Part B stays blocked: a close with declared limits does not satisfy a failed
 precondition (the v0.5.13 charter, section 2). **#224 is paused** (CLOSE-V0519, item 4,
