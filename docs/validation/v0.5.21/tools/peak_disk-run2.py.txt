@@ -1,0 +1,77 @@
+"""Run one command (here: the logged run tool) and sample, every 0.2 s while it runs, the total size
+of the folders given after --watch; print the peak and the number of samples as JSON at the end.
+
+    peak_disk.py --watch <folder> [<folder> ...] -- <command> [args...]
+
+The folders may not exist yet; a missing folder counts 0 bytes. Every file under each folder is
+counted. The command's exit code is returned. Nothing is written except the JSON line on stdout.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+
+def size(folder: Path) -> int:
+    """Bytes of every file under ``folder``, with os.walk (errors while listing are skipped, so the
+    sampler never stops while the run goes on)."""
+    total = 0
+    for top, _dirs, files in os.walk(folder, onerror=lambda _e: None):
+        for name in files:
+            try:
+                total += os.stat(os.path.join(top, name)).st_size
+            except OSError:  # a file removed between listing and stat
+                pass
+    return total
+
+
+def pin() -> str:
+    """Pin this process to CPUs 8 to 31 (inherited by the command), on Windows."""
+    if os.name != "nt":
+        return "not pinned"
+    import ctypes
+
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.GetCurrentProcess.restype = ctypes.c_void_p
+    k.SetProcessAffinityMask.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+    if not k.SetProcessAffinityMask(k.GetCurrentProcess(), sum(1 << c for c in range(8, 32))):
+        raise OSError(ctypes.get_last_error(), "SetProcessAffinityMask failed")
+    return "CPUs 8 to 31"
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    sep = args.index("--")
+    if args[0] != "--watch" or sep < 2:
+        print("usage: peak_disk.py --watch <folder>... -- <command>...", file=sys.stderr)
+        return 2
+    folders = [Path(a) for a in args[1:sep]]
+    cmd = args[sep + 1 :]
+    if cmd[0] == "{python}":  # this interpreter (the project's venv), by its full path
+        cmd = [sys.executable, *cmd[1:]]
+    pinned = pin()
+    proc = subprocess.Popen(cmd)
+    peak, samples = 0, 0
+    while True:
+        done = proc.poll() is not None
+        try:
+            peak = max(peak, sum(size(f) for f in folders))
+            samples += 1
+        except Exception:  # noqa: BLE001 - a failed sample is skipped, the run goes on
+            pass
+        if done:
+            break
+        time.sleep(0.2)
+    print(json.dumps({"peak_bytes": peak, "samples": samples, "interval_s": 0.2,
+                      "watched": [f.as_posix() for f in folders], "pinned": pinned,
+                      "exit_code": proc.returncode}))
+    return proc.returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
