@@ -1,0 +1,4 @@
+PUBTEXT-V0521 839d990ea9d312a2367ac451db41530d1f0744a8
+
+1. **The public text is approved as it is.** The draft of SHA-256 `6ac6d8c9a87f8f4bb9be5737467f38be4281105c302468c14fafc56f0e70006a` (Codex round 7's three blocking findings applied; the adviser compared it line by line with `946d7d2b…`, and the block's final review confirmed the three fixes) goes into the root README as a new section right after "Quick start", exactly as approved. No further Codex round on it; round 8 stays reserved for the phase report.
+2. **Criterion 4** uses the README at the commit that adds this section, and the ZIP pinned to `64cee073c881099ea458c89581a8ede56a80c5d7` named in the draft's note may be given to the outside person. I record the trial here with the fields of `.cache/v0521dz/criterion-4-template.md`.

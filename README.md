@@ -147,6 +147,128 @@ uv run refute check-dossier calibration/v0.3/main/dossiers/2302.12465/dossier
 - **The tests:** `uv run pytest`. They use synthetic data only, never the network.
 - **Every command** is documented in [docs/cli.md](docs/cli.md).
 
+## See the demo as pages (no astronomy or Python needed)
+
+`refute demo` also writes four web pages that tell, in pictures, what happened to five made-up
+stars. You open them in your browser like any file; they need no internet and load nothing.
+
+**What the pages are, and what they are not.** Every star in them is **synthetic**: the computer
+made each light curve. Four carry a signal put there on purpose, so the answer is known (in one,
+the dimming comes from a neighbouring star); the fifth holds only noise and a slow trend. The
+classes the default run should give are written in advance in `expected.json`, and the demo checks
+its classes against that file. The output is
+`exploratory`, and Refute's methods are not validated (`method_status: not_validated`). It is
+**not a verdict on any real star**. The tests run with `fast_plan_dict()`, the test suite's fast
+plan, **not a v0.5-line battery**. Each page repeats these labels.
+
+### 1. Install uv (once, needs internet)
+
+[uv](https://docs.astral.sh/uv/) installs the right Python and everything else for you. Open a
+terminal (on Windows: the Start menu, type "PowerShell"; on a Mac: the Terminal app) and paste the
+line for your system:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/0.12.24/install.ps1 | iex"    # Windows
+```
+
+```bash
+curl -LsSf https://astral.sh/uv/0.12.24/install.sh | sh    # macOS and Linux
+```
+
+Close the terminal and open a new one, so it finds `uv`.
+
+### 2. Get Refute (once, needs internet)
+
+Download [this ZIP file](https://github.com/klucilla/refute/archive/refs/heads/main.zip) into
+your Downloads folder and unzip it there. Inside you will find a folder named `refute-main`; the
+right one is the folder that holds the file `uv.lock`. (On Windows, "Extract All" may put it one
+level deeper: `Downloads\refute-main\refute-main`.)
+
+If you use git instead: `git clone https://github.com/klucilla/refute.git` (the folder is then
+`refute`).
+
+### 3. Go into that folder
+
+In the terminal, type `cd`, a space, and the folder's full path. For a ZIP unzipped in Downloads:
+
+```powershell
+cd "$HOME\Downloads\refute-main"    # Windows (or ...\refute-main\refute-main, see above)
+```
+
+```bash
+cd ~/Downloads/refute-main    # macOS and Linux
+```
+
+If your path has spaces, keep it inside quotes, as in the Windows line. Check that you are in the
+right place: `ls` must list `uv.lock`.
+
+### 4. Install, once (needs internet)
+
+```bash
+uv sync --frozen
+```
+
+This downloads and installs Refute with the dependencies that `uv.lock` pins (about 100
+packages); building Refute itself may also download its build tool. It is the last step that uses
+the internet: after it, running the demo and opening the pages work offline.
+
+### 5. Run the demo (offline)
+
+```bash
+uv run --offline --no-sync refute demo
+```
+
+`--offline --no-sync` makes uv use what step 4 installed and download nothing. The demo itself
+took about 21 seconds on our Windows test computer (installation not included); a slower computer
+takes longer. The last lines should say `DEMO OK: 5 of 5 classes as expected`.
+
+The demo refuses to write into a folder that is not empty. To run it again, give a new folder:
+`uv run --offline --no-sync refute demo --out refute-demo-2`.
+
+### 6. Open the pages
+
+The demo writes a new folder, `refute-demo`, inside the one you are in. Open it and double-click
+a page:
+
+| Page | Language | What it shows |
+|---|---|---|
+| `refute-demo/animation.html` | English | the story in six scenes, one star at a time |
+| `refute-demo/animation.pt-BR.html` | Portuguese (Brazil) | the same six scenes |
+| `refute-demo/report.html` | English | every scenario's summary, each test's result and the plots, on one page |
+| `refute-demo/report.pt-BR.html` | Portuguese (Brazil) | the same report |
+
+On the animation, **Pause**, **Next scene** and **Restart** move through the scenes, and
+**Scenario** chooses one of the five stars (on the Portuguese page: **Pausar**, **Próxima cena**,
+**Recomeçar** and **Cenário**). The six scenes:
+
+1. **The star.** Its brightness, measured over time.
+2. **The light that dims.** Where the search code finds the light dropping.
+3. **The guess, written before the tests.** "AI proposes": here the proposer is the search
+   code (no AI agent runs). This demo locks nothing, so the vault is drawn open and empty.
+4. **The tests attack, one by one.** Each test is a shield with a plain question, such as "Two
+   stars dancing?" or "Did the camera blink?". It lights up **held** or **broke**, or says
+   **could not decide** (`INCONCLUSIVE`), which never counts as held; a test that examined no
+   data always ends there. A test the code did not run (there was no candidate to attack) is
+   marked **not run**.
+5. **The curtain of hidden data.** One observing year at a time stays hidden. From the other
+   years the code tries to predict where the dips should fall in it, and it looks behind the
+   curtain only if its checks pass; then it measures only the predicted places, the bands around
+   them and some control places. If the checks do not pass, it never looks (for the noise-only
+   star it stops before predicting anything).
+6. **The seal.** The class the test code gave (`SURVIVED`, `REFUTED`, `WEAKENED` or
+   `INCONCLUSIVE`; in Portuguese SOBREVIVEU, REFUTADO, ENFRAQUECIDO or INCONCLUSIVO), compared
+   with the class written in advance in `expected.json`.
+
+Every result on the pages (each test's status and coverage, each class and its reason) is read
+from `refute-demo/run.json`, which the same run wrote; the drawings and the scene numbers are only
+presentation. A closed "Technical details" section on each page holds the plan, the seed, the
+expectation check and each class's reason as the code writes it (on the animation, also the run's
+list of events).
+
+These pages come with Refute from this repository's `main`. The package on PyPI (0.5.20) already
+has `refute demo`, but it writes the older `report.html`, which links its plots as separate PNG
+files; it does not have the self-contained report, the animations or the Portuguese pages.
+
 ## What Refute is, and what it is not
 
 | Refute is | Refute is not |
