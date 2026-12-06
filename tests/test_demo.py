@@ -171,7 +171,11 @@ def test_the_demo_runs_offline_and_matches_the_expectation_file(full):
         p.relative_to(result.out).as_posix() for p in result.out.rglob("*") if p.is_file()
     )
     assert "report.md" in names and "report.html" in names
-    assert all(n.startswith((*demo.SCENARIOS, "report.", ".matplotlib/")) for n in names)
+    # v0.5.21 (the charter, section 4: the output allowlist extended): run.json and the pages
+    assert all(
+        n.startswith((*demo.SCENARIOS, "report.", "animation.", "run.json", ".matplotlib/"))
+        for n in names
+    )
 
 
 def _md_rows(md: str, scenario: str) -> list[list[str]]:

@@ -8,9 +8,17 @@ It writes no science of its own. It only wires existing code: the generator
 ``refute.packs.tess.synthetic.scenario_data``, the test suite's fast plan ``fast_plan_dict()``
 (not a v0.5-line battery), ``refute.packs.tess.pipeline.analyze_data`` and the dossier figure
 ``plot_odd_even`` (``plot_full`` when nothing was found); it renders their outputs as
-``report.md`` and ``report.html`` and compares each scenario's class with ``expected.json``. A
-difference prints ``DEMO MISMATCH`` and exits 1. Changing ``expected.json`` is a reviewed change,
-never an update to make the demo pass.
+``report.md`` and compares each scenario's class with ``expected.json``. A difference prints
+``DEMO MISMATCH`` and exits 1. Changing ``expected.json`` is a reviewed change, never an update to
+make the demo pass.
+
+From v0.5.21 (docs/plans/v0.5.21-charter.md, section 2; OPEN-V0521, #218 comment 7456706960) it
+also captures each scenario's plot inputs (the detrended curve binned to one hour, the dips the
+search found, the candidate's even and odd dips folded and binned), writes everything once as
+``run.json`` and renders four self-contained pages from that file alone (``refute.demo.pages``):
+``report.html`` and ``animation.html``, and their Brazilian Portuguese versions
+``report.pt-BR.html`` and ``animation.pt-BR.html``. The plot inputs are binned with the dossier
+figures' own rule; nothing of the search, the tests, their thresholds or the classes changes.
 
 No network and no data cache: the light curves are made in memory. It writes only under its
 output folder, which must be new or empty and whose parent must exist; matplotlib's configuration
@@ -21,7 +29,6 @@ shown (the holdout's wording, written for real claims, would break the forbidden
 
 from __future__ import annotations
 
-import html
 import json
 import os
 import sys
@@ -38,6 +45,27 @@ METHOD_STATUS = "not_validated"
 MPL_ENV = "MPLCONFIGDIR"
 # docs/plans/refute-demo-proposal.md, section 2.2, item 5: no output says these words
 FORBIDDEN_WORDS = ("confirmed", "discovery", "planet found")
+# The v0.5.21 charter, section 4: the pages also never say "new planet"; OPEN-V0521, item 4: the
+# Brazilian Portuguese pages never say these either (case-insensitive substrings: "descob" covers
+# descoberta, descobrir, descobriu; "confirm" covers confirmado, confirmada, confirmou;
+# "comprovad" covers comprovado, comprovada).
+FORBIDDEN_WORDS_PAGES = (*FORBIDDEN_WORDS, "new planet")
+FORBIDDEN_WORDS_PT_BR = (
+    "descob",
+    "confirm",
+    "comprovad",
+    "novo planeta",
+    "planeta novo",
+    "planeta encontrado",
+    "encontramos um planeta",
+    "é verdade",
+)
+RUN_FILE = "run.json"
+RUN_SCHEMA = "refute-demo-run-1"
+# The plot inputs: the detrended curve is shown in one-hour bins, sectors side by side with the
+# gaps removed (3 days between sectors, as the dossier's full-curve figure lays them out).
+CURVE_BIN_DAYS = 1.0 / 24.0
+SECTOR_GAP_DAYS = 3.0
 
 # What each scenario injects, as refute.packs.tess.synthetic.scenario_data makes it.
 INJECTED = {
@@ -56,6 +84,19 @@ INJECTED = {
     ),
     "noise": "no signal: noise and a slow trend only",
 }
+# The same, as values (run.json records them; the pages format them in each language with
+# refute.demo.text.INJECTED_TEXT, whose English templates give INJECTED back exactly).
+INJECTED_VALUES: dict[str, dict[str, Any]] = {
+    "planet": {"kind": "transit", "period_days": 3.7, "depth_ppm": 2000, "duration_hours": 2.5,
+               "truth": "PLANET"},
+    "eb_secondary": {"kind": "eb_secondary", "period_days": 2.9, "depth_ppm": 5000,
+                     "duration_hours": 3, "secondary_depth_ppm": 1500, "secondary_phase": 0.5},
+    "eb_odd_even": {"kind": "eb_odd_even", "period_days": 1.8, "depth_ppm": 6000,
+                    "duration_hours": 2, "odd_depth_factor": 0.75},
+    "blend": {"kind": "blend", "neighbour_pixels": 2, "neighbour_flux_ratio": 0.3,
+              "period_days": 2.3, "depth_ppm": 80000, "truth": "BLEND_NEIGHBOR, BLEND_SCENE"},
+    "noise": {"kind": "noise"},
+}  # fmt: skip
 
 INTRO = (
     "Each light curve below is made by Refute's own generator: four carry a known injected "
@@ -105,11 +146,13 @@ class _Folder:
 def shown_status(test: dict[str, Any]) -> str:
     """The status the report shows. A test that examined no data (zero or no declared coverage) is
     shown ``INCONCLUSIVE`` whatever it recorded (the charter, section 6), with the recorded status
-    beside it; the analysis's own result is not changed."""
+    beside it and which of the two it was (``0`` is zero coverage, ``None`` no coverage declared);
+    the analysis's own result is not changed."""
     if not test["coverage"]:
         if test["status"] == "INCONCLUSIVE":
             return "INCONCLUSIVE"
-        return f"INCONCLUSIVE (zero coverage; recorded {test['status']})"
+        why = "no coverage declared" if test["coverage"] is None else "zero coverage"
+        return f"INCONCLUSIVE ({why}; recorded {test['status']})"
     return test["status"]
 
 
@@ -123,6 +166,86 @@ def _candidate(cand: Any) -> dict[str, Any] | None:
         "snr": cand.snr,
         "n_transits": cand.n_transits,
     }
+
+
+def _rounded(values: Any, digits: int) -> list[float]:
+    return [round(float(v), digits) for v in values]
+
+
+def plot_inputs(data: Any, flat: Any, found: Any, cand: Any) -> dict[str, Any]:
+    """What the pages draw, from the same analysis: the detrended curve in one-hour bins, sectors
+    side by side (gaps removed), with the found candidate's dip centres on that axis; and, when a
+    candidate was attacked, its even and odd dips folded within three durations and binned as the
+    dossier's odd/even figure bins them. Bins follow ``refute.packs.tess.plots._binned`` (bins
+    with fewer than three points dropped)."""
+    import numpy as np
+
+    from refute.packs.tess.events import phase_offset_days
+    from refute.packs.tess.plots import _binned
+
+    xs: list[float] = []
+    fs: list[float] = []
+    spans: list[dict[str, Any]] = []
+    dips: list[float] = []
+    offset = 0.0
+    for sector in sorted(data.sectors, key=lambda s: s.t_start):
+        sel = flat.sector == sector.sector
+        t, f = flat.time[sel], flat.flux[sel]
+        xb, yb = _binned(t - sector.t_start + offset, f, CURVE_BIN_DAYS)
+        xs += _rounded(xb, 4)
+        fs += _rounded(yb, 6)
+        spans.append({
+            "sector": int(sector.sector), "year": int(sector.year), "x_start": round(offset, 4),
+            "x_end": round(offset + sector.t_end - sector.t_start, 4),
+        })  # fmt: skip
+        if found is not None and t.size:
+            first = np.ceil((t.min() - found.t0) / found.period)
+            last = np.floor((t.max() - found.t0) / found.period)
+            for n in np.arange(first, last + 1):
+                dips.append(round(float(found.t0 + n * found.period - sector.t_start + offset), 4))
+        offset += (sector.t_end - sector.t_start) + SECTOR_GAP_DAYS
+    curve = {
+        "x_days": xs, "flux": fs, "bin_days": CURVE_BIN_DAYS, "n_cadences": int(flat.time.size),
+        "sectors": spans, "found_dips_x": dips,
+    }  # fmt: skip
+    fold = None
+    if cand is not None:
+        epoch = np.round((flat.time - cand.t0) / cand.period).astype(int)
+        window = 3.0 * cand.duration
+        fold = {"window_hours": round(window * 24.0, 4), "model_depth_ppm": float(cand.depth * 1e6)}
+        for parity, name in ((0, "even"), (1, "odd")):
+            lc = flat.select(epoch % 2 == parity)
+            dt = phase_offset_days(lc.time, cand.period, cand.t0)
+            sel = np.abs(dt) <= window
+            hours = dt[sel] * 24.0
+            width = max(cand.duration * 24.0 / 12.0, 5.0 / 60.0)
+            xb, yb = _binned(hours, lc.flux[sel], width)
+            fold[name] = {
+                "hours": _rounded(xb, 3),
+                "flux": _rounded(yb, 6),
+                "n_cadences": int(sel.sum()),
+            }
+    return {"curve": curve, "fold": fold}
+
+
+def holdout_rounds(rounds: Any) -> dict[str, dict[str, Any]]:
+    """Each hidden-year round of the holdout, for scene 5: its status, whether it read the hidden
+    year at all (a round can stop before, on the other years alone), what it read (the access
+    log's entries by kind) and how many predicted dip windows held data. Structured values only:
+    never the rounds' messages."""
+    out: dict[str, dict[str, Any]] = {}
+    for r in sorted(rounds, key=lambda r: r.hidden_year):
+        reads: dict[str, int] = {}
+        for entry in r.access_log:
+            reads[str(entry["kind"])] = reads.get(str(entry["kind"]), 0) + 1
+        out[str(r.hidden_year)] = {
+            "status": r.status.value,
+            "read_hidden": bool(r.access_log),
+            "reads": dict(sorted(reads.items())),
+            "n_predicted_transits": r.metrics.get("n_predicted_transits"),
+            "n_windows_with_data": r.metrics.get("n_windows_with_data"),
+        }
+    return out
 
 
 def run_scenario(task: tuple[str, int, str]) -> dict[str, Any]:
@@ -154,10 +277,18 @@ def run_scenario(task: tuple[str, int, str]) -> dict[str, Any]:
         # (the holdout's says its predictions were "confirmed"), which the demo may not print
         for t in analysis.tests
     ]
+    for t, row in zip(analysis.tests, tests, strict=True):
+        # with no candidate, the gauntlet runs only snr and lists every other test as not run
+        # (refute.packs.tess.pipeline.run_gauntlet); the holdout runs on its own in every case
+        row["ran"] = cand is not None or t.name in ("snr", "holdout_by_year")
+        if t.name == "holdout_by_year":
+            row["rounds"] = holdout_rounds(analysis.holdout.rounds)
     return {
+        **plot_inputs(data, flat, analysis.search.candidate, cand),
         "scenario": name,
         "seed": seed,
         "injected": INJECTED[name],
+        "injected_values": INJECTED_VALUES[name],
         "found": _candidate(analysis.search.candidate),
         "tested": _candidate(cand),
         "tests": tests,
@@ -201,6 +332,30 @@ def run_demo(out: Path, seed: int = DEFAULT_SEED, workers: int = MAX_WORKERS) ->
             setattr(mpl, name, lambda folder=str(mpl_dir): folder)
     try:
         scenarios = run_processes(run_scenario, tasks, workers)
+        expected = None
+        mismatches = []
+        if spec is not None:
+            expected = dict(spec["classes"])
+            for s in scenarios:
+                if expected.get(s["scenario"]) != s["class"]:
+                    mismatches.append(
+                        f"{s['scenario']}: expected {expected.get(s['scenario'])}, got {s['class']}"
+                    )
+        (out / "report.md").write_text(
+            render_markdown(DemoResult(out, seed, scenarios, expected, mismatches, 0.0)),
+            encoding="utf-8",
+            newline="\n",
+        )
+        # run.json is written once; the four pages are rendered from that file alone. The report
+        # figures use matplotlib, so this stays inside the block that keeps its folders under --out.
+        (out / RUN_FILE).write_text(
+            json.dumps(run_record(seed, scenarios, expected, mismatches), sort_keys=True,
+                       indent=1, ensure_ascii=True, allow_nan=False) + "\n",
+            encoding="utf-8", newline="\n",
+        )  # fmt: skip
+        from refute.demo.pages import write_pages
+
+        write_pages(out, json.loads((out / RUN_FILE).read_text(encoding="utf-8")))
     finally:
         for name, fn in replaced.items():
             setattr(mpl, name, fn)
@@ -208,19 +363,47 @@ def run_demo(out: Path, seed: int = DEFAULT_SEED, workers: int = MAX_WORKERS) ->
             os.environ.pop(MPL_ENV, None)
         else:
             os.environ[MPL_ENV] = saved
-    expected = None
-    mismatches = []
-    if spec is not None:
-        expected = dict(spec["classes"])
-        for s in scenarios:
-            if expected.get(s["scenario"]) != s["class"]:
-                mismatches.append(
-                    f"{s['scenario']}: expected {expected.get(s['scenario'])}, got {s['class']}"
-                )
-    result = DemoResult(out, seed, scenarios, expected, mismatches, time.perf_counter() - start)
-    (out / "report.md").write_text(render_markdown(result), encoding="utf-8", newline="\n")
-    (out / "report.html").write_text(render_html(result), encoding="utf-8", newline="\n")
-    return result
+    return DemoResult(out, seed, scenarios, expected, mismatches, time.perf_counter() - start)
+
+
+def _plain(value: Any) -> Any:
+    """``value`` as plain JSON: numpy numbers as Python numbers, a non-finite number as None."""
+    if isinstance(value, dict):
+        return {str(k): _plain(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [_plain(v) for v in value]
+    if isinstance(value, bool) or value is None or isinstance(value, str):
+        return value
+    if isinstance(value, int):
+        return int(value)
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return str(value)
+    if number != number or number in (float("inf"), float("-inf")):
+        return None
+    return int(value) if float(number).is_integer() and "int" in type(value).__name__ else number
+
+
+def run_record(
+    seed: int, scenarios: list[dict[str, Any]], expected: dict[str, str] | None,
+    mismatches: list[str],
+) -> dict[str, Any]:  # fmt: skip
+    """``run.json``: everything the four pages show, from this run, and nothing that changes from
+    one run to the next (no time, no path)."""
+    return _plain({
+        "schema": RUN_SCHEMA,
+        "exploratory": True,
+        "synthetic": True,
+        "method_status": METHOD_STATUS,
+        "not_a_verdict_on_any_real_star": True,
+        "plan": {"name": PLAN_NAME, "value": plan_dict()},
+        "seed": seed,
+        "fixed_seed": DEFAULT_SEED,
+        "expected": expected,
+        "mismatches": mismatches,
+        "scenarios": scenarios,
+    })  # fmt: skip
 
 
 def _plan_line() -> str:
@@ -297,54 +480,6 @@ def render_markdown(result: DemoResult) -> str:
     return "\n".join(lines)
 
 
-def render_html(result: DemoResult) -> str:
-    e = html.escape
-    parts = [
-        "<!doctype html>",
-        '<html lang="en"><head><meta charset="utf-8">',
-        "<title>Refute demo: five synthetic scenarios</title>",
-        "<style>body{font-family:sans-serif;max-width:60em;margin:2em auto;padding:0 1em}"
-        "table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.2em .5em;"
-        "text-align:left;vertical-align:top}img{max-width:100%}</style>",
-        "</head><body>",
-        "<h1>Refute demo: five synthetic scenarios</h1>",
-        f"<p><strong>Exploratory: a synthetic demonstration.</strong> {e(INTRO)} "
-        f"<code>method_status: {METHOD_STATUS}</code>.</p>",
-        "<ul>",
-        f"<li>{e(_plan_line())}</li>",
-        f"<li>Seed: {result.seed}.</li>",
-        f"<li>{e(_expectation_line(result))}</li>",
-        "</ul>",
-    ]
-    for s in result.scenarios:
-        expected = result.expected.get(s["scenario"]) if result.expected else None
-        klass = e(s["class"]) + (f" (expected {e(expected)})" if expected is not None else "")
-        parts += [
-            f"<h2>{e(s['scenario'])}</h2>",
-            "<ul>",
-            f"<li><strong>Injected:</strong> {e(s['injected'])}.</li>",
-            f"<li><strong>The search found:</strong> {e(_found_text(s['found']))}.</li>",
-            "<li><strong>The tests attacked</strong> (the candidate after its refit): "
-            f"{e(_found_text(s['tested']))}.</li>",
-            f"<li><strong>Class:</strong> {klass}. {e(s['reason'])}</li>",
-            "</ul>",
-            "<table><tr><th>test</th><th>status</th><th>severity</th><th>coverage</th></tr>",
-        ]
-        for t in s["tests"]:
-            parts.append(
-                f"<tr><td>{e(t['name'])}</td><td>{e(shown_status(t))}</td>"
-                f"<td>{e(t['severity'])}</td><td>{e(_coverage(t))}</td></tr>"
-            )
-        parts += ["</table>", f'<p><img src="{e(s["plot"])}" alt="{e(s["scenario"])}"></p>']
-    parts += [
-        "<hr><p>Synthetic demonstration; exploratory; <code>method_status: not_validated</code>. "
-        "Not a verdict on any real star.</p>",
-        "</body></html>",
-        "",
-    ]
-    return "\n".join(parts)
-
-
 def summary_lines(result: DemoResult) -> list[str]:
     """What the command prints."""
     lines = [
@@ -364,5 +499,9 @@ def summary_lines(result: DemoResult) -> list[str]:
     else:
         lines.append(f"DEMO OK: {len(result.scenarios)} of {len(SCENARIOS)} classes as expected")
     lines.append(f"report: {result.out / 'report.md'} and {result.out / 'report.html'}")
+    lines.append(
+        f"pages: {result.out / 'animation.html'}, {result.out / 'report.pt-BR.html'} and "
+        f"{result.out / 'animation.pt-BR.html'}; their record: {result.out / RUN_FILE}"
+    )
     lines.append(f"elapsed: {result.elapsed_s:.1f} s")
     return lines
