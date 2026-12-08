@@ -8,6 +8,7 @@ workers can import it as the run does.
 
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 import json
 import math
@@ -515,13 +516,28 @@ def _selftest_units(n: int, spin: float, allowance: float) -> list[dict]:
     return out
 
 
+FAR_DEADLINE = dt.datetime(9999, 12, 31, 23, 59)
+
+
+def test_admission_stops_at_a_passed_deadline(monkeypatch):
+    """The deadline rule itself, on a fixed past date instead of the real clock."""
+    monkeypatch.setattr(run, "DEADLINE", dt.datetime(2000, 1, 1, 0, 0))
+    out = run.pick([{"key": "TIC-1.fetch"}], {}, 0.0, {}, 1)
+    assert isinstance(out, str) and "deadline" in out and "2000-01-01T00:00" in out
+
+
 @pytest.fixture
 def supervised(tmp_path, monkeypatch):
     """The supervisor's paths in a temporary folder (the workers write only their result files,
     which the supervisor names). The supervisor reads Windows process facts (CPU, creation time),
-    as ``seeded_run`` does; the run is on Windows, so these tests run only there."""
+    as ``seeded_run`` does; the run is on Windows, so these tests run only there.
+
+    ``pick`` refuses every unit once the wall clock passes the phase's ``DEADLINE`` (2026-12-07
+    23:59 local); the fixture moves it to a fixed far date, so that these tests do not depend on
+    the real date (run 47985392250 failed after it; CAP-V0521). The run's file is not edited."""
     if sys.platform != "win32":
         pytest.skip("the supervisor uses Windows process APIs (the run is on Windows)")
+    monkeypatch.setattr(run, "DEADLINE", FAR_DEADLINE)
     for name, rel in (("WORK", "w"), ("RECORDS", "w/run/records"), ("ATTEMPTS", "w/run/attempts"),
                       ("RESULTS", "w/run/results"), ("DATA", "w/data")):  # fmt: skip
         monkeypatch.setattr(run, name, tmp_path / rel)

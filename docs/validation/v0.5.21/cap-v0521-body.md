@@ -1,0 +1,1 @@
+CAP-V0521: the preparation cap of v0.5.21 (charter, section 6) is raised from 5 to 7 agent blocks, before the work it covers: block EC fixes the date-dependent tests that turned CI red after 2026-12-07 23:59 (run 47985392250, tests/v059/test_prototype.py), and block ED closes the phase (report, Codex round 8, gate). No other cap changes.
