@@ -1,13 +1,13 @@
 # Refute: status and history
 
-**Status on 2026-11-26.** No method of Refute is validated (`method_status: not_validated`), and
-no phase is open. Nothing here is a confirmed discovery: Refute produces candidates and verdicts,
+No method of Refute is validated (`method_status: not_validated`); the current phase is in
+ROADMAP.md. Nothing here is a confirmed discovery: Refute produces candidates and verdicts,
 never certainties. The single source of truth for phases is [ROADMAP.md](../ROADMAP.md); its
 closed-phase records are in [history/roadmap-archive.md](history/roadmap-archive.md).
 
 This file has two parts:
 
-1. **The phases since the README's last status** (v0.5.5 to v0.5.12), below.
+1. **The phases since the README's last status** (v0.5.5 onward), below.
 2. **The README as it was on 2026-11-26** (commit `65e83be`), moved here literally by the
    maintainer's decision of 2026-11-26 (#218, comment 7203695669, item A3), so that no recorded
    result or failure is lost. `scripts/check_moved_text.py` checks that every line of that

@@ -19,12 +19,13 @@ signal; deterministic, versioned tests attack it, after the claim and its code a
 what survives is kept, and even that is a candidate, never a discovery.
 
 > [!IMPORTANT]
-> **Status, honestly.** No method of Refute is validated (`method_status: not_validated`). No
-> phase is open; the plan is in [ROADMAP.md](https://github.com/klucilla/refute/blob/main/ROADMAP.md).
-> - The last phase, v0.5.19, closed on 2026-12-05 **with declared limits** (gate `REFUTED`): its
->   measurement was not run.
+> **Status, honestly.** No method of Refute is validated (`method_status: not_validated`). Which
+> phase is open, and why, is in [ROADMAP.md](https://github.com/klucilla/refute/blob/main/ROADMAP.md) ("Current phase").
+> - The last closed phase, v0.5.19, closed on 2026-12-05 **with declared limits** (gate
+>   `REFUTED`): its measurement was not run.
 > - [#224](https://github.com/klucilla/refute/issues/224) (the odd-even test F1 under correlated
->   noise) is paused after three correction rounds without success; F1 stays off real data.
+>   noise) is paused after its three correction rounds: one failed at derivation and two ended
+>   without a measurement; F1 stays off real data.
 > - The TESS battery's results carry the label 'WEAKENED; does not meet D1, D2, D4, T2a'.
 > - The v0.1 and v0.2 self-claims **failed**, and their post-mortems are published.
 >
@@ -51,6 +52,8 @@ Refute's current job is **auditable falsification of TESS transit candidates**:
    - A test that could not have failed says so: zero coverage is `INCONCLUSIVE`, never a pass.
 4. **Blind holdout.** A year of data is hidden. The transits are predicted from the other years,
    and the hidden year is read only inside the predicted windows. Every read is logged.
+   - In the current TESS battery (v0.5 line), the blind holdout and the centroid-shift test are
+     diagnostics: they are recorded in the dossier but do not change the verdict.
 5. **Dossier and verdict.** The dossier holds the data hashes, the plots, the environment and the
    commands to reproduce it. The verdict is one of `SURVIVED`, `WEAKENED`, `REFUTED` and
    `INCONCLUSIVE` ([verdicts](https://github.com/klucilla/refute/blob/main/docs/verdicts.md)).
