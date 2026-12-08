@@ -17,3 +17,13 @@ approved, published, locked or hashed records get a separate dated correction fi
   clones' deleted roots and file counts listed, with the missing per-file log stated.
 - **Impact:** no criterion's state, number, hash or verdict changes; the text says what the records
   show.
+
+## 2026-12-08: the phase report's errata line, after the general audit (block EB)
+
+- **Source commit:** `4f016ef59b9425ef99bc07e1bdf46812aa6cbda4` (the draft's line "Errata: ...,
+  no entry"), left unchanged by `839d990ea9d312a2367ac451db41530d1f0744a8`, which added the entry
+  of 2026-12-06 above.
+- **Correction** (`docs/reports/v0.5.21-report.md`, a working draft, not approved; the general
+  audit of 2026-12-08, A1, P2, stored in `docs/plans/audit-2026-12-08/`): the line now cites the
+  entries of this log, 2026-12-06 and this one, instead of "no entry".
+- **Impact:** no criterion's state, number, hash or verdict changes.

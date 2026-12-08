@@ -113,8 +113,10 @@ OPEN-V0521), which cites the charter's commit `47fed6635143244f0112348fc8562419e
     1 and 2 apply to these pages too. Section 12 is otherwise unchanged: no release of 0.5.21
     inside the phase.
 - **Caps** (section 6; OPEN-V0521, item 3, unchanged by items 2 and 4): at most 5 agent blocks of
-  preparation and 6 Codex rounds to the phase report (the gate and reviews a standing rule requires
-  are outside); 2 CPU-h, 0 GB of downloads (any download is a stop), 2 GB peak disk. Reaching a cap
+  preparation and 8 Codex rounds to the phase report (the charter's 6, raised to 8 by STOPPT-V0521,
+  item 2,
+  [#218, comment 7462122416](https://github.com/klucilla/refute/issues/218#issuecomment-7462122416);
+  the gate and reviews a standing rule requires are outside); 2 CPU-h, 0 GB of downloads (any download is a stop), 2 GB peak disk. Reaching a cap
   is a stop, never a budget amendment.
 - **Stops** (section 8): the first commit in `src/`, with Codex's review of the diff attached; any
   dependency change; any public text; the phase report; and the charter's own (a) the first
@@ -124,6 +126,17 @@ OPEN-V0521), which cites the charter's commit `47fed6635143244f0112348fc8562419e
   v0.5-line battery, and the charter's header carries no earlier phase's limits label.
 - **Run log:** [docs/validation/v0.5.21/run-log.jsonl](docs/validation/v0.5.21/run-log.jsonl);
   errata: [docs/validation/v0.5.21/errata.md](docs/validation/v0.5.21/errata.md).
+
+**0.5.20:** an engineering release outside a phase; there was no phase v0.5.20
+([docs/releases/v0.5.20-publication.md](docs/releases/v0.5.20-publication.md)).
+
+**Next phase, decided:** a `refute replicate` phase on the published claim on TYC 7188-1606-1
+([DIRECTION-2026-12-06](https://github.com/klucilla/refute/issues/218#issuecomment-7458339152),
+item 3), with the third-party code run on GitHub Actions in a separate public repository and a
+charter of three stops, at most 5 Codex rounds per lock, numeric tolerances fixed before the lock and
+the binding-decidability check only if `check1/` exists at the lock date
+([DECISIONS-2026-12-08](https://github.com/klucilla/refute/issues/218#issuecomment-7505499448),
+items 2 and 6); it opens only when the maintainer approves its charter.
 
 **Not changed:** Part B stays blocked: a close with declared limits does not satisfy a failed
 precondition (the v0.5.13 charter, section 2). **#224 is paused** (CLOSE-V0519, item 4,
