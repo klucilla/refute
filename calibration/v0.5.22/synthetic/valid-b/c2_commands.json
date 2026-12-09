@@ -1,0 +1,27 @@
+{
+ "pinned_commit": "synthetic",
+ "commands": [
+  {
+   "index": 0,
+   "part": "search",
+   "cwd": "selection",
+   "argv": [
+    "bash",
+    "run_all.sh"
+   ],
+   "stdout": null,
+   "source": "synthetic"
+  },
+  {
+   "index": 1,
+   "part": "check",
+   "cwd": "check",
+   "argv": [
+    "{py}",
+    "probe.py"
+   ],
+   "stdout": "probe_out.txt",
+   "source": "synthetic"
+  }
+ ]
+}

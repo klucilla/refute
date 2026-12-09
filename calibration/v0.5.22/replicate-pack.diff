@@ -1,0 +1,212 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index 40cdd9d5..984262d7 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -43,6 +43,7 @@ refute = "refute:main"
+ [project.entry-points."refute.packs"]
+ tess = "refute.packs.tess:PACK"
+ ml = "refute.packs.ml:PACK"
++replicate = "refute.packs.replicate:PACK"
+ 
+ [dependency-groups]
+ # py-ecc verifies the drand signature in the v0.2 target selection (calibration/v0.2/);
+diff --git a/src/refute/packs/replicate/__init__.py b/src/refute/packs/replicate/__init__.py
+new file mode 100644
+index 00000000..662dab9a
+--- /dev/null
++++ b/src/refute/packs/replicate/__init__.py
+@@ -0,0 +1,103 @@
++"""Replicate pack: a paper claim whose run is a locked external workflow (v0.5.22).
++
++The pack only resolves and validates the claim, so that ``refute lock`` and ``refute verify``
++can hash it with its attachments. It has no in-process run: the run, the comparison and the
++verdicts are the frozen workflow and comparator listed as the claim's attachments, executed
++outside this package. Every run-time component therefore refuses to run.
++"""
++
++from __future__ import annotations
++
++import re
++from typing import Any
++
++from refute.core.claim import ClaimError, LoadedClaim
++from refute.core.pack import DomainPack, duplicate_target_keys
++
++NAME = "replicate"
++VERSION = "1"
++KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
++TARGET_FIELDS = {"key", "statement", "source", "units", "verdicts"}
++PAPER_VERDICTS = ["REPRODUCED", "FRAGILE", "NOT_REPRODUCED", "NOT_REPRODUCIBLE", "INCONCLUSIVE"]
++
++
++class _Schema:
++    def resolve_test_plan(self, raw: dict[str, Any]) -> dict[str, Any]:
++        if not isinstance(raw, dict) or not raw.get("workflow"):
++            raise ClaimError("test_plan.workflow: the path of the frozen workflow is required")
++        return dict(raw)
++
++    def resolve_targets(self, raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
++        if not raw:
++            raise ClaimError("targets: at least one claim is required")
++        out = []
++        for i, target in enumerate(raw):
++            if not isinstance(target, dict):
++                raise ClaimError(f"targets.{i}: not a mapping")
++            extra = set(target) - TARGET_FIELDS
++            if extra:
++                raise ClaimError(f"targets.{i}: unknown fields {sorted(extra)}")
++            key = target.get("key")
++            if not isinstance(key, str) or not KEY.match(key):
++                raise ClaimError(f"targets.{i}.key: required, letters, digits, '.', '_' or '-'")
++            if not isinstance(target.get("statement"), str) or not target["statement"].strip():
++                raise ClaimError(f"targets.{i}.statement: required")
++            verdicts = target.get("verdicts", PAPER_VERDICTS)
++            if not set(verdicts) <= set(PAPER_VERDICTS):
++                raise ClaimError(f"targets.{i}.verdicts: only {PAPER_VERDICTS}")
++            out.append({**target, "verdicts": list(verdicts)})
++        dupes = duplicate_target_keys(t["key"] for t in out)
++        if dupes:
++            raise ClaimError(f"targets: duplicate keys {dupes}")
++        return out
++
++    def resolve_pass_criteria(self, raw: dict[str, Any] | None, kind: str) -> dict[str, Any] | None:
++        return dict(raw) if raw else None
++
++    def validate_claim(self, loaded: LoadedClaim) -> None:
++        claim = loaded.claim
++        if claim.kind != "replicate":
++            raise ClaimError("the replicate pack accepts only kind: replicate")
++        paths = {a.path for a in claim.attachments}
++        for a in claim.attachments:
++            if not a.role:
++                raise ClaimError(f"attachment {a.path}: a role is required")
++            if not loaded.attachment_path(a).is_file():
++                raise ClaimError(f"attachment {a.path}: not found")
++        if claim.test_plan["workflow"] not in paths:
++            raise ClaimError("test_plan.workflow must be one of the attachments")
++
++    def targets_for_run(self, loaded: LoadedClaim) -> list[dict[str, Any]]:
++        return list(loaded.claim.targets)
++
++    def target_key(self, target: dict[str, Any]) -> str:
++        return str(target["key"])
++
++
++class _NoRun:
++    """Every run-time component of the pack: the run happens in the locked workflow."""
++
++    def _refuse(self, *args: Any, **kwargs: Any) -> Any:
++        raise RuntimeError(
++            "the replicate pack has no in-process run; the locked workflow attached to the "
++            "claim runs it"
++        )
++
++    fetch = load = run = export = analyze = error_result = report = _refuse
++    evaluate = summary_markdown = _refuse
++
++
++_NO_RUN = _NoRun()
++PACK = DomainPack(
++    name=NAME,
++    version=VERSION,
++    description="Paper claims whose run is a locked external workflow (lock and verify only)",
++    schema=_Schema(),
++    adapter=_NO_RUN,
++    search=_NO_RUN,
++    gauntlet=_NO_RUN,
++    holdout=_NO_RUN,
++    exporter=_NO_RUN,
++    analyzer=_NO_RUN,
++    calibrator=_NO_RUN,
++)
+diff --git a/tests/test_replicate_pack.py b/tests/test_replicate_pack.py
+new file mode 100644
+index 00000000..af05e87a
+--- /dev/null
++++ b/tests/test_replicate_pack.py
+@@ -0,0 +1,85 @@
++"""The replicate pack (v0.5.22): it resolves and validates a claim; it never runs anything."""
++
++from __future__ import annotations
++
++import tomllib
++from pathlib import Path
++
++import pytest
++import yaml
++
++from refute.core.claim import ClaimError, load_claim
++from refute.core.pack import DomainPack
++from refute.packs.replicate import PACK
++
++ROOT = Path(__file__).resolve().parents[1]
++
++
++def _claim(tmp_path: Path, **over) -> Path:
++    (tmp_path / "workflow").mkdir(exist_ok=True)
++    (tmp_path / "workflow/replicate.yml").write_text("name: x\n", encoding="utf-8")
++    (tmp_path / "pins.json").write_text("{}\n", encoding="utf-8")
++    raw = {
++        "id": "v0.5.22-test",
++        "kind": "replicate",
++        "pack": "replicate",
++        "title": "t",
++        "hypothesis": "h",
++        "created": "2026-12-09",
++        "authors": ["refute"],
++        "attachments": [
++            {"path": "workflow/replicate.yml", "role": "workflow"},
++            {"path": "pins.json", "role": "pins"},
++        ],
++        "test_plan": {"workflow": "workflow/replicate.yml"},
++        "targets": [{"key": "C1", "statement": "s", "units": 54}],
++    }
++    raw.update(over)
++    path = tmp_path / "claim.yaml"
++    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
++    return path
++
++
++def test_pack_is_registered_in_pyproject():
++    data = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))
++    eps = data["project"]["entry-points"]["refute.packs"]
++    assert eps["replicate"] == "refute.packs.replicate:PACK"
++    assert isinstance(PACK, DomainPack) and PACK.name == "replicate"
++
++
++def test_valid_claim_loads(tmp_path):
++    loaded = load_claim(_claim(tmp_path), pack=PACK)
++    assert loaded.claim.targets[0]["verdicts"] == [
++        "REPRODUCED",
++        "FRAGILE",
++        "NOT_REPRODUCED",
++        "NOT_REPRODUCIBLE",
++        "INCONCLUSIVE",
++    ]
++    assert PACK.schema.target_key(loaded.claim.targets[0]) == "C1"
++
++
++@pytest.mark.parametrize(
++    "over",
++    [
++        {"kind": "discover"},
++        {"test_plan": {}},
++        {"test_plan": {"workflow": "absent.yml"}},
++        {"targets": []},
++        {"targets": [{"key": "C1", "statement": "s", "row": [83.1, -71.2]}]},
++        {"targets": [{"key": "C 1", "statement": "s"}]},
++        {"targets": [{"key": "C1", "statement": "s", "verdicts": ["TRUE"]}]},
++        {"targets": [{"key": "C1", "statement": "s"}, {"key": "c1", "statement": "t"}]},
++        {"attachments": [{"path": "workflow/replicate.yml"}]},
++        {"attachments": [{"path": "absent.txt", "role": "x"}]},
++    ],
++)
++def test_invalid_claims_are_refused(tmp_path, over):
++    with pytest.raises(ClaimError):
++        load_claim(_claim(tmp_path, **over), pack=PACK)
++
++
++def test_no_run_component_runs():
++    for component in (PACK.adapter, PACK.gauntlet, PACK.analyzer, PACK.calibrator):
++        with pytest.raises(RuntimeError, match="no in-process run"):
++            component.run()

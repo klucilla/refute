@@ -1,0 +1,5 @@
+id,check_line,page,printed_form,expr,scale,predicate,printed_value,note
+S-01,0,0,244 systems,"J('s9_summary.json', 'systems')",1,exact,244,synthetic
+S-02,0,0,3 members,len(ROWS()),1,exact,3,synthetic
+S-03,0,0,12.3%,"J('s1_summary.json', 'ratio')",100,round:1,12.3,synthetic
+S-04,0,0,2 systems,"distinct(ROWS(), 'sys')",1,exact,3,synthetic

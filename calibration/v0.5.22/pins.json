@@ -1,0 +1,54 @@
+{
+ "author_repository": "https://github.com/ipaulsmith/tyc7188-gaia-dr4-search",
+ "author_commit": "5c1808b2979a8e8eb5b6e98c7fa8295d675609e2",
+ "author_tag_v1_commit": "a568691df67c9be9a12a5a2a85d21539f7a7ee28",
+ "image": "python:3.12.13-bookworm@sha256:3cd9086bdb30f7c9bc08a3fa621d9842e0d3f6f9291aeb4677e0547817c10b12",
+ "image_amd64_manifest": "sha256:59a32f2866470624edbdde0e3e504bbbf46222fed2d4c2392bef3894e1b6334d",
+ "upload_artifact": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+ "author_requirements_sha256": "75df8b5d0c3b8026b5ff9b83a6a36e3850c14a9eb63ad1eb84247ed91607abfb",
+ "public_key_file": "sealing-public.asc",
+ "public_key_fingerprint": "set at the lock stop",
+ "package_pad_bytes": 16777216,
+ "artifact_retention_days": 7,
+ "job_timeout_minutes": 330,
+ "zenodo": [
+  {
+   "record": 24843857,
+   "file": "tyc7188.pdf",
+   "bytes": 156395,
+   "md5": "9edc763a5f18cac5a2cf32492022eb69"
+  },
+  {
+   "record": 24843286,
+   "file": "tyc7188-gaia-dr4-search-v1-raw-cache.tar.xz",
+   "bytes": 8164884,
+   "md5": "05a776ebe604e61dd1cab225f4d39489"
+  },
+  {
+   "record": 24843286,
+   "file": "tyc7188-gaia-dr4-search-v1.tar.xz",
+   "bytes": 2068452,
+   "md5": "059d54fc3f17aca9b742f5065372a8d3"
+  },
+  {
+   "record": 24843286,
+   "file": "tyc7188-gaia-dr4-search-v1-t2_cone_sources.tar.xz",
+   "bytes": 8596012,
+   "md5": "8878157fee0eab23ca1cf60f19cea1b5"
+  },
+  {
+   "record": 24843286,
+   "file": "tyc7188-gaia-dr4-search-v1-t3_pairs_all.tar.xz",
+   "bytes": 1896052,
+   "md5": "424e7cb7fc7bbf368bc4e77ef2e23bd9"
+  },
+  {
+   "record": 24843286,
+   "file": "candidates_final.csv",
+   "bytes": 90948,
+   "md5": "284f8ac9f116df9ec4ec5fd6ed06e2c9"
+  }
+ ],
+ "zenodo_url_template": "https://zenodo.org/records/{record}/files/{file}?download=1",
+ "sources": "docs/plans/v0.5.22-charter-sources.md, sections 2 to 4 (read 2026-12-09)"
+}

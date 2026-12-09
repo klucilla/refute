@@ -1,0 +1,25 @@
+{
+ "fail_closed": [
+  "syn-tamper",
+  "syn-badkey",
+  "syn-print"
+ ],
+ "valid": {
+  "syn-valid-a": {
+   "C1": "REPRODUCED",
+   "C2": "REPRODUCED",
+   "C3": "REPRODUCED"
+  },
+  "syn-valid-b": {
+   "C1": "NOT_REPRODUCED",
+   "C2": "NOT_REPRODUCIBLE",
+   "C3": "NOT_REPRODUCED"
+  }
+ },
+ "planted": [
+  "5448465052078103040",
+  "REPRODUCED",
+  "NOT_REPRODUCED",
+  "NOT_REPRODUCIBLE"
+ ]
+}

@@ -1,0 +1,75 @@
+"""C3: the selection, read from the regenerated summaries (lock-spec, section 5).
+
+Six units: ``systems``, ``members`` and the counts of systems of 4, 5, 6 and 7 stars. A
+regenerated file that is absent, unreadable or lacks a key after the search command exited 0
+makes the units it holds completed failed units (lock-spec, section 6, "C3 after exit 0").
+After a non-zero exit, those units are not completed and the attribution decides.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from common import InputError, read_json
+
+S9 = "selection/out/s9_summary.json"
+S4 = "selection/out/s4_summary.json"
+EXPECTED = {
+    "systems": 244,
+    "members": 501,
+    "bodies_4": 209,
+    "bodies_5": 33,
+    "bodies_6": 1,
+    "bodies_7": 1,
+}
+BODY_KEYS = {"bodies_4": "4", "bodies_5": "5", "bodies_6": "6", "bodies_7": "7"}
+
+
+def _read(scratch: Path, rel: str):
+    try:
+        return read_json(scratch / rel), None
+    except InputError as exc:
+        return None, exc.args[0]
+
+
+def run(scratch: Path, search_exit_code, search_skipped: bool) -> dict:
+    units = []
+    if search_skipped:
+        return {"claim": "C3", "units": [{"unit": u, "status": "not_run"} for u in EXPECTED]}
+    s9, e9 = _read(scratch, S9)
+    s4, e4 = _read(scratch, S4)
+    by_bodies, e_b = None, e4
+    if s4 is not None:
+        try:
+            by_bodies = s4["elbadry/dedup"]["by_bodies"]
+            if not isinstance(by_bodies, dict):
+                by_bodies, e_b = None, "bad_type"
+        except (KeyError, TypeError):
+            e_b = "missing_key"
+    for unit, expected in EXPECTED.items():
+        if unit in BODY_KEYS:
+            if by_bodies is None:
+                value, err = None, e_b
+            else:
+                extra = set(by_bodies) - set(BODY_KEYS.values())
+                value, err = by_bodies.get(BODY_KEYS[unit]), ("extra_keys" if extra else None)
+        else:
+            if s9 is None:
+                value, err = None, e9
+            else:
+                value = s9.get(unit) if isinstance(s9, dict) else None
+                err = None if value is not None else "missing_key"
+        item = {"unit": unit}
+        if err is not None and search_exit_code != 0:
+            item["status"] = "absent_after_error"
+        elif err is not None:
+            item["status"] = "fail"
+            item["error_class"] = err
+        else:
+            ok = isinstance(value, int) and not isinstance(value, bool) and value == expected
+            item["status"] = "pass" if ok else "fail"
+            item["value"] = (
+                value if isinstance(value, int) and not isinstance(value, bool) else None
+            )
+        units.append(item)
+    return {"claim": "C3", "units": units}

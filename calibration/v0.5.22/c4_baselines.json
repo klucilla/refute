@@ -1,0 +1,18 @@
+{
+ "read_utc": "2026-12-09T18:16:36Z",
+ "author_commit": "5c1808b2979a8e8eb5b6e98c7fa8295d675609e2",
+ "read_after": "d349e43b7b00de0846e26893fba3e946c52e4150 (the C1 manifest commit)",
+ "files": {
+  "selection/out/s6_summary.json": "9698fd1b84e11be4fd40821842fad96a597b3a3b40ae431c63d1bd0e67be3467",
+  "selection/out/s7_summary.json": "b40b1e7048531286be133bc83d66b675491bdf91bfcf07b3f6ecfe2a1c10f63f"
+ },
+ "baseline": {
+  "a": 0,
+  "b": 0,
+  "n7": 2000,
+  "c_found": 39234,
+  "c_n": 39294,
+  "d_found": 39136,
+  "d_n": 39294
+ }
+}

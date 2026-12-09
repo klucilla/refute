@@ -1,0 +1,5 @@
+{
+ "diagnostic": "C5",
+ "status": "not_assessed_artifact_missing",
+ "reason": "check1/ is absent at the pinned commit 5c1808b2979a8e8eb5b6e98c7fa8295d675609e2 (lock-spec, section 10)"
+}

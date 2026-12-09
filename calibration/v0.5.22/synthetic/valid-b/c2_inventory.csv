@@ -1,0 +1,6 @@
+path,command,writer,parser
+selection/out/s9_summary.json,0,selection/s9.py,json
+selection/out/s4_summary.json,0,selection/s9.py,json
+selection/out/t1.csv,0,selection/s9.py,csv
+selection/out/log_s9.txt,0,selection/run_all.sh,text
+check/probe_out.txt,1,standard output,text
