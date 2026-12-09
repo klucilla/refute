@@ -45,6 +45,7 @@ NAMES = (
 @pytest.fixture
 def mods(monkeypatch):
     monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setattr(sys, "dont_write_bytecode", True)  # the bundle must hold no bytecode
     for name in NAMES:
         monkeypatch.delitem(sys.modules, name, raising=False)
     monkeypatch.syspath_prepend(str(PACKAGE))
@@ -570,6 +571,10 @@ def test_bundle_check(mods, tmp_path):
     (b / "compare/run.py").write_text("print()\n")
     write(b / "package/extra.py", "x = 1\n")
     assert bc.check(b, lock) == "unlocked_file"
+    (b / "package/extra.py").unlink()
+    assert bc.check(b, lock) is None
+    write(b / "compare/__pycache__/run.cpython-312.pyc", "x")
+    assert bc.check(b, lock) == "unlocked_file"
 
 
 def test_real_bundle_frozen_files_exist(mods):
@@ -591,8 +596,13 @@ def _runs(expected: dict, commit: str, blob: str) -> dict:
                 "refute_commit": commit,
                 "workflow_blob": blob,
                 "conclusion": "failure",
+                "steps": [
+                    {"name": "fetch bundle", "conclusion": "success"},
+                    {"name": expected["fail_step"][case], "conclusion": "failure"},
+                ],
                 "artifacts": [],
                 "log_lines": ["gate"],
+                "token_permissions": [],
             }
         )
     for case, verdicts in expected["valid"].items():
@@ -606,6 +616,7 @@ def _runs(expected: dict, commit: str, blob: str) -> dict:
                 "artifacts": [{"name": "sealed", "size_in_bytes": 16778000}],
                 "verdicts": verdicts,
                 "log_lines": ["gate-done"],
+                "token_permissions": [],
                 "provenance": {
                     "probes": {"author": 1, "comparator": 1},
                     "preflight": {"bash": True, "nice": True, "shasum": True, "python": True},
@@ -638,6 +649,12 @@ def test_b3_check(mods):
     r["runs"][-1]["provenance"]["probes"]["author"] = 0
     assert b3.check(r, expected, commit, blob).startswith("probes")
     assert b3.check(_runs(expected, commit, blob), expected, commit, "c" * 40) == "pins"
+    r = _runs(expected, commit, blob)
+    r["runs"][0]["steps"][1]["name"] = "install"  # failed, but not where it must
+    assert b3.check(r, expected, commit, blob).startswith("fail_step")
+    r = _runs(expected, commit, blob)
+    r["runs"][-1]["token_permissions"] = ["Contents: read"]
+    assert b3.check(r, expected, commit, blob).startswith("token")
     data = b"name: x\r\n"
     assert b3.git_blob_id(data) == hashlib.sha1(b"blob 8\0name: x\n").hexdigest()
 
@@ -648,7 +665,7 @@ def test_b3_check(mods):
 def _simulate(mods, tmp_path: Path, variant: str) -> dict:
     """The host's steps without Docker: the synthetic search is run with this interpreter (our
     own stdlib script); the probe step's outcome is written as the host would record it."""
-    host, run = mods["host"], mods["run"]
+    host = mods["host"]
     bundle = tmp_path / "bundle"
     shutil.copytree(BUNDLE, bundle, ignore=shutil.ignore_patterns("__pycache__"))
     pins = json.loads((bundle / "pins.json").read_text("utf-8"))
@@ -747,27 +764,31 @@ def _simulate(mods, tmp_path: Path, variant: str) -> dict:
     (work / "c4").mkdir()
     results = work / "results"
     results.mkdir()
-    assert (
-        run.main(
-            [
-                "--config",
-                str(cfg),
-                "--reference",
-                str(ref),
-                "--scratch",
-                str(scr),
-                "--meta",
-                str(meta),
-                "--c4",
-                str(work / "c4"),
-                "--results",
-                str(results),
-                "--scratch-root",
-                "/work",
-            ]
-        )
-        == 0
-    )
+    # the comparator as host.py runs it: a separate interpreter with -I -B, from a foreign folder
+    code = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-B",
+            str(bundle / "compare" / "run.py"),
+            "--config",
+            str(cfg),
+            "--reference",
+            str(ref),
+            "--scratch",
+            str(scr),
+            "--meta",
+            str(meta),
+            "--c4",
+            str(work / "c4"),
+            "--results",
+            str(results),
+            "--scratch-root",
+            "/work",
+        ],
+        cwd=tmp_path,
+    ).returncode
+    assert code == 0
     host.complete_results(results)
     host.save(
         work,
@@ -786,6 +807,7 @@ def _simulate(mods, tmp_path: Path, variant: str) -> dict:
         f"syn-{variant}", bundle, work, pins["image"], "d" * 64, "a" * 40, "e" * 40, "2.4.4"
     )
     assert mods["scan"].scan_dir(results) == 10
+    assert not list(bundle.rglob("__pycache__"))  # -B: no bytecode written into the bundle
     verdicts = json.loads((results / "verdicts.json").read_text("utf-8"))["verdicts"]
     return {k: v["verdict"] for k, v in verdicts.items()}
 
@@ -794,6 +816,48 @@ def _simulate(mods, tmp_path: Path, variant: str) -> dict:
 def test_synthetic_cases_end_to_end(mods, tmp_path, variant):
     expected = json.loads((BUNDLE / "synthetic/expected.json").read_text("utf-8"))
     assert _simulate(mods, tmp_path, variant) == expected["valid"][f"syn-{variant}"]
+
+
+@pytest.mark.parametrize("case", ["syn-raw", "syn-row"])
+def test_tainted_results_are_refused_by_the_scan(mods, tmp_path, case):
+    _simulate(mods, tmp_path, "valid-a")
+    assert mods["host"].taint(case, tmp_path / "w") == 0
+    with pytest.raises(mods["scan"].ScanError):
+        mods["scan"].scan_dir(tmp_path / "w" / "results")
+
+
+def test_entry_points_run_isolated_without_bytecode(tmp_path):
+    """Each script as the workflow spells it: python -I -B <path>, from a foreign folder."""
+    bundle = tmp_path / "bundle"
+    shutil.copytree(BUNDLE, bundle, ignore=shutil.ignore_patterns("__pycache__"))
+    cwd = tmp_path / "elsewhere"
+    cwd.mkdir()
+
+    def py(*args):
+        return subprocess.run(
+            [sys.executable, "-I", "-B", *map(str, args)], cwd=cwd, capture_output=True, text=True
+        )
+
+    st = bundle / "package" / "status.py"
+    assert py(st, "gate-done").stdout.strip() == "gate-done"
+    assert py(st, "REPRODUCED").returncode == 3
+    assert py(st, "commands-step-done", "5448465052078103040").returncode == 3
+    work = tmp_path / "w"
+    work.mkdir()
+    assert py(bundle / "package" / "host.py", "plant", "syn-print", bundle, work).returncode == 3
+    assert json.loads((work / "meta" / "plant.json").read_text("utf-8"))["refused"] == 8
+    assert py(bundle / "package" / "host.py", "plant", "real", bundle, work).returncode == 2
+    assert py(bundle / "package" / "bundle_check.py", bundle, "0" * 64).returncode != 0
+    res = tmp_path / "res"
+    _valid_results(res)
+    out = tmp_path / "out"
+    out.mkdir()
+    assert py(bundle / "package" / "pack.py", "build", res, out).returncode == 0
+    assert (out / "package.tar").stat().st_size == 16 * 1024 * 1024
+    expected = bundle / "synthetic" / "expected.json"
+    r = py(bundle / "package" / "b3_check.py", tmp_path / "absent.json", expected, "a" * 40, st)
+    assert (r.returncode, r.stdout.strip()) == (3, "b3-check: fail input")
+    assert not list(bundle.rglob("__pycache__"))
 
 
 def test_synthetic_trees_match_their_sums():
@@ -812,3 +876,13 @@ def test_workflow_holds_no_planted_string_and_pins_the_action():
     assert pins["upload_artifact"] in text
     assert "timeout-minutes: 330" in text and "retention-days: 7" in text
     assert "runs-on: ubuntu-24.04" in text
+    assert "permissions: {}" in text.splitlines()
+    assert "GH_TOKEN" not in text and "github.token" not in text
+    # every interpreter call is isolated and writes no bytecode
+    assert text.count("python3 ") == text.count("python3 -I -B ")
+    cases = ["real", *expected["valid"], *expected["fail_closed"]]
+    assert sorted(cases) == sorted(set(cases))
+    assert (
+        f"options: [{', '.join(['real', 'syn-valid-a', 'syn-valid-b', *expected['fail_closed']])}]"
+        in text
+    )

@@ -52,8 +52,7 @@ def frozen_files(bundle: Path) -> set[str]:
         root = bundle / d
         if root.is_dir():
             for p in root.rglob("*"):
-                if "__pycache__" in p.parts:
-                    continue
+                # no exception for __pycache__: the workflow runs every script with -B
                 if p.is_file() or p.is_symlink():
                     out.add(p.relative_to(bundle).as_posix())
     return out

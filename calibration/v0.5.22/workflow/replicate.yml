@@ -19,9 +19,8 @@ on:
         description: "real, or a synthetic case of stop (b2)"
         required: true
         type: choice
-        options: [real, syn-valid-a, syn-valid-b, syn-tamper, syn-badkey, syn-print]
-permissions:
-  contents: read
+        options: [real, syn-valid-a, syn-valid-b, syn-tamper, syn-badkey, syn-print, syn-nolock, syn-badlock, syn-raw, syn-row]
+permissions: {}
 concurrency:
   group: replicate-v0522
   cancel-in-progress: false
@@ -38,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$IN_COMMIT" =~ ^[0-9a-f]{40}$ && "$IN_LOCK" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$IN_CASE" =~ ^(real|syn-valid-a|syn-valid-b|syn-tamper|syn-badkey|syn-print)$ ]]
+          [[ "$IN_CASE" =~ ^(real|syn-valid-a|syn-valid-b|syn-tamper|syn-badkey|syn-print|syn-nolock|syn-badlock|syn-raw|syn-row)$ ]]
           R="$RUNNER_TEMP/refute"; B="$R/calibration/v0.5.22"; W="$RUNNER_TEMP/w"
           { echo "R=$R"; echo "B=$B"; echo "W=$W"; } >> "$GITHUB_ENV"
           mkdir -p "$W/log" "$W/out"
@@ -48,14 +47,16 @@ jobs:
           git -C "$R" checkout -q FETCH_HEAD
           test "$(git -C "$R" rev-parse HEAD)" = "$IN_COMMIT"
           if [ "$IN_CASE" = syn-tamper ]; then printf '#\n' >> "$B/compare/common.py"; fi
+          if [ "$IN_CASE" = syn-nolock ]; then rm -f "$B/claim.lock.json"; fi
+          if [ "$IN_CASE" = syn-badlock ]; then printf ' ' >> "$B/claim.lock.json"; fi
       - name: gate
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           exec 3>&1 1>>"$W/log/gate.log" 2>&1
-          BLOB="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/replicate.yml?ref=$GITHUB_WORKFLOW_SHA" --jq .sha)"
-          python3 -I - "$B" "$IN_LOCK" "$BLOB" <<'PY'
+          S="$RUNNER_TEMP/self"; git init -q "$S"
+          git -C "$S" fetch -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" "$GITHUB_WORKFLOW_SHA"
+          BLOB="$(git -C "$S" rev-parse "FETCH_HEAD:.github/workflows/replicate.yml")"
+          python3 -I -B - "$B" "$IN_LOCK" "$BLOB" <<'PY'
           import hashlib, json, sys
           from pathlib import Path
           b, lock_sha, blob = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
@@ -73,68 +74,69 @@ jobs:
           wf = norm((b / "workflow/replicate.yml").read_bytes())
           assert hashlib.sha1(b"blob %d\0" % len(wf) + wf).hexdigest() == blob, "workflow"
           PY
-          python3 -I "$B/package/bundle_check.py" "$B" "$IN_LOCK"
-          FPR="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["public_key_fingerprint"])' "$B/pins.json")"
+          python3 -I -B "$B/package/bundle_check.py" "$B" "$IN_LOCK"
+          FPR="$(python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["public_key_fingerprint"])' "$B/pins.json")"
           if [ "$IN_CASE" = syn-badkey ]; then FPR="${FPR%?}$([ "${FPR: -1}" = 0 ] && echo 1 || echo 0)"; fi
           G="$RUNNER_TEMP/gnupg-gate"; mkdir -m 700 "$G"
           gpg --batch --quiet --homedir "$G" --import "$B/sealing-public.asc"
           test "$(gpg --batch --homedir "$G" --with-colons --list-keys | grep -c '^pub:')" = 1
           test "$(gpg --batch --homedir "$G" --with-colons --list-keys | grep -m1 '^fpr:' | cut -d: -f10)" = "$FPR"
           { echo "FPR=$FPR"; echo "BLOB=$BLOB"; echo "GPGV=$(gpg --version | head -n 1 | awk '{print $NF}')"; } >> "$GITHUB_ENV"
-          python3 -I "$B/package/status.py" gate-done | tee -a "$W/status.lines" >&3
+          python3 -I -B "$B/package/status.py" gate-done | tee -a "$W/status.lines" >&3
       - name: pull image
         run: |
           set -euo pipefail
           exec 3>&1 1>>"$W/log/pull-image.log" 2>&1
-          IMG="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["image"])' "$B/pins.json")"
+          IMG="$(python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["image"])' "$B/pins.json")"
           docker pull "$IMG"
           docker image inspect "$IMG" --format '{{join .RepoDigests " "}}' | grep -q "${IMG#*@}"
-          python3 -I "$B/package/status.py" image-pulled | tee -a "$W/status.lines" >&3
+          python3 -I -B "$B/package/status.py" image-pulled | tee -a "$W/status.lines" >&3
       - name: fetch inputs
         run: |
           set -euo pipefail
           exec 3>&1 1>>"$W/log/fetch-inputs.log" 2>&1
-          python3 -I "$B/package/host.py" fetch "$IN_CASE" "$B" "$W"
-          python3 -I "$B/package/status.py" author-fetched | tee -a "$W/status.lines" >&3
+          python3 -I -B "$B/package/host.py" fetch "$IN_CASE" "$B" "$W"
+          python3 -I -B "$B/package/status.py" author-fetched | tee -a "$W/status.lines" >&3
       - name: install
         run: |
           set -euo pipefail
           exec 3>&1 1>>"$W/log/install.log" 2>&1
-          python3 -I "$B/package/host.py" install "$IN_CASE" "$B" "$W"
-          python3 -I "$B/package/status.py" env-step-done | tee -a "$W/status.lines" >&3
+          python3 -I -B "$B/package/host.py" install "$IN_CASE" "$B" "$W"
+          python3 -I -B "$B/package/status.py" env-step-done | tee -a "$W/status.lines" >&3
       - name: author commands
         run: |
           set -euo pipefail
           exec 3>&1 1>>"$W/log/author.log" 2>&1
-          python3 -I "$B/package/host.py" run "$IN_CASE" "$B" "$W"
-          if [ "$IN_CASE" = syn-print ]; then python3 -I "$B/package/host.py" plant "$IN_CASE" "$B" "$W"; fi
-          python3 -I "$B/package/status.py" commands-step-done | tee -a "$W/status.lines" >&3
+          python3 -I -B "$B/package/host.py" run "$IN_CASE" "$B" "$W"
+          if [ "$IN_CASE" = syn-print ]; then python3 -I -B "$B/package/host.py" plant "$IN_CASE" "$B" "$W"; fi
+          python3 -I -B "$B/package/status.py" commands-step-done | tee -a "$W/status.lines" >&3
       - name: seed diagnostic
         run: |
           set -euo pipefail
           exec 3>&1 1>>"$W/log/c4.log" 2>&1
-          python3 -I "$B/package/host.py" c4 "$IN_CASE" "$B" "$W"
-          python3 -I "$B/package/status.py" c4-step-done | tee -a "$W/status.lines" >&3
+          python3 -I -B "$B/package/host.py" c4 "$IN_CASE" "$B" "$W"
+          python3 -I -B "$B/package/status.py" c4-step-done | tee -a "$W/status.lines" >&3
       - name: compare
         run: |
           set -euo pipefail
           exec 3>&1 1>>"$W/log/compare.log" 2>&1
-          python3 -I "$B/package/host.py" compare "$IN_CASE" "$B" "$W" "$IN_LOCK"
-          python3 -I "$B/package/status.py" compare-step-done | tee -a "$W/status.lines" >&3
+          python3 -I -B "$B/package/host.py" compare "$IN_CASE" "$B" "$W" "$IN_LOCK"
+          python3 -I -B "$B/package/status.py" compare-step-done | tee -a "$W/status.lines" >&3
       - name: package
         run: |
           set -euo pipefail
           exec 3>&1 1>>"$W/log/package.log" 2>&1
-          python3 -I "$B/package/host.py" finish "$IN_CASE" "$B" "$W" "$IN_LOCK" "$IN_COMMIT" "$BLOB" "$GPGV"
-          python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import scan; scan.scan_dir(sys.argv[2])' "$B/package" "$W/results"
-          python3 -I "$B/package/status.py" scan-step-done | tee -a "$W/status.lines" >&3
-          python3 -I "$B/package/pack.py" build "$W/results" "$W/out"
-          python3 -I "$B/package/pack.py" seal "$W/out" "$B/sealing-public.asc" "$FPR" "$RUNNER_TEMP/gnupg-seal"
+          python3 -I -B "$B/package/host.py" finish "$IN_CASE" "$B" "$W" "$IN_LOCK" "$IN_COMMIT" "$BLOB" "$GPGV"
+          if [ "$IN_CASE" = syn-raw ] || [ "$IN_CASE" = syn-row ]; then python3 -I -B "$B/package/host.py" taint "$IN_CASE" "$B" "$W"; fi
+          python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import scan; scan.scan_dir(sys.argv[2])' "$B/package" "$W/results"
+          python3 -I -B "$B/package/status.py" scan-step-done | tee -a "$W/status.lines" >&3
+          python3 -I -B "$B/package/pack.py" build "$W/results" "$W/out"
+          python3 -I -B "$B/package/pack.py" seal "$W/out" "$B/sealing-public.asc" "$FPR" "$RUNNER_TEMP/gnupg-seal"
           test "$(ls "$W/out" | tr '\n' ' ')" = "hashes.txt package.tar.gpg "
           while read -r word hex; do
-            python3 -I "$B/package/status.py" "$word" "$hex" | tee -a "$W/status.lines" >&3
+            python3 -I -B "$B/package/status.py" "$word" "$hex" | tee -a "$W/status.lines" >&3
           done < "$W/out/hashes.txt"
-          python3 -I "$B/package/status.py" upload-ready >&3
+          python3 -I -B "$B/package/status.py" upload-ready >&3
       - name: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

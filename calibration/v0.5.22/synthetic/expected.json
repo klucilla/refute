@@ -2,8 +2,21 @@
  "fail_closed": [
   "syn-tamper",
   "syn-badkey",
-  "syn-print"
+  "syn-print",
+  "syn-nolock",
+  "syn-badlock",
+  "syn-raw",
+  "syn-row"
  ],
+ "fail_step": {
+  "syn-tamper": "gate",
+  "syn-badkey": "gate",
+  "syn-nolock": "gate",
+  "syn-badlock": "gate",
+  "syn-print": "author commands",
+  "syn-raw": "package",
+  "syn-row": "package"
+ },
  "valid": {
   "syn-valid-a": {
    "C1": "REPRODUCED",

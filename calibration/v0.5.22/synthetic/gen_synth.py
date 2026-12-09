@@ -204,7 +204,25 @@ for d, printed in ((a, 2), (b, 3)):
     manifest(d, printed)
     config(d)
 expected = {
-    "fail_closed": ["syn-tamper", "syn-badkey", "syn-print"],
+    "fail_closed": [
+        "syn-tamper",
+        "syn-badkey",
+        "syn-print",
+        "syn-nolock",
+        "syn-badlock",
+        "syn-raw",
+        "syn-row",
+    ],
+    # the step each fail-closed case must fail at (the first step whose conclusion is failure)
+    "fail_step": {
+        "syn-tamper": "gate",
+        "syn-badkey": "gate",
+        "syn-nolock": "gate",
+        "syn-badlock": "gate",
+        "syn-print": "author commands",
+        "syn-raw": "package",
+        "syn-row": "package",
+    },
     "valid": {
         "syn-valid-a": {"C1": "REPRODUCED", "C2": "REPRODUCED", "C3": "REPRODUCED"},
         "syn-valid-b": {"C1": "NOT_REPRODUCED", "C2": "NOT_REPRODUCIBLE", "C3": "NOT_REPRODUCED"},

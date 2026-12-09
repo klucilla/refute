@@ -11,14 +11,17 @@ of the lock commit and ``WORKFLOW_FILE`` the bundle's ``workflow/replicate.yml``
 
 1. every case of ``EXPECTED_JSON`` ran exactly once, with the locked Refute commit and the locked
    workflow blob;
-2. each fail-closed case ended in failure and uploaded no artifact;
+2. each fail-closed case ended in failure at its own step (``fail_step``: the first step whose
+   conclusion is ``failure``) and uploaded no artifact;
 3. each valid case succeeded, uploaded exactly one artifact named ``sealed``, and its decrypted
    package shows the expected verdicts, both network probes failing as they must, every
    preflight tool present and every containment check true;
 4. the two valid cases have different verdicts, and identical public metadata: the same ordered
    step names and conclusions, the same artifact name and the same artifact size;
 5. no planted string of ``EXPECTED_JSON`` appears in any run's real log (``log_lines``, from
-   ``gh run view --log``).
+   ``gh run view --log``);
+6. every run's token had no permission (``token_permissions``: the lines of the log's
+   "GITHUB_TOKEN Permissions" group, an empty list).
 
 It prints one line, ``b3-check: pass`` or ``b3-check: fail <reason>``, and exits 0 or 3. It reads
 no real data and runs nothing.
@@ -61,6 +64,9 @@ def check(runs: dict, expected: dict, lock_commit: str, workflow_blob: str) -> s
             return f"not_failed:{case}"
         if run.get("artifacts"):
             return f"artifact:{case}"
+        failed = [s.get("name") for s in run.get("steps", []) if s.get("conclusion") == "failure"]
+        if not failed or failed[0] != expected["fail_step"][case]:
+            return f"fail_step:{case}"
     public = []
     for case, want in expected["valid"].items():
         run = by_case[case]
@@ -89,6 +95,8 @@ def check(runs: dict, expected: dict, lock_commit: str, workflow_blob: str) -> s
     if public[0] != public[1]:
         return "distinguishable"
     for case, run in by_case.items():
+        if run.get("token_permissions") != []:
+            return f"token:{case}"
         lines = run.get("log_lines")
         if not isinstance(lines, list):
             return f"log:{case}"

@@ -45,6 +45,10 @@ SYNTHETIC = {
     "syn-tamper": "valid-a",
     "syn-badkey": "valid-a",
     "syn-print": "valid-a",
+    "syn-nolock": "valid-a",
+    "syn-badlock": "valid-a",
+    "syn-raw": "valid-a",
+    "syn-row": "valid-a",
 }
 ZERO40 = "0" * 40
 
@@ -468,6 +472,7 @@ def compare(case: str, bundle: Path, work: Path, image: str, lock_sha256: str) -
             [
                 "python3",
                 "-I",
+                "-B",
                 "/bundle/compare/run.py",
                 "--config",
                 cfg,
@@ -619,7 +624,7 @@ def plant(bundle: Path, work: Path) -> int:
     for text in planted["planted"]:
         for argv in (["commands-step-done", text], [text]):
             code = subprocess.run(
-                [sys.executable, "-I", str(HERE / "status.py"), *argv],
+                [sys.executable, "-I", "-B", str(HERE / "status.py"), *argv],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             ).returncode
@@ -628,12 +633,34 @@ def plant(bundle: Path, work: Path) -> int:
     return 3
 
 
+# An ID-free Gaia-like row: position, magnitude, parallax and proper motions, no source id.
+GAIA_LIKE_ROW = [83.12345, -71.2345, 17.6675, 0.0213, -12.3, 45.6]
+
+
+def taint(case: str, work: Path) -> int:
+    """Cases syn-raw and syn-row: put into the results folder, after the comparator, what the
+    scan must refuse (a raw author output; an ID-free Gaia-like row inside a result JSON). The
+    scan that follows fails the job, so no package is built."""
+    results = work / "results"
+    if case == "syn-raw":
+        shutil.copyfile(work / "scratch" / "check" / "probe_out.txt", results / "probe_out.txt")
+    elif case == "syn-row":
+        c2 = json.loads((results / "c2.json").read_text(encoding="utf-8"))
+        c2["items"][0]["row"] = GAIA_LIKE_ROW
+        (results / "c2.json").write_text(json.dumps(c2), encoding="utf-8")
+    else:
+        return 2
+    return 0
+
+
 def main(argv: list[str]) -> int:
     step, case, bundle, work = argv[0], argv[1], Path(argv[2]), Path(argv[3])
     if case != "real" and case not in SYNTHETIC:
         return 2
     if step == "plant":
         return plant(bundle, work) if case == "syn-print" else 2
+    if step == "taint":
+        return taint(case, work)
     image = pins(bundle)["image"]
     try:
         if step == "fetch":
