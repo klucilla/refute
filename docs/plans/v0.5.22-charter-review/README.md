@@ -145,3 +145,22 @@ maintainer's question verbatim.
 | Round | Files | Verdict | Findings and disposition |
 |---|---|---|---|
 | 1 | [fd-r1-prompt.md](fd-r1-prompt.md), [fd-r1-answer.md](fd-r1-answer.md) | `NOT APPROVABLE` | All findings were applied after the round. No second round was run: the maintainer allowed one. The block's final review reads these fixes.<br>Two charter BLOCKING findings:<br>- (1) one synthetic run could not both fail on a forbidden line and succeed with a package: stop (b2) now has separate negative cases and one valid case;<br>- (2) the gate had no path when an attempt left no package: it now reviews the sealed failure record, checked by its hash.<br>One charter SHOULD: (3) the host's network is for the checked downloads and the encrypted upload.<br>Two lock-detail SHOULDs: (4) the attempt number and the run ID go to the sealed log only; (5) the GnuPG commands use `--homedir`, a folder the maintainer checks is not backed up or synced. |
+
+**Block FD's final review.** A fresh conversation (thread `01a25bc3-8052-72b0-b268-3aa8f85cef3f`) on a
+clone at `2ce80b72ad788dce42f21c74a0ce3e3e7ea97c78`.
+- **Files:** [fd-final-review-prompt.md](fd-final-review-prompt.md) and
+  [fd-final-review-answer.md](fd-final-review-answer.md).
+- **Verdict:** `NOT APPROVABLE`.
+- **Findings:**
+  - two marked BLOCKING for the charter:
+    - (1) public metadata of the embargo;
+    - (2) the gate-review protocol judges only evidence in the repository and on GitHub;
+  - two SHOULD;
+  - one NOTE.
+
+  None is tagged as a factual error.
+- **Disposition.** The maintainer had ruled, for this block, that a new finding of the final review
+  that is not a factual error becomes a lock-spec item and does not hold the opening comment. All
+  five are lock-spec items to close before the lock (lock-spec, sections 12 and 13, items 12 to 15).
+  Items 12 to 14 change charter text, so they come as one dated charter amendment, approved before
+  the lock.
