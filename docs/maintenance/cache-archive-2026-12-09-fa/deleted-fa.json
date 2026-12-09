@@ -1,0 +1,16 @@
+{
+ "utc": "2026-12-09T14:18:30Z",
+ "bases": [
+  ".cache/v0521",
+  ".cache/v0521dz",
+  ".cache/v0521ea",
+  ".cache/v0521eb",
+  ".cache/v0521ec",
+  ".cache/v0521ed",
+  ".cache/v0521ee"
+ ],
+ "files_deleted": 22603,
+ "bytes_deleted": 1673424983,
+ "folders_removed": 2843,
+ "log": "deleted-fa.jsonl (one line per deleted file and per removed folder)"
+}
