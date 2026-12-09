@@ -57,15 +57,56 @@ charter" says what the text at `b7bfe3e4` changed; it does not say that the find
   read-only sandbox, CPUs 8 to 31.
 - The working tree was a clone at `b6ed66a5c28e12d1155bdf30ebcbb402925c1cc2`, plus the three
   uncommitted plan files and text copies of the author's files. It was refreshed before round 2.
-- Every prompt carried the maintainer's question verbatim: is this charter approvable as a charter?
+- Round 1's prompt carried the maintainer's question verbatim: is this charter approvable as a
+  charter? Round 2's prompt cited it by reference only ("the question ... of round 1, unchanged";
+  corrected on 2026-12-09, block FC, see [errata.md](errata.md)).
   Lock detail goes to the lock-spec and is not blocking.
 - Codex answered in Portuguese; the files are stored unchanged.
 
 | Round | Files | Verdict | Findings and disposition |
 |---|---|---|---|
 | 1 | [fb-round-1-prompt.md](fb-round-1-prompt.md), [fb-round-1-answer.md](fb-round-1-answer.md) | `NOT APPROVABLE` | Two charter findings were BLOCKING, both applied:<br>- (1) the criteria lacked outcomes for an ineligible rerun, a missing verdict and an omitted diagnostic;<br>- (2) the one-line raise could reach the Codex cap and the time box.<br>One charter SHOULD was applied: (3) C1 recomputed numbers, C2 parts run directly, and checked downloads.<br>Two lock-detail SHOULDs were applied in lock-spec sections 5 to 7: (4) the C3 key, the unit of coverage and the precedence; (5) the verified read-only reference and sealed exit codes.<br>Codex confirmed the premise that a second job would need a public artifact of raw outputs, and named a job-outputs variant; it is recorded in lock-spec section 7 as an open choice for the lock. |
-| 2 | [fb-round-2-prompt.md](fb-round-2-prompt.md), [fb-round-2-answer.md](fb-round-2-answer.md) | `APPROVABLE` | Three SHOULD findings, all applied after the round:<br>- (1, charter) "not assessed: artifact missing" prevails over "not run" for C5;<br>- (2, lock detail) a demonstrated defect's check counts as coverage evidence, and no evaluated unit means `INCONCLUSIVE`;<br>- (3, lock detail) an install failure of the author's wheels keeps a neutral public status.<br>These are wording fixes that change no rule, threshold or case list, so no third round was run. The block's final review reads them. |
+| 2 | [fb-round-2-prompt.md](fb-round-2-prompt.md), [fb-round-2-answer.md](fb-round-2-answer.md) | `APPROVABLE` | Three SHOULD findings, all applied after the round:<br>- (1, charter) "not assessed: artifact missing" prevails over "not run" for C5;<br>- (2, lock detail) a demonstrated defect's check counts as coverage evidence, and no evaluated unit means `INCONCLUSIVE`;<br>- (3, lock detail) an install failure of the author's wheels keeps a neutral public status.<br>No third round was run. Fixes (1) and (3) are wording. Fix (2) is not: it changed what counts as evidence of coverage, so by CLAUDE.md, "Process diet", it should have gone back to Codex. That was a slip, corrected on 2026-12-09 in block FC (see [errata.md](errata.md)). The block's final review read the three fixes. |
+
+**Block FB's final review.** This was a fresh conversation (thread
+`01a25b75-56bd-7f82-b6f0-0c6495b32a82`) on a clone at `f1c6af0726de936019bbafc8155a4d1bd60b8374`.
+- **Files:** [fb-final-review-prompt.md](fb-final-review-prompt.md) and
+  [fb-final-review-answer.md](fb-final-review-answer.md), stored unchanged in block FC.
+- **Verdict:** `NOT APPROVABLE`.
+- **The BLOCKING finding:** the draft provided for delivering the result in clear in public issue #1,
+  before the reply period. Nothing was delivered.
+- **Four SHOULD findings:**
+  - criteria 1 and 4;
+  - the integrity-check coverage;
+  - the trusted steps after an install failure;
+  - this README.
+
+Block FC applies them (see [errata.md](errata.md) and the block FC rounds below).
 
 **Status of block FA's five BLOCKING findings after round 2** (Codex):
 - Finding 5 (caps and CI) is closed.
 - Findings 1 to 4 are closed in design, with their detail open in the lock-spec (its section 13).
+
+## Block FC (#218)
+
+Block FC applied the maintainer's decisions on delivery and execution, and the findings of block
+FB's final review. Its two rounds resumed block FB's conversation (thread
+`01a25b6d-8394-7642-b76d-53319039cf49`), on a clone at `f1c6af0726de936019bbafc8155a4d1bd60b8374` with
+the block's uncommitted files. Each prompt carried the maintainer's question verbatim.
+
+The maintainer's decisions:
+- **(a) Delivery.**
+  - A neutral notice goes in issue #1, the same for any result.
+  - The result goes by unencrypted e-mail, sent by the maintainer.
+  - The sealed package stays on the PC and the Drive, with only its SHA-256 in git.
+- **(b) Execution.**
+  - One job, with separate containers.
+  - Raw outputs never leave the runner.
+  - The log prints no data line, and a check fails the job if one appears.
+- **(vi) The run repository** is private during the embargo, and made public by the maintainer after
+  the reply period. This changes DECISIONS-2026-12-08, item 2, on this point only.
+
+| Round | Files | Verdict | Findings and disposition |
+|---|---|---|---|
+| 1 | [fc-r1-prompt.md](fc-r1-prompt.md), [fc-r1-answer.md](fc-r1-answer.md) | `APPROVABLE` | Four SHOULD findings and one NOTE, all applied:<br>- (1, charter) delivery needs an address, but no reply to the result;<br>- (2, lock detail) checks before the visibility change;<br>- (3, lock detail) log lines are validated before they are written;<br>- (4, lock detail) the rerun trigger names the lock-spec's job timeout, 330 minutes;<br>- (5, records) this README says the public delivery was only planned.<br>Fixes (1) to (4) touch a rerun condition and a check on evidence, so they went back to Codex in round 2. |
+| 2 | [fc-r2-prompt.md](fc-r2-prompt.md), [fc-r2-answer.md](fc-r2-answer.md) | `APPROVABLE` | One SHOULD finding, applied after the round as lock detail in lock-spec section 8, item 9: every artifact with results, from every attempt, must be gone before the visibility change, and only the evidence files named by the approved public text are committed. The other three items are NOTEs. The block's cap of two rounds was reached; the block's final review reads this fix. |
