@@ -27,3 +27,22 @@ approved, published, locked or hashed records get a separate dated correction fi
   audit of 2026-12-08, A1, P2, stored in `docs/plans/audit-2026-12-08/`): the line now cites the
   entries of this log, 2026-12-06 and this one, instead of "no entry".
 - **Impact:** no criterion's state, number, hash or verdict changes.
+
+## 2026-12-09: the phase report, from the draft to the final version (block ED)
+
+- **Source commit:** `346902da5ed7491819504c84449ecd49c27afe43` (the draft as it stood after
+  block EB).
+- **Correction** (`docs/reports/v0.5.21-report.md`, a working report, not yet approved): the
+  header now says final version, criteria 1 to 3 met and criterion 4 not met; the blocks line says
+  7 of 7 (CAP-V0521, now in the decisions list) instead of "5 of 5 used"; criterion 4 is recorded
+  as not met (missing evidence), with the maintainer's statement of 2026-12-08 and END-V0521,
+  decision 1; the Codex line counts round 8 (8 of 8) and the final reviews of blocks EA to ED; a
+  section on block EC; limit L6; the errata line; L2's "unless a later block's caps allow it"
+  removed (no block fixed D21-1 or D21-2); deviations on the cap raise, the missing final reviews of
+  blocks EA to EC and criterion 4. After Codex round 8 (`FIX_REQUIRED`, three blocking findings,
+  none changing a rule, threshold or case list), in the same version: "no demo run after run 2"
+  became "the last logged standalone demo run"; round 5's finding described as partly addressed in
+  `3eb997a3`; the cap in force (7) and END-V0521 described as pending.
+- **Impact:** criterion 4 goes from pending to not met. The block and review counts change and
+  block EC's evidence is added. The existing run measurements, artifact hashes and the evidence of
+  criteria 1 to 3 are unchanged.
