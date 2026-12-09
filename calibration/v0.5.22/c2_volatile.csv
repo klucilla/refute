@@ -1,0 +1,2 @@
+path,rule,reason
+selection/SHA256SUMS,whole,"the SHA-256 of other files, each of which is compared on its own; regeneration is still required"

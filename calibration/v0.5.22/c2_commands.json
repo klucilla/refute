@@ -1,0 +1,170 @@
+{
+ "pinned_commit": "5c1808b2979a8e8eb5b6e98c7fa8295d675609e2",
+ "commands": [
+  {
+   "index": 0,
+   "part": "search",
+   "cwd": "selection",
+   "argv": [
+    "bash",
+    "run_all.sh"
+   ],
+   "stdout": null,
+   "source": "src/dr4_multiples/reproduce.py:24"
+  },
+  {
+   "index": 1,
+   "part": "check2",
+   "cwd": "check2",
+   "argv": [
+    "{py}",
+    "check2_epoch_fit.py"
+   ],
+   "stdout": "check2_out.txt",
+   "source": "src/dr4_multiples/reproduce.py:25"
+  },
+  {
+   "index": 2,
+   "part": "check2",
+   "cwd": "check2",
+   "argv": [
+    "{py}",
+    "check2_rv85.py"
+   ],
+   "stdout": "check2_rv85_out.txt",
+   "source": "src/dr4_multiples/reproduce.py:26"
+  },
+  {
+   "index": 3,
+   "part": "orbits_extra",
+   "cwd": "orbits_extra",
+   "argv": [
+    "{py}",
+    "scripts/e1_astrometry.py"
+   ],
+   "stdout": "out/e1_astrometry.txt",
+   "source": "src/dr4_multiples/reproduce.py:27"
+  },
+  {
+   "index": 4,
+   "part": "orbits_extra",
+   "cwd": "orbits_extra",
+   "argv": [
+    "{py}",
+    "scripts/e2_rv.py"
+   ],
+   "stdout": "out/e2_rv.txt",
+   "source": "src/dr4_multiples/reproduce.py:28"
+  },
+  {
+   "index": 5,
+   "part": "recheck",
+   "cwd": "recheck",
+   "argv": [
+    "{py}",
+    "astrometry.py"
+   ],
+   "stdout": "astrometry_out.txt",
+   "source": "src/dr4_multiples/reproduce.py:29"
+  },
+  {
+   "index": 6,
+   "part": "recheck",
+   "cwd": "recheck",
+   "argv": [
+    "{py}",
+    "velocity_a.py"
+   ],
+   "stdout": "velocity_a_out.txt",
+   "source": "src/dr4_multiples/reproduce.py:30"
+  },
+  {
+   "index": 7,
+   "part": "recheck",
+   "cwd": "recheck",
+   "argv": [
+    "{py}",
+    "velocity_c.py"
+   ],
+   "stdout": "velocity_c_out.txt",
+   "source": "src/dr4_multiples/reproduce.py:31"
+  },
+  {
+   "index": 8,
+   "part": "recheck",
+   "cwd": "recheck",
+   "argv": [
+    "{py}",
+    "period_controls.py"
+   ],
+   "stdout": "period_controls_out.txt",
+   "source": "src/dr4_multiples/reproduce.py:32"
+  },
+  {
+   "index": 9,
+   "part": "recheck",
+   "cwd": ".",
+   "argv": [
+    "{py}",
+    "recheck/parallax_scan_terms.py"
+   ],
+   "stdout": "recheck/parallax_scan_terms_out.txt",
+   "source": "src/dr4_multiples/reproduce.py:33"
+  },
+  {
+   "index": 10,
+   "part": "novelty",
+   "cwd": "novelty",
+   "argv": [
+    "{py}",
+    "scripts/compare_dr.py"
+   ],
+   "stdout": null,
+   "source": "src/dr4_multiples/reproduce.py:34"
+  },
+  {
+   "index": 11,
+   "part": "figures",
+   "cwd": "preprint",
+   "argv": [
+    "{py}",
+    "fig1.py"
+   ],
+   "stdout": null,
+   "source": "src/dr4_multiples/reproduce.py:35"
+  },
+  {
+   "index": 12,
+   "part": "figures",
+   "cwd": "preprint",
+   "argv": [
+    "{py}",
+    "fig2.py"
+   ],
+   "stdout": null,
+   "source": "src/dr4_multiples/reproduce.py:36"
+  },
+  {
+   "index": 13,
+   "part": "figures",
+   "cwd": "preprint",
+   "argv": [
+    "{py}",
+    "fig3.py"
+   ],
+   "stdout": null,
+   "source": "src/dr4_multiples/reproduce.py:37"
+  },
+  {
+   "index": 14,
+   "part": "figures",
+   "cwd": "preprint",
+   "argv": [
+    "{py}",
+    "stability.py"
+   ],
+   "stdout": "stability_out.txt",
+   "source": "src/dr4_multiples/reproduce.py:38 and :44 (PRINTED: its standard output is preprint/stability_out.txt)"
+  }
+ ]
+}

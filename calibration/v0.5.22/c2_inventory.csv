@@ -1,0 +1,57 @@
+path,command,writer,parser
+selection/out/log_s1_records.txt,0,selection/run_all.sh:12 (redirect of the script's output),text
+selection/out/log_s2_neighbours.txt,0,selection/run_all.sh:12 (redirect of the script's output),text
+selection/out/log_s3_select.txt,0,selection/run_all.sh:12 (redirect of the script's output),text
+selection/out/log_s4_nss.txt,0,selection/run_all.sh:12 (redirect of the script's output),text
+selection/out/log_s4_count.txt,0,selection/run_all.sh:12 (redirect of the script's output),text
+selection/out/log_s5_fields.txt,0,selection/run_all.sh:12 (redirect of the script's output),text
+selection/out/log_s5_shift.txt,0,selection/run_all.sh:12 (redirect of the script's output),text
+selection/out/log_s6_inject.txt,0,selection/run_all.sh:12 (redirect of the script's output),text
+selection/out/log_s7_tyc_field.txt,0,selection/run_all.sh:12 (redirect of the script's output),text
+selection/out/log_s8_hip66514.txt,0,selection/run_all.sh:12 (redirect of the script's output),text
+selection/out/log_s9_candidates.txt,0,selection/run_all.sh:12 (redirect of the script's output),text
+selection/out/t1_records.csv,0,selection/s1_records.py:65,csv
+selection/out/t1_primaries.csv,0,selection/s1_records.py:74,csv
+selection/out/s1_summary.json,0,selection/s1_records.py:89,json
+selection/out/t2_cone_sources.csv,0,selection/s2_neighbours.py:80,csv
+selection/out/s2_summary.json,0,selection/s2_neighbours.py:95,json
+selection/out/t3_pairs_all.csv,0,selection/s3_select.py:42,csv
+selection/out/t3_bound_plan.csv,0,selection/s3_select.py:47 (loop at line 45),csv
+selection/out/t3_bound_elbadry.csv,0,selection/s3_select.py:47 (loop at line 45),csv
+selection/out/t3_fate_plan.json,0,selection/s3_select.py:70 (loop at line 45),json
+selection/out/t3_fate_elbadry.json,0,selection/s3_select.py:70 (loop at line 45),json
+selection/out/s3_summary.json,0,selection/s3_select.py:75,json
+selection/out/t4_info.json,0,selection/s4_nss.py:42,json
+selection/out/t4_systems_plan_old.csv,0,selection/s4_count.py:121 (loops at lines 109 and 110),csv
+selection/out/t4_systems_plan_dedup.csv,0,selection/s4_count.py:121 (loops at lines 109 and 110),csv
+selection/out/t4_systems_plan_noacc.csv,0,selection/s4_count.py:121 (loops at lines 109 and 110),csv
+selection/out/t4_systems_plan_strict.csv,0,selection/s4_count.py:121 (loops at lines 109 and 110),csv
+selection/out/t4_systems_elbadry_old.csv,0,selection/s4_count.py:121 (loops at lines 109 and 110),csv
+selection/out/t4_systems_elbadry_dedup.csv,0,selection/s4_count.py:121 (loops at lines 109 and 110),csv
+selection/out/t4_systems_elbadry_noacc.csv,0,selection/s4_count.py:121 (loops at lines 109 and 110),csv
+selection/out/t4_systems_elbadry_strict.csv,0,selection/s4_count.py:121 (loops at lines 109 and 110),csv
+selection/out/s4_summary.json,0,selection/s4_count.py:123,json
+selection/out/t5_cones.csv,0,selection/s5_fields.py:78,csv
+selection/out/s5_fields_summary.json,0,selection/s5_fields.py:88,json
+selection/out/t5_chance.csv,0,selection/s5_shift.py:117,csv
+selection/out/s5_summary.json,0,selection/s5_shift.py:185,json
+selection/out/t6_inject.csv,0,selection/s6_inject.py:87,csv
+selection/out/s6_summary.json,0,selection/s6_inject.py:106,json
+selection/out/t7_carina_near_comoving.csv,0,selection/s7_tyc_field.py:112,csv
+selection/out/s7_summary.json,0,selection/s7_tyc_field.py:115,json
+selection/out/s8_summary.json,0,selection/s8_hip66514.py:26,json
+selection/out/candidates_final.csv,0,selection/s9_candidates.py:75,csv
+selection/out/s9_summary.json,0,selection/s9_candidates.py:85,json
+selection/SHA256SUMS,0,selection/run_all.sh:14,text
+check2/check2_out.txt,1,standard output (reproduce.py:25),text
+check2/periodogram_C.txt,1,check2/check2_epoch_fit.py:134,text
+check2/check2_rv85_out.txt,2,standard output (reproduce.py:26),text
+orbits_extra/out/e1_astrometry.txt,3,standard output (reproduce.py:27),text
+orbits_extra/out/e2_rv.txt,4,standard output (reproduce.py:28),text
+recheck/astrometry_out.txt,5,standard output (reproduce.py:29),text
+recheck/velocity_a_out.txt,6,standard output (reproduce.py:30),text
+recheck/velocity_c_out.txt,7,standard output (reproduce.py:31),text
+recheck/period_controls_out.txt,8,standard output (reproduce.py:32),text
+recheck/parallax_scan_terms_out.txt,9,standard output (reproduce.py:33),text
+novelty/compare_dr.md,10,novelty/scripts/compare_dr.py:66,text
+preprint/stability_out.txt,14,standard output (reproduce.py:38 and :44),text

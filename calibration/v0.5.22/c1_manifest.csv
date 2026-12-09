@@ -1,0 +1,55 @@
+id,check_line,page,printed_form,expr,scale,predicate,printed_value,note
+C1-01,47,1,Together they give 2333 records,"J('s1_summary.json', 'records_archive_count')",1,exact,2333,
+C1-02,48,1,"OrbitalAlternativeMultiple (1065 records), SB1SB1 (1028) and SB2SB1 (240)","[J('s1_summary.json', 'records_by_type', 'OrbitalAlternativeMultiple'), J('s1_summary.json', 'records_by_type', 'SB1SB1'), J('s1_summary.json', 'records_by_type', 'SB2SB1')]",1,exact,"[1065, 1028, 240]",
+C1-03,50,1,2333 records for 2258 different stars,"J('s1_summary.json', 'unique_sources')",1,exact,2258,
+C1-04,51,1,"Of these stars, 2077 have a parallax above 1 mas","J('s1_summary.json', 'primaries')",1,exact,2077,
+C1-05,52,1,which gives 111 626 sources in total,"J('s2_summary.json', 'other_sources_total')",1,exact,111626,
+C1-06,53,2,The three conditions leave 252 pairs around 244 central stars,"J('s3_summary.json', 'elbadry', 'bound_pairs')",1,exact,252,
+C1-07,54,2,The three conditions leave 252 pairs around 244 central stars,"J('s3_summary.json', 'elbadry', 'primaries_with_companion')",1,exact,244,
+C1-08,55,2,A first pass used a looser error term in the motion condition ... and kept one more pair,"J('s3_summary.json', 'plan', 'bound_pairs') - J('s3_summary.json', 'elbadry', 'bound_pairs')",1,exact,1,printed as 'one more pair' than the 252; the script checks plan/bound_pairs = 253
+C1-09,56,2,"The search gives 244 candidate systems of four or more stars: 209 with four, 33 with five, one with six and one with seven","counts(J('s4_summary.json', 'elbadry/dedup', 'by_bodies'))",1,exact,"[209, 33, 1, 1]",
+C1-10,57,2,"209 with four, 33 with five, one with six and one with seven","counts(J('s9_summary.json', 'by_bodies_before'))",1,exact,"[209, 33, 1, 1]",
+C1-11,58,2,"If an acceleration alone is not counted, which affects five neighbours, the numbers become 214, 28, 1 and 1","counts(J('s9_summary.json', 'by_bodies_without_acceleration'))",1,exact,"[214, 28, 1, 1]",
+C1-12,59,2,which affects five neighbours,"len(J('s9_summary.json', 'members_counted_two_for_acceleration_only'))",1,exact,5,
+C1-13,60,2,"the numbers become 194, 32, 1 and 1","counts(J('s9_summary.json', 'by_bodies_after_cleaning'))",1,exact,"[194, 32, 1, 1]",
+C1-14,61,2,If the 18 members that carry the DR4 flag unreliable_astrometry are removed,"len(J('s9_summary.json', 'members_unreliable'))",1,exact,18,
+C1-15,63,2,and 16 systems fall below four stars,"sum_lt(J('s9_summary.json', 'by_bodies_after_cleaning'), 4)",1,exact,16,
+C1-16,64,2,The search gives 244 candidate systems of four or more stars,"J('s9_summary.json', 'systems')",1,exact,244,
+C1-17,65,2,so the list has 244 + 252 + 5 = 501 members,"J('s9_summary.json', 'members')",1,exact,501,
+C1-18,66,2,Gaia gives it two orbits (371 d and 11.6 d),"float(J('s8_summary.json', 'multi', 0, 'period'))",1,round:0,371,
+C1-19,67,2,this solution has a significance of only 1.3 in the Gaia table,"float(J('s8_summary.json', 'multi', 0, 'significance'))",1,round:1,1.3,
+C1-20,68,2,its second orbit fails the strict-sample criteria of Gaia Collaboration (2026b),"J('s8_summary.json', 'k2_a0', 'strict_sample')",1,exact,"""false""",printed as 'fails'; the script compares with the string false
+C1-21,69,2,39 294 fall within 10 000 au on the sky,"J('s6_summary.json', 'injected')",1,exact,39294,
+C1-22,70,2,Of the 41 540 planted companions,"J('s1_summary.json', 'primaries') * 20",1,exact,41540,the factor 20 is printed: 'To each central star I added 20 artificial bound companions'
+C1-23,71,2,and the rules keep 99.6% of these,"J('s6_summary.json', 'elbadry', 'frac')",100,round:1,99.6,
+C1-24,74,2,I repeated the full search 16 times,"len(J('s5_summary.json', 'shifts'))",1,exact,16,
+C1-25,75,2,The 16 repeats give 5 chance neighbours in total,"sum_key(J('s5_summary.json', 'shifts'), 'companions_10000au')",1,exact,5,
+C1-26,76,2,about 0.3 of the 252 real pairs is expected to be a chance one,"sum_key(J('s5_summary.json', 'shifts'), 'companions_10000au') / len(J('s5_summary.json', 'shifts'))",1,round:1,0.3,
+C1-27,77,2,"none adds two or three stars, as the distant group of the seven-star candidate does","sum_key(J('s5_summary.json', 'shifts'), 'primaries_ge3_bodies_10000au')",1,exact,0,printed as 'none'
+C1-28,79,2,"For zero such cases in 16 repeats, the 95% upper limit is 0.19 per search","3.0 / len(J('s5_summary.json', 'shifts'))",1,round:2,0.19,the factor 3.0 (the zero-count 95 % limit) is the script's (line 79); it is not printed
+C1-29,80,2,"I moved the brightest star of the seven-star candidate, A, to 2000 other places","J('s7_summary.json', 'shifts', 'n')",1,exact,2000,
+C1-30,81,2,none of these places has a chance neighbour within 10 000 au,"J('s7_summary.json', 'shifts', 'ge1_within_10000au')",1,exact,0,printed as 'none'
+C1-31,82,6,only two other stars with a parallax within 5 mas of that of A move on the sky like A to within 3 km s−1,"J('s7_summary.json', 'carina_near', 'comoving_dv_lt3')",1,exact,2,printed as 'two'
+C1-32,83,6,and the nearest is 2.5◦ away,"J('s7_summary.json', 'carina_near', 'nearest', 0, 'd_deg')",1,round:1,2.5,
+C1-33,84,6,The expected number of such stars within 114′′ of A is 8 × 10^−5,"J('s7_summary.json', 'carina_near', 'expected_within_114arcsec')",1,sig:1,8e-05,
+C1-34,88,2,so the list has 244 + 252 + 5 = 501 members,len(ROWS()),1,exact,501,"the root candidates_final.csv, as the script reads it"
+C1-35,89,7,"The candidate list is candidates_final.csv (244 systems, 501 members","distinct(ROWS(), 'system')",1,exact,244,
+C1-36,90,3,TYC 7188-1606-1 is the only system in the list with seven stars,int(ROWS()[0]['n_bodies']),1,exact,7,the script reads the first row of the list as system 1
+C1-37,91,2,Table 1 gives the 35 systems with five or more stars,"distinct_ge(ROWS(), 'system', 'n_bodies', 5)",1,exact,35,
+C1-38,103,3,"The two groups are 114′′ apart, which is 6450 au at the distance of 57 pc",(1000/17.6675),1,round:0,57,"inputs are the script's literals (lines 95 to 99): parallax 17.6675 mas, printed as 17.668 ± 0.031 (page 3, Table 2) and 17.67 (Table 1)"
+C1-39,104,3,"The two groups are 114′′ apart, which is 6450 au at the distance of 57 pc",(114.009*(1000/17.6675)),1,sig:3,6450,separation 114.009 arcsec is the script's literal (line 96); the preprint prints 114′′
+C1-40,105,6,while the separation on the sky is 0.03 pc,((114.009*(1000/17.6675))*1.496e11/3.0857e16),1,round:2,0.03,AU 1.496e11 m and PC 3.0857e16 m are the script's constants (line 98)
+C1-41,106,6,the parallax error corresponds to 0.33 pc,0.103/17.6675*(1000/17.6675),1,round:2,0.33,the error 0.103 mas is the script's literal (line 106); the preprint prints the difference of A and C as −0.01 ± 0.10 mas (page 6)
+C1-42,107,6,while the escape speed at 6450 au is 0.89 km s−1,29.7847*sqrt(2*(2.1+0.8)/(114.009*(1000/17.6675))),1,round:2,0.89,masses 2.1 and 0.8 are printed (page 6); 29.7847 km/s is the script's constant (line 99)
+C1-43,108,6,the quantity GM1M2/s is about 5×10^35 J,6.674e-11*2.1*0.8*1.989e30**2/((114.009*(1000/17.6675))*1.496e11),1,sig:1,5e+35,G and the solar mass are the script's constants (line 98)
+C1-44,110,6,For 2.9 M⊙ the tidal radius is 1.9 pc (Y.-F. Jiang & S. Tremaine 2010),(1.7*((2.1+0.8)/2)**(1/3)),1,round:1,1.9,the factor 1.7 pc and the exponent 1/3 are the script's (line 109)
+C1-45,111,6,which is 61 times the separation on the sky,(1.7*((2.1+0.8)/2)**(1/3))/((114.009*(1000/17.6675))*1.496e11/3.0857e16),1,round:0,61,
+C1-46,118,6,These periods come out near 780 yr for B around A,sqrt((1.917*(1000/17.6675))**3/2.1),1,sig:2,780,1.917 arcsec is the script's literal (line 118); the preprint prints 1.9′′
+C1-47,119,6,135 yr for D around C,sqrt((0.431*(1000/17.6675))**3/0.8),1,sig:3,135,0.431 arcsec is the script's literal (line 119); the preprint prints 0.43′′
+C1-48,120,6,and 300 000 yr for the two groups,sqrt((114.009*(1000/17.6675))**3/(2.1+0.8)),1,sig:1,300000,
+C1-49,132,6,The velocities on the sky of the two centres of mass differ by 0.17 km s−1 (0.04 to 0.39 over the range of masses tried),"hypot((-102.24670+0.17*(-94.58464+102.24670))-(-103.54834+0.25*11.972), (33.41568+0.17*(28.03855-33.41568))-(34.91147+0.25*-11.069))*4.74047/17.6675",1,range:0.04:0.39,"[0.04, 0.39]","the positions and motions are the script's literals (lines 123 to 128), not printed; the script checks the range only, the 0.17 comes from a run not in the package"
+C1-50,141,6,"The observed ratio, 505 d to 17.4 d, is 29",504.8196/17.43431,1,round:0,29,504.8196 and 17.43431 d are the script's literals (line 134); the preprint prints 504.8 ± 0.4 d and 17.434 d (Table 2)
+C1-51,142,6,For a circular outer orbit the limit is a period ratio of 4.7,(2.8*(1+0)**(1/15)*(1+0)**0.4*(1-0)**-1.2)**1.5/sqrt(1+0),1,round:1,4.7,"the formula is the script's (lines 137 and 138), Tokovinin (2018), equation 3"
+C1-52,143,6,"which raises the limit to between 13 and 17, depending on the mass of Ab",(2.8*(1+0.0)**(1/15)*(1+0.44237)**0.4*(1-0.44237)**-1.2)**1.5/sqrt(1+0.0),1,round:0,17,e = 0.44237 is the script's literal (line 134); the preprint prints 0.44
+C1-53,144,6,"which raises the limit to between 13 and 17, depending on the mass of Ab",(2.8*(1+1.0)**(1/15)*(1+0.44237)**0.4*(1-0.44237)**-1.2)**1.5/sqrt(1+1.0),1,round:0,13,
+C1-54,145,6,"in these the parallaxes are 18.12 ± 0.20 mas for A+B and 16.95 ± 0.23 mas for C+D, a difference of 3.9σ","(18.121-16.948)/hypot(0.197,0.227)",1,round:1,3.9,18.121 ± 0.197 and 16.948 ± 0.227 are the script's literals (line 146); the preprint prints 18.12 ± 0.20 and 16.95 ± 0.23
