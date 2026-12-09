@@ -520,7 +520,8 @@ FAR_DEADLINE = dt.datetime(9999, 12, 31, 23, 59)
 
 
 def test_admission_stops_at_a_passed_deadline(monkeypatch):
-    """The deadline rule itself, on a fixed past date instead of the real clock."""
+    """The deadline rule itself, with ``DEADLINE`` set to a fixed past date. ``pick`` still reads
+    the real clock; any real date is past 2000-01-01, so the outcome does not depend on it."""
     monkeypatch.setattr(run, "DEADLINE", dt.datetime(2000, 1, 1, 0, 0))
     out = run.pick([{"key": "TIC-1.fetch"}], {}, 0.0, {}, 1)
     assert isinstance(out, str) and "deadline" in out and "2000-01-01T00:00" in out

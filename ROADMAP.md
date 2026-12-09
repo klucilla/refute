@@ -112,7 +112,7 @@ OPEN-V0521), which cites the charter's commit `47fed6635143244f0112348fc8562419e
     their Brazilian Portuguese equivalents, listed in the phase's first `src/` commit; exit criteria
     1 and 2 apply to these pages too. Section 12 is otherwise unchanged: no release of 0.5.21
     inside the phase.
-- **Caps** (section 6; OPEN-V0521, item 3, unchanged by items 2 and 4): at most 5 agent blocks of
+- **Caps** (section 6; OPEN-V0521, item 3, unchanged by items 2 and 4): at most 7 agent blocks (raised from 5 by CAP-V0521; 8 by END-V0521, item 3) of
   preparation and 8 Codex rounds to the phase report (the charter's 6, raised to 8 by STOPPT-V0521,
   item 2,
   [#218, comment 7462122416](https://github.com/klucilla/refute/issues/218#issuecomment-7462122416);
