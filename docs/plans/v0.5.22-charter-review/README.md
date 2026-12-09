@@ -10,8 +10,25 @@ This is the one Codex round on the draft that block FA allows.
   stored unchanged.
 - **Verdict:** `NOT APPROVABLE`, with 8 BLOCKING findings and 3 SHOULD findings.
 
-Every finding was applied to the charter, and none was rejected. By the block's rule there is no
-second round on the draft. The block's final Codex review reads the result.
+**Status of the findings (corrected on 2026-12-09, block FB; see [errata.md](errata.md)).** Each of
+the 11 findings was addressed in the text of the charter at
+`b7bfe3e4b264bebae21ae590bce878d184e3aee1`, and none was rejected. That does not make them closed.
+Block FA's final review ([fa-final-review-prompt.md](fa-final-review-prompt.md),
+[fa-final-review-answer.md](fa-final-review-answer.md); Codex thread
+`01a25b45-ab53-7c03-b965-f99bebee7ea8`; verdict `NOT APPROVABLE`) found these still open:
+
+- **Open:** finding 1 for C2 (a file that `reproduce` only copied can compare equal) and finding 4
+  (failure handling and the C5 outcome).
+- **Partly open:**
+  - findings 5 and 6 (the trust boundary between the author's code and the comparator and upload);
+  - findings 7 and 8 (the embargo and gate evidence path; separate fresh sessions);
+  - finding 10 (the caps on hosted attempts and on dry runs);
+  - findings 9 and 11 (the census's 120-second filter and the dated evidence of the C4 baselines).
+- **Resolved:** finding 2 (the C4 method changes) is present. The final review confirms finding 3's
+  grid-qualified wording but asks for the C5 outputs promised in issue #1.
+
+By block FA's rule there was no second round on the draft. In the table below, "Disposition in the
+charter" says what the text at `b7bfe3e4` changed; it does not say that the finding is closed.
 
 | # | Severity | Finding (short) | Disposition in the charter |
 |---|---|---|---|
