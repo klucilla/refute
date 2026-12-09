@@ -110,3 +110,38 @@ The maintainer's decisions:
 |---|---|---|---|
 | 1 | [fc-r1-prompt.md](fc-r1-prompt.md), [fc-r1-answer.md](fc-r1-answer.md) | `APPROVABLE` | Four SHOULD findings and one NOTE, all applied:<br>- (1, charter) delivery needs an address, but no reply to the result;<br>- (2, lock detail) checks before the visibility change;<br>- (3, lock detail) log lines are validated before they are written;<br>- (4, lock detail) the rerun trigger names the lock-spec's job timeout, 330 minutes;<br>- (5, records) this README says the public delivery was only planned.<br>Fixes (1) to (4) touch a rerun condition and a check on evidence, so they went back to Codex in round 2. |
 | 2 | [fc-r2-prompt.md](fc-r2-prompt.md), [fc-r2-answer.md](fc-r2-answer.md) | `APPROVABLE` | One SHOULD finding, applied after the round as lock detail in lock-spec section 8, item 9: every artifact with results, from every attempt, must be gone before the visibility change, and only the evidence files named by the approved public text are committed. The other three items are NOTEs. The block's cap of two rounds was reached; the block's final review reads this fix. |
+
+**Block FC's final review.** A fresh conversation (thread `01a25bac-22d2-7ef0-857b-49adc9489c14`)
+on a clone at `88ed9b8d8f8663fb4d54b8d59cbaab51cb942952`.
+- **Files:** [fc-final-review-prompt.md](fc-final-review-prompt.md) and
+  [fc-final-review-answer.md](fc-final-review-answer.md), stored unchanged in block FD.
+- **Verdict:** `NOT APPROVABLE`.
+- **Two charter BLOCKING findings:**
+  1. the embargo did not cover the phase log, the report, the gate record or the delivery dates, and
+     a reply period of 14 or 7 days revealed the result;
+  2. criterion 2 did not say what happens with partial comparator output, or output with no
+     provenance.
+- **Also:** one charter SHOULD, two lock-detail SHOULDs and one NOTE.
+
+## Block FD (#218)
+
+The maintainer replaced block FC's private repository. The block also applied the findings of block
+FC's final review.
+
+The new decisions:
+- **(vi) A public run repository**, at zero cost: standard runners only. The sealed package is
+  encrypted to the maintainer's OpenPGP public key.
+- **(vii) Logs and the job summary** show no verdict and no data line. A job that runs to the end
+  succeeds.
+- **(iii) One reply period** of 14 days.
+- **(viii) The embargo** keeps every verdict-revealing record out of the public repository until the
+  reply period ends.
+
+The maintainer limited the block to one Codex round on the charter. It resumed block FB's
+conversation (thread `01a25b6d-8394-7642-b76d-53319039cf49`) on a clone at
+`88ed9b8d8f8663fb4d54b8d59cbaab51cb942952` with the block's uncommitted files. Its prompt carried the
+maintainer's question verbatim.
+
+| Round | Files | Verdict | Findings and disposition |
+|---|---|---|---|
+| 1 | [fd-r1-prompt.md](fd-r1-prompt.md), [fd-r1-answer.md](fd-r1-answer.md) | `NOT APPROVABLE` | All findings were applied after the round. No second round was run: the maintainer allowed one. The block's final review reads these fixes.<br>Two charter BLOCKING findings:<br>- (1) one synthetic run could not both fail on a forbidden line and succeed with a package: stop (b2) now has separate negative cases and one valid case;<br>- (2) the gate had no path when an attempt left no package: it now reviews the sealed failure record, checked by its hash.<br>One charter SHOULD: (3) the host's network is for the checked downloads and the encrypted upload.<br>Two lock-detail SHOULDs: (4) the attempt number and the run ID go to the sealed log only; (5) the GnuPG commands use `--homedir`, a folder the maintainer checks is not backed up or synced. |

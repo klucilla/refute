@@ -38,3 +38,16 @@ with one dated entry here for each correction (Process diet 2, item 5).
 - **Impact:** no verdict, lock or approval depends on these records. The coverage fix is reviewed
   by Codex in block FC. The charter at `f1c6af07` was never approved, and the OPEN draft for it was
   not posted.
+
+## 2026-12-09, block FD
+
+- **Source commit:** `88ed9b8d8f8663fb4d54b8d59cbaab51cb942952`.
+- **Cleanup completed.** Block FC's partial deletion of `.cache/fa/codex-fb` was finished.
+  - The read-only attribute was cleared on that literal path's files.
+  - The folder was deleted through `scripts/cache_guard.py` (`check_in`).
+  - The regenerable clones `.cache/fa/codex-fc` and `.cache/fa/codex-fc-final` were deleted the same
+    way.
+- **Superseded decision.** Block FC's private run repository, and its estimate of Actions minutes,
+  are replaced by the maintainer's block FD decision: a public repository with an encrypted package.
+  The block FC rows of [README.md](README.md) are left as written: they record what was reviewed then.
+- **Impact:** no verdict, lock or approval depends on these records. Nothing was posted.
