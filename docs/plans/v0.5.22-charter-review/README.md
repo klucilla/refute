@@ -43,3 +43,29 @@ charter" says what the text at `b7bfe3e4` changed; it does not say that the find
 | 9 | SHOULD | The no-query rule conflicted with the census; the census pool, match and partial results were undefined | Section 6 scopes the no-query rule to C1 to C5.<br>Section 7 names the pool, the match rule and the logged counts, and the census runs whatever sections 3 to 5 give.<br>Criterion 1 blocks only C1 to C5, and criterion 5 records a partial census. |
 | 10 | SHOULD | No hosted CPU-h cap; census inside the local caps unclear; the retry underspecified; no dispatch cutoff | Hosted caps: 30 CPU-h, 3 GB and 14 GB, failures included, with a caps ledger. The local caps include the census. Dry runs are Refute's CI.<br>The rerun is defined by the original run ID, a terminal runner reason, identical inputs and a fresh workspace, within the time box and budget.<br>Day 6 is the report, and the close is the maintainer's. |
 | 11 | SHOULD | No claim-to-source table; the Zenodo digests are missing | [`../v0.5.22-charter-sources.md`](../v0.5.22-charter-sources.md) now has sections 4 (Zenodo file names, sizes and MD5s) and 5 (each claim to its sources, and what the phase fixes before the lock), plus entries for uv, ESA and MAST. |
+
+# Block FB: Codex rounds on the restructured charter (#218)
+
+**What changed.** Block FB split the draft in two:
+- [`../v0.5.22-charter.md`](../v0.5.22-charter.md) fixes the question, scope, caps, criteria, stops
+  and reviews.
+- [`../v0.5.22-lock-spec.md`](../v0.5.22-lock-spec.md) holds the detail that the lock stop freezes.
+- C4 and C5 became exploratory diagnostics (the maintainer's decision for this block).
+
+**How the rounds ran.**
+- At most 3 rounds, in one resumed conversation (thread `01a25b6d-8394-7642-b76d-53319039cf49`),
+  read-only sandbox, CPUs 8 to 31.
+- The working tree was a clone at `b6ed66a5c28e12d1155bdf30ebcbb402925c1cc2`, plus the three
+  uncommitted plan files and text copies of the author's files. It was refreshed before round 2.
+- Every prompt carried the maintainer's question verbatim: is this charter approvable as a charter?
+  Lock detail goes to the lock-spec and is not blocking.
+- Codex answered in Portuguese; the files are stored unchanged.
+
+| Round | Files | Verdict | Findings and disposition |
+|---|---|---|---|
+| 1 | [fb-round-1-prompt.md](fb-round-1-prompt.md), [fb-round-1-answer.md](fb-round-1-answer.md) | `NOT APPROVABLE` | Two charter findings were BLOCKING, both applied:<br>- (1) the criteria lacked outcomes for an ineligible rerun, a missing verdict and an omitted diagnostic;<br>- (2) the one-line raise could reach the Codex cap and the time box.<br>One charter SHOULD was applied: (3) C1 recomputed numbers, C2 parts run directly, and checked downloads.<br>Two lock-detail SHOULDs were applied in lock-spec sections 5 to 7: (4) the C3 key, the unit of coverage and the precedence; (5) the verified read-only reference and sealed exit codes.<br>Codex confirmed the premise that a second job would need a public artifact of raw outputs, and named a job-outputs variant; it is recorded in lock-spec section 7 as an open choice for the lock. |
+| 2 | [fb-round-2-prompt.md](fb-round-2-prompt.md), [fb-round-2-answer.md](fb-round-2-answer.md) | `APPROVABLE` | Three SHOULD findings, all applied after the round:<br>- (1, charter) "not assessed: artifact missing" prevails over "not run" for C5;<br>- (2, lock detail) a demonstrated defect's check counts as coverage evidence, and no evaluated unit means `INCONCLUSIVE`;<br>- (3, lock detail) an install failure of the author's wheels keeps a neutral public status.<br>These are wording fixes that change no rule, threshold or case list, so no third round was run. The block's final review reads them. |
+
+**Status of block FA's five BLOCKING findings after round 2** (Codex):
+- Finding 5 (caps and CI) is closed.
+- Findings 1 to 4 are closed in design, with their detail open in the lock-spec (its section 13).
