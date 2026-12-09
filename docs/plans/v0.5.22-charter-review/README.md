@@ -164,3 +164,13 @@ clone at `2ce80b72ad788dce42f21c74a0ce3e3e7ea97c78`.
   five are lock-spec items to close before the lock (lock-spec, sections 12 and 13, items 12 to 15).
   Items 12 to 14 change charter text, so they come as one dated charter amendment, approved before
   the lock.
+
+## Block GA (#218)
+
+The phase opened with OPEN-V0522 (#218, comment 7560320264). Amendment 1 of the charter
+([v0.5.22-charter-amendment-1.md](../v0.5.22-charter-amendment-1.md)) had one Codex round, resuming
+the charter's thread `01a25b6d-8394-7642-b76d-53319039cf49`.
+
+| Round | Files | Verdict | Findings and disposition |
+|---|---|---|---|
+| Amendment 1 | [ga-am1-prompt.md](ga-am1-prompt.md), [ga-am1-answer.md](ga-am1-answer.md) | `NOT APPROVABLE` | Three BLOCKING findings, all applied: a commitment for every state of the sealed line; the embargo on GitHub Actions; a timely record of the extension. One SHOULD went to the lock-spec as lock detail. |
