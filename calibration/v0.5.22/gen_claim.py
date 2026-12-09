@@ -30,6 +30,8 @@ TOP = {
     "sealing-public.asc": "sealing-public-key",
     "replicate-pack.diff": "pack-patch",
     "gen_claim.py": "claim-generator",
+    # the claim's own bytes, so the runner's stdlib gate checks them (bundle_check.py)
+    "claim.yaml": "claim",
 }
 att = [{"path": p, "role": r} for p, r in TOP.items()]
 for d, role in ROLES.items():

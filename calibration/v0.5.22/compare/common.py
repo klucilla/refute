@@ -10,8 +10,10 @@ import csv
 import hashlib
 import io
 import json
+import os
 import re
-from pathlib import Path
+import stat
+from pathlib import Path, PurePosixPath
 
 MAX_BYTES = 64 * 1024 * 1024
 REL_TOL = 1e-6
@@ -32,11 +34,39 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def under(root: Path, rel: str) -> Path:
+    """``root/rel`` for a tree the author's code wrote (scratch, c4): every component below
+    ``root`` must be a real directory or, for the last one, a regular file; a symbolic link or a
+    special file anywhere is refused (``InputError("not_regular")``), never followed."""
+    parts = PurePosixPath(rel).parts
+    if not parts or PurePosixPath(rel).is_absolute() or ".." in parts:
+        raise InputError("bad_path")
+    path = Path(root)
+    for i, part in enumerate(parts):
+        path = path / part
+        try:
+            st = os.lstat(path)
+        except FileNotFoundError:
+            raise InputError("absent") from None
+        except OSError:
+            raise InputError("not_regular") from None
+        last = i == len(parts) - 1
+        if not (stat.S_ISREG(st.st_mode) if last else stat.S_ISDIR(st.st_mode)):
+            raise InputError("not_regular")
+    return path
+
+
 def read_bytes(path: Path, cap: int = MAX_BYTES) -> bytes:
     path = Path(path)
-    if not path.is_file():
-        raise InputError("absent")
-    if path.stat().st_size > cap:
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        raise InputError("absent") from None
+    except OSError:
+        raise InputError("not_regular") from None
+    if not stat.S_ISREG(st.st_mode):
+        raise InputError("absent" if stat.S_ISDIR(st.st_mode) else "not_regular")
+    if st.st_size > cap:
         raise InputError("too_large")
     return path.read_bytes()
 
@@ -71,9 +101,13 @@ def floats_close(value: float, reference: float) -> bool:
 
 
 def scalar_equal(value: str, reference: str) -> bool:
-    """One text token: integers exact, floats within tolerance, anything else exact."""
-    if INT_RE.match(value) and INT_RE.match(reference):
-        return int(value) == int(reference)
+    """One text token. If either side is an integer token, both must be integer tokens of the
+    same value (``5`` never equals ``5.0``); two non-integer numeric tokens agree within the
+    tolerance; anything else must be equal as text."""
+    if INT_RE.match(value) or INT_RE.match(reference):
+        return bool(INT_RE.match(value) and INT_RE.match(reference)) and int(value) == int(
+            reference
+        )
     if FLOAT_RE.match(value) and FLOAT_RE.match(reference):
         return floats_close(float(value), float(reference))
     return value == reference

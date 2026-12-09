@@ -1,9 +1,12 @@
 """C2: the re-run, counting regenerated files only (lock-spec, section 4).
 
 The trusted host deletes every path of the inventory E from the author's scratch before the
-command that writes it, runs each command in its own network-less container and records the
-exit codes in ``commands.json``. Here a path counts as regenerated only if it exists after
-its command; it is then compared with the published file of the reference tree.
+command that writes it, runs each command in its own network-less container, and, when that
+command exits, records the state of each of its paths (``outputs``: ``regular``, ``absent`` or
+``not_regular``) and copies each regular one into the host-owned ``regen`` folder. A path
+counts as regenerated only if it was a regular file, reached through real directories, when
+its own command exited; the copy taken then is what is compared with the published file of
+the reference tree, so a later command can neither supply nor change it.
 
 The evidence holds locations (row, column and token indexes) and counts, never a value of a
 data file.
@@ -14,7 +17,15 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from common import SPLIT_RE, InputError, read_csv_rows, read_json, read_text, scalar_equal
+from common import (
+    SPLIT_RE,
+    InputError,
+    read_csv_rows,
+    read_json,
+    read_text,
+    scalar_equal,
+    under,
+)
 
 MAX_REPORTED = 20
 
@@ -45,8 +56,8 @@ class Tally:
 
 def compare_text(new: str, ref: str, t: Tally):
     a, b = new.splitlines(), ref.splitlines()
-    if len(a) != len(b):
-        t.add(False, [-1, len(a), len(b)])
+    # the line count is always one unit, so two empty files agree and no file has zero coverage
+    t.add(len(a) == len(b), [-1, len(a), len(b)])
     for i, (la, lb) in enumerate(zip(a, b, strict=False)):
         pa, pb = SPLIT_RE.split(la), SPLIT_RE.split(lb)
         if len(pa) != len(pb):
@@ -57,8 +68,7 @@ def compare_text(new: str, ref: str, t: Tally):
 
 
 def compare_csv(new: list[list[str]], ref: list[list[str]], t: Tally):
-    if len(new) != len(ref):
-        t.add(False, [-1, len(new), len(ref)])
+    t.add(len(new) == len(ref), [-1, len(new), len(ref)])  # the row count: always one unit
     if new[:1] != ref[:1]:
         t.add(False, [0, -1, 0])
     for i, (ra, rb) in enumerate(zip(new[1:], ref[1:], strict=False), start=1):
@@ -71,36 +81,34 @@ def compare_csv(new: list[list[str]], ref: list[list[str]], t: Tally):
 
 def compare_json(new, ref, t: Tally, where: list[int]):
     if isinstance(ref, dict):
-        if not isinstance(new, dict) or set(new) != set(ref):
-            t.add(False, where + [-1])
-            if not isinstance(new, dict):
-                return
+        # the key set of every object is one unit
+        t.add(isinstance(new, dict) and set(new) == set(ref), where + [-1])
+        if not isinstance(new, dict):
+            return
         for k, key in enumerate(sorted(ref)):
             if key in new:
                 compare_json(new[key], ref[key], t, where + [k])
     elif isinstance(ref, list):
-        if not isinstance(new, list) or len(new) != len(ref):
-            t.add(False, where + [-1])
-            if not isinstance(new, list):
-                return
+        # the length of every list is one unit
+        t.add(isinstance(new, list) and len(new) == len(ref), where + [-1])
+        if not isinstance(new, list):
+            return
         for k, (x, y) in enumerate(zip(new, ref, strict=False)):
             compare_json(x, y, t, where + [k])
     elif isinstance(ref, bool) or ref is None or isinstance(ref, str):
         t.add(type(new) is type(ref) and new == ref, where)
-    elif isinstance(ref, int) and isinstance(new, int) and not isinstance(new, bool):
-        t.add(new == ref, where)
-    elif (
-        isinstance(ref, (int, float))
-        and isinstance(new, (int, float))
-        and not isinstance(new, bool)
-    ):
-        t.add(scalar_equal(repr(float(new)), repr(float(ref))), where)
+    elif isinstance(ref, int):
+        # an integer equals only an integer of the same value
+        t.add(type(new) is int and new == ref, where)
+    elif isinstance(ref, float):
+        # a float is compared within the tolerance, and only with a float
+        t.add(type(new) is float and scalar_equal(repr(new), repr(ref)), where)
     else:
         t.add(False, where)
 
 
-def compare_file(path: str, parser: str, scratch: Path, reference: Path, t: Tally):
-    new, ref = scratch / path, reference / path
+def compare_file(path: str, parser: str, regen: Path, reference: Path, t: Tally):
+    new, ref = under(regen, path), reference / path
     if parser == "csv":
         compare_csv(read_csv_rows(new), read_csv_rows(ref), t)
     elif parser == "json":
@@ -111,7 +119,7 @@ def compare_file(path: str, parser: str, scratch: Path, reference: Path, t: Tall
         raise InputError("bad_parser")
 
 
-def run(inventory: Path, volatile: Path, commands: list, scratch: Path, reference: Path) -> dict:
+def run(inventory: Path, volatile: Path, commands: list, regen: Path, reference: Path) -> dict:
     inv = load_inventory(inventory)
     vol = load_volatile(volatile)
     cmds = {int(c["index"]): c for c in commands}
@@ -125,13 +133,17 @@ def run(inventory: Path, volatile: Path, commands: list, scratch: Path, referenc
             "skipped": bool(cmd.get("skipped")),
             "exit_code": cmd.get("exit_code"),
         }
-        present = (scratch / path).is_file() and not item["skipped"]
+        # the state the host recorded when this path's own command exited (rule 3)
+        state = (cmd.get("outputs") or {}).get(path, "absent")
+        present = state == "regular" and not item["skipped"]
         item["regenerated"] = present
         if item["skipped"]:
             item["status"] = "not_run"
         elif not present:
             # rule 4: absent after its command; a failed unit only if that command exited 0
             item["status"] = "absent" if cmd.get("exit_code") == 0 else "absent_after_error"
+            if state == "not_regular":
+                item["error_class"] = "not_regular"
         elif not (reference / path).is_file():
             item["status"] = "reference_missing"  # a published file missing: an artifact defect
         elif vol.get(path) == "whole":
@@ -140,7 +152,7 @@ def run(inventory: Path, volatile: Path, commands: list, scratch: Path, referenc
         else:
             t = Tally()
             try:
-                compare_file(path, row["parser"], scratch, reference, t)
+                compare_file(path, row["parser"], regen, reference, t)
                 item["status"] = "pass" if t.outside == 0 and t.compared > 0 else "fail"
             except InputError as exc:
                 item["status"] = "fail"

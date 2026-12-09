@@ -17,6 +17,43 @@
   "syn-raw": "package",
   "syn-row": "package"
  },
+ "steps": [
+  "fetch bundle",
+  "gate",
+  "pull image",
+  "fetch inputs",
+  "install",
+  "author commands",
+  "seed diagnostic",
+  "compare",
+  "package",
+  "upload"
+ ],
+ "evidence": {
+  "syn-tamper": [
+   "gate-refused 26"
+  ],
+  "syn-badkey": [
+   "gate-refused 33"
+  ],
+  "syn-nolock": [
+   "gate-refused 11"
+  ],
+  "syn-badlock": [
+   "gate-refused 12"
+  ],
+  "syn-print": [
+   "planted-refused 8"
+  ],
+  "syn-raw": [
+   "taint-done",
+   "scan-refused 10"
+  ],
+  "syn-row": [
+   "taint-done",
+   "scan-refused 28"
+  ]
+ },
  "valid": {
   "syn-valid-a": {
    "C1": "REPRODUCED",

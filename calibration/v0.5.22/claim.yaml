@@ -55,6 +55,8 @@ attachments:
   role: pack-patch
 - path: gen_claim.py
   role: claim-generator
+- path: claim.yaml
+  role: claim
 - path: compare/attribution.py
   role: comparator
 - path: compare/c1.py
@@ -80,6 +82,8 @@ attachments:
 - path: package/host.py
   role: packager
 - path: package/pack.py
+  role: packager
+- path: package/run_identity.py
   role: packager
 - path: package/scan.py
   role: packager

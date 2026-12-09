@@ -12,10 +12,10 @@ index 40cdd9d5..984262d7 100644
  # py-ecc verifies the drand signature in the v0.2 target selection (calibration/v0.2/);
 diff --git a/src/refute/packs/replicate/__init__.py b/src/refute/packs/replicate/__init__.py
 new file mode 100644
-index 00000000..662dab9a
+index 00000000..23c4d3b4
 --- /dev/null
 +++ b/src/refute/packs/replicate/__init__.py
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,149 @@
 +"""Replicate pack: a paper claim whose run is a locked external workflow (v0.5.22).
 +
 +The pack only resolves and validates the claim, so that ``refute lock`` and ``refute verify``
@@ -39,14 +39,46 @@ index 00000000..662dab9a
 +PAPER_VERDICTS = ["REPRODUCED", "FRAGILE", "NOT_REPRODUCED", "NOT_REPRODUCIBLE", "INCONCLUSIVE"]
 +
 +
++TEST_PLAN_FIELDS = {
++    "workflow": str,
++    "pins": str,
++    "lock_spec": str,
++    "comparator": str,
++    "author_commit": str,
++    "sealed_line_date": str,
++    "job_timeout_minutes": int,
++}
++SHA40 = re.compile(r"^[0-9a-f]{40}$")
++
++
++def _text(value: Any) -> bool:
++    return isinstance(value, str) and bool(value.strip())
++
++
 +class _Schema:
 +    def resolve_test_plan(self, raw: dict[str, Any]) -> dict[str, Any]:
-+        if not isinstance(raw, dict) or not raw.get("workflow"):
++        if not isinstance(raw, dict):
++            raise ClaimError("test_plan: a mapping is required")
++        extra = set(raw) - set(TEST_PLAN_FIELDS)
++        if extra:
++            raise ClaimError(f"test_plan: unknown fields {sorted(extra)}")
++        if not _text(raw.get("workflow")):
 +            raise ClaimError("test_plan.workflow: the path of the frozen workflow is required")
++        for field, kind in TEST_PLAN_FIELDS.items():
++            if field not in raw:
++                continue
++            value = raw[field]
++            if kind is int:
++                if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
++                    raise ClaimError(f"test_plan.{field}: a positive integer is required")
++            elif not _text(value):
++                raise ClaimError(f"test_plan.{field}: a non-empty string is required")
++        if "author_commit" in raw and not SHA40.match(raw["author_commit"]):
++            raise ClaimError("test_plan.author_commit: a full 40-hex commit is required")
 +        return dict(raw)
 +
 +    def resolve_targets(self, raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
-+        if not raw:
++        if not isinstance(raw, list) or not raw:
 +            raise ClaimError("targets: at least one claim is required")
 +        out = []
 +        for i, target in enumerate(raw):
@@ -58,11 +90,22 @@ index 00000000..662dab9a
 +            key = target.get("key")
 +            if not isinstance(key, str) or not KEY.match(key):
 +                raise ClaimError(f"targets.{i}.key: required, letters, digits, '.', '_' or '-'")
-+            if not isinstance(target.get("statement"), str) or not target["statement"].strip():
++            if not _text(target.get("statement")):
 +                raise ClaimError(f"targets.{i}.statement: required")
++            if "source" in target and not _text(target["source"]):
++                raise ClaimError(f"targets.{i}.source: a non-empty string")
++            if "units" in target:
++                units = target["units"]
++                if isinstance(units, bool) or not isinstance(units, int) or units <= 0:
++                    raise ClaimError(f"targets.{i}.units: a positive integer")
 +            verdicts = target.get("verdicts", PAPER_VERDICTS)
-+            if not set(verdicts) <= set(PAPER_VERDICTS):
-+                raise ClaimError(f"targets.{i}.verdicts: only {PAPER_VERDICTS}")
++            if (
++                not isinstance(verdicts, list)
++                or not verdicts
++                or not all(isinstance(v, str) for v in verdicts)
++                or not set(verdicts) <= set(PAPER_VERDICTS)
++            ):
++                raise ClaimError(f"targets.{i}.verdicts: a list drawn from {PAPER_VERDICTS}")
 +            out.append({**target, "verdicts": list(verdicts)})
 +        dupes = duplicate_target_keys(t["key"] for t in out)
 +        if dupes:
@@ -70,7 +113,10 @@ index 00000000..662dab9a
 +        return out
 +
 +    def resolve_pass_criteria(self, raw: dict[str, Any] | None, kind: str) -> dict[str, Any] | None:
-+        return dict(raw) if raw else None
++        # the verdict rules are the frozen comparator's (lock-spec, section 6), never the claim's
++        if raw:
++            raise ClaimError("pass_criteria: not allowed; the attached comparator decides")
++        return None
 +
 +    def validate_claim(self, loaded: LoadedClaim) -> None:
 +        claim = loaded.claim
@@ -121,10 +167,10 @@ index 00000000..662dab9a
 +)
 diff --git a/tests/test_replicate_pack.py b/tests/test_replicate_pack.py
 new file mode 100644
-index 00000000..af05e87a
+index 00000000..39b3c614
 --- /dev/null
 +++ b/tests/test_replicate_pack.py
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,116 @@
 +"""The replicate pack (v0.5.22): it resolves and validates a claim; it never runs anything."""
 +
 +from __future__ import annotations
@@ -199,11 +245,42 @@ index 00000000..af05e87a
 +        {"targets": [{"key": "C1", "statement": "s"}, {"key": "c1", "statement": "t"}]},
 +        {"attachments": [{"path": "workflow/replicate.yml"}]},
 +        {"attachments": [{"path": "absent.txt", "role": "x"}]},
++        # the test plan is a closed, typed set of fields
++        {"test_plan": {"workflow": "workflow/replicate.yml", "rows": [[83.1, -71.2]]}},
++        {"test_plan": {"workflow": ["workflow/replicate.yml"]}},
++        {"test_plan": {"workflow": "workflow/replicate.yml", "pins": 3}},
++        {"test_plan": {"workflow": "workflow/replicate.yml", "author_commit": "5c1808b"}},
++        {"test_plan": {"workflow": "workflow/replicate.yml", "job_timeout_minutes": "330"}},
++        {"test_plan": {"workflow": "workflow/replicate.yml", "job_timeout_minutes": True}},
++        # the verdict rules are the comparator's, never the claim's
++        {"pass_criteria": {"threshold": 0.5}},
++        # every target field is typed
++        {"targets": [{"key": "C1", "statement": ["s"]}]},
++        {"targets": [{"key": "C1", "statement": "s", "source": 7}]},
++        {"targets": [{"key": "C1", "statement": "s", "units": "54"}]},
++        {"targets": [{"key": "C1", "statement": "s", "units": 0}]},
++        {"targets": [{"key": "C1", "statement": "s", "verdicts": "REPRODUCED"}]},
++        {"targets": [{"key": "C1", "statement": "s", "verdicts": []}]},
++        {"targets": [{"key": "C1", "statement": "s", "verdicts": [1]}]},
 +    ],
 +)
 +def test_invalid_claims_are_refused(tmp_path, over):
 +    with pytest.raises(ClaimError):
 +        load_claim(_claim(tmp_path, **over), pack=PACK)
++
++
++def test_full_test_plan_loads(tmp_path):
++    plan = {
++        "workflow": "workflow/replicate.yml",
++        "pins": "pins.json",
++        "lock_spec": "lock-spec.md",
++        "comparator": "compare/run.py",
++        "author_commit": "5c1808b2979a8e8eb5b6e98c7fa8295d675609e2",
++        "sealed_line_date": "2026-12-17",
++        "job_timeout_minutes": 330,
++    }
++    loaded = load_claim(_claim(tmp_path, test_plan=plan), pack=PACK)
++    assert loaded.claim.test_plan == plan
 +
 +
 +def test_no_run_component_runs():

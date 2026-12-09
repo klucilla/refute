@@ -223,6 +223,32 @@ expected = {
         "syn-raw": "package",
         "syn-row": "package",
     },
+    # the workflow's own steps, in order (a test pins this list to workflow/replicate.yml)
+    "steps": [
+        "fetch bundle",
+        "gate",
+        "pull image",
+        "fetch inputs",
+        "install",
+        "author commands",
+        "seed diagnostic",
+        "compare",
+        "package",
+        "upload",
+    ],
+    # the status lines each fail-closed case must write to its real log before it fails: the
+    # gate's reason code (11 lock absent, 12 lock hash, 26 attachment hash, 33 key fingerprint),
+    # the count of planted strings the log writer refused (4 strings, 2 forms each), and the
+    # scan's reason code (10 unknown file, 28 unknown key; package/scan.py, REASON_CODES)
+    "evidence": {
+        "syn-tamper": ["gate-refused 26"],
+        "syn-badkey": ["gate-refused 33"],
+        "syn-nolock": ["gate-refused 11"],
+        "syn-badlock": ["gate-refused 12"],
+        "syn-print": ["planted-refused 8"],
+        "syn-raw": ["taint-done", "scan-refused 10"],
+        "syn-row": ["taint-done", "scan-refused 28"],
+    },
     "valid": {
         "syn-valid-a": {"C1": "REPRODUCED", "C2": "REPRODUCED", "C3": "REPRODUCED"},
         "syn-valid-b": {"C1": "NOT_REPRODUCED", "C2": "NOT_REPRODUCIBLE", "C3": "NOT_REPRODUCED"},

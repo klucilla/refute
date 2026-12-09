@@ -33,6 +33,12 @@ WORDS = (
     "encrypted-sha256",
     "commitment-sha256",
     "upload-ready",
+    # fail-closed evidence of the synthetic cases of stop (b2) and of a refused gate or scan;
+    # each is followed by its fixed reason code or count (lock-spec, section 7, "Gate codes")
+    "gate-refused",
+    "planted-refused",
+    "taint-done",
+    "scan-refused",
 )
 FORBIDDEN = re.compile(
     r"reproduc|fragile|inconclusive|pass|fail|error|success|ok\b|verdict|refut|surviv|weaken",

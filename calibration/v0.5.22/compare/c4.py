@@ -13,7 +13,7 @@ import json
 import math
 from pathlib import Path
 
-from common import InputError, read_bytes, read_json, sha256_bytes
+from common import InputError, read_bytes, read_json, sha256_bytes, under
 
 S6 = "selection/out/s6_summary.json"
 S7 = "selection/out/s7_summary.json"
@@ -60,9 +60,10 @@ def run(seeds_file: Path, baselines_file: Path, reference: Path, c4_root: Path) 
     qa, qb = poisson_quantile(max(base["a"], 3)), poisson_quantile(max(base["b"], 3))
     rows, inside = [], {"a": 0, "b": 0, "c": 0, "d": 0}
     for seed in seeds:
-        d = Path(c4_root) / str(seed)
         try:
-            s = _stats(read_json(d / S6), read_json(d / S7))
+            s = _stats(
+                read_json(under(c4_root, f"{seed}/{S6}")), read_json(under(c4_root, f"{seed}/{S7}"))
+            )
         except (InputError, KeyError, TypeError, ValueError):
             rows.append({"seed": seed, "status": "missing"})
             continue

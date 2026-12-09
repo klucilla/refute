@@ -4,12 +4,18 @@ It refuses a file not in ``SCHEMAS``, a file above 1 MB, a JSON object with a ke
 does not name (so an ID-free data row cannot ride in an extra field), a string that is not a
 short token, a float where the schema does not allow one, and an integer of 15 or more digits
 other than the four source ids printed in the preprint (Table 2).
+
+    python3 -I -B scan.py RESULTS_DIR
+
+exits 0 when every file passes; otherwise it prints nothing and exits with the code of the
+reason (``REASON_CODES``), which the workflow writes to the log as ``scan-refused <code>``.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 MAX_FILE = 1_000_000
@@ -126,9 +132,12 @@ PROVENANCE = O(
         ),
         "commands": L(CMD, 20),
         "c4_runs": INT,
+        "c4_refused": BOOL,
         "reference_files": INT,
-        "zenodo": O({"files": INT, "md5_ok": INT}),
-        "archive_v1": O({"equal": INT, "differing": INT, "missing": INT}),
+        "zenodo": O({"files": INT, "md5_ok": INT, "sha256": L(HEX, 6)}),
+        "archive_v1": O({"verified": BOOL, "equal": INT, "differing": INT, "missing": INT}),
+        "bytes": O({"author_tree": INT, "zenodo": INT, "wheels": INT, "image": INT}),
+        "disk_peak": INT,
     }
 )
 SCHEMAS = {
@@ -150,7 +159,11 @@ SCHEMAS = {
         O({"attribution": E("author", "sandbox", "unknown", "none", "not_run"), "exception": TOK}),
         20,
     ),
-    "integrity.json": M(r"C[1-3]", O({"checked": INT, "total": INT, "pin_failures": INT}), 3),
+    "integrity.json": M(
+        r"C[1-3]",
+        O({"checked": INT, "total": INT, "pin_failures": INT}, {"unlisted": INT}),
+        3,
+    ),
     "verdicts.json": O(
         {
             "verdicts": M(r"C[1-3]", VERDICT, 3),
@@ -268,3 +281,54 @@ def scan_dir(folder: Path) -> int:
     if {p.name for p in files} != set(SCHEMAS):
         raise ScanError("file_set")
     return len(files)
+
+
+# the reason of a ScanError is the token before ":"; its exit code is 10 + its index here
+REASON_CODES = (
+    "unknown_file",
+    "too_large",
+    "bad_json",
+    "constant",
+    "duplicate_key",
+    "not_a_file",
+    "file_set",
+    "not_int",
+    "long_int",
+    "not_num",
+    "not_bool",
+    "not_token",
+    "not_hex",
+    "not_hex40",
+    "not_digest",
+    "not_null",
+    "bad_list",
+    "not_obj",
+    "unknown_key",
+    "missing_key",
+    "bad_map",
+    "bad_map_key",
+    "not_enum",
+    "no_match",
+    "bad_schema",
+)
+
+
+def reason_code(exc: ScanError) -> int:
+    token = str(exc.args[0]).split(":", 1)[0] if exc.args else ""
+    return 10 + REASON_CODES.index(token) if token in REASON_CODES else 99
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 1:
+        return 2
+    try:
+        scan_dir(Path(argv[0]))
+    except ScanError as exc:
+        return reason_code(exc)
+    except OSError:
+        return 98
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

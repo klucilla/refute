@@ -1,20 +1,31 @@
 """The trusted host steps of the v0.5.22 workflow (lock-spec, section 7; standard library only).
 
-    python3 -I host.py STEP CASE BUNDLE WORK
+    python3 -I -B host.py STEP CASE BUNDLE WORK [ARGS...]
 
-``STEP`` is one of ``fetch``, ``install``, ``run``, ``c4``, ``compare``, ``finish``. ``CASE`` is
-``real`` or one of the synthetic cases of ``synthetic/expected.json``. ``BUNDLE`` is the frozen
-``calibration/v0.5.22`` folder at the dispatched Refute commit, already passed by
-``bundle_check.py``; ``WORK`` is an empty folder in the runner's temporary space.
+``STEP`` is one of ``fetch``, ``install``, ``run``, ``c4``, ``compare``, ``finish`` (and, for the
+synthetic cases of stop (b2) only, ``plant`` and ``taint``). ``CASE`` is ``real`` or one of the
+synthetic cases of ``synthetic/expected.json``. ``BUNDLE`` is the frozen ``calibration/v0.5.22``
+folder at the dispatched Refute commit, already passed by ``bundle_check.py``; ``WORK`` is an empty
+folder in the runner's temporary space.
 
-Every step except ``finish`` records what happened in ``WORK/meta/*.json`` and exits 0 whatever
-the author's code, the install or the comparator did (charter amendment 1, section A: the job ends
-the same way for any verdict). Nothing here prints a value: the workflow redirects this script's
-output to files that never leave the runner, and the only log writer is ``status.py``.
+Every step except ``finish``, ``plant`` and ``taint`` records what happened in ``WORK/meta/*.json``
+and exits 0 whatever the author's code, the install or the comparator did (charter amendment 1,
+section A: the job ends the same way for any verdict). Nothing here prints a value: the workflow
+redirects this script's output to files that never leave the runner, and the only log writer is
+``status.py``.
+
+**The scratch boundary** (lock-spec, section 7, "Containers"). The author's code can write
+anything under the scratch, including symbolic links and special files. Every host operation on
+a path the author's code could have written walks it component by component with ``lstat`` and
+refuses a link or a special file instead of following it: the deletion of E before a command,
+the installation of a captured standard output, the copy of each regenerated path, and the C4
+copy and patch. Standard output is captured in the host-owned ``meta`` folder and installed in
+the scratch only after the command exits.
 """
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import os
@@ -24,7 +35,7 @@ import subprocess
 import sys
 import tarfile
 import urllib.request
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -33,6 +44,8 @@ import bundle_check  # noqa: E402
 
 COMMAND_TIMEOUT = 150 * 60
 C4_TIMEOUT = 20 * 60
+# O_NOFOLLOW on the runner (Linux); O_BINARY keeps the bytes unchanged where it exists
+NOFOLLOW = getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
 PROBE = (
     "import socket,sys\n"
     "try:\n socket.create_connection(('1.1.1.1', 443), 5)\nexcept OSError:\n sys.exit(7)\n"
@@ -51,6 +64,11 @@ SYNTHETIC = {
     "syn-row": "valid-a",
 }
 ZERO40 = "0" * 40
+ARCHIVE_V1 = "tyc7188-gaia-dr4-search-v1.tar.xz"
+
+
+class UnsafePathError(Exception):
+    """A path below the scratch reached through a link or a special file."""
 
 
 def config_dir(case: str, bundle: Path) -> Path:
@@ -92,24 +110,147 @@ def tree_files(root: Path) -> list[str]:
     return sorted(out)
 
 
+def regular_tree(root: Path) -> bool:
+    """True when ``root`` is a real directory whose every entry (``.git`` aside) is a real
+    directory or a regular file: no link, no device, no pipe, no socket."""
+    try:
+        if not stat.S_ISDIR(os.lstat(root).st_mode):
+            return False
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = [d for d in dirnames if d != ".git"]
+            for name in dirnames:
+                if not stat.S_ISDIR(os.lstat(Path(dirpath) / name).st_mode):
+                    return False
+            for name in filenames:
+                if not stat.S_ISREG(os.lstat(Path(dirpath) / name).st_mode):
+                    return False
+    except OSError:
+        return False
+    return True
+
+
+def disk_sample(work: Path) -> None:
+    """Record the runner disk's used bytes (lock-spec, section 7, "Caps ledger")."""
+    try:
+        used = shutil.disk_usage(work).used
+    except OSError:
+        return
+    rec = load(work, "disk.json", {"first": used, "max": used})
+    rec["max"] = max(rec["max"], used)
+    save(work, "disk.json", rec)
+
+
 def git(*args: str, cwd: Path) -> str:
     return subprocess.run(
         ["git", *args], cwd=cwd, check=True, capture_output=True, text=True, timeout=600
     ).stdout.strip()
 
 
+# ---------------------------------------------------------------- the scratch boundary
+
+
+def _rel_parts(rel: str) -> tuple[str, ...]:
+    p = PurePosixPath(rel)
+    if p.is_absolute() or ".." in p.parts or not p.parts:
+        raise UnsafePathError("path")
+    return tuple(part for part in p.parts if part != ".")
+
+
+def safe_parent(root: Path, rel: str, create: bool) -> Path | None:
+    """The real directory that holds ``root/rel``, reached without following a link. ``None``
+    when a component is missing and ``create`` is false; ``UnsafePathError`` when a component
+    exists and is not a real directory."""
+    parts = _rel_parts(rel)
+    path = Path(root)
+    for part in parts[:-1]:
+        path = path / part
+        try:
+            st = os.lstat(path)
+        except FileNotFoundError:
+            if not create:
+                return None
+            os.mkdir(path)
+            continue
+        if not stat.S_ISDIR(st.st_mode):
+            raise UnsafePathError("component")
+    return path
+
+
+def remove_leaf(root: Path, rel: str) -> None:
+    """Delete ``root/rel`` before its command (a file or a link, never followed)."""
+    parent = safe_parent(root, rel, create=False)
+    if parent is None:
+        return
+    leaf = parent / _rel_parts(rel)[-1]
+    try:
+        st = os.lstat(leaf)
+    except FileNotFoundError:
+        return
+    if stat.S_ISDIR(st.st_mode):
+        raise UnsafePathError("directory")
+    os.unlink(leaf)
+
+
+def install_file(root: Path, rel: str, source: Path) -> None:
+    """Write the bytes of the host-owned ``source`` to ``root/rel`` as a new regular file."""
+    parent = safe_parent(root, rel, create=True)
+    leaf = parent / _rel_parts(rel)[-1]
+    try:
+        st = os.lstat(leaf)
+        if stat.S_ISDIR(st.st_mode):
+            raise UnsafePathError("directory")
+        os.unlink(leaf)
+    except FileNotFoundError:
+        pass
+    fd = os.open(leaf, os.O_WRONLY | os.O_CREAT | os.O_EXCL | NOFOLLOW, 0o644)
+    with os.fdopen(fd, "wb") as out, open(source, "rb") as src:
+        shutil.copyfileobj(src, out)
+
+
+def snapshot(root: Path, rel: str, dest: Path) -> str:
+    """The state of ``root/rel`` when its command exited: ``regular`` (then copied, without
+    following a link, to ``dest/rel``), ``absent`` or ``not_regular``."""
+    try:
+        parent = safe_parent(root, rel, create=False)
+    except UnsafePathError:
+        return "not_regular"
+    if parent is None:
+        return "absent"
+    leaf = parent / _rel_parts(rel)[-1]
+    try:
+        st = os.lstat(leaf)
+    except FileNotFoundError:
+        return "absent"
+    if not stat.S_ISREG(st.st_mode):
+        return "not_regular"
+    try:
+        fd = os.open(leaf, os.O_RDONLY | NOFOLLOW)
+    except OSError:
+        return "not_regular"
+    with os.fdopen(fd, "rb") as src:
+        if not stat.S_ISREG(os.fstat(src.fileno()).st_mode):
+            return "not_regular"
+        target = dest.joinpath(*_rel_parts(rel))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with open(target, "wb") as out:
+            shutil.copyfileobj(src, out)
+    return "regular"
+
+
 # ---------------------------------------------------------------- fetch
 
 
 def fetch(case: str, bundle: Path, work: Path) -> None:
+    disk_sample(work)
     p = pins(bundle)
     src = work / "src"
     record = {
         "author_commit": ZERO40,
         "author_commit_ok": False,
-        "zenodo": {"files": 0, "md5_ok": 0},
-        "archive_v1": {"equal": 0, "differing": 0, "missing": 0},
+        "zenodo": {"files": 0, "md5_ok": 0, "sha256": []},
+        "archive_v1": {"verified": False, "equal": 0, "differing": 0, "missing": 0},
         "fetched": False,
+        "author_tree_bytes": 0,
     }
     try:
         if case == "real":
@@ -120,8 +261,12 @@ def fetch(case: str, bundle: Path, work: Path) -> None:
             head = git("rev-parse", "HEAD", cwd=src)
             record["author_commit"] = head
             record["author_commit_ok"] = head == p["author_commit"]
-            record["zenodo"], zen = fetch_zenodo(p, work / "zen")
-            record["archive_v1"] = archive_identity(p, src, zen)
+            # Zenodo and archive v1 are reported apart from the claims: a failure here never
+            # stops the fetch, and an unverified file is never used (lock-spec, section 2)
+            try:
+                record["zenodo"], record["archive_v1"] = zenodo_and_archive(p, src, work / "zen")
+            except (OSError, subprocess.SubprocessError, ValueError, KeyError, tarfile.TarError):
+                pass
             shutil.rmtree(src / ".git")
         else:
             shutil.copytree(config_dir(case, bundle) / "tree", src)
@@ -132,17 +277,21 @@ def fetch(case: str, bundle: Path, work: Path) -> None:
                 if ln.strip()
             )
             record["author_commit_ok"] = ok
-        record["fetched"] = True
+        if not regular_tree(src):
+            raise ValueError("not_regular")  # a link or a special file in the pinned tree
         reference, scratch = work / "reference", work / "scratch"
-        shutil.copytree(src, reference, symlinks=True)
-        shutil.copytree(src, scratch, symlinks=True)
+        shutil.copytree(src, reference)
+        shutil.copytree(src, scratch)
         sums = {rel: sha256_file(reference / rel) for rel in tree_files(reference)}
         save(work, "reference.json", sums)
         make_read_only(reference)
         record["reference_files"] = len(sums)
+        record["author_tree_bytes"] = sum((reference / rel).stat().st_size for rel in sums)
+        record["fetched"] = True
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError):
         record["fetched"] = False
     save(work, "fetch.json", record)
+    disk_sample(work)
 
 
 def make_read_only(root: Path) -> None:
@@ -157,17 +306,30 @@ def make_read_only(root: Path) -> None:
         )
 
 
-def fetch_zenodo(p: dict, dest: Path):
+def zenodo_and_archive(p: dict, src: Path, dest: Path):
+    """Each pinned Zenodo file: downloaded, its size and MD5 checked against ``pins.json``, its
+    SHA-256 recorded (in the order of ``pins.json``). Archive v1 is extracted and compared with
+    tag ``v1`` only if its own size and MD5 were verified first."""
     dest.mkdir(parents=True, exist_ok=True)
-    ok = 0
+    ok, digests, verified, total = 0, [], set(), 0
     for f in p["zenodo"]:
         url = p["zenodo_url_template"].format(record=f["record"], file=f["file"])
         target = dest / f["file"]
         with urllib.request.urlopen(url, timeout=120) as resp, open(target, "wb") as out:
             shutil.copyfileobj(resp, out)
         data = target.read_bytes()
-        ok += int(hashlib.md5(data).hexdigest() == f["md5"] and len(data) == f["bytes"])
-    return {"files": len(p["zenodo"]), "md5_ok": ok}, dest
+        total += len(data)
+        digests.append(hashlib.sha256(data).hexdigest())
+        if hashlib.md5(data).hexdigest() == f["md5"] and len(data) == f["bytes"]:
+            ok += 1
+            verified.add(f["file"])
+        else:
+            target.unlink()  # never used
+    zen = {"files": len(p["zenodo"]), "md5_ok": ok, "sha256": digests, "bytes": total}
+    archive = {"verified": False, "equal": 0, "differing": 0, "missing": 0}
+    if ARCHIVE_V1 in verified:
+        archive = archive_identity(p, src, dest)
+    return zen, archive
 
 
 def archive_identity(p: dict, src: Path, zen: Path) -> dict:
@@ -178,12 +340,12 @@ def archive_identity(p: dict, src: Path, zen: Path) -> dict:
         meta, path = line.split("\t", 1)
         tree[path] = meta.split()[2]
     out = zen / "v1"
-    with tarfile.open(zen / "tyc7188-gaia-dr4-search-v1.tar.xz") as tar:
+    with tarfile.open(zen / ARCHIVE_V1) as tar:
         tar.extractall(out, filter="data")
     files = tree_files(out)
     tops = {f.split("/", 1)[0] for f in files}
     strip = len(tops) == 1 and all("/" in f for f in files)
-    counts = {"equal": 0, "differing": 0, "missing": 0}
+    counts = {"verified": True, "equal": 0, "differing": 0, "missing": 0}
     for f in files:
         rel = f.split("/", 1)[1] if strip else f
         if rel not in tree:
@@ -253,6 +415,20 @@ def probe(image: str) -> int:
     return int(docker(image, [], ["python3", "-I", "-c", PROBE], "/", timeout=60) == 7)
 
 
+def image_bytes(image: str) -> int:
+    try:
+        out = subprocess.run(
+            ["docker", "image", "inspect", "--format", "{{.Size}}", image],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        ).stdout.strip()
+        return int(out)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return 0
+
+
 # ---------------------------------------------------------------- install
 
 
@@ -266,7 +442,14 @@ def install(case: str, bundle: Path, work: Path, image: str) -> None:
     wh, env = work / "wh", work / "env"
     wh.mkdir(parents=True, exist_ok=True)
     env.mkdir(parents=True, exist_ok=True)
-    record = {"status": "failed", "wheels_verified": 0, "wheels_total": total, "wheels": []}
+    record = {
+        "status": "failed",
+        "wheels_verified": 0,
+        "wheels_total": total,
+        "wheels": [],
+        "wheel_bytes": 0,
+        "image_bytes": image_bytes(image),
+    }
     mounts = [(req, "/req.txt", "ro"), (wh, "/wh", "rw")]
     code = docker(
         image,
@@ -288,11 +471,14 @@ def install(case: str, bundle: Path, work: Path, image: str) -> None:
         "/",
         network=True,
     )
+    files = [p for p in wh.iterdir() if p.is_file() and not p.is_symlink()]
+    record["wheel_bytes"] = sum(p.stat().st_size for p in files)
     if code != 0:
-        record["attribution"] = "sandbox"
+        record["attribution"] = "sandbox"  # the download, with the network: never the author's
         save(work, "install.json", record)
+        disk_sample(work)
         return
-    record["wheels"] = sorted(sha256_file(p) for p in wh.iterdir() if p.is_file())
+    record["wheels"] = sorted(sha256_file(p) for p in files)
     mounts = [(req, "/req.txt", "ro"), (wh, "/wh", "ro"), (env, "/env", "rw")]
     code = docker(
         image,
@@ -310,8 +496,11 @@ def install(case: str, bundle: Path, work: Path, image: str) -> None:
         record["status"] = "installed"
         record["wheels_verified"] = total
     else:
-        record["attribution"] = "author"
+        # an exit code cannot tell a broken wheel from an image or transcription fault:
+        # Refute's side (lock-spec, section 6), never a demonstrated artifact defect
+        record["attribution"] = "unknown"
     save(work, "install.json", record)
+    disk_sample(work)
 
 
 # ---------------------------------------------------------------- author commands
@@ -322,16 +511,19 @@ def commands_config(case: str, bundle: Path):
     cmds = json.loads((cfg / "c2_commands.json").read_text(encoding="utf-8"))["commands"]
     inv = {}
     with open(cfg / "c2_inventory.csv", encoding="utf-8", newline="") as f:
-        import csv
-
         for row in csv.DictReader(f):
             inv.setdefault(int(row["command"]), []).append(row["path"])
     return cmds, inv
 
 
+def stdout_rel(c: dict) -> str:
+    return (PurePosixPath(c["cwd"]) / c["stdout"]).as_posix()
+
+
 def run(case: str, bundle: Path, work: Path, image: str) -> None:
     cmds, inv = commands_config(case, bundle)
-    scratch, meta = work / "scratch", work / "meta"
+    scratch, meta, regen = work / "scratch", work / "meta", work / "regen"
+    regen.mkdir(parents=True, exist_ok=True)
     installed = load(work, "install.json", {}).get("status") == "installed"
     fetched = load(work, "fetch.json", {}).get("fetched", False)
     record = {"probes": {"author": probe(image)}, "preflight": preflight(image), "commands": []}
@@ -344,23 +536,19 @@ def run(case: str, bundle: Path, work: Path, image: str) -> None:
             "exit_code": None,
             "cwd": c["cwd"],
             "label": " ".join(c["argv"]).replace("{py}", "python"),
+            "outputs": {},
         }
         if go:
             for rel in inv.get(i, []):
-                target = scratch / rel
-                if target.is_file() or target.is_symlink():
-                    target.unlink()
+                try:
+                    remove_leaf(scratch, rel)
+                except (UnsafePathError, OSError):
+                    pass  # left in place: the copy after the command records it as not regular
             argv = [a.replace("{py}", "/env/bin/python") for a in c["argv"]]
-            err = meta / f"cmd_{i}.err"
-            if c.get("stdout"):
-                out_path = scratch / c["cwd"] / c["stdout"]
-                out_path.parent.mkdir(parents=True, exist_ok=True)
-            else:
-                out_path = meta / f"cmd_{i}.out"
-                rec["stdout_file"] = out_path.name
-            rec["stderr_file"] = err.name
+            out, err = meta / f"cmd_{i}.out", meta / f"cmd_{i}.err"
+            rec["stdout_file"], rec["stderr_file"] = out.name, err.name
             workdir = "/work" if c["cwd"] == "." else f"/work/{c['cwd']}"
-            with open(out_path, "wb") as so, open(err, "wb") as se:
+            with open(out, "wb") as so, open(err, "wb") as se:
                 rec["exit_code"] = docker(
                     image,
                     [(scratch, "/work", "rw"), (work / "env", "/env", "ro")],
@@ -374,8 +562,21 @@ def run(case: str, bundle: Path, work: Path, image: str) -> None:
                     stdout=so,
                     stderr=se,
                 )
+            if c.get("stdout"):
+                # reproduce.py writes this file from the command's standard output; the host
+                # writes it after the command exits, so no placeholder exists while it runs
+                try:
+                    install_file(scratch, stdout_rel(c), out)
+                except (UnsafePathError, OSError):
+                    pass
+            for rel in inv.get(i, []):
+                try:
+                    rec["outputs"][rel] = snapshot(scratch, rel, regen)
+                except (UnsafePathError, OSError):
+                    rec["outputs"][rel] = "not_regular"
         record["commands"].append(rec)
     save(work, "run.json", record)
+    disk_sample(work)
 
 
 def preflight(image: str) -> dict:
@@ -395,21 +596,24 @@ def c4(case: str, bundle: Path, work: Path, image: str) -> None:
     seeds = json.loads((cfg / "c4_seeds.json").read_text(encoding="utf-8"))["seeds"]
     run_rec = load(work, "run.json", {"commands": []})
     search = next((c for c in run_rec["commands"] if c["index"] == 0), None)
-    runs = 0
+    runs, refused = 0, False
     root = work / "c4"
     root.mkdir(parents=True, exist_ok=True)
     if search and not search["skipped"] and search["exit_code"] == 0:
         import c4_patch
 
-        for seed in seeds:
+        source = work / "scratch" / "selection"
+        # the copy is taken only from a tree of real directories and regular files
+        refused = not regular_tree(source)
+        for seed in [] if refused else seeds:
             sel = root / str(seed) / "selection"
-            shutil.copytree(work / "scratch" / "selection", sel, symlinks=True)
+            shutil.copytree(source, sel)
             try:
                 c4_patch.apply(sel, int(seed))
-            except (ValueError, OSError):
+                for name in ("s6_summary.json", "s7_summary.json"):
+                    remove_leaf(sel, f"out/{name}")
+            except (ValueError, OSError, UnsafePathError):
                 continue
-            for name in ("s6_summary.json", "s7_summary.json"):
-                (sel / "out" / name).unlink(missing_ok=True)
             for script in ("s6_inject.py", "s7_tyc_field.py"):
                 docker(
                     image,
@@ -420,7 +624,8 @@ def c4(case: str, bundle: Path, work: Path, image: str) -> None:
                     timeout=C4_TIMEOUT,
                 )
             runs += 1
-    save(work, "c4.json", {"c4_runs": runs})
+    save(work, "c4.json", {"c4_runs": runs, "c4_refused": refused})
+    disk_sample(work)
 
 
 # ---------------------------------------------------------------- compare
@@ -436,11 +641,41 @@ EXPECTED_RESULTS = (
     "integrity.json",
     "verdicts.json",
 )
+# which claims each comparator file is evidence for (lock-spec, section 7, "Partial output")
+DEPENDS = {
+    "c1.json": ("C1",),
+    "c2.json": ("C2",),
+    "c3.json": ("C3",),
+    "c4.json": (),
+    "c5.json": (),
+    "attribution.json": ("C2", "C3"),
+    "integrity.json": ("C1", "C2", "C3"),
+    "verdicts.json": ("C1", "C2", "C3"),
+}
+STUBS = {
+    "c1.json": {"claim": "C1", "rows": [], "files_read": []},
+    "c2.json": {"claim": "C2", "items": []},
+    "c3.json": {"claim": "C3", "units": []},
+    "c4.json": {"diagnostic": "C4", "status": "not_run", "seeds": []},
+    "c5.json": {"diagnostic": "C5", "status": "not_assessed_artifact_missing"},
+    "attribution.json": {},
+    "integrity.json": {},
+}
+
+
+def expected_units(cfg: Path) -> dict[str, int]:
+    """The frozen expected coverage (as ``compare/run.py`` computes it)."""
+    with open(cfg / "c1_manifest.csv", encoding="utf-8", newline="") as f:
+        n1 = sum(1 for _ in csv.DictReader(f))
+    with open(cfg / "c2_inventory.csv", encoding="utf-8", newline="") as f:
+        n2 = sum(1 for _ in csv.DictReader(f))
+    return {"C1": n1, "C2": n2, "C3": 6}
 
 
 def compare(case: str, bundle: Path, work: Path, image: str, lock_sha256: str) -> None:
     results, meta = work / "results", work / "meta"
     results.mkdir(parents=True, exist_ok=True)
+    (work / "regen").mkdir(parents=True, exist_ok=True)
     ref_sums = load(work, "reference.json", {})
     ref_now = {rel: sha256_file(work / "reference" / rel) for rel in tree_files(work / "reference")}
     containment = {
@@ -462,6 +697,7 @@ def compare(case: str, bundle: Path, work: Path, image: str, lock_sha256: str) -
             (bundle, "/bundle", "ro"),
             (work / "reference", "/reference", "ro"),
             (work / "scratch", "/scratch", "ro"),
+            (work / "regen", "/regen", "ro"),
             (meta, "/meta", "ro"),
             (work / "c4", "/c4", "ro"),
             (results, "/results", "rw"),
@@ -480,6 +716,8 @@ def compare(case: str, bundle: Path, work: Path, image: str, lock_sha256: str) -
                 "/reference",
                 "--scratch",
                 "/scratch",
+                "--regen",
+                "/regen",
                 "--meta",
                 "/meta",
                 "--c4",
@@ -492,56 +730,46 @@ def compare(case: str, bundle: Path, work: Path, image: str, lock_sha256: str) -
             "/",
             timeout=60 * 60,
         )
-    complete_results(results)
+    complete_results(results, expected_units(config_dir(case, bundle)))
     save(work, "compare.json", {"containment": containment, "comparator_probe": comparator_probe})
+    disk_sample(work)
 
 
-def complete_results(results: Path) -> None:
-    """A missing or unreadable comparator file is replaced by a fixed record, and every claim
-    becomes INCONCLUSIVE (lock-spec, section 7, "Failures": partial output)."""
+def complete_results(results: Path, expected: dict[str, int]) -> None:
+    """Partial output (lock-spec, section 7). A missing or invalid comparator file is replaced
+    by a fixed stub, and only the claims that file is evidence for (``DEPENDS``) become
+    INCONCLUSIVE, with their frozen expected coverage; the other claims keep their verdicts.
+    A file the comparator should not have written is left in place, so the scan fails the job."""
     import scan
 
     bad = []
     for name in EXPECTED_RESULTS:
-        p = results / name
         try:
-            scan.scan_file(p)
+            scan.scan_file(results / name)
         except (OSError, scan.ScanError):
             bad.append(name)
-    for p in results.iterdir():
-        if p.name not in EXPECTED_RESULTS:
-            p.unlink()
     if not bad:
         return
-    empty = {
-        "c1.json": {"claim": "C1", "rows": [], "files_read": []},
-        "c2.json": {"claim": "C2", "items": []},
-        "c3.json": {"claim": "C3", "units": []},
-        "c4.json": {"diagnostic": "C4", "status": "not_run", "seeds": []},
-        "c5.json": {"diagnostic": "C5", "status": "not_assessed_artifact_missing"},
-        "attribution.json": {},
-        "integrity.json": {},
-    }
     for name in bad:
-        if name in empty:
-            (results / name).write_text(json.dumps(empty[name]), encoding="utf-8")
-    zero = {
-        "verdict": "INCONCLUSIVE",
-        "expected": 0,
-        "completed": 0,
-        "failed": 0,
-        "integrity_checked": 0,
-        "integrity_total": 0,
-    }
-    (results / "verdicts.json").write_text(
-        json.dumps(
-            {
-                "verdicts": {c: dict(zero) for c in ("C1", "C2", "C3")},
-                "comparator_errors": {"run": "partial"},
+        if name in STUBS:
+            (results / name).write_text(json.dumps(STUBS[name]), encoding="utf-8")
+    if "verdicts.json" in bad:
+        doc = {"verdicts": {}, "comparator_errors": {}}
+    else:
+        doc = json.loads((results / "verdicts.json").read_text(encoding="utf-8"))
+    affected = {claim for name in bad for claim in DEPENDS[name]}
+    for claim in ("C1", "C2", "C3"):
+        if claim in affected or claim not in doc["verdicts"]:
+            doc["verdicts"][claim] = {
+                "verdict": "INCONCLUSIVE",
+                "expected": expected[claim],
+                "completed": 0,
+                "failed": 0,
+                "integrity_checked": 0,
+                "integrity_total": 0,
             }
-        ),
-        encoding="utf-8",
-    )
+    doc["comparator_errors"]["partial"] = "+".join(bad)
+    (results / "verdicts.json").write_text(json.dumps(doc), encoding="utf-8")
 
 
 # ---------------------------------------------------------------- finish
@@ -557,9 +785,11 @@ def finish(
     workflow_blob: str,
     gpg_version: str,
 ) -> None:
+    disk_sample(work)
     p = pins(bundle)
     fetch_rec, run_rec = load(work, "fetch.json", {}), load(work, "run.json", {})
     inst, cmp_rec = load(work, "install.json", {}), load(work, "compare.json", {})
+    c4_rec, disk = load(work, "c4.json", {}), load(work, "disk.json", {"first": 0, "max": 0})
     status_lines = []
     lines_file = work / "status.lines"
     if lines_file.is_file():
@@ -571,6 +801,7 @@ def finish(
     }
     if inst.get("attribution"):
         install_rec["attribution"] = inst["attribution"]
+    zen = fetch_rec.get("zenodo", {})
     provenance = {
         "case": case,
         "run_id": int(os.environ.get("GITHUB_RUN_ID", "0")),
@@ -603,10 +834,28 @@ def finish(
             {"index": c["index"], "skipped": c["skipped"], "exit_code": c["exit_code"]}
             for c in run_rec.get("commands", [])
         ],
-        "c4_runs": int(load(work, "c4.json", {}).get("c4_runs", 0)),
+        "c4_runs": int(c4_rec.get("c4_runs", 0)),
+        "c4_refused": bool(c4_rec.get("c4_refused", False)),
         "reference_files": int(fetch_rec.get("reference_files", 0)),
-        "zenodo": fetch_rec.get("zenodo", {"files": 0, "md5_ok": 0}),
-        "archive_v1": fetch_rec.get("archive_v1", {"equal": 0, "differing": 0, "missing": 0}),
+        "zenodo": {
+            "files": int(zen.get("files", 0)),
+            "md5_ok": int(zen.get("md5_ok", 0)),
+            "sha256": list(zen.get("sha256", []))[:6],
+        },
+        "archive_v1": {
+            "verified": bool(fetch_rec.get("archive_v1", {}).get("verified", False)),
+            **{
+                k: int(fetch_rec.get("archive_v1", {}).get(k, 0))
+                for k in ("equal", "differing", "missing")
+            },
+        },
+        "bytes": {
+            "author_tree": int(fetch_rec.get("author_tree_bytes", 0)),
+            "zenodo": int(zen.get("bytes", 0)),
+            "wheels": int(inst.get("wheel_bytes", 0)),
+            "image": int(inst.get("image_bytes", 0)),
+        },
+        "disk_peak": max(0, int(disk["max"]) - int(disk["first"])),
     }
     results = work / "results"
     (results / "provenance.json").write_text(
@@ -615,20 +864,29 @@ def finish(
     (results / "status.json").write_text(json.dumps({"lines": status_lines[:40]}), encoding="utf-8")
 
 
+# ---------------------------------------------------------------- synthetic cases only
+
+
 def plant(bundle: Path, work: Path) -> int:
-    """Case syn-print: hand each planted string of synthetic/expected.json to the log writer.
-    The writer must refuse every one; a refusal fails the step (exit 3), and an accepted line
-    would be a failed test that the check before (b3) catches in the real log."""
+    """Case syn-print: hand each planted string of synthetic/expected.json to the log writer,
+    whose standard output is the job's real log (the workflow pipes this step into it). The
+    writer must refuse every one; then the step writes ``planted-refused <count>`` through the
+    writer and exits 3, which fails the job. An accepted string would reach the real log, where
+    the check before (b3) looks for it, and the count would be short."""
     planted = json.loads((bundle / "synthetic" / "expected.json").read_text(encoding="utf-8"))
     refused = 0
     for text in planted["planted"]:
         for argv in (["commands-step-done", text], [text]):
             code = subprocess.run(
                 [sys.executable, "-I", "-B", str(HERE / "status.py"), *argv],
-                stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             ).returncode
             refused += int(code != 0)
+    sys.stdout.flush()
+    subprocess.run(
+        [sys.executable, "-I", "-B", str(HERE / "status.py"), "planted-refused", str(refused)],
+        check=False,
+    )
     save(work, "plant.json", {"refused": refused})
     return 3
 
@@ -639,8 +897,9 @@ GAIA_LIKE_ROW = [83.12345, -71.2345, 17.6675, 0.0213, -12.3, 45.6]
 
 def taint(case: str, work: Path) -> int:
     """Cases syn-raw and syn-row: put into the results folder, after the comparator, what the
-    scan must refuse (a raw author output; an ID-free Gaia-like row inside a result JSON). The
-    scan that follows fails the job, so no package is built."""
+    scan must refuse (a raw author output; an ID-free Gaia-like row inside a result JSON). It
+    exits 0 only when the fixture is in place, so the workflow writes ``taint-done`` before the
+    scan; the scan then refuses with its own code and fails the job, so no package is built."""
     results = work / "results"
     if case == "syn-raw":
         shutil.copyfile(work / "scratch" / "check" / "probe_out.txt", results / "probe_out.txt")

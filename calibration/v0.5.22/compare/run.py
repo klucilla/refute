@@ -1,16 +1,19 @@
 """Entry point of the v0.5.22 comparator, run in its own network-less container.
 
-    python -I run.py --config DIR --reference DIR --scratch DIR --meta DIR --c4 DIR
-                     --results DIR --scratch-root /work
+    python -I -B run.py --config DIR --reference DIR --scratch DIR --regen DIR --meta DIR
+                        --c4 DIR --results DIR --scratch-root /work
 
-It reads the reference tree, the author's scratch and the host's records (all read-only) and
-writes JSON files to the results folder only. It never prints a value and never raises: a
-claim it cannot complete is recorded with an exception token and judged INCONCLUSIVE.
+It reads the reference tree, the host's copies of the regenerated paths (``regen``), the
+author's scratch (only for the search command's log) and the host's records, all read-only, and
+writes JSON files to the results folder only. It never prints a value and never raises: a claim
+it cannot complete is recorded with an exception token and judged INCONCLUSIVE, with the
+expected coverage frozen in the bundle.
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import sys
@@ -40,9 +43,13 @@ def author_sums(reference: Path) -> dict[str, str]:
 
 
 def integrity_of(files: list[str], reference: Path, sums: dict[str, str]) -> dict:
-    checked = failures = 0
+    """``k of K`` for the files a claim reads. A file that ``SHA256SUMS`` does not list is
+    counted as ``unlisted``: its bytes are still fixed by the pinned commit (fetched by SHA, its
+    ``HEAD`` checked), so it is not a pin failure, but it is never counted as checked."""
+    checked = failures = unlisted = 0
     for rel in files:
         if rel not in sums:
+            unlisted += 1
             continue
         try:
             ok = sha256_bytes(read_bytes(reference / rel)) == sums[rel]
@@ -50,7 +57,16 @@ def integrity_of(files: list[str], reference: Path, sums: dict[str, str]) -> dic
             ok = False
         checked += int(ok)
         failures += int(not ok)
-    return {"checked": checked, "total": len(files), "pin_failures": failures}
+    return {"checked": checked, "total": len(files), "pin_failures": failures, "unlisted": unlisted}
+
+
+def expected_units(config: Path) -> dict[str, int]:
+    """The frozen expected coverage: the manifest's rows, the inventory's paths, six values."""
+    with open(config / "c1_manifest.csv", encoding="utf-8", newline="") as f:
+        n1 = sum(1 for _ in csv.DictReader(f))
+    with open(config / "c2_inventory.csv", encoding="utf-8", newline="") as f:
+        n2 = sum(1 for _ in csv.DictReader(f))
+    return {"C1": n1, "C2": n2, "C3": len(c3.EXPECTED)}
 
 
 def reference_matches(reference: Path, recorded: dict) -> bool:
@@ -76,11 +92,12 @@ def write(results: Path, name: str, data) -> None:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    for opt in ("config", "reference", "scratch", "meta", "c4", "results"):
+    for opt in ("config", "reference", "scratch", "regen", "meta", "c4", "results"):
         ap.add_argument(f"--{opt}", required=True, type=Path)
     ap.add_argument("--scratch-root", required=True)
     a = ap.parse_args(argv)
     errors: dict[str, str] = {}
+    expected = expected_units(a.config)
     meta = json.loads((a.meta / "host.json").read_text(encoding="utf-8"))
     commands = meta.get("commands", [])
     recorded = json.loads((a.meta / "reference.json").read_text(encoding="utf-8"))
@@ -110,7 +127,7 @@ def main(argv=None) -> int:
                 a.config / "c2_inventory.csv",
                 a.config / "c2_volatile.csv",
                 commands,
-                a.scratch,
+                a.regen,
                 a.reference,
             ),
         )
@@ -120,7 +137,7 @@ def main(argv=None) -> int:
         None
         if "C3" in errors
         else guarded(
-            "C3", lambda: c3.run(a.scratch, search.get("exit_code"), bool(search.get("skipped")))
+            "C3", lambda: c3.run(a.regen, search.get("exit_code"), bool(search.get("skipped")))
         )
     )
     r4 = guarded(
@@ -151,6 +168,7 @@ def main(argv=None) -> int:
             "checked": tree_ok + int(wheels.get("wheels_verified", 0)),
             "total": 1 + int(wheels.get("wheels_total", 0)),
             "pin_failures": int(not tree_ok),
+            "unlisted": 0,
         },
         "C3": integrity_of(
             sorted(
@@ -166,7 +184,7 @@ def main(argv=None) -> int:
     }
     for claim in ("C1", "C3"):
         integrity[claim]["pin_failures"] += int(not tree_ok)
-    verdicts = verdict.claim_verdicts(r1, r2, r3, attr, wheels, integrity, errors)
+    verdicts = verdict.claim_verdicts(r1, r2, r3, attr, wheels, integrity, errors, expected)
     write(a.results, "c1.json", r1 or {"claim": "C1", "rows": [], "files_read": []})
     write(a.results, "c2.json", r2 or {"claim": "C2", "items": []})
     write(a.results, "c3.json", r3 or {"claim": "C3", "units": []})

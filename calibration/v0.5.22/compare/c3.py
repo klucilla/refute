@@ -1,16 +1,18 @@
 """C3: the selection, read from the regenerated summaries (lock-spec, section 5).
 
-Six units: ``systems``, ``members`` and the counts of systems of 4, 5, 6 and 7 stars. A
-regenerated file that is absent, unreadable or lacks a key after the search command exited 0
-makes the units it holds completed failed units (lock-spec, section 6, "C3 after exit 0").
-After a non-zero exit, those units are not completed and the attribution decides.
+Six units: ``systems``, ``members`` and the counts of systems of 4, 5, 6 and 7 stars. Both
+summaries are paths of E written by the search command, so they are read from the host's copy
+taken when that command exited (``regen``, as in C2), never from the scratch. A file that is
+absent, unreadable or lacks a key after the search command exited 0 makes the units it holds
+completed failed units (lock-spec, section 5). After a non-zero exit, those units are not
+completed and the attribution decides.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from common import InputError, read_json
+from common import InputError, read_json, under
 
 S9 = "selection/out/s9_summary.json"
 S4 = "selection/out/s4_summary.json"
@@ -25,19 +27,19 @@ EXPECTED = {
 BODY_KEYS = {"bodies_4": "4", "bodies_5": "5", "bodies_6": "6", "bodies_7": "7"}
 
 
-def _read(scratch: Path, rel: str):
+def _read(regen: Path, rel: str):
     try:
-        return read_json(scratch / rel), None
+        return read_json(under(regen, rel)), None
     except InputError as exc:
         return None, exc.args[0]
 
 
-def run(scratch: Path, search_exit_code, search_skipped: bool) -> dict:
+def run(regen: Path, search_exit_code, search_skipped: bool) -> dict:
     units = []
     if search_skipped:
         return {"claim": "C3", "units": [{"unit": u, "status": "not_run"} for u in EXPECTED]}
-    s9, e9 = _read(scratch, S9)
-    s4, e4 = _read(scratch, S4)
+    s9, e9 = _read(regen, S9)
+    s4, e4 = _read(regen, S4)
     by_bodies, e_b = None, e4
     if s4 is not None:
         try:

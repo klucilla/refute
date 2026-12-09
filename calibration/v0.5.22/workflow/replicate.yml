@@ -53,34 +53,48 @@ jobs:
         run: |
           set -euo pipefail
           exec 3>&1 1>>"$W/log/gate.log" 2>&1
+          # every refusal writes its fixed code to the log, then fails the job (lock-spec, section 7,
+          # "Gate codes"): 11-15 the anchor below, 21-29 bundle_check.py, 31-33 the key, 41 the fetch
+          gate_fail() { echo "gate-refused $1" >&3; exit 3; }
           S="$RUNNER_TEMP/self"; git init -q "$S"
-          git -C "$S" fetch -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" "$GITHUB_WORKFLOW_SHA"
-          BLOB="$(git -C "$S" rev-parse "FETCH_HEAD:.github/workflows/replicate.yml")"
-          python3 -I -B - "$B" "$IN_LOCK" "$BLOB" <<'PY'
+          git -C "$S" fetch -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" "$GITHUB_WORKFLOW_SHA" || gate_fail 41
+          BLOB="$(git -C "$S" rev-parse "FETCH_HEAD:.github/workflows/replicate.yml")" || gate_fail 41
+          # defence in depth only: the anchor of this workflow's identity is run_identity.py, run
+          # outside the workflow before each dispatch and after each run
+          python3 -I -B - "$B" "$IN_LOCK" "$BLOB" <<'PY' || gate_fail $?
           import hashlib, json, sys
           from pathlib import Path
           b, lock_sha, blob = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
-          raw = (b / "claim.lock.json").read_bytes()
-          assert hashlib.sha256(raw).hexdigest() == lock_sha, "lock"
+          try:
+              raw = (b / "claim.lock.json").read_bytes()
+          except OSError:
+              sys.exit(11)
+          if hashlib.sha256(raw).hexdigest() != lock_sha:
+              sys.exit(12)
           def norm(d):
               try:
                   d.decode("utf-8")
-                  return d.replace(b"\r\n", b"\n") if b"\0" not in d else d
+                  return d.replace(b"\r\n", b"\n") if b"\x00" not in d else d
               except UnicodeDecodeError:
                   return d
-          recs = {r["path"]: r["sha256"] for r in json.loads(raw)["attachments"]}
-          for rel in ("package/bundle_check.py", "workflow/replicate.yml"):
-              assert hashlib.sha256(norm((b / rel).read_bytes())).hexdigest() == recs[rel], rel
+          try:
+              recs = {r["path"]: r["sha256"] for r in json.loads(raw)["attachments"]}
+              for rel in ("package/bundle_check.py", "workflow/replicate.yml"):
+                  if hashlib.sha256(norm((b / rel).read_bytes())).hexdigest() != recs[rel]:
+                      sys.exit(14)
+          except (KeyError, TypeError, ValueError, OSError):
+              sys.exit(13)
           wf = norm((b / "workflow/replicate.yml").read_bytes())
-          assert hashlib.sha1(b"blob %d\0" % len(wf) + wf).hexdigest() == blob, "workflow"
+          if hashlib.sha1(b"blob %d\x00" % len(wf) + wf).hexdigest() != blob:
+              sys.exit(15)
           PY
-          python3 -I -B "$B/package/bundle_check.py" "$B" "$IN_LOCK"
+          python3 -I -B "$B/package/bundle_check.py" "$B" "$IN_LOCK" || gate_fail $?
           FPR="$(python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["public_key_fingerprint"])' "$B/pins.json")"
           if [ "$IN_CASE" = syn-badkey ]; then FPR="${FPR%?}$([ "${FPR: -1}" = 0 ] && echo 1 || echo 0)"; fi
           G="$RUNNER_TEMP/gnupg-gate"; mkdir -m 700 "$G"
-          gpg --batch --quiet --homedir "$G" --import "$B/sealing-public.asc"
-          test "$(gpg --batch --homedir "$G" --with-colons --list-keys | grep -c '^pub:')" = 1
-          test "$(gpg --batch --homedir "$G" --with-colons --list-keys | grep -m1 '^fpr:' | cut -d: -f10)" = "$FPR"
+          gpg --batch --quiet --homedir "$G" --import "$B/sealing-public.asc" || gate_fail 31
+          test "$(gpg --batch --homedir "$G" --with-colons --list-keys | grep -c '^pub:')" = 1 || gate_fail 32
+          test "$(gpg --batch --homedir "$G" --with-colons --list-keys | grep -m1 '^fpr:' | cut -d: -f10)" = "$FPR" || gate_fail 33
           { echo "FPR=$FPR"; echo "BLOB=$BLOB"; echo "GPGV=$(gpg --version | head -n 1 | awk '{print $NF}')"; } >> "$GITHUB_ENV"
           python3 -I -B "$B/package/status.py" gate-done | tee -a "$W/status.lines" >&3
       - name: pull image
@@ -108,7 +122,9 @@ jobs:
           set -euo pipefail
           exec 3>&1 1>>"$W/log/author.log" 2>&1
           python3 -I -B "$B/package/host.py" run "$IN_CASE" "$B" "$W"
-          if [ "$IN_CASE" = syn-print ]; then python3 -I -B "$B/package/host.py" plant "$IN_CASE" "$B" "$W"; fi
+          # syn-print: the planted strings go through the real log writer into the real log; the step
+          # writes "planted-refused <count>" and fails (lock-spec, section 9)
+          if [ "$IN_CASE" = syn-print ]; then python3 -I -B "$B/package/host.py" plant "$IN_CASE" "$B" "$W" | tee -a "$W/status.lines" >&3; fi
           python3 -I -B "$B/package/status.py" commands-step-done | tee -a "$W/status.lines" >&3
       - name: seed diagnostic
         run: |
@@ -127,8 +143,12 @@ jobs:
           set -euo pipefail
           exec 3>&1 1>>"$W/log/package.log" 2>&1
           python3 -I -B "$B/package/host.py" finish "$IN_CASE" "$B" "$W" "$IN_LOCK" "$IN_COMMIT" "$BLOB" "$GPGV"
-          if [ "$IN_CASE" = syn-raw ] || [ "$IN_CASE" = syn-row ]; then python3 -I -B "$B/package/host.py" taint "$IN_CASE" "$B" "$W"; fi
-          python3 -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import scan; scan.scan_dir(sys.argv[2])' "$B/package" "$W/results"
+          if [ "$IN_CASE" = syn-raw ] || [ "$IN_CASE" = syn-row ]; then
+            python3 -I -B "$B/package/host.py" taint "$IN_CASE" "$B" "$W"
+            python3 -I -B "$B/package/status.py" taint-done | tee -a "$W/status.lines" >&3
+          fi
+          RC=0; python3 -I -B "$B/package/scan.py" "$W/results" || RC=$?
+          if [ "$RC" != 0 ]; then python3 -I -B "$B/package/status.py" scan-refused "$RC" >&3; exit 3; fi
           python3 -I -B "$B/package/status.py" scan-step-done | tee -a "$W/status.lines" >&3
           python3 -I -B "$B/package/pack.py" build "$W/results" "$W/out"
           python3 -I -B "$B/package/pack.py" seal "$W/out" "$B/sealing-public.asc" "$FPR" "$RUNNER_TEMP/gnupg-seal"

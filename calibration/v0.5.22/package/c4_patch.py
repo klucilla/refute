@@ -9,7 +9,9 @@ differ from the pinned one in that line only; anything else is a refusal (exit 3
 
 from __future__ import annotations
 
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -32,13 +34,25 @@ def patch_text(text: str, line_no: int, old_seed: int, seed: int) -> str:
     return "\n".join(new)
 
 
+NOFOLLOW = getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+
+
 def apply(selection: Path, seed: int) -> None:
+    """Patch the two scripts of ``selection`` (a host-made copy). Each file is opened without
+    following a link and must be a regular file; anything else is a refusal."""
     if not 0 <= seed < 2**32 or seed in (7188, 20261204):
         raise ValueError("seed")
     for name, (line_no, old_seed) in TARGETS.items():
         path = Path(selection) / name
-        text = path.read_bytes().decode("utf-8")
-        path.write_bytes(patch_text(text, line_no, old_seed, seed).encode("utf-8"))
+        fd = os.open(path, os.O_RDWR | NOFOLLOW)
+        with os.fdopen(fd, "r+b") as f:
+            if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+                raise ValueError("not a regular file")
+            text = f.read().decode("utf-8")
+            new = patch_text(text, line_no, old_seed, seed).encode("utf-8")
+            f.seek(0)
+            f.truncate()
+            f.write(new)
 
 
 def main(argv: list[str]) -> int:

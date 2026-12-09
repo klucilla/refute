@@ -11,7 +11,7 @@ import builtins
 import re
 from pathlib import Path
 
-from common import InputError, read_text
+from common import InputError, read_text, under
 
 FRAME = re.compile(r'^\s*File "([^"]+)", line \d+')
 FINAL = re.compile(r"^([A-Za-z_][A-Za-z0-9_.]*)(?::|$)")
@@ -83,7 +83,8 @@ def classify_command(
             out = read_text(meta / cmd["stdout_file"])
             m = SEARCH_ERROR.search(out)
             if m:
-                err = read_text(scratch / "selection" / "out" / f"log_{m.group(1)}.txt")
+                # read without following a link the author's code may have left in the scratch
+                err = read_text(under(scratch, f"selection/out/log_{m.group(1)}.txt"))
     except InputError:
         return {"attribution": "unknown", "exception": "none"}
     return classify_traceback(err, scratch_root, pinned)

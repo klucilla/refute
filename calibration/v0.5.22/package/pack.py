@@ -3,6 +3,9 @@
     python3 -I pack.py build PACKAGE_DIR OUT_DIR   -> OUT_DIR/package.tar, OUT_DIR/commitment.txt
     python3 -I pack.py seal OUT_DIR PUBKEY FINGERPRINT GNUPGHOME
         -> OUT_DIR/package.tar.gpg, OUT_DIR/hashes.txt; the plaintext tar is deleted
+    python3 -I pack.py verify OUTER_TAR COMMITMENT
+        -> after the embargo, on the maintainer's machine: prints "pack-verify: pass" or
+           "pack-verify: fail" and exits 0 or 3
 
 ``build``: the scanned files go into an inner tar with sorted names, mtime 0, owner 0 and mode
 0644. A 32-byte salt is drawn; the commitment is SHA-256(salt || inner tar). The outer tar holds
@@ -136,6 +139,13 @@ def main(argv: list[str]) -> int:
     if argv[:1] == ["seal"] and len(argv) == 5:
         seal(Path(argv[1]), Path(argv[2]), argv[3], Path(argv[4]))
         return 0
+    if argv[:1] == ["verify"] and len(argv) == 3:
+        try:
+            ok = verify(Path(argv[1]), argv[2].strip().lower())
+        except (OSError, KeyError, ValueError, AttributeError, tarfile.TarError):
+            ok = False
+        print("pack-verify: pass" if ok else "pack-verify: fail")
+        return 0 if ok else 3
     return 2
 
 

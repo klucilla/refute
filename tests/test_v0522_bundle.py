@@ -11,10 +11,13 @@ import hashlib
 import importlib
 import io
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
 import tarfile
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -23,6 +26,29 @@ ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT / "calibration" / "v0.5.22"
 COMPARE = BUNDLE / "compare"
 PACKAGE = BUNDLE / "package"
+STEPS = [
+    "fetch bundle",
+    "gate",
+    "pull image",
+    "fetch inputs",
+    "install",
+    "author commands",
+    "seed diagnostic",
+    "compare",
+    "package",
+    "upload",
+]
+
+
+def can_symlink(tmp_path: Path) -> bool:
+    try:
+        os.symlink(tmp_path / "target", tmp_path / "probe-link")
+    except (OSError, NotImplementedError):
+        return False
+    (tmp_path / "probe-link").unlink()
+    return True
+
+
 NAMES = (
     "common",
     "c1",
@@ -39,6 +65,7 @@ NAMES = (
     "b3_check",
     "c4_patch",
     "host",
+    "run_identity",
 )
 
 
@@ -137,7 +164,7 @@ def test_c2_comparison_tolerances(mods):
     c2 = mods["c2"]
     t = c2.Tally()
     c2.compare_csv([["a", "x"], ["1", "0.1234567"]], [["a", "x"], ["1", "0.12345670001"]], t)
-    assert t.outside == 0 and t.compared == 2
+    assert t.outside == 0 and t.compared == 3  # the row count and two cells
     t = c2.Tally()
     c2.compare_csv([["a"], ["2"]], [["a"], ["3"]], t)
     assert t.outside == 1 and t.first == [[1, 0, 0]]
@@ -155,6 +182,38 @@ def test_c2_comparison_tolerances(mods):
     assert t.outside == 1
 
 
+def test_c2_integers_are_exact_and_empty_files_agree(mods):
+    c2, common = mods["c2"], mods["common"]
+    # an integer token equals only an integer token of the same value
+    assert not common.scalar_equal("5", "5.0") and not common.scalar_equal("5.0", "5")
+    assert common.scalar_equal("5", "5") and common.scalar_equal("0.30000001", "0.3")
+    for new, ref in (("n 5.0\n", "n 5\n"), ("n 5\n", "n 5.0\n")):
+        t = c2.Tally()
+        c2.compare_text(new, ref, t)
+        assert t.outside == 1
+    t = c2.Tally()
+    c2.compare_csv([["k"], ["5"]], [["k"], ["5.0"]], t)
+    assert t.outside == 1
+    # JSON: an integer needs an integer, a float needs a float
+    for new, ref in ((1.0, 1), (1, 1.0), (True, 1)):
+        t = c2.Tally()
+        c2.compare_json({"v": new}, {"v": ref}, t, [])
+        assert t.outside == 1, (new, ref)
+    # empty matches empty, with one counted unit, so the item has coverage and passes
+    t = c2.Tally()
+    c2.compare_text("", "", t)
+    assert (t.compared, t.outside) == (1, 0)
+    t = c2.Tally()
+    c2.compare_csv([], [], t)
+    assert (t.compared, t.outside) == (1, 0)
+    t = c2.Tally()
+    c2.compare_json({}, {}, t, [])
+    assert (t.compared, t.outside) == (1, 0)
+    t = c2.Tally()
+    c2.compare_text("", "x\n", t)
+    assert t.outside == 1
+
+
 def _inventory(tmp_path, rows):
     p = tmp_path / "inv.csv"
     with open(p, "w", newline="", encoding="utf-8") as f:
@@ -166,13 +225,14 @@ def _inventory(tmp_path, rows):
 
 def test_c2_counts_only_regenerated_files(mods, tmp_path):
     c2 = mods["c2"]
-    ref, scr = tmp_path / "ref", tmp_path / "scr"
+    ref, scr = tmp_path / "ref", tmp_path / "regen"
     for root in (ref, scr):
         write(root / "out/a.csv", "k,v\n1,2.5\n")
         write(root / "out/SUMS", "abc\n")
     write(ref / "out/b.json", "{}")
     write(ref / "out/c.txt", "x\n")
     write(scr / "out/x.txt", "y\n")  # regenerated, but the reference lacks it
+    write(scr / "out/b.json", "{}")  # a copy exists, but the host recorded it absent at exit
     inv = _inventory(
         tmp_path,
         [
@@ -184,9 +244,10 @@ def test_c2_counts_only_regenerated_files(mods, tmp_path):
         ],
     )
     vol = write(tmp_path / "vol.csv", "path,rule,reason\nout/SUMS,whole,hashes\n")
+    regular = {"out/a.csv": "regular", "out/SUMS": "regular", "out/x.txt": "regular"}
     cmds = [
-        {"index": 0, "skipped": False, "exit_code": 0},
-        {"index": 1, "skipped": False, "exit_code": 2},
+        {"index": 0, "skipped": False, "exit_code": 0, "outputs": regular},
+        {"index": 1, "skipped": False, "exit_code": 2, "outputs": {"out/c.txt": "absent"}},
     ]
     items = {i["path"]: i for i in c2.run(inv, vol, cmds, scr, ref)["items"]}
     assert items["out/a.csv"]["status"] == "pass"
@@ -194,6 +255,11 @@ def test_c2_counts_only_regenerated_files(mods, tmp_path):
     assert items["out/b.json"]["status"] == "absent"
     assert items["out/c.txt"]["status"] == "absent_after_error"
     assert items["out/x.txt"]["status"] == "reference_missing"
+    # a path that was a link or a special file when its command exited never counts
+    cmds[0]["outputs"] = {**regular, "out/a.csv": "not_regular"}
+    items = {i["path"]: i for i in c2.run(inv, vol, cmds, scr, ref)["items"]}
+    assert items["out/a.csv"]["status"] == "absent"
+    assert items["out/a.csv"]["error_class"] == "not_regular"
 
 
 def test_c2_real_inventory_and_commands_agree():
@@ -294,13 +360,31 @@ def test_attribution(mods, tmp_path):
 
 def test_verdict_precedence(mods):
     v = mods["verdict"]
-    assert v.decide(["pass", "pass"], False, False)["verdict"] == "REPRODUCED"
-    assert v.decide(["pass", "fail"], False, False)["verdict"] == "NOT_REPRODUCED"
-    assert v.decide(["pass", "absent"], False, False)["verdict"] == "NOT_REPRODUCED"
-    assert v.decide(["pass", "not_run"], False, False)["verdict"] == "INCONCLUSIVE"
-    assert v.decide(["fail"], False, True)["verdict"] == "INCONCLUSIVE"
-    assert v.decide(["fail"], True, True)["verdict"] == "NOT_REPRODUCIBLE"
-    assert v.decide([], False, False)["verdict"] == "INCONCLUSIVE"
+    assert v.decide(["pass", "pass"], False, False, 2)["verdict"] == "REPRODUCED"
+    assert v.decide(["pass", "fail"], False, False, 2)["verdict"] == "NOT_REPRODUCED"
+    assert v.decide(["pass", "absent"], False, False, 2)["verdict"] == "NOT_REPRODUCED"
+    assert v.decide(["pass", "not_run"], False, False, 2)["verdict"] == "INCONCLUSIVE"
+    assert v.decide(["fail"], False, True, 1)["verdict"] == "INCONCLUSIVE"
+    assert v.decide(["fail"], True, True, 1)["verdict"] == "NOT_REPRODUCIBLE"
+    assert v.decide([], False, False, 0)["verdict"] == "INCONCLUSIVE"
+    # the expected coverage is frozen: fewer units than expected is never a full coverage
+    out = v.decide(["pass"], False, False, 54)
+    assert (out["verdict"], out["expected"], out["completed"]) == ("INCONCLUSIVE", 54, 1)
+
+
+def test_claim_verdicts_report_frozen_coverage_and_never_blame_the_install(mods):
+    v = mods["verdict"]
+    expected = {"C1": 54, "C2": 56, "C3": 6}
+    out = v.claim_verdicts(None, None, None, {}, {}, {}, {"C1": "x"}, expected)
+    assert {k: (o["verdict"], o["expected"], o["completed"]) for k, o in out.items()} == {
+        "C1": ("INCONCLUSIVE", 54, 0),
+        "C2": ("INCONCLUSIVE", 56, 0),
+        "C3": ("INCONCLUSIVE", 6, 0),
+    }
+    c2 = {"items": [{"command": 0, "status": "not_run"}] * 56}
+    c3 = {"units": [{"unit": f"u{i}", "status": "not_run"} for i in range(6)]}
+    out = v.claim_verdicts(None, c2, c3, {}, {"status": "failed"}, {}, {}, expected)
+    assert out["C2"]["verdict"] == out["C3"]["verdict"] == "INCONCLUSIVE"
 
 
 # ------------------------------------------------------------------ C4
@@ -379,6 +463,11 @@ def test_status_printer(mods):
     ):
         assert not s.valid(bad)
     assert all(not s.FORBIDDEN.search(w) for w in s.WORDS)
+    # every evidence line of the synthetic cases is a line the writer accepts
+    expected = json.loads((BUNDLE / "synthetic/expected.json").read_text("utf-8"))
+    for lines in expected["evidence"].values():
+        for line in lines:
+            assert s.valid(line.split()), line
 
 
 def _valid_results(folder: Path):
@@ -408,7 +497,7 @@ def _valid_results(folder: Path):
         "c4.json": {"diagnostic": "C4", "status": "not_run", "seeds": []},
         "c5.json": {"diagnostic": "C5", "status": "not_assessed_artifact_missing"},
         "attribution.json": {"0": {"attribution": "none", "exception": "none"}},
-        "integrity.json": {"C1": {"checked": 1, "total": 1, "pin_failures": 0}},
+        "integrity.json": {"C1": {"checked": 1, "total": 2, "pin_failures": 0, "unlisted": 1}},
         "verdicts.json": {
             "verdicts": {
                 "C1": {
@@ -445,9 +534,12 @@ def _valid_results(folder: Path):
             },
             "commands": [{"index": 0, "skipped": False, "exit_code": 0}],
             "c4_runs": 0,
+            "c4_refused": False,
             "reference_files": 3,
-            "zenodo": {"files": 0, "md5_ok": 0},
-            "archive_v1": {"equal": 0, "differing": 0, "missing": 0},
+            "zenodo": {"files": 0, "md5_ok": 0, "sha256": []},
+            "archive_v1": {"verified": False, "equal": 0, "differing": 0, "missing": 0},
+            "bytes": {"author_tree": 10, "zenodo": 0, "wheels": 0, "image": 0},
+            "disk_peak": 0,
         },
         "status.json": {"lines": [["gate-done"]]},
     }
@@ -489,6 +581,25 @@ def test_scan_rejects_data_outside_the_schema(mods, tmp_path, mutate):
         mods["scan"].scan_dir(tmp_path)
 
 
+def test_scan_cli_codes_are_the_evidence_of_the_synthetic_cases(mods, tmp_path):
+    scan = mods["scan"]
+    expected = json.loads((BUNDLE / "synthetic/expected.json").read_text("utf-8"))
+    assert (
+        f"scan-refused {10 + scan.REASON_CODES.index('unknown_file')}"
+        in (expected["evidence"]["syn-raw"])
+    )
+    assert (
+        f"scan-refused {10 + scan.REASON_CODES.index('unknown_key')}"
+        in (expected["evidence"]["syn-row"])
+    )
+    files = _valid_results(tmp_path)
+    assert scan.main([str(tmp_path)]) == 0
+    files["c2.json"]["items"][0]["row"] = [1.5]
+    write(tmp_path / "c2.json", json.dumps(files["c2.json"]))
+    assert scan.main([str(tmp_path)]) == 28
+    assert len({10 + i for i in range(len(scan.REASON_CODES))}) == len(scan.REASON_CODES)
+
+
 def test_scan_rejects_extra_and_large_files(mods, tmp_path):
     scan = mods["scan"]
     _valid_results(tmp_path)
@@ -518,6 +629,8 @@ def test_pack_is_deterministic_padded_and_committed(mods, tmp_path):
         inner = tarfile.open(fileobj=io.BytesIO(tar.extractfile("inner.tar").read()))
         assert inner.getnames() == sorted(inner.getnames())
         assert {m.mtime for m in inner.getmembers()} == {0}
+    assert pack.main(["verify", str(tmp_path / "a/package.tar"), c_a]) == 0
+    assert pack.main(["verify", str(tmp_path / "a/package.tar"), "0" * 64]) == 3
     c_c = pack.build(tmp_path / "res", _mk(tmp_path / "c"))
     assert c_c != c_a and len((tmp_path / "c/package.tar").read_bytes()) == pack.PAD_BYTES
     write(tmp_path / "big/c1.json", "x" * (pack.PAD_BYTES + 1))
@@ -544,27 +657,35 @@ def test_primary_fingerprint(mods):
 # ------------------------------------------------------------------ gate on the bundle
 
 
-def _bundle(tmp_path: Path, bc) -> tuple[Path, str]:
-    b = tmp_path / "b"
+def _bundle(tmp_path: Path, bc, skip: str = "") -> tuple[Path, str, Path]:
+    code = tmp_path / "code"
+    write(code / "src/refute/__init__.py", "x = 1\r\n")
+    write(code / "pyproject.toml", "[project]\n")
+    write(code / "uv.lock", "version = 1\n")
+    b = code / "calibration/v0.5.22"
     for name in bc.FROZEN_TOP:
         write(b / name, f"{name}\r\n")
     write(b / "compare/run.py", "print()\n")
     atts = []
     for p in sorted(b.rglob("*")):
-        if p.is_file():
-            rel = p.relative_to(b).as_posix()
+        rel = p.relative_to(b).as_posix()
+        if p.is_file() and rel != skip:
             atts.append(
                 {"path": rel, "role": "x", "sha256": bc.sha256_text_normalized(p.read_bytes())}
             )
-    raw = json.dumps({"attachments": atts}).encode()
+    lock = {
+        "attachments": atts,
+        "code": {"algorithm": "refute-code-1", "sha256": bc.code_hash(code), "files": 3},
+    }
+    raw = json.dumps(lock).encode()
     (b / "claim.lock.json").write_bytes(raw)
-    return b, hashlib.sha256(raw).hexdigest()
+    return b, hashlib.sha256(raw).hexdigest(), code
 
 
 def test_bundle_check(mods, tmp_path):
     bc = mods["bundle_check"]
-    b, lock = _bundle(tmp_path, bc)
-    assert bc.check(b, lock) is None
+    b, lock, _code = _bundle(tmp_path, bc)
+    assert bc.check(b, lock) is None  # the code root is the checkout that holds the bundle
     assert bc.check(b, "0" * 64) == "lock_hash"
     (b / "compare/run.py").write_text("print(1)\n")
     assert bc.check(b, lock) == "attachment_hash"
@@ -575,6 +696,41 @@ def test_bundle_check(mods, tmp_path):
     assert bc.check(b, lock) is None
     write(b / "compare/__pycache__/run.cpython-312.pyc", "x")
     assert bc.check(b, lock) == "unlocked_file"
+    (b / "compare/__pycache__/run.cpython-312.pyc").unlink()
+    (b / "compare/__pycache__").rmdir()
+    # the claim itself is an attachment: changed or missing, the gate refuses
+    (b / "claim.yaml").write_text("id: other\n")
+    assert bc.check(b, lock) == "attachment_hash"
+    (b / "claim.yaml").unlink()
+    assert bc.check(b, lock) == "attachment_absent"
+    (b / "claim.lock.json").unlink()
+    assert bc.check(b, lock) == "lock_absent"
+
+
+def test_bundle_check_requires_the_claim_and_the_locked_code(mods, tmp_path):
+    bc = mods["bundle_check"]
+    b, lock, code = _bundle(tmp_path / "x", bc, skip="claim.yaml")
+    assert bc.check(b, lock) == "missing_frozen"
+    b, lock, code = _bundle(tmp_path / "y", bc)
+    write(code / "src/refute/core.py", "y = 2\n")  # Refute's code changed after the lock
+    assert bc.check(b, lock) == "code_hash"
+    (code / "src/refute/core.py").unlink()
+    write(code / "src/refute/__pycache__/x.cpython-312.pyc", "z")  # excluded, as in refute
+    assert bc.check(b, lock) is None
+    raw = json.loads((b / "claim.lock.json").read_bytes())
+    raw["code"]["algorithm"] = "other"
+    data = json.dumps(raw).encode()
+    (b / "claim.lock.json").write_bytes(data)
+    assert bc.check(b, hashlib.sha256(data).hexdigest()) == "lock_format"
+    assert {"claim.yaml", "gen_claim.py", "replicate-pack.diff"} <= set(bc.FROZEN_TOP)
+    assert bc.REASONS["attachment_hash"] == 26 and bc.REASONS["code_hash"] == 29
+
+
+def test_bundle_check_code_hash_is_refutes(mods):
+    """The stdlib copy of the code hash equals refute.core.codehash on this checkout."""
+    from refute.core.codehash import compute_code_hash
+
+    assert mods["bundle_check"].code_hash(ROOT) == compute_code_hash(ROOT).sha256
 
 
 def test_real_bundle_frozen_files_exist(mods):
@@ -586,37 +742,51 @@ def test_real_bundle_frozen_files_exist(mods):
 # ------------------------------------------------------------------ the check before (b3)
 
 
+HEAD = "c" * 40
+STAMP = "replicate\tstep\t2026-12-10T00:00:00.0000000Z "
+
+
 def _runs(expected: dict, commit: str, blob: str) -> dict:
     runs = []
-    steps = [{"name": n, "conclusion": "success"} for n in ("fetch bundle", "gate", "upload")]
+    ident = {
+        "refute_commit": commit,
+        "workflow_blob": blob,
+        "head_sha": HEAD,
+        "workflow_path": ".github/workflows/replicate.yml",
+        "event": "workflow_dispatch",
+        "summary_lines": [],
+        "token_permissions": [],
+    }
+    setup = {"name": "Set up job", "conclusion": "success"}
     for case in expected["fail_closed"]:
+        k = STEPS.index(expected["fail_step"][case])
+        concl = ["success"] * k + ["failure"] + ["skipped"] * (len(STEPS) - k - 1)
         runs.append(
             {
+                **ident,
                 "case": case,
-                "refute_commit": commit,
-                "workflow_blob": blob,
                 "conclusion": "failure",
-                "steps": [
-                    {"name": "fetch bundle", "conclusion": "success"},
-                    {"name": expected["fail_step"][case], "conclusion": "failure"},
-                ],
+                "steps": [setup]
+                + [{"name": n, "conclusion": c} for n, c in zip(STEPS, concl, strict=True)],
                 "artifacts": [],
-                "log_lines": ["gate"],
-                "token_permissions": [],
+                "log_lines": [STAMP + "gate-done"]
+                + [STAMP + e for e in expected["evidence"][case]],
             }
         )
     for case, verdicts in expected["valid"].items():
         runs.append(
             {
+                **ident,
                 "case": case,
-                "refute_commit": commit,
-                "workflow_blob": blob,
                 "conclusion": "success",
-                "steps": steps,
+                "steps": [setup] + [{"name": n, "conclusion": "success"} for n in STEPS],
                 "artifacts": [{"name": "sealed", "size_in_bytes": 16778000}],
                 "verdicts": verdicts,
-                "log_lines": ["gate-done"],
-                "token_permissions": [],
+                "log_lines": [
+                    STAMP + "gate-done",
+                    STAMP + "scan-step-done",
+                    STAMP + "upload-ready",
+                ],
                 "provenance": {
                     "probes": {"author": 1, "comparator": 1},
                     "preflight": {"bash": True, "nice": True, "shasum": True, "python": True},
@@ -628,7 +798,7 @@ def _runs(expected: dict, commit: str, blob: str) -> dict:
                 },
             }
         )
-    return {"refute_commit": commit, "workflow_blob": blob, "runs": runs}
+    return {"refute_commit": commit, "workflow_blob": blob, "run_repo_head": HEAD, "runs": runs}
 
 
 def test_b3_check(mods):
@@ -650,13 +820,101 @@ def test_b3_check(mods):
     assert b3.check(r, expected, commit, blob).startswith("probes")
     assert b3.check(_runs(expected, commit, blob), expected, commit, "c" * 40) == "pins"
     r = _runs(expected, commit, blob)
-    r["runs"][0]["steps"][1]["name"] = "install"  # failed, but not where it must
+    steps = r["runs"][0]["steps"]  # syn-tamper fails at "gate"; make "install" fail instead
+    steps[2]["conclusion"], steps[5]["conclusion"] = "success", "failure"
     assert b3.check(r, expected, commit, blob).startswith("fail_step")
     r = _runs(expected, commit, blob)
     r["runs"][-1]["token_permissions"] = ["Contents: read"]
     assert b3.check(r, expected, commit, blob).startswith("token")
+
+
+@pytest.mark.parametrize(
+    ("mutate", "reason"),
+    [
+        # a fail-closed case without its own evidence line (it failed for another reason)
+        (lambda r: r["runs"][0]["log_lines"].pop(), "evidence"),
+        # syn-print: the planted count must be in the real log
+        (lambda r: _case(r, "syn-print")["log_lines"].pop(), "evidence"),
+        # syn-raw: the fixture must have been in place before the scan refused
+        (lambda r: _case(r, "syn-raw")["log_lines"].remove(STAMP + "taint-done"), "evidence"),
+        # a scan that passed in a tainted case
+        (
+            lambda r: _case(r, "syn-row")["log_lines"].append(STAMP + "scan-step-done"),
+            "scan_passed",
+        ),
+        # a fail-closed case that reached the upload
+        (
+            lambda r: _case(r, "syn-tamper")["log_lines"].append(STAMP + "upload-ready"),
+            "upload_ready",
+        ),
+        # an empty log is no evidence
+        (lambda r: _case(r, "syn-valid-a").update(log_lines=[]), "log"),
+        # no summary collected
+        (lambda r: _case(r, "syn-valid-b").pop("summary_lines"), "summary"),
+        # a planted string in the summary
+        (lambda r: _case(r, "syn-valid-b")["summary_lines"].append("REPRODUCED"), "planted"),
+        # two missing sizes must not compare equal
+        (
+            lambda r: [_case(r, c)["artifacts"][0].pop("size_in_bytes") for c in r["valid"]],
+            "artifact_size",
+        ),
+        # a step missing from the job
+        (lambda r: _case(r, "syn-valid-a")["steps"].pop(), "step_names"),
+        # a run from another commit of the run repository, or not dispatched
+        (lambda r: _case(r, "syn-badkey").update(head_sha="d" * 40), "run_identity"),
+        (lambda r: _case(r, "syn-badkey").update(event="push"), "run_identity"),
+        (lambda r: r.update(run_repo_head="x"), "identity"),
+        # a valid case without the scan's pass
+        (lambda r: _case(r, "syn-valid-a")["log_lines"].pop(1), "evidence"),
+    ],
+)
+def test_b3_check_requires_the_evidence(mods, mutate, reason):
+    b3 = mods["b3_check"]
+    expected = json.loads((BUNDLE / "synthetic/expected.json").read_text("utf-8"))
+    commit, blob = "a" * 40, "b" * 40
+    r = _runs(expected, commit, blob)
+    r["valid"] = list(expected["valid"])
+    mutate(r)
+    r.pop("valid")
+    assert b3.check(r, expected, commit, blob).split(":")[0] == reason
+
+
+def test_bundle_text_has_no_control_bytes_and_the_gate_code_compiles():
+    for p in sorted(BUNDLE.rglob("*")):
+        if p.is_file() and p.suffix in {".py", ".yml", ".json", ".csv", ".yaml", ".txt", ".diff"}:
+            data = p.read_bytes()
+            assert not [x for x in data if x < 32 and x not in (9, 10)], p
+    text = (BUNDLE / "workflow/replicate.yml").read_text("utf-8")
+    m = re.search(r"<<'PY' \|\| gate_fail \$\?\n(.*?)\n\s*PY\n", text, flags=re.S)
+    assert m is not None
+    compile(textwrap.dedent(m.group(1)), "gate", "exec")
+
+
+def _case(r: dict, case: str) -> dict:
+    return next(x for x in r["runs"] if x["case"] == case)
+
+
+def test_expected_steps_and_evidence_match_the_workflow(mods):
+    expected = json.loads((BUNDLE / "synthetic/expected.json").read_text("utf-8"))
+    text = (BUNDLE / "workflow/replicate.yml").read_text("utf-8")
+    assert re.findall(r"^      - name: (.+)$", text, flags=re.M) == expected["steps"] == STEPS
+    assert set(expected["evidence"]) == set(expected["fail_closed"])
+    bc, scan = mods["bundle_check"], mods["scan"]
+    codes = {
+        "syn-tamper": bc.REASONS["attachment_hash"],
+        "syn-nolock": 11,
+        "syn-badlock": 12,
+        "syn-badkey": 33,
+    }
+    for case, code in codes.items():
+        assert expected["evidence"][case] == [f"gate-refused {code}"]
+    for snippet in ("sys.exit(11)", "sys.exit(12)", "gate_fail 33", "gate_fail $?"):
+        assert snippet in text
+    assert expected["evidence"]["syn-print"] == [f"planted-refused {2 * len(expected['planted'])}"]
+    assert expected["evidence"]["syn-raw"][0] == expected["evidence"]["syn-row"][0] == "taint-done"
+    assert scan.REASON_CODES  # the scan codes are pinned in the scan CLI test
     data = b"name: x\r\n"
-    assert b3.git_blob_id(data) == hashlib.sha1(b"blob 8\0name: x\n").hexdigest()
+    assert mods["b3_check"].git_blob_id(data) == hashlib.sha1(b"blob 8\0name: x\n").hexdigest()
 
 
 # ------------------------------------------------------------------ end to end, synthetic
@@ -687,8 +945,8 @@ def _simulate(mods, tmp_path: Path, variant: str) -> dict:
             "author_commit_ok": True,
             "fetched": True,
             "reference_files": 12,
-            "zenodo": {"files": 0, "md5_ok": 0},
-            "archive_v1": {"equal": 0, "differing": 0, "missing": 0},
+            "zenodo": {"files": 0, "md5_ok": 0, "sha256": []},
+            "archive_v1": {"verified": False, "equal": 0, "differing": 0, "missing": 0},
         },
     )
     host.save(
@@ -724,6 +982,12 @@ def _simulate(mods, tmp_path: Path, variant: str) -> dict:
     write(meta / "cmd_0.out", "done\n")
     write(meta / "cmd_0.err", "")
     write(meta / "cmd_1.err", err)
+    # the host's copy of each path of E, taken when its own command exited
+    regen = work / "regen"
+    regen.mkdir()
+    outputs = {0: {}, 1: {}}
+    for r in inv:
+        outputs[int(r["command"])][r["path"]] = host.snapshot(scr, r["path"], regen)
     commands = [
         {
             "index": 0,
@@ -733,6 +997,7 @@ def _simulate(mods, tmp_path: Path, variant: str) -> dict:
             "label": "bash run_all.sh",
             "stdout_file": "cmd_0.out",
             "stderr_file": "cmd_0.err",
+            "outputs": outputs[0],
         },
         {
             "index": 1,
@@ -741,6 +1006,7 @@ def _simulate(mods, tmp_path: Path, variant: str) -> dict:
             "cwd": "check",
             "label": "python probe.py",
             "stderr_file": "cmd_1.err",
+            "outputs": outputs[1],
         },
     ]
     host.save(
@@ -777,6 +1043,8 @@ def _simulate(mods, tmp_path: Path, variant: str) -> dict:
             str(ref),
             "--scratch",
             str(scr),
+            "--regen",
+            str(regen),
             "--meta",
             str(meta),
             "--c4",
@@ -789,7 +1057,7 @@ def _simulate(mods, tmp_path: Path, variant: str) -> dict:
         cwd=tmp_path,
     ).returncode
     assert code == 0
-    host.complete_results(results)
+    host.complete_results(results, host.expected_units(cfg))
     host.save(
         work,
         "compare.json",
@@ -824,6 +1092,137 @@ def test_tainted_results_are_refused_by_the_scan(mods, tmp_path, case):
     assert mods["host"].taint(case, tmp_path / "w") == 0
     with pytest.raises(mods["scan"].ScanError):
         mods["scan"].scan_dir(tmp_path / "w" / "results")
+    # the code the workflow logs is the one the check before (b3) expects
+    expected = json.loads((BUNDLE / "synthetic/expected.json").read_text("utf-8"))
+    code = mods["scan"].main([str(tmp_path / "w" / "results")])
+    assert f"scan-refused {code}" in expected["evidence"][case]
+
+
+def test_partial_output_affects_only_its_claims(mods, tmp_path):
+    host = mods["host"]
+    _simulate(mods, tmp_path, "valid-a")
+    results = tmp_path / "w" / "results"
+    for name in ("provenance.json", "status.json"):
+        (results / name).unlink()
+    (results / "c3.json").write_text("{not json", encoding="utf-8")
+    write(results / "stray.csv", "ra,dec\n1,2\n")  # never deleted: the scan must see it
+    host.complete_results(results, {"C1": 4, "C2": 5, "C3": 6})
+    doc = json.loads((results / "verdicts.json").read_text("utf-8"))
+    assert doc["verdicts"]["C3"]["verdict"] == "INCONCLUSIVE"
+    assert doc["verdicts"]["C3"]["expected"] == 6
+    assert doc["verdicts"]["C1"]["verdict"] == doc["verdicts"]["C2"]["verdict"] == "REPRODUCED"
+    assert doc["comparator_errors"]["partial"] == "c3.json"
+    assert (results / "stray.csv").is_file()
+    # a missing C4 file changes no verdict
+    (results / "c4.json").unlink()
+    host.complete_results(results, {"C1": 4, "C2": 5, "C3": 6})
+    doc = json.loads((results / "verdicts.json").read_text("utf-8"))
+    assert doc["verdicts"]["C1"]["verdict"] == "REPRODUCED"
+    # no verdicts at all: every claim is INCONCLUSIVE with its frozen coverage
+    (results / "verdicts.json").unlink()
+    host.complete_results(results, {"C1": 4, "C2": 5, "C3": 6})
+    doc = json.loads((results / "verdicts.json").read_text("utf-8"))
+    assert {k: (v["verdict"], v["expected"]) for k, v in doc["verdicts"].items()} == {
+        "C1": ("INCONCLUSIVE", 4),
+        "C2": ("INCONCLUSIVE", 5),
+        "C3": ("INCONCLUSIVE", 6),
+    }
+
+
+# ------------------------------------------------------------------ the scratch boundary
+
+
+def test_host_paths_refuse_links_and_special_files(mods, tmp_path):
+    host, common = mods["host"], mods["common"]
+    if not can_symlink(tmp_path):
+        pytest.skip("symbolic links are not available to this user")
+    scr, regen, outside = tmp_path / "scr", tmp_path / "regen", tmp_path / "outside"
+    write(outside / "secret.txt", "host file\n")
+    write(scr / "out/a.txt", "a\n")
+    os.symlink(outside, scr / "linkdir")
+    os.symlink(outside / "secret.txt", scr / "out/b.txt")
+    # the deletion before a command never follows a link to its target
+    with pytest.raises(host.UnsafePathError):
+        host.remove_leaf(scr, "linkdir/secret.txt")
+    host.remove_leaf(scr, "out/b.txt")  # the link itself is removed, its target stays
+    assert (outside / "secret.txt").is_file() and not os.path.lexists(scr / "out/b.txt")
+    # a captured standard output is never written through a link
+    src = write(tmp_path / "meta/cmd_0.out", "printed\n")
+    with pytest.raises(host.UnsafePathError):
+        host.install_file(scr, "linkdir/secret.txt", src)
+    assert (outside / "secret.txt").read_text() == "host file\n"
+    host.install_file(scr, "out/new/p.txt", src)
+    assert (scr / "out/new/p.txt").read_text() == "printed\n"
+    os.symlink(outside / "secret.txt", scr / "out/c.txt")
+    host.install_file(scr, "out/c.txt", src)  # replaces the link, never writes its target
+    assert (outside / "secret.txt").read_text() == "host file\n"
+    assert not (scr / "out/c.txt").is_symlink()
+    # the copy at a command's exit records a link as not regular and copies nothing
+    os.symlink(outside / "secret.txt", scr / "out/d.txt")
+    assert host.snapshot(scr, "out/d.txt", regen) == "not_regular"
+    assert host.snapshot(scr, "linkdir/secret.txt", regen) == "not_regular"
+    assert host.snapshot(scr, "out/absent.txt", regen) == "absent"
+    assert host.snapshot(scr, "out/a.txt", regen) == "regular"
+    assert sorted(p.name for p in regen.rglob("*") if p.is_file()) == ["a.txt"]
+    # a tree with a link is never copied for C4, nor taken as the pinned tree
+    assert not host.regular_tree(scr) and host.regular_tree(scr / "out/new")
+    # the comparator's reader of author-written trees refuses links too
+    with pytest.raises(common.InputError):
+        common.under(scr, "linkdir/secret.txt")
+    with pytest.raises(common.InputError):
+        common.read_bytes(scr / "out/d.txt")
+    assert common.under(scr, "out/a.txt").read_text() == "a\n"
+    with pytest.raises(common.InputError):
+        common.under(scr, "../outside/secret.txt")
+
+
+def test_c4_patch_refuses_a_link(mods, tmp_path):
+    if not can_symlink(tmp_path):
+        pytest.skip("symbolic links are not available to this user")
+    p = mods["c4_patch"]
+    if not getattr(os, "O_NOFOLLOW", 0):
+        pytest.skip("O_NOFOLLOW is a POSIX flag; the runner is Linux")
+    target = write(tmp_path / "outside.py", "x\n")
+    sel = tmp_path / "sel"
+    sel.mkdir()
+    for name in p.TARGETS:
+        os.symlink(target, sel / name)
+    with pytest.raises(OSError):
+        p.apply(sel, 99)
+    assert target.read_text() == "x\n"
+
+
+# ------------------------------------------------------------------ the run repository's identity
+
+
+def _git(*args, cwd):
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True)
+
+
+def test_run_identity(mods, tmp_path):
+    ri = mods["run_identity"]
+    wf = BUNDLE / "workflow/replicate.yml"
+    repo = tmp_path / "run"
+    (repo / ".github/workflows").mkdir(parents=True)
+    (repo / ".github/workflows/replicate.yml").write_bytes(wf.read_bytes().replace(b"\r\n", b"\n"))
+    _git("init", "-q", cwd=repo)
+    _git("-c", "core.autocrlf=false", "add", "-A", cwd=repo)
+    env = ("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false")
+    _git(*env, "commit", "-q", "-m", "w", cwd=repo)
+    head = _git("rev-parse", "HEAD", cwd=repo).stdout.strip()
+    assert ri.check(repo, head, wf)[0] is None
+    write(repo / "README.md", "x\n")
+    _git("add", "-A", cwd=repo)
+    _git(*env, "commit", "-q", "-m", "r", cwd=repo)
+    head2 = _git("rev-parse", "HEAD", cwd=repo).stdout.strip()
+    assert ri.check(repo, head2, wf)[0] == "tree"
+    (repo / "README.md").unlink()
+    write(repo / ".github/workflows/replicate.yml", "name: other\n")
+    _git("add", "-A", cwd=repo)
+    _git(*env, "commit", "-q", "-m", "o", cwd=repo)
+    head3 = _git("rev-parse", "HEAD", cwd=repo).stdout.strip()
+    assert ri.check(repo, head3, wf)[0] == "blob"
+    assert ri.check(repo, "zz", wf)[0] == "head"
 
 
 def test_entry_points_run_isolated_without_bytecode(tmp_path):
@@ -844,10 +1243,18 @@ def test_entry_points_run_isolated_without_bytecode(tmp_path):
     assert py(st, "commands-step-done", "5448465052078103040").returncode == 3
     work = tmp_path / "w"
     work.mkdir()
-    assert py(bundle / "package" / "host.py", "plant", "syn-print", bundle, work).returncode == 3
+    r = py(bundle / "package" / "host.py", "plant", "syn-print", bundle, work)
+    assert r.returncode == 3
+    assert r.stdout.splitlines() == ["planted-refused 8"]  # what reaches the real log
+    planted = json.loads((bundle / "synthetic/expected.json").read_text("utf-8"))["planted"]
+    assert not any(s in r.stdout + r.stderr for s in planted)
     assert json.loads((work / "meta" / "plant.json").read_text("utf-8"))["refused"] == 8
     assert py(bundle / "package" / "host.py", "plant", "real", bundle, work).returncode == 2
-    assert py(bundle / "package" / "bundle_check.py", bundle, "0" * 64).returncode != 0
+    lock_absent = py(bundle / "package" / "bundle_check.py", bundle, "0" * 64)
+    assert (bundle / "claim.lock.json").is_file() or lock_absent.returncode == 21
+    assert lock_absent.returncode != 0
+    sc = py(bundle / "package" / "scan.py", tmp_path / "absent-dir")
+    assert sc.returncode == 98 and sc.stdout == ""
     res = tmp_path / "res"
     _valid_results(res)
     out = tmp_path / "out"
