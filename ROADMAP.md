@@ -88,10 +88,48 @@ how later work is done.
 
 ## Current phase
 
-**v0.5.21 The visual side of `refute demo`.** Open since 2026-12-06T11:35:07Z, the timestamp of
-the maintainer's approval
+**No phase is open.** v0.5.21 closed on 2026-12-09 (record below). The next phase is the one
+decided below; it opens only when the maintainer approves its charter.
+
+**0.5.20:** an engineering release outside a phase; there was no phase v0.5.20
+([docs/releases/v0.5.20-publication.md](docs/releases/v0.5.20-publication.md)).
+
+**Next phase, decided:** a `refute replicate` phase on the published claim on TYC 7188-1606-1
+([DIRECTION-2026-12-06](https://github.com/klucilla/refute/issues/218#issuecomment-7458339152),
+item 3), with the third-party code run on GitHub Actions in a separate public repository and a
+charter of three stops, at most 5 Codex rounds per lock, numeric tolerances fixed before the lock and
+the binding-decidability check only if `check1/` exists at the lock date
+([DECISIONS-2026-12-08](https://github.com/klucilla/refute/issues/218#issuecomment-7505499448),
+items 2 and 6); it opens only when the maintainer approves its charter.
+
+**Not changed:** Part B stays blocked: a close with declared limits does not satisfy a failed
+precondition (the v0.5.13 charter, section 2). **#224 is paused** (CLOSE-V0519, item 4,
+[#218, comment 7429470983](https://github.com/klucilla/refute/issues/218#issuecomment-7429470983)):
+after three correction rounds without success, under the advance rule. F1 stays off real data; no
+further round runs; reopening #224 needs a new charter with a change of
+approach, approved by the maintainer. This is not an infeasibility record: infeasibility was not
+shown. #224 stays open and unmet ([its comment](https://github.com/klucilla/refute/issues/224#issuecomment-7429542867)).
+The v0.5.14 charter draft on #224's follow-up was not approved and stays as a record
+([DIRECTION-2026-11-30](https://github.com/klucilla/refute/issues/218#issuecomment-7291090958),
+items 1 and 2).
+
+**Process diet 3:** the lanes are on hold and not in force
+([PD3-HOLD](https://github.com/klucilla/refute/issues/218#issuecomment-7311276904)); commit 3 was
+not made, and `scripts/lane.py`, its tests and the `lane` job report only. Limits:
+[docs/plans/process-diet-3-impl/limits.md](docs/plans/process-diet-3-impl/limits.md).
+
+### Previous phase record: v0.5.21 The visual side of `refute demo`
+
+**Closed on 2026-12-09: 'closed with declared limits (gate REFUTED: criterion 4 not met, no record of an outside run, END-V0521, item 1; criteria 1 to 3 met; G21-1 to G21-3 important and G21-4 minor, tracked in docs/backlog/v0.5.21-gate-findings.md)'**, by the maintainer's decision in
+[#218, comment 7550285032](https://github.com/klucilla/refute/issues/218#issuecomment-7550285032)
+(CLOSE-V0521, stored as
+[close-v0521-body.md](docs/validation/v0.5.21/close-v0521-body.md)), under the advance rule's
+amendment of 2026-11-21, case (c). It had opened on 2026-12-06T11:35:07Z
 ([#218, comment 7456706960](https://github.com/klucilla/refute/issues/218#issuecomment-7456706960),
-OPEN-V0521), which cites the charter's commit `47fed6635143244f0112348fc8562419e10d0510`.
+OPEN-V0521), citing the charter's commit `47fed6635143244f0112348fc8562419e10d0510`.
+- **The limits label:** the label above, literally. Every later result that uses this phase's work
+  carries it. This relaxes no target and changes no verdict. The demo runs `fast_plan_dict()`, not a
+  v0.5-line battery, so no earlier phase's label is carried (CLOSE-V0521, item 4).
 - **Charter:** [docs/plans/v0.5.21-charter.md](docs/plans/v0.5.21-charter.md), SHA-256
   `ce9d0196bd67f7a617093940aa4e269415513684b99c82958d010714c51c15d6`, 147 lines, approved as
   committed at that SHA (OPEN-V0521, item 1). Its status header still reads "Draft, not approved;
@@ -126,33 +164,53 @@ OPEN-V0521), which cites the charter's commit `47fed6635143244f0112348fc8562419e
   v0.5-line battery, and the charter's header carries no earlier phase's limits label.
 - **Run log:** [docs/validation/v0.5.21/run-log.jsonl](docs/validation/v0.5.21/run-log.jsonl);
   errata: [docs/validation/v0.5.21/errata.md](docs/validation/v0.5.21/errata.md).
+- **Report:** [docs/reports/v0.5.21-report.md](docs/reports/v0.5.21-report.md), approved as
+  committed at `92a64987157c5a1968e969d39d81e945f758cb8b` (CLOSE-V0521, item 1; SHA-256
+  `a9170488292e70641e89aaba61c03a9df01b7eff6fe58cde79b0595367cce8b7`), with the three corrections
+  of END-V0521, item 2
+  ([#218, comment 7549908715](https://github.com/klucilla/refute/issues/218#issuecomment-7549908715);
+  recorded in [report-correction-2026-12-09.md](docs/validation/v0.5.21/report-correction-2026-12-09.md)).
+  It is not edited after this.
+- **The result:** `refute demo` also writes a self-contained report page and a six-scene animation,
+  in English and Brazilian Portuguese, from one `run.json`, on synthetic data; the README section is
+  the one approved in PUBTEXT-V0521. Tested SHA `64cee073c881099ea458c89581a8ede56a80c5d7`
+  ([CI run 47661127822](https://github.com/klucilla/refute/actions/runs/47661127822), the full
+  matrix, all success).
+- **The gate:** one new read-only Codex conversation (`gpt-6.2-sol`, thread
+  `01a25aa3-dbfb-7e82-b737-e08fd1f3a58e`) on a clean clone of `92a64987`, after END-V0521 item 4's
+  `git diff --stat` check passed: `REFUTED`
+  ([docs/gates/v0.5.21-review.md](docs/gates/v0.5.21-review.md), with
+  [its record](docs/gates/v0.5.21-review-record.md) and an English translation). One critical
+  finding (criterion 4 itself, which stays not met; resuming it needs a new decision of the
+  maintainer), three important (G21-1 to G21-3) and one minor (G21-4), tracked in
+  [docs/backlog/v0.5.21-gate-findings.md](docs/backlog/v0.5.21-gate-findings.md), not in #59
+  (CLOSE-V0521, item 3).
+- **Exit criteria** (the charter, section 7):
+  - [x] 1. The report is self-contained and faithful: **met** at `64cee073` (the gate, criterion 1),
+    with the exception of limit L1, the reports' coverage units (STOPPT-V0521, item 4).
+  - [x] 2. The animation has the six scenes from the run: **met** at `64cee073` (the gate,
+    criterion 2).
+  - [x] 3. The demo still meets v0.5.15's acceptance: **met** at `64cee073` (the gate, criterion 3;
+    CI's ubuntu wall time 20.6 to 27.5 s).
+  - [ ] 4. An outsider ran it: **not met**, for missing evidence (END-V0521, item 1: no outside person
+    delivered the record with the required fields; an oral report is not proof; the gate,
+    criterion 4).
+- **Cost:**
+  - Codex: 8 of 8 budget rounds; outside the budget, the final reviews of blocks DX, DY, DZ and ED,
+    and the gate.
+  - Preparation: 8 of 8 agent blocks (DX to EE; the cap raised from 5 to 7 by CAP-V0521 and to 8 by
+    END-V0521, item 3).
+  - Machine: two logged demo runs, 68.7 CPU-s, 0 GB downloaded, peak disk 2,964,130 bytes in run 2
+    (run 1 not measured).
+- **Records:**
+  - `docs/validation/v0.5.21/`: the decisions stored byte for byte (OPEN, STOPA, STOPPT, PUBTEXT,
+    DIRECTION-2026-12-06, DECISIONS-2026-12-08, CAP, END, CLOSE), the Codex rounds and final
+    reviews (`codex-diff/`), the run log and errata, the report's correction of 2026-12-09;
+  - the cache archive of 2026-12-06
+    (`docs/maintenance/cache-archive-2026-12-06-dz/`, its
+    [manifest](docs/maintenance/cache-archive-2026-12-06-dz/manifest-dz.json)).
 
-**0.5.20:** an engineering release outside a phase; there was no phase v0.5.20
-([docs/releases/v0.5.20-publication.md](docs/releases/v0.5.20-publication.md)).
-
-**Next phase, decided:** a `refute replicate` phase on the published claim on TYC 7188-1606-1
-([DIRECTION-2026-12-06](https://github.com/klucilla/refute/issues/218#issuecomment-7458339152),
-item 3), with the third-party code run on GitHub Actions in a separate public repository and a
-charter of three stops, at most 5 Codex rounds per lock, numeric tolerances fixed before the lock and
-the binding-decidability check only if `check1/` exists at the lock date
-([DECISIONS-2026-12-08](https://github.com/klucilla/refute/issues/218#issuecomment-7505499448),
-items 2 and 6); it opens only when the maintainer approves its charter.
-
-**Not changed:** Part B stays blocked: a close with declared limits does not satisfy a failed
-precondition (the v0.5.13 charter, section 2). **#224 is paused** (CLOSE-V0519, item 4,
-[#218, comment 7429470983](https://github.com/klucilla/refute/issues/218#issuecomment-7429470983)):
-after three correction rounds without success, under the advance rule. F1 stays off real data; no
-further round runs; reopening #224 needs a new charter with a change of
-approach, approved by the maintainer. This is not an infeasibility record: infeasibility was not
-shown. #224 stays open and unmet ([its comment](https://github.com/klucilla/refute/issues/224#issuecomment-7429542867)).
-The v0.5.14 charter draft on #224's follow-up was not approved and stays as a record
-([DIRECTION-2026-11-30](https://github.com/klucilla/refute/issues/218#issuecomment-7291090958),
-items 1 and 2).
-
-**Process diet 3:** the lanes are on hold and not in force
-([PD3-HOLD](https://github.com/klucilla/refute/issues/218#issuecomment-7311276904)); commit 3 was
-not made, and `scripts/lane.py`, its tests and the `lane` job report only. Limits:
-[docs/plans/process-diet-3-impl/limits.md](docs/plans/process-diet-3-impl/limits.md).
+  Labels: `exploratory`, `method_status: not_validated`.
 
 ### Previous phase record: v0.5.19 #224's third and last round: one confirmatory measurement of F1 on fresh stars
 
@@ -702,6 +760,7 @@ is the one its record gives.
 | v0.5.17 #224's real-noise gates with margin: a single sizing round | 2026-12-02 | closed; gate WEAKENED (A1 tracked in #59: the pool rule's seed instruction) | [record](#previous-phase-record-v0517-224s-real-noise-gates-with-margin-a-single-sizing-round) (in this file until it moves to the archive) | [report](docs/reports/v0.5.17-report.md) |
 | v0.5.18 F1 correction 5 (red-noise-aware): a single design round | 2026-12-02 | closed with declared limits (gate REFUTED: criterion 1 not run by the maintainer's decision; criterion 2 met; correction round 2 of 3 on #224) | [record](#previous-phase-record-v0518-f1-correction-5-red-noise-aware-a-single-design-round) (in this file until it moves to the archive) | [report](docs/reports/v0.5.18-report.md) |
 | v0.5.19 #224's third and last round: one confirmatory measurement of F1 on fresh stars | 2026-12-05 | closed with declared limits (gate REFUTED: criterion 1 not run, END-V0519, procedural; criterion 2 met; #224 round 3 of 3 spent; #224 paused; charter §7 download cap breached in block DN) | [record](#previous-phase-record-v0519-224s-third-and-last-round-one-confirmatory-measurement-of-f1-on-fresh-stars) (in this file until it moves to the archive) | [report](docs/reports/v0.5.19-report.md) |
+| v0.5.21 The visual side of `refute demo` | 2026-12-09 | closed with declared limits (gate REFUTED: criterion 4 not met, no record of an outside run, END-V0521, item 1; criteria 1 to 3 met; G21-1 to G21-3 important and G21-4 minor, tracked in docs/backlog/v0.5.21-gate-findings.md) | [record](#previous-phase-record-v0521-the-visual-side-of-refute-demo) (in this file until it moves to the archive) | [report](docs/reports/v0.5.21-report.md) |
 
 The engineering lane's changelog is `CHANGELOG.md`.
 
