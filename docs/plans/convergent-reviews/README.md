@@ -130,3 +130,25 @@ as written, and nothing more, with no third blind review.
   `ROADMAP.md` sentence is v2's, unchanged.
 - **Adoption:** only through the guarded pull request, after the maintainer's approval citing its
   tree SHA. Until then `CLAUDE.md` and `ROADMAP.md` on `main` are unchanged.
+
+## The Codex review of the pull request's diff
+
+One Codex round on the diff (CLAUDE.md, Two lanes, section 2.2). It also checked that the five edits
+are applied as written and that nothing else changed relative to proposal v2.
+
+- **How it ran:** one new, read-only Codex conversation through `codex_affinity.ps1` (sandbox
+  read-only, CPU affinity 8 to 31), thread `01a26169-7eff-7bf1-aae9-08d3c38df420`. Tokens: 386,744
+  input (346,752 cached) and 5,709 output. Its working directory was a clean clone of the branch
+  `convergent-reviews` at `6022923641171220f2a6040c1f59a265de7dc9cc`, on base `main` at
+  `783d4802cde32470db0776fb74f2f6a59cdff260`.
+- **Timing:** it ran before the branch was pushed. The branch was then rebased on the `main` commit
+  that stores this review, so the pull request's head is a fast-forward of `main` without a force
+  push. The rebase changes no line of the diff; `git patch-id` is the same before and after.
+- **The prompt:** [`pr-diff-review-prompt.md`](pr-diff-review-prompt.md), 2,537 bytes, SHA-256
+  `500ec88a1c679fcd45a5ecae0fa027d832277d68dfc63da79945407a92262f73`.
+- **The answer, unchanged:** [`pr-diff-review-answer.md`](pr-diff-review-answer.md), 3,724 bytes,
+  SHA-256 `782b6acc44920d5a2006eb41ce9705525b81a3ed02e2c38bdc30d4c295bcc7ec`. Its verdict:
+  `FAITHFUL`. It found the five edits applied as written, judged both placement readings (edit 1's
+  span, edit 2's position) faithful, and found that the label and the cross-reference add no rule.
+  It found no other problem. It noted that `ROADMAP.md` says the lanes are on hold and not in force;
+  that concerns the pull-request procedure, not the text. Recorded here, nothing applied.
