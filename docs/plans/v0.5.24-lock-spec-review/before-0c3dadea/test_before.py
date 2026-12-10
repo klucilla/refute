@@ -10,6 +10,7 @@ only; no network.
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import hashlib
 import importlib
@@ -161,6 +162,57 @@ def test_r3_5_a_start_above_the_disk_reservation_is_refused(old, tmp_path):
     old["budget"].append(phase, {"kind": "end", "attempt": "a", "cpu_seconds": 1.0,
                                  "disk_peak": 790_000_000, "bytes_received": 0})  # fmt: skip
     assert not _step(old, phase, tmp_path, reserve=50_000_000)
+
+
+def test_r3_5_a_hung_job_with_a_child_is_ended_by_the_launcher(old, tmp_path):
+    """A step that sleeps with a child of its own (a hang uses no CPU): the launcher must end the
+    job, child included, before it finishes by itself."""
+    phase, work = tmp_path / "phase", tmp_path / "work"
+    work.mkdir()
+    inner = "import time; time.sleep(5)"
+    code = (
+        "import subprocess, sys, time; "
+        f"subprocess.Popen([sys.executable, '-c', {inner!r}]); time.sleep(5)"
+    )
+    old["budget"].run_step(phase, "compare", work, [], 0, [sys.executable, "-c", code])
+    end = [e for e in old["budget"].entries(phase) if e.get("kind") == "end"][-1]
+    assert end["stopped"], "the job ran to its end: nothing limits a step's time"
+
+
+def test_r3_7_a_missing_pdf_fails_closed_without_a_download(old, tmp_path, monkeypatch):
+    """The preprint is not where it should be: the step must fail, never try the network."""
+    sys.path.insert(0, str(OLD))
+    sys.modules.pop("fetch", None)
+    fetch = importlib.import_module("fetch")
+    calls = []
+
+    def export(git_dir, commit, dest):
+        dest.mkdir(parents=True)
+        return {"files": {}, "skipped": []}
+
+    def urlopen(url, timeout=None):
+        calls.append(url)
+        raise OSError("no network in tests")
+
+    monkeypatch.setattr(fetch, "export_tree", export)
+    monkeypatch.setattr(fetch, "git_dir_of", lambda repo: repo)
+    pins = {
+        "author_commit": COMMIT,
+        "zenodo_url_template": "https://zenodo.org/records/{record}/files/{file}",
+        "preprint": {
+            "record": "1",
+            "file": "p.pdf",
+            "bytes": 3,
+            "sha256": "0" * 64,
+            "md5": "0" * 32,
+        },
+    }
+    try:
+        with contextlib.suppress(Exception):
+            fetch.fetch(pins, tmp_path / "work", tmp_path, tmp_path / "absent.pdf", urlopen=urlopen)
+    finally:
+        sys.modules.pop("fetch", None)
+    assert not calls, f"a download was attempted: {calls}"
 
 
 @pytest.mark.skipif(os.name != "nt", reason="UNC paths are Windows paths")

@@ -606,6 +606,13 @@ def main(argv=None) -> int:
     if one.get("--step") not in ENTRY_POINTS or not one.get("--id") or not one.get("--question"):
         print("usage: --step, --id and --question are required")
         return 2
+    # the child runs in its execution folder: a relative path would name a file there, so every
+    # value given to the entry point is an absolute path that exists (refused before any entry)
+    relative = [a for a in entry_args if not a.startswith("--") and not Path(a).is_absolute()]
+    absent = [a for a in entry_args if not a.startswith("--") and not Path(a).exists()]
+    if relative or absent:
+        print(f"usage: entry-point paths must be absolute and exist: {relative + absent}")
+        return 2
     return launch(one["--step"], one["--id"], one["--question"], inputs, entry_args, copies)
 
 

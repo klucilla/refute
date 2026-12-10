@@ -5,7 +5,9 @@ OPEN-V0524, item 2; charter, section 5; lock-spec, section 3. One execution, `ch
 `launch.py` (job on CPU 8, below-normal priority, 300 s reserved), after the corrected sign test passed
 and after the inputs check (`check-1`, passed). No manifest expression was parsed or evaluated.
 
-- **Inputs** (named by SHA-256 in the before-entry, with every bundle file):
+- **Inputs** (the before-entry names every bundle file, the preprint, `pins.json` and the manifest
+  by SHA-256 and the repository by its `HEAD` commit; the script's blob is pinned in `pins.json`, and
+  its SHA-256 is in the after-entry and `revalidate.json`):
   - the preprint `.cache/v0522/inputs/pdf/tyc7188.pdf`, 156,395 bytes, SHA-256
     `cd8457178bd7e6fc05220e70a590d826c42a20414163771785a53bab71eef8c5` (the pin);
   - `check_paper_numbers.py` read from the pinned objects of `.cache/v0522/inputs/repo` (commit

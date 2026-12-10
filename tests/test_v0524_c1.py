@@ -706,8 +706,10 @@ def test_r3_2_value_and_digest_come_from_the_one_verified_read(cmp, tmp_path, mo
     monkeypatch.setattr(objects, "get", pinned_then_other)
     code, v, errors = _compare(cmp, monkeypatch, config, repo, work)
     assert v["verdict"] == "REPRODUCED" and not errors
-    blobs = [n for oid, n in served.items() if n > 1]
-    assert not blobs  # every object read once
+    assert served  # the patched reader served the run
+    blob = hashlib.sha1(b"blob %d\0" % len(CANDIDATES) + CANDIDATES).hexdigest()
+    assert served.get(blob) == 1  # candidates_final.csv was read, exactly once
+    assert not [n for n in served.values() if n > 1]  # every object read once
     c1 = json.loads((work / "results" / "c1.json").read_text(encoding="utf-8"))
     assert c1["rows"][0]["value"] == 2
     prov = json.loads((work / "results" / "provenance.json").read_text(encoding="utf-8"))
@@ -945,3 +947,15 @@ def test_every_text_the_bundle_writes_has_lf_line_ends():
                 mode = node.args[1].value if isinstance(node.args[1], ast.Constant) else "?"
                 if "b" not in mode and mode != "r":
                     assert "newline" in words, f"{path.name}:{node.lineno}"
+
+
+def test_a_relative_entry_path_is_refused_before_any_entry(launch, tmp_path, monkeypatch):
+    """The child runs in its execution folder (block IE): a relative ``--config`` would name a file
+    there and fail the run; the launcher refuses it before anything is launched or logged."""
+    calls = []
+    monkeypatch.setattr(launch, "launch", lambda *a, **k: calls.append(a) or 0)
+    base = ["--step", "run", "--id", "run-1", "--question", "q", "--"]
+    assert launch.main([*base, "--config", "calibration/v0.5.24"]) == 2
+    assert launch.main([*base, "--config", str(tmp_path / "absent")]) == 2
+    assert not calls
+    assert launch.main([*base, "--config", str(tmp_path)]) == 0 and len(calls) == 1

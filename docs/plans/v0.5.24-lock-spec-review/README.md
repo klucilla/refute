@@ -8,8 +8,8 @@ answer are stored here as `rN-prompt.md` and `rN-answer.md`.
 ## Evidence of the charter's T rows before the fix (charter, section 3)
 [`before-0c3dadea/test_before.py`](before-0c3dadea/test_before.py) asserts each T row's property
 against `calibration/v0.5.23/` (unchanged since `0c3dadea`); its passing counterparts are in
-`tests/test_v0524_c1.py`. JUnit (block IE, `scripts/run_tests_affinity.ps1`, 1 worker): **9 tests, 8
-failed, 1 passed** (the R3-7 control):
+`tests/test_v0524_c1.py`. JUnit (block IE, `scripts/run_tests_affinity.ps1`, 1 worker): **11 tests,
+10 failed, 1 passed** (the R3-7 control):
 
 | Row | Test (before) | Before | After (`tests/test_v0524_c1.py`) |
 |---|---|---|---|
@@ -18,8 +18,10 @@ failed, 1 passed** (the R3-7 control):
 | R3-1 | `test_r3_1_…[deleted_entry]`, `[wrong_digest]`, `[null]` | 3 failed: criterion 3 met for a deleted entry and a wrong input digest; outcome `REPRODUCED` with a `null` | `test_criterion_3_fails_on_any_provenance_gap` (4 cases), `test_a_changed_output_fails_criterion_3` |
 | R3-3 | `test_r3_3_a_refusal_before_any_launch_is_not_run` | failed: `INCONCLUSIVE` with no launch | `test_a_run_never_launched_is_not_run_never_inconclusive` |
 | R3-4 | `test_r3_4_a_torn_tail_is_kept_and_blocks_the_next_launch` | failed: the step was launched after a torn line | `test_a_torn_run_log_is_kept_and_blocks_the_next_launch` |
-| R3-5 | `test_r3_5_a_start_above_the_disk_reservation_is_refused` | failed: launched with 0.79 GB used and 50 MB to reserve | `test_the_caps_refuse_a_start`, `test_a_job_with_a_child_is_ended_with_its_child`, `test_writing_past_the_reservation_is_a_stop` |
+| R3-5 | `test_r3_5_a_start_above_the_disk_reservation_is_refused` | failed: launched with 0.79 GB used and 50 MB to reserve | `test_the_caps_refuse_a_start`, `test_a_start_needs_the_free_space_it_reserves`, `test_writing_past_the_reservation_is_a_stop` |
+| R3-5 (kill) | `test_r3_5_a_hung_job_with_a_child_is_ended_by_the_launcher` | failed: a job sleeping with a child ran to its end (no time limit of its own) | `test_a_job_with_a_child_is_ended_with_its_child`, `test_the_launcher_ends_a_job_at_its_wall_limit` |
 | R3-7 | `test_r3_7_a_remote_alternate_is_refused_before_launch` | failed: launched with a UNC alternate | `test_a_remote_alternate_object_path_is_refused`, `test_a_non_local_input_is_refused_before_launch` |
+| R3-7 (PDF) | `test_r3_7_a_missing_pdf_fails_closed_without_a_download` | failed: a download was attempted | `test_the_inputs_check_passes_and_fails_closed` (a missing PDF; no network path exists) |
 | R3-7 (control) | `test_r3_7_control_a_missing_object_fails_closed` | passed | `test_the_inputs_check_passes_and_fails_closed` (an absent commit) |
 | R3-8 | (R row: a record and a test after) | — | `test_the_inner_command_is_exactly_the_venv_python_isolated` |
 

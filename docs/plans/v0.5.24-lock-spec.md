@@ -61,7 +61,8 @@
 - **Effect on the manifest's excerpts** (computed on the manifest alone, no page read): all 54 values
   stay written in their excerpts; five excerpts keep a minus or hyphen they lost before (C1-31, C1-33,
   C1-36, C1-42, C1-49: `km s−1` and `7188-1606-1`), so the page must now carry it too.
-- **The rerun** (OPEN-V0524, item 2), once, as the check `revalidation` of the launcher:
+- **The rerun** (OPEN-V0524, item 2), once, as the check `revalidation` of the launcher (entry-point
+  paths given absolute, shown here relative to the project folder):
   `revalidation/revalidate.py --pins calibration/v0.5.24/pins.json --repo .cache/v0522/inputs/repo
   --pdf .cache/v0522/inputs/pdf/tyc7188.pdf --manifest calibration/v0.5.22/c1_manifest.csv`. It
   checks the PDF and the manifest against their pins, reads `check_paper_numbers.py` from the pinned
@@ -76,7 +77,8 @@
   ([`revalidation/README.md`](../../calibration/v0.5.24/revalidation/README.md)).
 
 ## 4. The inputs (`inputs.py`; no network path)
-- **One check, through the launcher** (`inputs-check`): `inputs.py --pins … --repo
+- **One check, through the launcher** (`inputs-check`; entry-point paths absolute, shown relative):
+  `inputs.py --pins … --repo
   .cache/v0522/inputs/repo --pdf .cache/v0522/inputs/pdf/tyc7188.pdf --manifest
   calibration/v0.5.24/c1_manifest.csv`. It reads the pinned commit through one `git cat-file --batch`
   (with `protocol.allow=never`, `GIT_NO_LAZY_FETCH=1`, no system or global config) and recomputes the
@@ -96,17 +98,25 @@
   after-entry); git stores it with LF (`eol=lf`), the same text, SHA-256 `0f49bb72…efdb9c2`, and that
   file is the one the run reads. Every writer of the bundle now fixes `newline="\n"` (a test checks it),
   so the run's records are stored as written.
+- **The bundle these two checks ran** (`check-1`, `check-2`): the files of `3cd26bf1`, named by SHA-256
+  in each before-entry. Since then (block IE, before any review): `inputs.py`, `revalidate.py`,
+  `run_c1.py`, `effective.py` and `launch.py` write text with LF line ends (a change of the `newline`
+  argument only), and `launch.py` refuses a relative entry-point path (section 5). Neither changes
+  what the two checks computed.
 - **Nothing is written** from the author's files: blobs are hashed in memory, never exported or
   parsed. A missing or invalid object fails the check and stops the work (OPEN-V0524, item 5 (iv)).
 
 ## 5. The run (b2), local
 - **Where:** the maintainer's PC; the launcher itself is started at BelowNormal on CPUs 8 to 31
   (`cmd /c start "" /B /WAIT /BELOWNORMAL /AFFINITY 0xFFFFFF00 …`), the job on CPU 8.
-- **The command:** `.venv\Scripts\python.exe -I -B calibration/v0.5.24/launch.py --step run --id run-1
-  --question "…" --input .cache/v0522/inputs/repo -- --config calibration/v0.5.24 --repo
-  .cache/v0522/inputs/repo`; the launcher runs `.venv\Scripts\python.exe -I -B
-  calibration/v0.5.24/compare/run_c1.py --config … --repo …` (R3-8) in `.cache/v0524/run-1/`, which
-  must not exist. The rerun (b3) uses `run-2`.
+- **The command** (from the project folder `R`, `C:/Projetos/refute`): `.venv\Scripts\python.exe -I -B
+  calibration/v0.5.24/launch.py --step run --id run-1 --question "…" --input .cache/v0522/inputs/repo
+  -- --config R/calibration/v0.5.24 --repo R/.cache/v0522/inputs/repo`; the launcher runs
+  `.venv\Scripts\python.exe -I -B calibration/v0.5.24/compare/run_c1.py --config … --repo …` (R3-8)
+  in `.cache/v0524/run-1/`, which must not exist. The rerun (b3) uses `run-2`. The child runs in that
+  folder, so every value given to an entry point is an absolute path: the launcher refuses a relative
+  or absent one before anything is launched or logged (exit code 2; a test checks it). The run log
+  records paths relative to `R`.
 - **The comparator** (`run_c1.py`): it verifies the pinned tree (`scan_tree`), then each file C1
   reads is read once from its verified blob into memory (R3-2): that buffer is what C1 evaluates, what
   integrity compares with `SHA256SUMS` and what the provenance hashes. A buffer whose SHA-256 differs
@@ -191,14 +201,14 @@ All on the lock commit, before the run:
   and `LOCK_HISTORY.md`, are exactly the attachments, which are exactly V's files of the folder, each
   with the raw bytes of its blob in V;
 - the input check, through the launcher (one of the 6 checks): `inputs-check` with `--fixed
-  calibration/v0.5.24/inputs.json` gives `PASS` (every check of section 4, and `c1_inputs` equal to the
+  R/calibration/v0.5.24/inputs.json` (absolute, as every entry-point path) gives `PASS` (every check of section 4, and `c1_inputs` equal to the
   fixed one).
 
 A `FAIL` of any is a stop: no run.
 
 ## 9. Tests (`tests/test_v0524_c1.py`, synthetic, no network)
 - **Before the fix** (charter, section 3, rows T): `v0.5.24-lock-spec-review/before-0c3dadea/` asserts
-  each row's property against v0.5.23's bundle; JUnit: 9 tests, 8 failed for the stated reasons, 1
+  each row's property against v0.5.23's bundle; JUnit: 11 tests, 10 failed for the stated reasons, 1
   passed (the R3-7 control); the table in the review's README pairs each with its test here.
 - **Revalidation:** the sign cases of section 3 and the hyphen and line-break controls; the inputs
   check and the revalidation end to end on a synthetic PDF and a git repository built with plumbing;
@@ -227,7 +237,7 @@ A `FAIL` of any is a stop: no run.
   attachment; no run-time component runs), `tests/test_replicate_pack.py` (a lock and verify round
   trip through the registered entry point, and on a copy of this bundle) and one entry point in
   `pyproject.toml`. `uv.lock` stays byte-identical and `uv lock --locked --offline` passes (checked in
-  block IE on a scratch clone). In block IE, a clone at `34d8e9bb` with the diff applied and its own
+  block IE on a scratch clone at `463d9ce1`, with `filelock` 4.3.2, the diff applied). In block IE, a clone at `34d8e9bb` with the diff applied and its own
   environment (`uv sync --frozen --offline`, every locked package but `filelock`, whose 4.3.2 wheel
   was not in the cache and which no test imports) ran the pack's tests with those of discovery, the
   experimental-import guard, the v0.5.22 and v0.5.24 bundles and the lock format: JUnit, 282 tests,
