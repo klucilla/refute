@@ -60,7 +60,7 @@ rigour. No earlier verdict changes.
   conversation (`codex_affinity.ps1 -Thread <id>`). The round's final review (Working mode, item 2),
   the gate and any review a standing rule requires are outside the budget and are never skipped
   because it is reached. A fix that touches order, hidden-data access, coverage or evidence also
-  goes back.
+  goes back. For charter, lock-spec and freeze reviews, see also **Convergent reviews** below.
 - A caps ledger only for runs above 5 CPU-h. Caps, ledgers and the phase log count **scientific
   executions only**: those launched to download or read scientific data or to emit a case value,
   including failed and abandoned attempts. Git, `gh`, ruff, pytest, CI, Codex, reviews and file
@@ -146,6 +146,44 @@ It is amended by Process diet 3 (items 1 and 6; Process diet, lines on Codex and
    `INCONCLUSIVE`, "results are never tuned to pass a gate", "no earlier verdict changes", the
    advance rule with its 2026-11-21 amendment, the non-negotiable rules, and all safety, privacy,
    machine, deletion and dependency rules.
+
+**Convergent reviews.** Applies to charter reviews, lock-spec reviews (amendments included) and the
+freeze review, for phases opened after the maintainer records its adoption following its blind
+review. It changes no safeguard, individual approval, stop, review budget, budget stop or evidence
+requirement, and no earlier verdict or record. The phase gate (its protocol and vocabulary),
+pre-adoption blind reviews and the round's final review keep their own rules.
+
+1. **Blocking findings.** A finding blocks if it identifies an established breach, a missing
+   prerequisite, missing, invalid or unverifiable required evidence, or a concrete, plausible
+   scenario in which the artifact as written would produce a wrong verdict or criterion status or
+   breach an applicable rule. Identify the relevant state, step and consequence where needed to
+   establish the finding. Charter and lock-spec review prompts quote this item.
+2. **Evidence of a fix.** Each blocking finding's fix comes with a deterministic test or check,
+   where authorized and feasible, that fails for the stated reason before the fix and passes after
+   it (offline synthetic fixtures; counts from JUnit XML), or, for a documentary or procedural
+   finding, the exact records that show the correction. If neither suffices, the maintainer decides
+   under the existing rules, and the affected step stays stopped until all applicable approvals,
+   prerequisites and evidence requirements are satisfied. This grants no execution, data access,
+   rerun or first run of third-party code.
+3. **Delta rounds.** Round 1 reviews the whole artifact. Each later round resumes the same thread
+   with the reviewed and current commits, the full diff, the open blocking findings and the fix
+   evidence, and reviews only the fixes, the diff and the unchanged text the diff interacts with. A
+   newly identified blocker must be resolved before any approval or step it affects, even if it is
+   outside the diff. Record blockers that affect only a later step and bring them to the review for
+   that step. The rules that send a fix back still apply.
+4. **The freeze review** stays a fresh, read-only review of the whole frozen commit under item 1.
+   Its blocking findings may be fixed once, each under item 2, and verified by one delta round in
+   the same freeze conversation; a blocking finding that remains, or a new one within that round's
+   scope, means the lock is not made. The one verification round is subject to applicable review
+   limits and stops. Record the exact verified commit. The first lock may use only that commit, with
+   every known blocking finding resolved.
+5. **Proportionate checks.** Machinery is sized to what runs: the simplest check that satisfies the
+   applicable sandbox, data-access, confidentiality, machine, dependency, approval and cap rules.
+   External measurement may supply resource evidence only where the applicable rules permit it and
+   it covers every applicable cap.
+6. **Non-blocking findings** are recorded in the phase backlog and follow any applicable
+   issue-tracking rule (a `WEAKENED` gate's findings still become issues). They alone do not stop a
+   charter approval, a freeze or a lock.
 
 ## Two lanes
 
