@@ -91,8 +91,50 @@ how later work is done.
 
 ## Current phase
 
-**No phase is open.** v0.5.23 closed on 2026-12-10 (record below). The next phase opens only when the
-maintainer approves its charter.
+**v0.5.24 Replicate C1 only, second attempt: the printed numbers of the TYC 7188-1606-1 search, under
+Convergent reviews.** Open since 2026-12-10T20:31:58Z, the timestamp of the maintainer's approval
+([#218, comment 7599554004](https://github.com/klucilla/refute/issues/218#issuecomment-7599554004),
+OPEN-V0524), which cites the charter's commit `e50bdfa288be309cb2dc11a361c0646a98d41799`. It takes up
+C1 again after v0.5.22 and v0.5.23, whose records are below.
+- **Charter:** [docs/plans/v0.5.24-charter.md](docs/plans/v0.5.24-charter.md), SHA-256
+  `265b4314db7c34185d685cbeb22053adde4b6e6378bcbc8a2d409d0287cf813c`, 150 lines, approved as
+  committed at that SHA (OPEN-V0524, item 1). Its status header still reads "Draft, not approved; the
+  phase is not open"; this section records the approval, and the approved blob is not edited. Codex's
+  round 3 left five blocking findings open; OPEN-V0524, item 1, decides them: B3 by its item 4
+  (Convergent reviews, item 2); B10, B11, C2 and D1 carried into the lock-spec as requirements, with
+  round 3's smallest edits (Convergent reviews, item 3), the lock stopped until the lock-spec's review
+  resolves them. OPEN-V0524's body is stored byte for byte in
+  [docs/validation/v0.5.24/open-v0524-body.md](docs/validation/v0.5.24/open-v0524-body.md).
+- **Item 0, branch (a)** (OPEN-V0524, item 0): the maintainer authorizes a C1 paper verdict in this
+  phase on the published files at the pin `5c1808b2979a8e8eb5b6e98c7fa8295d675609e2`, already read in
+  v0.5.22's block GA, with its reasons; this phase only, no rule changed. Conditions: the revalidation
+  evaluates no expression; all 54 row IDs stay expected; the verdict and the report carry the
+  disclosure "the author's files were read before the lock (v0.5.22, block GA); the checks and
+  printed values are the author's".
+- **Approved before the lock** (OPEN-V0524, items 2 to 4): the named rerun of the revalidation (reason
+  G-1/R3-6, its exact procedure, one of the 6 checks); the `filelock` update to >= 4.3.0 in `uv.lock`
+  on a branch, gated by `scripts/ci_evidence.py <sha> --level full` before `main` moves; G-6 and the
+  full-CI gates as decided.
+- **Choices** (charter, section 11; OPEN-V0524, item 5), each approved on its own: (i) the GA manifest
+  reused after the rerun; (ii) the neutral notice in issue #1 and the e-mail, both by the maintainer,
+  with the delivery recorded; (iii) 14 days of reply from the recorded delivery if not `REPRODUCED`;
+  (iv) inputs from the existing cache only, no download; (v) the embargo of charter section 10; (vi) the
+  freeze review and the gate in fresh, separate conversations.
+- **Where it runs:** locally, on the maintainer's PC, each execution through the launcher's Job Object
+  on one CPU, BelowNormal; no scientific execution on GitHub Actions. No code of the author runs.
+- **Caps** (charter, sections 4 and 6; OPEN-V0524, item 7): 4 agent blocks; Codex at most 3 rounds for
+  the lock-spec; at most 6 checks (5 minutes each) and 2 runs (15 minutes each), failed and abandoned
+  ones included; 1 CPU-h, 0.2 GB of downloads (0 planned), 1 GB of peak disk (at most 50 MB per
+  execution, reserved before each start). Reaching a cap is a stop.
+- **Stops** (charter, section 9; OPEN-V0524, item 6): the `replicate` pack in `src/` and
+  `pyproject.toml` (its own decision, with Codex's review of the diff); the lock (b1); the run (b2);
+  its one rerun (b3); the notice in issue #1 and the e-mail, each approved separately; the report, the
+  gate record and any other public text; any dependency change beyond item 3.
+- **Time box:** seven calendar days, to 2026-12-17T20:31:58Z (ROADMAP.md, "How phases work",
+  item 3); the reply period runs on its own.
+- **Run log:** [docs/validation/v0.5.24/run-log.jsonl](docs/validation/v0.5.24/run-log.jsonl)
+  (under the embargo of charter section 10 from the run); errata:
+  [docs/validation/v0.5.24/errata.md](docs/validation/v0.5.24/errata.md).
 
 **0.5.20:** an engineering release outside a phase; there was no phase v0.5.20
 ([docs/releases/v0.5.20-publication.md](docs/releases/v0.5.20-publication.md)).
