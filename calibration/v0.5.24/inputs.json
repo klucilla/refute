@@ -1,0 +1,26 @@
+{
+ "blobs_verified": 1014,
+ "c1_inputs": {
+  "SHA256SUMS": "88fadc65b6b52c50833df3c1957928c0e1a66b4d2200788504692b06f007d36a",
+  "candidates_final.csv": "a8a54b192221a5e2df9c9cdc046839e0da069df2e5ca52284738c10ed9f0f1da",
+  "selection/out/s1_summary.json": "27aa8e12486beae3c011e1c6da45a62c5097d56f3787437e6c4ae303a2dd043e",
+  "selection/out/s2_summary.json": "02403d657c7ebddddeef03b7ee39e42bb44e99aa91f5d24ff174e18eb31bfb7a",
+  "selection/out/s3_summary.json": "f612bc8b066afb9a484e702edfc452c680d01e4210292a1591e646e9de4fe3e0",
+  "selection/out/s4_summary.json": "fd4b683ca361b258701454692efeda10af397dd6d20d47b271896a50a1aedaa1",
+  "selection/out/s5_summary.json": "e08b15dbef966035962b0a53557a7d73b63428f8998883aafcef114f827d7d39",
+  "selection/out/s6_summary.json": "9698fd1b84e11be4fd40821842fad96a597b3a3b40ae431c63d1bd0e67be3467",
+  "selection/out/s7_summary.json": "b40b1e7048531286be133bc83d66b675491bdf91bfcf07b3f6ecfe2a1c10f63f",
+  "selection/out/s8_summary.json": "a5143655c69c933124912c5809a478c86386b4fc5f1e918ef28d1dfae2be92b8",
+  "selection/out/s9_summary.json": "e2afdb5ab8117f675f80e3a4bad16e2fccbc719cc2fcbe8dd1eac639543ff1e7"
+ },
+ "c1_inputs_missing": [],
+ "check_script_blob": true,
+ "error": null,
+ "manifest_ok": true,
+ "name_problems": 0,
+ "pass": true,
+ "pdf_ok": true,
+ "sha256sums_blob": true,
+ "tree_entries": 1034,
+ "tree_ok": true
+}

@@ -69,8 +69,11 @@
   `pages.txt` in its folder, then `check_rows.py`; it writes `revalidation.csv` and
   `revalidate.json` (SHA-256 of every input and output). No expression is parsed or evaluated. The CSV
   is copied by the launcher to `calibration/v0.5.24/revalidation/revalidation.csv`.
-- **Result:** *(written after the rerun, from its after-entry; criterion 1 is met only with 54 rows,
-  the exact IDs, none `unresolved`.)*
+- **Result** (block IE, `check-2` of the run log, after `check-1` passed): 54 rows, the exact IDs, all
+  `unchanged`, none `unresolved`, none changed; exit code 0, cause `exited`. **Criterion 1 is met.**
+  `revalidation.csv` (SHA-256 `497fca0e…3e6e66`) is byte for byte v0.5.23's, from the same page text
+  (`4e380a8e…9940a7`): with the signs kept, every row still matches the page
+  ([`revalidation/README.md`](../../calibration/v0.5.24/revalidation/README.md)).
 
 ## 4. The inputs (`inputs.py`; no network path)
 - **One check, through the launcher** (`inputs-check`): `inputs.py --pins … --repo
@@ -86,6 +89,10 @@
   `c1_inputs` gives each one's SHA-256 from its verified blob; a named file absent from the tree, or an
   expression outside the closed language, fails the check. The launcher copies `inputs.json` to
   `calibration/v0.5.24/inputs.json`, committed with the bundle.
+- **Result** (block IE, `check-1` of the run log): `PASS`; 1,034 tree entries, 1,014 blobs verified,
+  the script blob, `SHA256SUMS`, the preprint and the manifest as pinned, no name problem; `c1_inputs`
+  holds the 10 files the 54 expressions name plus `SHA256SUMS`, none missing. `inputs.json` SHA-256
+  `0fe7db25…39ae06`; exit code 0, cause `exited`.
 - **Nothing is written** from the author's files: blobs are hashed in memory, never exported or
   parsed. A missing or invalid object fails the check and stops the work (OPEN-V0524, item 5 (iv)).
 

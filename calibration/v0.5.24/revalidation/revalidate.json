@@ -1,0 +1,19 @@
+{
+ "check_rows_exit": 0,
+ "inputs_ok": true,
+ "outcomes": {
+  "unchanged": 54,
+  "unresolved": 0
+ },
+ "pdf_pages_exit": 0,
+ "rows": 54,
+ "sha256": {
+  "check_paper_numbers.py": "1abdd7863eb32f7dae124dcfb32e8d32d19f077599020c7b700a9dcda9494139",
+  "check_rows.py": "c11e7fa63622ef5e4488b380eef34b9a80885d22d0c2904f21cc29b774580810",
+  "manifest": "c3b4a925793d7160de15ce38707ad049acae32c442ba46138633434cf5e7a9be",
+  "pages.txt": "4e380a8e6927e3d4907e7c68588b4b67c9013091ffb69ab7af45be94829940a7",
+  "pdf_pages.py": "f9b21245b3964eed7dca5a4bc94e4d6ec9dbe7da6dce9fc3ec36f9cd74e9adc5",
+  "preprint": "cd8457178bd7e6fc05220e70a590d826c42a20414163771785a53bab71eef8c5",
+  "revalidation.csv": "497fca0e2b0d3607ab7c452ba7d74fa521a6f4a1a98df280f1fcb4042d3e6e66"
+ }
+}
