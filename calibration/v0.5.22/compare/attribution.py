@@ -84,8 +84,6 @@ def classify_command(
     if cmd.get("skipped"):
         return {"attribution": "not_run", "exception": "none"}
     code = cmd.get("exit_code")
-    if code == 0:
-        return {"attribution": "none", "exception": "none"}
     if (
         cmd.get("timed_out")
         or cmd.get("oom")
@@ -94,8 +92,10 @@ def classify_command(
         or code < 0
     ):
         # a timeout (the host's limit), a kill for memory, or an exit the host could not
-        # record: Refute's side, decided before any log is read
+        # record: Refute's side, decided before the exit code and before any log is read
         return {"attribution": "unknown", "exception": "none"}
+    if code == 0:
+        return {"attribution": "none", "exception": "none"}
     try:
         err = read_text(meta / cmd["stderr_file"])
         if cmd.get("cwd") == "selection" and cmd.get("label") == "bash run_all.sh":

@@ -174,3 +174,21 @@ the charter's thread `01a25b6d-8394-7642-b76d-53319039cf49`.
 | Round | Files | Verdict | Findings and disposition |
 |---|---|---|---|
 | Amendment 1 | [ga-am1-prompt.md](ga-am1-prompt.md), [ga-am1-answer.md](ga-am1-answer.md) | `NOT APPROVABLE` | Three BLOCKING findings, all applied: a commitment for every state of the sealed line; the embargo on GitHub Actions; a timely record of the extension. One SHOULD went to the lock-spec as lock detail. |
+
+**Lock-spec rounds** (the lock budget, 5 rounds; thread `01a25ca9-5dc9-7090-8602-7fdb1c126626`).
+Each prompt and answer is stored as sent and received, with LF line ends (round 2's prompt was sent
+with CRLF line ends). Each round's fixes are the commit named.
+
+| Round | Files | Verdict | Findings | Fix commit |
+|---|---|---|---|---|
+| 1 | [ga-ls1-prompt.md](ga-ls1-prompt.md), [ga-ls1-answer.md](ga-ls1-answer.md) | `NOT APPROVABLE` | 7 BLOCKING, 2 SHOULD | `c71e0af42faa4dc86135d17ccc4234b83fccc673` |
+| 2 | [ga-ls2-prompt.md](ga-ls2-prompt.md), [ga-ls2-answer.md](ga-ls2-answer.md) | `NOT APPROVABLE` | 6 BLOCKING, 2 SHOULD | `281e0227c648468409ae83388758c47950ae0c1a` |
+| 3 | [ga-ls3-prompt.md](ga-ls3-prompt.md), [ga-ls3-answer.md](ga-ls3-answer.md) | `NOT APPROVABLE` | 5 BLOCKING, 1 SHOULD | `15ebbd923a570c3fcc3f94204c2a5f32fbd1a73c` |
+| 4 | [ga-ls4-prompt.md](ga-ls4-prompt.md), [ga-ls4-answer.md](ga-ls4-answer.md) | `NOT APPROVABLE` | 6 BLOCKING | `66bef98d24f50618f8bc1add71bc2957c5cfeed1` |
+| 5 | [ga-ls5-prompt.md](ga-ls5-prompt.md), [ga-ls5-answer.md](ga-ls5-answer.md) | `NOT APPROVABLE` | 2 BLOCKING: (a) C4 ignores the cleanup stop; (b) exit 0 checked before `oom` | block GB, under LOCKPREP-V0522 item 1 |
+
+The budget was reached with round 5. LOCKPREP-V0522 (#218, comment 7584362595; body stored in
+[`../../validation/v0.5.22/lockprep-v0522-body.md`](../../validation/v0.5.22/lockprep-v0522-body.md),
+SHA-256 `366143d6bb4d148d9517cabbd7009348d96e97d0a420893ecac8d693992d9972`) raised no budget and
+approved two steps: the fix of round 5's two findings, each with a test that fails before and passes
+after, and the freeze review as the last review before the lock.

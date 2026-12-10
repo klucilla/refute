@@ -1,0 +1,6 @@
+LOCKPREP-V0522 66bef98d24f50618f8bc1add71bc2957c5cfeed1
+
+The lock-spec reached its budget (5 Codex rounds, thread 01a25ca9-5dc9-7090-8602-7fdb1c126626, all NOT APPROVABLE; 7, 6, 5, 6 and 2 blocking findings). The budget is not raised and there is no round 6.
+
+1. **The two blocking findings of round 5 are fixed, each with a test that reproduces Codex's scenario** (fails before the fix, passes after): (a) C4 starts only when `host_stop == "none"`; (b) the attribution checks timeout, `oom` and an invalid exit code before `exit_code == 0`, and the same check runs before C4. No other change to the bundle. **Approved.**
+2. **The freeze review (OPEN-V0522, choice (v)) is the last review before the lock:** one fresh, separate, read-only Codex conversation on a clean checkout of the fix commit, given the charter, amendment 1, the lock-spec and the bundle. If it returns APPROVABLE, or only non-blocking findings (recorded, not applied), the block stops at the lock stop with the LOCK-V0522 draft. If it returns any blocking finding, the lock is not made: the phase records "lock not reached", no lock and no run of the author's code, and comes to me to close with declared limits. **Approved.**

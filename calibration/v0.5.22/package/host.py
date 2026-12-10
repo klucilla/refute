@@ -781,6 +781,14 @@ def preflight(image: str, work: Path) -> dict:
 # ---------------------------------------------------------------- C4
 
 
+def clean_exit(cmd: dict) -> bool:
+    """A command that ran and exited 0, with no timeout and no kill for memory."""
+    code = cmd.get("exit_code")
+    if cmd.get("skipped") or cmd.get("timed_out") or cmd.get("oom"):
+        return False
+    return isinstance(code, int) and not isinstance(code, bool) and code == 0
+
+
 def c4(case: str, bundle: Path, work: Path, image: str) -> None:
     cfg = config_dir(case, bundle)
     seeds = json.loads((cfg / "c4_seeds.json").read_text(encoding="utf-8"))["seeds"]
@@ -789,8 +797,10 @@ def c4(case: str, bundle: Path, work: Path, image: str) -> None:
     runs, refused, stop = 0, False, run_rec.get("host_stop", "none")
     root = work / "c4"
     root.mkdir(parents=True, exist_ok=True)
-    go = search and not search["skipped"] and search["exit_code"] == 0 and not halted(work)
-    if go and stop != "disk":
+    # the same success check as the attribution's: a timeout, a kill for memory or an exit
+    # that is not a recorded integer is never a success, whatever the code (lock-spec, section 6)
+    go = search is not None and clean_exit(search) and not halted(work)
+    if go and stop == "none":  # any host stop of the main loop (disk, cleanup) stops C4 too
         import c4_patch
 
         source = work / "scratch" / "selection"

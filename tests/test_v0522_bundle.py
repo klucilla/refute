@@ -1490,6 +1490,56 @@ def test_c4_respects_the_disk_stop(mods, tmp_path, monkeypatch):
     assert host.host_stop({}, {}) == "none"
 
 
+def test_c4_never_starts_after_a_cleanup_stop(mods, tmp_path, monkeypatch):
+    # lock-spec round 5, finding 1: a cleanup stop of the main loop also stops C4
+    host = mods["host"]
+
+    def never(*a, **k):
+        raise AssertionError("an author container started")
+
+    monkeypatch.setattr(host, "docker", never)
+    monkeypatch.setattr(host, "disk_growth", lambda w: 0)
+    work = tmp_path / "w"
+    (work / "scratch" / "selection").mkdir(parents=True)
+    search = {"index": 0, "skipped": False, "exit_code": 0}
+    host.save(work, "run.json", {"commands": [search], "host_stop": "cleanup"})
+    host.c4("real", BUNDLE, work, "img")
+    rec = json.loads((work / "meta" / "c4.json").read_text("utf-8"))
+    assert rec == {"c4_runs": 0, "c4_refused": False, "stop": "cleanup"}
+    assert not any((work / "c4").iterdir())
+    assert host.host_stop({"host_stop": "cleanup"}, rec) == "cleanup"
+
+
+def test_oom_or_timeout_with_exit_zero_is_never_a_success(mods, tmp_path, monkeypatch):
+    # lock-spec round 5, finding 2: timeout, OOM and an invalid exit are checked before exit 0,
+    # in the attribution and before C4
+    a, host = mods["attribution"], mods["host"]
+    for flags in ({"oom": True}, {"timed_out": True}):
+        cmd = {"index": 0, "skipped": False, "exit_code": 0, **flags}
+        out = a.classify_command(cmd, tmp_path, tmp_path, "/work", set())
+        assert out == {"attribution": "unknown", "exception": "none"}
+    for code in (True, "0", 0.0):
+        cmd = {"index": 0, "skipped": False, "exit_code": code}
+        out = a.classify_command(cmd, tmp_path, tmp_path, "/work", set())
+        assert out == {"attribution": "unknown", "exception": "none"}
+
+    def never(*a, **k):
+        raise AssertionError("an author container started")
+
+    monkeypatch.setattr(host, "docker", never)
+    monkeypatch.setattr(host, "disk_growth", lambda w: 0)
+    for name, flags in (("o", {"oom": True}), ("t", {"timed_out": True}), ("b", {})):
+        work = tmp_path / name
+        (work / "scratch" / "selection").mkdir(parents=True)
+        code = True if name == "b" else 0
+        search = {"index": 0, "skipped": False, "exit_code": code, **flags}
+        host.save(work, "run.json", {"commands": [search], "host_stop": "none"})
+        host.c4("real", BUNDLE, work, "img")
+        rec = json.loads((work / "meta" / "c4.json").read_text("utf-8"))
+        assert rec == {"c4_runs": 0, "c4_refused": False, "stop": "none"}
+        assert not any((work / "c4").iterdir())
+
+
 def test_taint_row_replaces_the_result_safely(mods, tmp_path):
     host = mods["host"]
     work = tmp_path / "w"
