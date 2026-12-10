@@ -11,8 +11,8 @@ column is never read). A row is ``unchanged`` only if all four hold, else ``unre
 3. the predicate's digits or range match the written value;
 4. the cited line of ``check_paper_numbers.py`` is a ``check(...)`` call whose expected literal,
    multiplied by the row's scale, equals the printed value; for a ``range`` row the literal is
-   ``True`` (the script checks the range); for C1-08 the literal is the recorded one of
-   ``TRANSLATED``.
+   ``True`` (the script checks the range) and for C1-08 the literal is the recorded one of
+   ``TRANSLATED``, both with scale 1; a range's bounds are compared as signed decimals.
 
 The exceptions are positive conditions, each replacing exactly one check; ``NOTES`` only explain.
 """
@@ -110,8 +110,11 @@ def digits_ok(pred: str, toks: list[str]) -> bool:
     if kind == "sig":
         t = toks[0].split("e")[0].replace(".", "").lstrip("0")
         return len(t.rstrip("0") or "0") <= int(arg) <= len(t)
-    if kind == "range":
-        return [norm(x) for x in toks] == [norm(x) for x in arg.split(":")]
+    if kind == "range":  # signed decimals: the bounds are compared with their signs
+        try:
+            return [Decimal(x) for x in toks] == [Decimal(x) for x in arg.split(":")]
+        except InvalidOperation:
+            return False
     return False
 
 
@@ -125,9 +128,9 @@ def literal_ok(row: dict, lit: str) -> bool:
     if not lit:
         return False
     if row["id"] in TRANSLATED:
-        return lit == TRANSLATED[row["id"]]
+        return row["scale"] == "1" and lit == TRANSLATED[row["id"]]
     if row["predicate"].startswith("range:"):
-        return lit == "True"
+        return row["scale"] == "1" and lit == "True"
     try:
         a, b = json.loads(lit.replace("'", '"')), json.loads(row["printed_value"])
     except ValueError:

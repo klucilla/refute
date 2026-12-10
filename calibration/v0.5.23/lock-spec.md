@@ -72,35 +72,48 @@
 - **No network path for the tree** (charter §3, "reused only if it passes the same checks"): §8's check
   requires every object of the pinned tree in the cache before (b2); a cache that fails it is a stop
   under charter §6, before any run. Fetching the tree over the network would need a new lock-spec.
+  The one `git cat-file` process runs with `GIT_NO_LAZY_FETCH=1` and `protocol.allow=never`, so a cache
+  configured as a partial clone cannot fetch a missing object either (a test, with a control in which a
+  plain `git cat-file` does fetch it).
 - **The preprint:** the cached copy if its size, MD5 and SHA-256 match the pins; else a download from
   Zenodo (`download_files`), kept only once it matches, its bytes counted even when it fails.
 - **N1:** `fetch.json` is rewritten atomically after each step; a file once verified is never deleted or
   rewritten, and a later failure removes only its own partial file. Test
   `test_n1_a_later_failure_keeps_the_verified_file_and_its_record`: JUnit before the fix 1 test, 1
   failure; after it 1 test, 1 passed (block HB).
-- **Measured** in `fetch.json` after each step: the Python process's CPU seconds; the CPU seconds of the
-  one `git cat-file --batch` process (single-threaded, no child process; Windows `GetProcessTimes`);
-  every byte received; the work folder's bytes.
+- **Recorded** in `fetch.json` after each step: the Python process's CPU seconds, the `git cat-file`
+  process's, every byte received and the work folder's bytes. The caps are enforced from outside (§7).
 
 ## 5. The run (b2), local
 - **Where:** the maintainer's PC, CPUs 8 to 31, BelowNormal, inherited by child processes:
   `cmd /c start "" /B /WAIT /BELOWNORMAL /AFFINITY 0xFFFFFF00 .venv\Scripts\python.exe -I -B <script> …`.
   The folder `.cache/v0523/run-1/` (for the rerun, `.cache/v0523/run-2/`) must not exist before it.
-- **Step 1, fetch:** `calibration/v0.5.23/fetch.py fetch --pins calibration/v0.5.23/pins.json --work
-  .cache/v0523/run-1 --repo .cache/v0522/inputs/repo --pdf .cache/v0522/inputs/pdf/tyc7188.pdf`.
-- **Step 2, compare, offline,** started once step 1's process has ended by itself (exit code 0 or 1):
-  `calibration/v0.5.23/compare/run_c1.py --config calibration/v0.5.23 --work .cache/v0523/run-1`. It
-  imports no network or process module (a test checks) and never prints a value. It writes into
-  `results.partial/` and renames it to `results/` as its last act, so `results/` exists only complete.
+- **The launcher:** steps 1 and 2 run through `calibration/v0.5.23/budget.py --phase .cache/v0523
+  --step NAME --work .cache/v0523/run-1 --input .cache/v0522/inputs/repo --input
+  .cache/v0522/inputs/pdf/tyc7188.pdf [--reserve-bytes N] -- <the step's command>`, which measures the
+  step from outside and stops it at a cap (§7).
+- **Step 1, fetch** (`--step fetch --reserve-bytes` the pinned preprint size):
+  `calibration/v0.5.23/fetch.py fetch --pins calibration/v0.5.23/pins.json --work .cache/v0523/run-1
+  --repo .cache/v0522/inputs/repo --pdf .cache/v0522/inputs/pdf/tyc7188.pdf`.
+- **Step 2, compare, offline** (`--step compare`), started once step 1 has ended by itself (exit code 0
+  or 1): `calibration/v0.5.23/compare/run_c1.py --config calibration/v0.5.23 --work
+  .cache/v0523/run-1`. It imports no network or process module (a test checks) and never prints a
+  value. It writes into `results.partial/` and renames it to `results/` as its last act.
 - **Step 3, the effective outcome:** `calibration/v0.5.23/compare/effective.py --work
-  .cache/v0523/run-1 --cause TOKEN` writes `effective.json`, with the disclosure. `TOKEN` is the
-  terminal cause the run log shows: `none`, `process_killed`, `machine_restarted`, `disk_full`, `other`.
-  - **Complete:** `results/` holds exactly the four outputs, and `provenance.json` gives the SHA-256 of
-    the other three as they are on disk. The outcome is the verdict in `verdicts.json`.
-  - **Otherwise:** the outcome is `INCONCLUSIVE`, Refute's side (charter §5, criterion 3).
-  - **The named rerun** (charter §7) is eligible only if the cause is one of the three Refute-side
-    causes and no comparator output was emitted. Any file in `results/` or `results.partial/` counts as
-    emitted output.
+  .cache/v0523/run-1 --cause TOKEN --out .cache/v0523/sealed/run-1-effective.json`. The work folder may
+  not exist; when `.cache/` cannot be written (a full disk), `--out` names a file in the Drive folder of
+  §7 instead. `TOKEN` is the terminal cause the run log shows: `none`, `process_killed`,
+  `machine_restarted`, `disk_full`, `cap_reached`, `other`. The record holds:
+  - **`files_final`:** `results/` holds exactly the four outputs and `provenance.json` gives the
+    SHA-256 of the other three as they are on disk. The outcome is then the verdict in
+    `verdicts.json`; otherwise `INCONCLUSIVE`, Refute's side (charter §5).
+  - **`criterion_3_met`:** the files are final, `c1.json` has one row record with a status for each
+    expected row, and every SHA-256 in `provenance.json` is a 64-digit digest. Final files alone do
+    not meet charter §5, criterion 3 (for example a run whose tree vanished: INCONCLUSIVE, with final
+    files, criterion 3 not met).
+  - **`rerun_eligible`** (charter §7): true only if the cause is `process_killed`,
+    `machine_restarted` or `disk_full` and no comparator output was emitted. Any file in `results/` or
+    `results.partial/` counts as emitted output.
   - If step 1 does not end by itself, step 2 does not start, and step 3 is run with the cause.
 - **Outputs:**
   - `c1.json`: per row, the status, and the value only if it is a number, a list of integers or
@@ -112,28 +125,34 @@
 ## 6. Disposition (`compare/verdict.py`)
 | Condition, in this order | C1 |
 |---|---|
-| a file the rows read: its SHA-256, recorded from the pinned commit's verified objects, differs from a well-formed line of the author's `SHA256SUMS` (pin failure) | `NOT_REPRODUCIBLE` |
-| the tree not verified or changed after the fetch; `SHA256SUMS` unreadable or with a malformed or duplicate line; a listed file not compared; a comparator error; a row that errors; completed rows < 54; an incomplete run (§5, step 3) | `INCONCLUSIVE` |
+| a file the rows read: its SHA-256, recorded from the pinned commit's verified objects, differs from its one well-formed line in the author's `SHA256SUMS`, whose bytes have the SHA-256 recorded from the pinned blob (pin failure) | `NOT_REPRODUCIBLE` |
+| the tree not verified or changed after the fetch; `SHA256SUMS` unreadable, changed, or with a malformed or duplicate line; a listed file not compared; a comparator error; a row that errors; completed rows < 54; an incomplete run (§5, step 3) | `INCONCLUSIVE` |
 | 54 of 54 completed, at least one outside its predicate | `NOT_REPRODUCED` |
 | 54 of 54 completed, all inside | `REPRODUCED` |
 
 Coverage reports completed and expected (54) rows. Integrity coverage reports "k of K files read
 compared with `SHA256SUMS`" (k counts every comparison made, failed ones included), pin failures,
-files not compared, and unlisted files (fixed by the commit, never counted as checked). A row's predicates are those of `c1.py`: `exact`, `round:d` and `sig:k` (half-up on the
-decimal value, after the scale), `range:lo:hi` (inclusive).
+files not compared, and unlisted files (fixed by the commit, never counted as checked). A path listed
+twice is never evidence: it is not compared, and the line makes C1 `INCONCLUSIVE`; when the
+`SHA256SUMS` bytes are not the pinned ones, no pin failure is counted. A row's predicates are those of
+`c1.py`: `exact`, `round:d` and `sig:k` (half-up on the decimal value, after the scale), `range:lo:hi`
+(inclusive).
 
 ## 7. Records and embargo (charter §10)
 - **Run log** `docs/validation/v0.5.23/run-log.jsonl`, append-only. Before each execution, public: the
   question, the bundle commit and lock file SHA-256, the inputs' pins, the choices, the machine time.
-- **After each execution:** the after-entry is written to `.cache/v0523/sealed/` and copied to the
-  maintainer's Drive with a checked SHA-256 manifest. It holds:
-  - the exit code of each step and the terminal cause;
-  - `effective.json`;
-  - the SHA-256 of every file in `results/` or `results.partial/`, partial ones included;
-  - provenance, coverage, CPU, bytes and disk.
+- **After each execution,** whatever its end, the sealed folder `.cache/v0523/sealed/run-N/` receives:
+  - the after-entry: the exit code of each step, the terminal cause, provenance, coverage, CPU, bytes
+    and disk, and the SHA-256 of every file below;
+  - `effective.json` (§5, step 3), the ledger `.cache/v0523/ledger.jsonl` as it stands, `fetch.json`;
+  - every file of `results/` or `results.partial/`, complete or partial.
 
-  The public log carries only the after-entry's SHA-256. Outputs, times, statuses and delivery dates stay sealed until the
-  release of charter §10; nothing of them goes into commit messages, issues or the STATUS line.
+  The whole folder is copied to the maintainer's Drive with a SHA-256 manifest of source and
+  destination; the copy is checked against the manifest before the after-entry's SHA-256 is written
+  to the public log. If `.cache/` cannot be written, step 3 writes to the Drive folder directly and the
+  files that exist are copied from the run folder. The public log carries only the after-entry's
+  SHA-256. Outputs, times, statuses and delivery dates stay sealed until the release of charter §10;
+  nothing of them goes into commit messages, issues or the STATUS line.
 - **A rerun** (§7 of the charter) has its own public before-entry, which cites the first attempt by the
   SHA-256 of its sealed after-entry only; the reason for the rerun stays in the sealed log (the
   non-blocking finding of the charter's round 3, accepted as stated).
@@ -141,16 +160,20 @@ decimal value, after the scale), `range:lo:hi` (inclusive).
   limits. It carries the disclosure of §1 verbatim, and so does every other v0.5.23 record whose name
   says report, limits, close or gate. `test_every_v0523_report_carries_the_disclosure` fails a commit
   of one that does not.
-- **Caps** (charter §4), enforced by `budget.py`:
+- **Caps** (charter §4), enforced from outside the step by the launcher `budget.py` (§5):
   - **The caps:** at most 2 executions, 1 CPU-h, 0.2 GB received and 1 GB of peak disk.
-  - **What counts:** the phase folder `.cache/v0523/` plus the cached inputs read in place.
-  - **The stop:** before writing anything, each step sums the totals recorded so far (CPU and bytes in
-    every `fetch.json` and `provenance.json`; the disk now). It refuses to start, with exit code 3, when
-    a total has reached 80% of its cap; that is a stop.
-  - **Bounds within a step:** the download is bounded by the pinned size (`too_large`), the export by
-    the pinned tree, and the comparator makes one pass over the 54 rows.
-  - **Peak disk:** nothing under `.cache/v0523/` is deleted during the phase, so the last disk figure is
-    the peak.
+  - **Measured from outside:** on Windows each step runs in a Job Object, whose accounting covers the
+    step and every process it starts (`git cat-file`); the disk is the phase folder `.cache/v0523/`
+    plus the inputs read in place, polled every 0.5 s, its high-water kept; the bytes received come
+    from `fetch.json`, or, if it is missing, from the reserved bound (the pinned preprint size).
+  - **The ledger** `.cache/v0523/ledger.jsonl`, append-only and synced line by line: a `start` entry
+    before the step, a `progress` entry every 5 s (CPU so far, disk high-water), an `end` entry. An
+    attempt with no `end` (a machine restart) counts as its last `progress` plus 5 s on every CPU
+    allowed; nothing is ever unknown.
+  - **The stop:** a step does not start (exit code 3, nothing run) when the ledger's totals plus its
+    reservation reach 80% of a cap; during a step the job is terminated when its CPU or the disk
+    reaches the allowance left (`stopped`, cause `cap_reached`). Either is a stop.
+  - **Peak disk:** nothing under `.cache/v0523/` is deleted during the phase.
   - **Verification, not executions:** the checks of §8 and the synthetic tests.
 
 ## 8. The check between (b1) and (b2)
@@ -163,14 +186,15 @@ All on the lock commit, before step 1 of §5:
   where the lock's text hashing would not see it;
 - `fetch.py check --pins calibration/v0.5.23/pins.json --repo .cache/v0522/inputs/repo --pdf
   .cache/v0522/inputs/pdf/tyc7188.pdf` gives `PASS`. It checks:
-  - the pinned commit, every tree and every blob of the tree present, with recomputed SHA-1 (blobs are
-    hashed, never written or parsed);
+  - the pinned commit, every tree and every regular-file blob present, with recomputed SHA-1 (blobs
+    are hashed, never written or parsed); symbolic links are recorded, never exported or read;
+  - no lazy fetch (§4);
   - every name writable as itself;
   - a `SHA256SUMS` blob;
   - the preprint's size, MD5 and SHA-256.
 
   This check, in this form, gave `PASS` on these inputs in block HB, at the commit that follows
-  `42ca6546`.
+  `35d10b6f`.
 
 A `FAIL` of any is a stop: no run.
 
@@ -184,10 +208,15 @@ built in the tests:
   malformed `SHA256SUMS`;
 - unsafe trees (a case collision, a device name, a trailing dot): the export stops, the check fails,
   and nothing is left in `reference/`;
-- a missing blob, which fails the check;
+- a missing blob, which fails the check, also when the cache is a partial clone whose promisor
+  remote holds it (no lazy fetch);
+- a path listed twice in `SHA256SUMS` (never a pin failure) and checksum bytes not the pinned ones;
 - a comparator interrupted before its last write: no `results/`, output emitted, no rerun;
-- the effective outcome's branches;
-- the caps' refusal;
+- the effective outcome's branches, through the command line when the work folder was never created,
+  and final files that do not meet criterion 3;
+- the launcher: a refusal at a cap runs nothing; reservations and an attempt with no `end` count; a
+  step measured from outside; a step terminated at the CPU allowance (Windows);
+- revalidation mutations of a range row (scale, a bound's sign);
 - the bundle check (a line-ending change, a file left out).
 
 Also tested:

@@ -20,10 +20,12 @@ recomputed SHA-1 (blobs are hashed, never written or parsed), every name writabl
 no case collision, a ``SHA256SUMS`` blob, and the preprint's size, MD5 and SHA-256. Nothing printed
 holds a value of the author's files.
 
-Measurement and caps (charter, section 4; ``budget.py``): ``fetch.json`` records the Python
-process's CPU seconds, the CPU seconds of the one ``git cat-file`` process (single-threaded, no
-child process), every byte received (failed downloads included) and the bytes on disk; ``fetch``
-refuses to start when a phase total has reached 80% of its cap.
+Measurement: ``fetch.json`` records the Python process's CPU seconds, the CPU seconds of the one
+``git cat-file`` process, every byte received (failed downloads included) and the bytes on disk.
+The phase caps are enforced from outside by the launcher ``budget.py`` (lock-spec, section 7).
+
+Git never reaches a network here: ``git cat-file`` runs with ``GIT_NO_LAZY_FETCH=1`` and
+``protocol.allow=never``, so a cache that is a partial clone cannot fetch a missing object.
 """
 
 from __future__ import annotations
@@ -50,12 +52,13 @@ SAFE_NAME = re.compile(r"[A-Za-z0-9._+\-][A-Za-z0-9._+\- ]{0,199}\Z")  # downloa
 # a tree entry name that cannot be written as itself on Windows or that escapes the folder
 BAD_CHARS = re.compile(r'[\x00-\x1f<>:"/\\|?*]')
 RESERVED = re.compile(r"(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?\Z", re.I)
-GIT_ONE_THREAD = ["-c", "core.preloadIndex=false"]
+GIT_ONE_THREAD = ["-c", "core.preloadIndex=false", "-c", "protocol.allow=never"]
 GIT_ENV = {
     "GIT_TERMINAL_PROMPT": "0",
     "GIT_CONFIG_NOSYSTEM": "1",
     "GIT_CONFIG_GLOBAL": os.devnull,
     "GIT_ASKPASS": "",
+    "GIT_NO_LAZY_FETCH": "1",
 }
 
 
@@ -429,10 +432,6 @@ def main(argv=None) -> int:
         return 1
     repo = Path(opts["--repo"])
     pdf = Path(opts["--pdf"]) if "--pdf" in opts else None
-    refused = budget.refusal(work.parent, [repo] + ([pdf] if pdf else []))
-    if refused:
-        print("fetch: refused, " + refused)
-        return 3
     record = fetch(pins, work, repo, pdf)
     ok = bool(record.get("tree_ok")) and bool(record.get("downloads_ok"))
     print("fetch: " + ("done" if ok else "incomplete, see fetch.json"))

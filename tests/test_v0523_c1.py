@@ -266,6 +266,51 @@ def test_the_check_fails_when_a_blob_is_missing(tmp_path, mods):
     assert not mods["fetch"].check(pins, repo, SYNTH / "preprint.pdf")
 
 
+def test_the_check_never_fetches_a_missing_blob_lazily(tmp_path, mods):
+    """A cache configured as a partial clone whose promisor remote holds the missing blob: a
+    plain ``git cat-file`` fetches it (the control), the check fails instead."""
+    env = {**os.environ, **mods_env()}
+
+    def git(cwd, *args, data=None):
+        return subprocess.run(["git", *args], cwd=cwd, env=env, input=data, check=True,
+                              capture_output=True).stdout.decode().strip()  # fmt: skip
+
+    src = tmp_path / "src"
+    src.mkdir()
+    git(src, "init", "-q")
+    blob = git(src, "hash-object", "-w", "--stdin", data=b"data\n")
+    tree = git(src, "mktree", data=f"100644 blob {blob}\tdata.csv\n".encode())
+    git(src, "update-ref", "refs/heads/main", git(src, "commit-tree", tree, "-m", "s"))
+    git(src, "config", "uploadpack.allowFilter", "true")
+    git(src, "config", "uploadpack.allowAnySHA1InWant", "true")
+
+    def cache(name):
+        repo = tmp_path / name
+        repo.mkdir()
+        git(repo, "init", "-q")
+        sums = git(repo, "hash-object", "-w", "--stdin", data=b"x")
+        lines = f"100644 blob {sums}\tSHA256SUMS\n100644 blob {blob}\tdata.csv\n"
+        commit = git(repo, "commit-tree", git(repo, "mktree", "--missing", data=lines.encode()),
+                     "-m", "x")  # fmt: skip
+        git(repo, "config", "core.repositoryformatversion", "1")
+        git(repo, "config", "extensions.partialclone", "origin")
+        git(repo, "config", "remote.origin.url", src.resolve().as_uri())
+        git(repo, "config", "remote.origin.promisor", "true")
+        git(repo, "config", "protocol.file.allow", "always")
+        return repo, commit
+
+    control, _ = cache("control")
+    assert git(control, "cat-file", "-p", blob) == "data"  # lazy fetch works here
+    repo, commit = cache("repo")
+    pins = json.loads((SYNTH / "reproduced" / "pins.json").read_text(encoding="utf-8"))
+    pins["author_commit"] = commit
+    assert not mods["fetch"].check(pins, repo, SYNTH / "preprint.pdf")
+    probe = subprocess.run(
+        ["git", "cat-file", "-e", blob], cwd=repo, env={**env, "GIT_NO_LAZY_FETCH": "1"}
+    )
+    assert probe.returncode != 0  # nothing was fetched into the cache
+
+
 def test_fetch_records_its_measurements(tmp_path, mods):
     _work, _config, record = _case(tmp_path, mods)
     assert record["python_cpu_seconds"] >= 0 and record["git_cpu_seconds"] >= 0
@@ -356,9 +401,33 @@ def test_a_malformed_sha256sums_is_inconclusive(tmp_path, mods):
 
 
 def test_author_sums_counts_malformed_and_duplicate_lines(mods):
-    d = "a" * 64
-    sums, bad = mods["run_c1"].author_sums(f"{d}  x.csv\n{d}  x.csv\nzz  y\nonly\n\n")
-    assert sums == {"x.csv": d} and bad == 3
+    d, e = "a" * 64, "b" * 64
+    text = f"{e}  x.csv\n{d}  x.csv\n{d}  y.csv\nzz  y\nonly\n\n"
+    sums, bad, dup = mods["run_c1"].author_sums(text)
+    assert sums == {"y.csv": d} and bad == 2 and dup == {"x.csv"}
+
+
+def test_a_path_listed_twice_is_never_a_pin_failure(tmp_path, mods):
+    """The first line disagrees with the pinned file, the second agrees: no defect, INCONCLUSIVE."""
+    tree = tmp_path / "tree"
+    shutil.copytree(SYNTH / "tree", tree)
+    with open(tree / "SHA256SUMS", "ab") as f:
+        f.write(b"0" * 64 + b"  candidates_final.csv\n")
+    work, config, _ = _case(tmp_path, mods, tree=tree)
+    out = _compare(mods, config, work)[0]
+    v = out["verdicts"]["C1"]
+    assert v["verdict"] == "INCONCLUSIVE" and v["pin_failures"] == 0 and v["not_compared"] == 1
+    assert out["comparator_errors"] == {"integrity": "sums_malformed"}
+
+
+def test_checksum_bytes_must_be_the_pinned_ones(tmp_path, mods):
+    ref = tmp_path / "ref"
+    ref.mkdir()
+    (ref / "SHA256SUMS").write_bytes(b"x")
+    good = {"SHA256SUMS": hashlib.sha256(b"x").hexdigest()}
+    assert mods["run_c1"].read_sums(ref, good) == ("x", None)
+    assert mods["run_c1"].read_sums(ref, {"SHA256SUMS": "0" * 64}) == ("", "sums_changed")
+    assert mods["run_c1"].read_sums(tmp_path, good) == ("", "sums_unreadable")
 
 
 def test_integrity_counts_every_comparison(mods):
@@ -390,6 +459,7 @@ def test_an_interrupted_comparator_leaves_no_results_folder(tmp_path, mods, monk
     assert not (work / "results").exists() and (work / "results.partial").is_dir()
     eff = mods["effective"].effective(work, "disk_full")
     assert eff["outcome"] == "INCONCLUSIVE" and eff["output_emitted"]
+    assert not eff["files_final"] and not eff["criterion_3_met"]
     assert not eff["rerun_eligible"]  # output was emitted: no rerun
     assert eff["disclosure"] == mods["verdict"].DISCLOSURE
 
@@ -401,45 +471,106 @@ def test_the_effective_outcome(tmp_path, mods):
     empty.mkdir()
     assert eff.effective(empty, "process_killed")["rerun_eligible"]
     assert eff.effective(empty, "machine_restarted")["rerun_eligible"]
-    assert not eff.effective(empty, "other")["rerun_eligible"]
-    assert not eff.effective(empty, "none")["rerun_eligible"]
+    for cause in ("other", "none", "cap_reached"):
+        assert not eff.effective(empty, cause)["rerun_eligible"]
     with pytest.raises(ValueError):
         eff.effective(empty, "anything")
-    # complete: the comparator's verdict
+    # a work folder never created: the record is still written, through the command line
+    out = tmp_path / "sealed" / "run-1-effective.json"
+    never = str(tmp_path / "never")
+    assert eff.main(["--work", never, "--cause", "process_killed", "--out", str(out)]) == 0
+    rec = json.loads(out.read_text(encoding="utf-8"))
+    assert rec["rerun_eligible"] and not rec["work_folder_exists"]
+    assert rec["outcome"] == "INCONCLUSIVE" and rec["disclosure"] == mods["verdict"].DISCLOSURE
+    with pytest.raises(FileExistsError):
+        eff.main(["--work", never, "--cause", "none", "--out", str(out)])
+    # complete: the comparator's verdict, criterion 3 met
     work, config, _ = _case(tmp_path, mods)
     _compare(mods, config, work)
-    assert eff.main(["--work", str(work), "--cause", "none"]) == 0
-    rec = json.loads((work / "effective.json").read_text(encoding="utf-8"))
-    assert rec["outcome"] == "REPRODUCED" and rec["complete"]
-    assert rec["disclosure"] == mods["verdict"].DISCLOSURE
-    with pytest.raises(FileExistsError):
-        eff.main(["--work", str(work), "--cause", "none"])
-    # an output changed after provenance: not complete
+    rec = eff.effective(work, "none")
+    assert rec["outcome"] == "REPRODUCED" and rec["files_final"] and rec["criterion_3_met"]
+    # an output changed after provenance: not final
     target = work / "results" / "integrity.json"
     target.write_bytes(target.read_bytes() + b" ")
     assert eff.effective(work, "none")["outcome"] == "INCONCLUSIVE"
 
 
-def test_a_step_refuses_to_start_at_a_cap(tmp_path, mods):
+def test_final_files_without_the_rows_do_not_meet_criterion_3(tmp_path, mods):
+    """The tree vanished after the checks: the files are final, the outcome INCONCLUSIVE, and
+    criterion 3 is not met (no row records, an unreadable input)."""
+    work, config, _ = _case(tmp_path, mods)
+    reference = work / "reference"
+    for dirpath, _dirs, names in os.walk(reference):
+        os.chmod(dirpath, stat.S_IREAD | stat.S_IWRITE | stat.S_IEXEC)
+        for name in names:
+            os.chmod(Path(dirpath) / name, stat.S_IREAD | stat.S_IWRITE)
+    shutil.rmtree(reference)
+    _compare(mods, config, work)
+    rec = mods["effective"].effective(work, "none")
+    assert rec["files_final"] and rec["outcome"] == "INCONCLUSIVE"
+    assert not rec["criterion_3_met"]
+
+
+def _ledger(phase: Path, *entries) -> None:
+    phase.mkdir(parents=True, exist_ok=True)
+    with open(phase / "ledger.jsonl", "a", encoding="utf-8") as f:
+        for e in entries:
+            f.write((e if isinstance(e, str) else json.dumps(e)) + "\n")
+
+
+def test_the_launcher_refuses_at_a_cap_and_runs_nothing(tmp_path, mods):
+    budget = mods["budget"]
     phase = tmp_path / "phase"
-    (phase / "run-1").mkdir(parents=True)
-    (phase / "run-1" / "fetch.json").write_text(
-        json.dumps({"python_cpu_seconds": 2000, "git_cpu_seconds": 900}), encoding="utf-8"
+    end = {"kind": "end", "attempt": "a", "exit_code": 0, "disk_peak": 0, "bytes_received": 0}
+    start = {"kind": "start", "attempt": "a", "reserve_bytes": 0}
+    _ledger(phase, start, {**end, "cpu_seconds": 2900})
+    assert budget.refusal(phase) == "cap_cpu_seconds"
+    marker = tmp_path / "ran"
+    cmd = [sys.executable, "-c", f"open({str(marker)!r}, 'w').close()"]
+    args = ["--phase", str(phase), "--step", "x", "--work", str(tmp_path / "w"), "--", *cmd]
+    assert budget.main(args) == 3 and not marker.exists()
+
+
+def test_the_launcher_counts_reservations_and_unended_attempts(tmp_path, mods):
+    budget = mods["budget"]
+    phase = tmp_path / "phase"
+    assert budget.refusal(phase, reserve_bytes=160_000_000) == "cap_bytes_received"
+    # a start with no end (a machine restart): its last progress plus one interval on every CPU
+    _ledger(
+        phase,
+        {"kind": "start", "attempt": "a", "reserve_bytes": 156395},
+        {"kind": "progress", "attempt": "a", "cpu_seconds": 10.0, "disk_peak": 123},
+        '{"kind": "progress", "attem',  # a line cut by the restart
     )
-    assert mods["budget"].refusal(phase) == "cap_cpu_seconds"
-    work = phase / "run-2"
-    args = ["--config", str(SYNTH / "reproduced"), "--work", str(work)]
-    work.mkdir()
-    assert mods["run_c1"].main(args) == 3
-    assert list(work.iterdir()) == []
-    mods["build_repo"].build(tmp_path / "repo")
-    fargs = ["fetch", "--pins", str(SYNTH / "reproduced" / "pins.json"), "--work"]
-    assert mods["fetch"].main([*fargs, str(phase / "run-3"), "--repo", str(tmp_path / "repo")]) == 3
-    assert not (phase / "run-3").exists()
-    (phase / "run-1" / "fetch.json").write_text(
-        json.dumps({"bytes_received": 160_000_000}), encoding="utf-8"
-    )
-    assert mods["budget"].refusal(phase) == "cap_bytes_received"
+    used = budget.usage(phase)
+    assert used["cpu_seconds"] == 10.0 + budget.PROGRESS_EVERY * budget.cpus_allowed()
+    assert used["bytes_received"] == 156395 and used["disk_bytes"] >= 123
+
+
+def test_the_launcher_measures_a_step_from_outside(tmp_path, mods):
+    budget = mods["budget"]
+    phase = tmp_path / "phase"
+    work = phase / "run-1"
+    code = f"import os; os.makedirs({str(work)!r}); sum(range(10**6))"
+    args = ["--phase", str(phase), "--step", "s", "--work", str(work), "--reserve-bytes", "7"]
+    assert budget.main([*args, "--", sys.executable, "-c", code]) == 0
+    lines = [json.loads(x) for x in (phase / "ledger.jsonl").read_text().splitlines()]
+    assert [x["kind"] for x in lines] == ["start", "end"]
+    end = lines[-1]
+    assert end["exit_code"] == 0 and not end["stopped"] and end["cpu_seconds"] > 0
+    assert end["bytes_received"] == 7  # no fetch.json: the reserved bound counts
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the stop during a step uses a Windows Job Object")
+def test_the_launcher_stops_a_step_at_the_cpu_allowance(tmp_path, mods, monkeypatch):
+    budget = mods["budget"]
+    monkeypatch.setattr(budget, "CAPS", {**budget.CAPS, "cpu_seconds": 1.0})
+    phase = tmp_path / "phase"
+    cmd = [sys.executable, "-c", "while True: pass"]
+    args = ["--phase", str(phase), "--step", "s", "--work", str(phase / "w"), "--", *cmd]
+    assert budget.main(args) == 97
+    end = [json.loads(x) for x in (phase / "ledger.jsonl").read_text().splitlines()][-1]
+    assert end["stopped"] and end["cpu_seconds"] >= 0.8
 
 
 # ------------------------------------------------------------------ the frozen bundle
@@ -481,13 +612,16 @@ def test_reused_comparator_files_are_the_580e7ca4_blobs():
 
 def test_the_comparator_imports_no_network_or_process_module():
     files = [BUNDLE / "compare" / n for n in ("c1.py", "common.py", "verdict.py", "run_c1.py")]
-    files += [BUNDLE / "compare" / "effective.py", BUNDLE / "budget.py"]
+    files += [BUNDLE / "compare" / "effective.py"]
     for path in files:
         name = path.name
         text = path.read_text(encoding="utf-8")
         assert not re.search(
             r"^\s*(import|from)\s+(socket|urllib|http|subprocess|ssl)\b", text, re.M
         ), name
+    # the launcher starts the step's process and nothing on a network
+    text = (BUNDLE / "budget.py").read_text(encoding="utf-8")
+    assert not re.search(r"^\s*(import|from)\s+(socket|urllib|http|ssl)\b", text, re.M)
 
 
 def test_the_disclosure_is_open_v0523_s_text(mods):
@@ -543,13 +677,17 @@ def test_bundle_holds_no_bytecode():
 
 # ------------------------------------------------------------------ the revalidation's conditions
 
-PAGES = "===== PAGE 1 =====\nand the rules keep 99.6% of these, with five neighbours\n"
+PAGES = (
+    "===== PAGE 1 =====\nand the rules keep 99.6% of these, with five neighbours, differ by "
+    "0.17 (0.04 to 0.39 over the range\n"
+)
 HEADER = "id,check_line,page,printed_form,expr,scale,predicate,printed_value,note\n"
 ROWS = {
     "C1-23": "1,1,and the rules keep 99.6% of these,NEVER_READ,100,round:1,99.6,",
     "C1-12": "2,1,with five neighbours,NEVER_READ,1,exact,5,",
+    "C1-49": '3,1,(0.04 to 0.39 over,NEVER_READ,1,range:0.04:0.39,"[0.04, 0.39]",',
 }
-SCRIPT = 'check("keep", 0.996, x)\ncheck("n", 5, y)\n'
+SCRIPT = 'check("keep", 0.996, x)\ncheck("n", 5, y)\ncheck("v", True, z)\n'
 
 
 def _revalidate(tmp_path, mods, rows=None, script=SCRIPT) -> int:
@@ -572,6 +710,8 @@ def test_the_revalidation_accepts_the_scaled_literal_and_the_word(tmp_path, mods
         (ROWS, SCRIPT.replace("5, y", "6, y")),  # wrong literal
         ({**ROWS, "C1-12": ROWS["C1-12"].replace("2,1,", "2,2,", 1)}, SCRIPT),  # wrong page
         ({**ROWS, "C1-12": ROWS["C1-12"].replace("five", "four")}, SCRIPT),  # word not there
+        ({**ROWS, "C1-49": ROWS["C1-49"].replace(",1,range", ",100,range")}, SCRIPT),  # scale
+        ({**ROWS, "C1-49": ROWS["C1-49"].replace("range:0.04", "range:-0.04")}, SCRIPT),  # sign
     ],
 )
 def test_the_revalidation_leaves_a_mutated_row_unresolved(tmp_path, mods, rows, script):

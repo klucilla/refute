@@ -7,7 +7,9 @@ APPROVABLE or NOT APPROVABLE; list blocking findings separately from non-blockin
 | Round | Commit reviewed | Prompt | Answer | Verdict |
 |---|---|---|---|---|
 | 1 | `42ca6546` | [r1-prompt.md](r1-prompt.md) | [r1-answer.md](r1-answer.md) | NOT APPROVABLE (7 blocking, 2 non-blocking) |
+| 2 | `35d10b6f` | [r2-prompt.md](r2-prompt.md) | [r2-answer.md](r2-answer.md) | NOT APPROVABLE (7 blocking, 1 non-blocking) |
 
 Round 1's answer was written in Portuguese; it is stored as received (line endings normalized to LF).
 The fixes of round 1 are in the commit that follows `42ca6546`; round 2's prompt maps each finding to
 its fix.
+The fixes of round 2 are in the commit that follows `35d10b6f`.
