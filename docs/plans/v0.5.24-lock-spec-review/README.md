@@ -27,3 +27,27 @@ against `calibration/v0.5.23/` (unchanged since `0c3dadea`); its passing counter
 
 ## Rounds
 *(added as they run)*
+
+### Round 1 (thread `01a2621c-db16-75d0-a96b-de4e7968cf65`, reviewed commit `72e6b547`)
+Prompt and answer: [r1-prompt.md](r1-prompt.md), [r1-answer.md](r1-answer.md). Verdict
+`NOT APPROVABLE`, twelve blocking findings (B1 to B12) and three non-blocking (N1 to N3).
+- **B1** (CPU bound with the launcher's watchdog stalled: the operating system limits user time
+  only) and **B2** (disk: overruns are found after the writes; a transient file escapes the final
+  scan) carry the charter review's B10 and B11. With the launcher frozen, no bound holds from
+  operating-system limits and a reservation alone: CPU needs a second, independent cutoff of wall
+  time; preventing a job's transient writes beyond its reservation needs a mechanism that a user
+  without elevation cannot set on Windows (a volume or quota of fixed size) or a bound argued from
+  the frozen entry points. The agent stopped before fixing the other ten and asked the maintainer
+  (Convergent reviews, item 2), because the answer decides whether round 2 can resolve them.
+- **B3 to B12** are open: admission and recovery serialized (B3); Git paths derived from the entry
+  arguments, inherited object-store variables cleared, alternates refused (B4); the exact input
+  inventory and the sealed record checked before a verdict (B5); a buffer that fails its hash never
+  reaches the evaluator (B6); the outcome and rerun trigger from verified launch records (B7); a
+  numeric boundary at the end of the page match (B8); the dependency gate's receipt (B9); the pushed
+  lock's receipt before (b2) (B10); comparable T-row fixtures (B11); OPEN-V0524 item 1 controlling
+  the carried close decisions (B12).
+
+### The pack's review (separate conversation, one round)
+[pack-review/r1-prompt.md](pack-review/r1-prompt.md), [pack-review/r1-answer.md](pack-review/r1-answer.md):
+`NOT APPROVABLE`, B1 to B3 and N1, N2, all fixed in the current `replicate-pack.diff`, with the
+before and after counts in the lock-spec, section 10. Not reviewed again.

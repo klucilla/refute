@@ -236,13 +236,22 @@ A `FAIL` of any is a stop: no run.
   `launcher`, `inputs`, `comparator`, `pins`, `lock_spec`, `author_commit`, each named file an
   attachment; no run-time component runs), `tests/test_replicate_pack.py` (a lock and verify round
   trip through the registered entry point, and on a copy of this bundle) and one entry point in
-  `pyproject.toml`. `uv.lock` stays byte-identical and `uv lock --locked --offline` passes (checked in
-  block IE on a scratch clone at `463d9ce1`, with `filelock` 4.3.2, the diff applied). In block IE, a clone at `34d8e9bb` with the diff applied and its own
-  environment (`uv sync --frozen --offline`, every locked package but `filelock`, whose 4.3.2 wheel
-  was not in the cache and which no test imports) ran the pack's tests with those of discovery, the
-  experimental-import guard, the v0.5.22 and v0.5.24 bundles and the lock format: JUnit, 282 tests,
-  279 passed, 3 skipped (a FIFO and two symbolic links, unavailable on Windows), 0 failed;
-  `tests/test_replicate_pack.py` 36 of 36. The maintainer approves the diff, with Codex's review of
+  `pyproject.toml`. Codex reviewed the diff once, in its own conversation
+  (`v0.5.24-lock-spec-review/pack-review/`): `NOT APPROVABLE`, three blocking findings, fixed in the
+  current diff (SHA-256 `60d1c3f860c806f2b5c44d5cbaae924e17aa837e78c24c99a7bfb2edfd711cb8`):
+  every test-plan field required, no default (B1); `fullmatch` for the commit and the target key
+  (B2); an attachment that cannot be examined is left to `refute verify`, which reports it `FAIL`
+  with the reason (B3); and both non-blocking findings (each legacy field refused as unknown from a
+  valid plan; each run-time method refuses). The rewritten pack tests against the unfixed pack:
+  JUnit, 60 tests, 9 failed for those reasons (B1 six, B2 two, B3 one), 51 passed; the fixed diff has
+  not been reviewed again (the maintainer set one round). `uv.lock` stays byte-identical and
+  `uv lock --locked --offline` passes (a scratch clone at `72e6b547` with the diff applied,
+  `filelock` 4.3.2). That clone, with its own environment (`uv sync --frozen --offline`, every
+  locked package but `filelock`, whose 4.3.2 wheel was not in the cache and which no test imports),
+  ran the pack's tests with those of discovery, the experimental-import guard, the v0.5.22 and
+  v0.5.24 bundles and the lock format: JUnit, 307 tests, 304 passed, 3 skipped (a FIFO and two
+  symbolic links, unavailable on Windows), 0 failed; `tests/test_replicate_pack.py` 60 of 60. The
+  maintainer approves the diff, with Codex's review of
   it, before the first `src/` commit; S then applies it verbatim (`git diff --name-only S^ S` is
   exactly those three files and `git diff S^ S` equals the diff), and `uv sync --locked` registers it
   in the project's environment (installing `filelock` 4.3.2 there, the release OPEN-V0524, item 3,

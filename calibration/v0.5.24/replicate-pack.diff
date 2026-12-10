@@ -12,10 +12,10 @@ index 40cdd9d5..984262d7 100644
  # py-ecc verifies the drand signature in the v0.2 target selection (calibration/v0.2/);
 diff --git a/src/refute/packs/replicate/__init__.py b/src/refute/packs/replicate/__init__.py
 new file mode 100644
-index 00000000..f348b120
+index 00000000..88c01a6a
 --- /dev/null
 +++ b/src/refute/packs/replicate/__init__.py
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,164 @@
 +"""Replicate pack: a paper claim whose run is a locked, attached runner (v0.5.23; v0.5.24).
 +
 +The pack only resolves and validates the claim, so that ``refute lock`` and ``refute verify``
@@ -35,7 +35,7 @@ index 00000000..f348b120
 +
 +NAME = "replicate"
 +VERSION = "1"
-+KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
++KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")  # used with fullmatch: no trailing newline
 +TARGET_FIELDS = {"key", "statement", "source", "units", "verdicts"}
 +PAPER_VERDICTS = ["REPRODUCED", "FRAGILE", "NOT_REPRODUCED", "NOT_REPRODUCIBLE", "INCONCLUSIVE"]
 +
@@ -52,7 +52,7 @@ index 00000000..f348b120
 +RUNNERS = {"local"}
 +# the test-plan fields that must name one of the claim's attachments
 +ATTACHED = ("launcher", "inputs", "comparator", "pins", "lock_spec")
-+SHA40 = re.compile(r"^[0-9a-f]{40}$")
++SHA40 = re.compile(r"[0-9a-f]{40}")  # used with fullmatch
 +
 +
 +def _text(value: Any) -> bool:
@@ -66,21 +66,21 @@ index 00000000..f348b120
 +        extra = set(raw) - set(TEST_PLAN_FIELDS)
 +        if extra:
 +            raise ClaimError(f"test_plan: unknown fields {sorted(extra)}")
-+        if not _text(raw.get("comparator")):
-+            raise ClaimError("test_plan.comparator: the path of the frozen comparator is required")
-+        runner = raw.get("runner", "local")
++        # every field is required: the lock-spec names all seven, and none has a default
++        missing = [field for field in TEST_PLAN_FIELDS if field not in raw]
++        if missing:
++            raise ClaimError(f"test_plan.{missing[0]}: required (missing {missing})")
++        runner = raw["runner"]
 +        if not isinstance(runner, str) or runner not in RUNNERS:
 +            raise ClaimError(f"test_plan.runner: one of {sorted(RUNNERS)}")
 +        for field, kind in TEST_PLAN_FIELDS.items():
-+            if field not in raw:
-+                continue
 +            value = raw[field]
 +            if kind is int:
 +                if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
 +                    raise ClaimError(f"test_plan.{field}: a positive integer is required")
 +            elif not _text(value):
 +                raise ClaimError(f"test_plan.{field}: a non-empty string is required")
-+        if "author_commit" in raw and not SHA40.match(raw["author_commit"]):
++        if not SHA40.fullmatch(raw["author_commit"]):
 +            raise ClaimError("test_plan.author_commit: a full 40-hex commit is required")
 +        return dict(raw)
 +
@@ -95,7 +95,7 @@ index 00000000..f348b120
 +            if extra:
 +                raise ClaimError(f"targets.{i}: unknown fields {sorted(extra)}")
 +            key = target.get("key")
-+            if not isinstance(key, str) or not KEY.match(key):
++            if not isinstance(key, str) or not KEY.fullmatch(key):
 +                raise ClaimError(f"targets.{i}.key: required, letters, digits, '.', '_' or '-'")
 +            if not _text(target.get("statement")):
 +                raise ClaimError(f"targets.{i}.statement: required")
@@ -133,10 +133,17 @@ index 00000000..f348b120
 +        for a in claim.attachments:
 +            if not a.role:
 +                raise ClaimError(f"attachment {a.path}: a role is required")
-+            if not loaded.attachment_path(a).is_file():
++            try:
++                found = loaded.attachment_path(a).is_file()
++            except OSError:
++                # a file that cannot be examined (a permission error, say) is left to the lock
++                # and verify scans, which report it as FAIL with the reason and keep TAMPERED's
++                # precedence; only a file that is not there is refused here
++                continue
++            if not found:
 +                raise ClaimError(f"attachment {a.path}: not found")
 +        for field in ATTACHED:
-+            if field in claim.test_plan and claim.test_plan[field] not in paths:
++            if claim.test_plan[field] not in paths:
 +                raise ClaimError(f"test_plan.{field} must be one of the attachments")
 +
 +    def targets_for_run(self, loaded: LoadedClaim) -> list[dict[str, Any]]:
@@ -175,10 +182,10 @@ index 00000000..f348b120
 +)
 diff --git a/tests/test_replicate_pack.py b/tests/test_replicate_pack.py
 new file mode 100644
-index 00000000..e5341d01
+index 00000000..bc59ec46
 --- /dev/null
 +++ b/tests/test_replicate_pack.py
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,243 @@
 +"""The replicate pack (v0.5.24): it resolves and validates a claim; it never runs anything."""
 +
 +from __future__ import annotations
@@ -192,15 +199,38 @@ index 00000000..e5341d01
 +
 +from refute.core.claim import ClaimError, load_claim
 +from refute.core.pack import DomainPack
-+from refute.packs.replicate import PACK
++from refute.packs.replicate import PACK, TEST_PLAN_FIELDS
 +
 +ROOT = Path(__file__).resolve().parents[1]
++COMMIT = "5c1808b2979a8e8eb5b6e98c7fa8295d675609e2"
++FILES = {
++    "compare/run_c1.py": "comparator",
++    "pins.json": "pins",
++    "inputs.py": "inputs-check",
++    "launch.py": "launcher",
++    "lock-spec.md": "lock-spec",
++}
++
++
++def _plan(**over) -> dict:
++    plan = {
++        "runner": "local",
++        "launcher": "launch.py",
++        "inputs": "inputs.py",
++        "comparator": "compare/run_c1.py",
++        "pins": "pins.json",
++        "lock_spec": "lock-spec.md",
++        "author_commit": COMMIT,
++    }
++    plan.update(over)
++    return plan
 +
 +
 +def _claim(tmp_path: Path, **over) -> Path:
++    """A valid claim with the complete test plan; ``over`` replaces top-level fields."""
 +    (tmp_path / "compare").mkdir(exist_ok=True)
-+    (tmp_path / "compare/run_c1.py").write_text("print('x')\n", encoding="utf-8")
-+    (tmp_path / "pins.json").write_text("{}\n", encoding="utf-8")
++    for name in FILES:
++        (tmp_path / name).write_text("x\n", encoding="utf-8")
 +    raw = {
 +        "id": "v0.5.24-test",
 +        "kind": "replicate",
@@ -209,17 +239,20 @@ index 00000000..e5341d01
 +        "hypothesis": "h",
 +        "created": "2026-12-10",
 +        "authors": ["refute"],
-+        "attachments": [
-+            {"path": "compare/run_c1.py", "role": "comparator"},
-+            {"path": "pins.json", "role": "pins"},
-+        ],
-+        "test_plan": {"comparator": "compare/run_c1.py"},
++        "attachments": [{"path": p, "role": r} for p, r in FILES.items()],
++        "test_plan": _plan(),
 +        "targets": [{"key": "C1", "statement": "s", "units": 54}],
 +    }
 +    raw.update(over)
 +    path = tmp_path / "claim.yaml"
 +    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
 +    return path
++
++
++def _without(field: str) -> dict:
++    plan = _plan()
++    del plan[field]
++    return plan
 +
 +
 +def test_pack_is_registered_in_pyproject():
@@ -231,6 +264,7 @@ index 00000000..e5341d01
 +
 +def test_valid_claim_loads(tmp_path):
 +    loaded = load_claim(_claim(tmp_path), pack=PACK)
++    assert loaded.claim.test_plan == _plan()
 +    assert loaded.claim.targets[0]["verdicts"] == [
 +        "REPRODUCED",
 +        "FRAGILE",
@@ -241,19 +275,59 @@ index 00000000..e5341d01
 +    assert PACK.schema.target_key(loaded.claim.targets[0]) == "C1"
 +
 +
++@pytest.mark.parametrize("field", sorted(TEST_PLAN_FIELDS))
++def test_every_test_plan_field_is_required(tmp_path, field):
++    """Codex B1 (block IE): a plan without the launcher, the inputs check, the pins, the
++    lock-spec, the author commit or the runner is refused, never completed by a default."""
++    with pytest.raises(ClaimError, match=f"test_plan.{field}"):
++        load_claim(_claim(tmp_path, test_plan=_without(field)), pack=PACK)
++
++
++@pytest.mark.parametrize(
++    "over",
++    [
++        pytest.param({"author_commit": COMMIT + "\n"}, id="commit_newline"),
++        pytest.param({"author_commit": "5c1808b"}, id="commit_short"),
++        pytest.param({"author_commit": COMMIT.upper()}, id="commit_upper"),
++    ],
++)
++def test_the_author_commit_is_exactly_40_hex(tmp_path, over):
++    """Codex B2 (block IE): a commit with a trailing newline is not a commit."""
++    with pytest.raises(ClaimError, match="author_commit"):
++        load_claim(_claim(tmp_path, test_plan=_plan(**over)), pack=PACK)
++
++
++def test_a_target_key_with_a_trailing_newline_is_refused(tmp_path):
++    """Codex B2 (block IE)."""
++    with pytest.raises(ClaimError, match="key"):
++        load_claim(_claim(tmp_path, targets=[{"key": "C1\n", "statement": "s"}]), pack=PACK)
++
++
++@pytest.mark.parametrize(
++    "field", ["fetch", "workflow", "rows"], ids=["v0523_fetch", "v0522_workflow", "rows"]
++)
++def test_a_field_outside_the_plan_is_refused_as_unknown(tmp_path, field):
++    """Codex N1 (block IE): each case starts from a valid plan, its value an existing
++    attachment, so only the unknown field can refuse it."""
++    with pytest.raises(ClaimError, match="unknown fields"):
++        load_claim(_claim(tmp_path, test_plan=_plan(**{field: "pins.json"})), pack=PACK)
++
++
 +@pytest.mark.parametrize(
 +    "over",
 +    [
 +        {"kind": "discover"},
 +        {"test_plan": {}},
-+        {"test_plan": {"comparator": "absent.py"}},
-+        {"test_plan": {"comparator": "compare/run_c1.py", "runner": "github"}},
-+        {"test_plan": {"comparator": "compare/run_c1.py", "runner": []}},
-+        {"test_plan": {"comparator": "compare/run_c1.py", "inputs": "absent.py"}},
-+        {"test_plan": {"comparator": "compare/run_c1.py", "launcher": "absent.py"}},
-+        # v0.5.23's fetch field is gone with its download path
-+        {"test_plan": {"comparator": "compare/run_c1.py", "fetch": "fetch.py"}},
-+        {"test_plan": {"comparator": "compare/run_c1.py", "pins": "absent.json"}},
++        {"test_plan": _plan(comparator="absent.py")},
++        {"test_plan": _plan(runner="github")},
++        {"test_plan": _plan(runner=[])},
++        {"test_plan": _plan(inputs="absent.py")},
++        {"test_plan": _plan(launcher="absent.py")},
++        {"test_plan": _plan(pins="absent.json")},
++        {"test_plan": _plan(lock_spec="absent.md")},
++        {"test_plan": _plan(comparator=["compare/run_c1.py"])},
++        {"test_plan": _plan(pins=3)},
++        {"test_plan": _plan(launcher="  ")},
 +        {"targets": []},
 +        {"targets": [{"key": "C1", "statement": "s", "row": [83.1, -71.2]}]},
 +        {"targets": [{"key": "C 1", "statement": "s"}]},
@@ -261,13 +335,6 @@ index 00000000..e5341d01
 +        {"targets": [{"key": "C1", "statement": "s"}, {"key": "c1", "statement": "t"}]},
 +        {"attachments": [{"path": "compare/run_c1.py"}]},
 +        {"attachments": [{"path": "absent.txt", "role": "x"}]},
-+        # the test plan is a closed, typed set of fields
-+        {"test_plan": {"comparator": "compare/run_c1.py", "rows": [[83.1, -71.2]]}},
-+        {"test_plan": {"comparator": ["compare/run_c1.py"]}},
-+        {"test_plan": {"comparator": "compare/run_c1.py", "pins": 3}},
-+        {"test_plan": {"comparator": "compare/run_c1.py", "author_commit": "5c1808b"}},
-+        # the v0.5.22 workflow field is gone
-+        {"test_plan": {"workflow": "workflow/replicate.yml"}},
 +        # the verdict rules are the comparator's, never the claim's
 +        {"pass_criteria": {"threshold": 0.5}},
 +        # every target field is typed
@@ -285,40 +352,29 @@ index 00000000..e5341d01
 +        load_claim(_claim(tmp_path, **over), pack=PACK)
 +
 +
-+def test_full_test_plan_loads(tmp_path):
-+    (tmp_path / "inputs.py").write_text("print('x')\n", encoding="utf-8")
-+    (tmp_path / "launch.py").write_text("print('x')\n", encoding="utf-8")
-+    (tmp_path / "lock-spec.md").write_text("# x\n", encoding="utf-8")
-+    plan = {
-+        "runner": "local",
-+        "launcher": "launch.py",
-+        "inputs": "inputs.py",
-+        "comparator": "compare/run_c1.py",
-+        "pins": "pins.json",
-+        "lock_spec": "lock-spec.md",
-+        "author_commit": "5c1808b2979a8e8eb5b6e98c7fa8295d675609e2",
-+    }
-+    attachments = [
-+        {"path": "compare/run_c1.py", "role": "comparator"},
-+        {"path": "pins.json", "role": "pins"},
-+        {"path": "inputs.py", "role": "inputs-check"},
-+        {"path": "launch.py", "role": "launcher"},
-+        {"path": "lock-spec.md", "role": "lock-spec"},
-+    ]
-+    loaded = load_claim(_claim(tmp_path, test_plan=plan, attachments=attachments), pack=PACK)
-+    assert loaded.claim.test_plan == plan
-+
-+
 +def test_the_v0524_bundle_claim_loads():
 +    loaded = load_claim(ROOT / "calibration" / "v0.5.24" / "claim.yaml", pack=PACK)
 +    assert [t["key"] for t in loaded.claim.targets] == ["C1"]
 +    assert loaded.claim.targets[0]["units"] == 54
++    assert set(loaded.claim.test_plan) == set(TEST_PLAN_FIELDS)
 +
 +
-+def test_no_run_component_runs():
-+    for component in (PACK.adapter, PACK.gauntlet, PACK.analyzer, PACK.calibrator):
-+        with pytest.raises(RuntimeError, match="no in-process run"):
-+            component.run()
++METHODS = {
++    "adapter": ("fetch", "load"),
++    "search": ("run",),
++    "gauntlet": ("run",),
++    "holdout": ("run",),
++    "exporter": ("export",),
++    "analyzer": ("analyze", "run", "error_result", "report"),
++    "calibrator": ("evaluate", "summary_markdown", "run"),
++}
++
++
++@pytest.mark.parametrize(("component", "method"), [(c, m) for c, ms in METHODS.items() for m in ms])
++def test_no_run_component_runs(component, method):
++    """Codex N2 (block IE): each component's own method refuses, not only a shared alias."""
++    with pytest.raises(RuntimeError, match="no in-process run"):
++        getattr(getattr(PACK, component), method)()
 +
 +
 +def _locks_and_verifies(path: Path) -> None:
@@ -330,17 +386,41 @@ index 00000000..e5341d01
 +    assert result.status == VerifyStatus.PASS, result.messages
 +
 +
-+def test_a_replicate_claim_locks_and_verifies_through_the_registered_pack(tmp_path):
-+    """No pack is passed: the core finds the replicate pack through its entry point. The claim
-+    lists itself as an attachment, as the v0.5.24 bundle's claim does."""
-+    from refute.core.pack import available_packs
-+
-+    assert available_packs()["replicate"] == "refute.packs.replicate:PACK"
++def _self_attached(tmp_path: Path) -> Path:
 +    path = _claim(tmp_path)
 +    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
 +    raw["attachments"].append({"path": "claim.yaml", "role": "claim"})
 +    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
-+    _locks_and_verifies(path)
++    return path
++
++
++def test_a_replicate_claim_locks_and_verifies_through_the_registered_pack(tmp_path):
++    """No pack is passed: the core finds the replicate pack through its entry point. The claim
++    has the complete plan and lists itself as an attachment, as the v0.5.24 bundle's claim does."""
++    from refute.core.pack import available_packs
++
++    assert available_packs()["replicate"] == "refute.packs.replicate:PACK"
++    _locks_and_verifies(_self_attached(tmp_path))
++
++
++def test_an_attachment_that_cannot_be_examined_is_fail_with_the_reason(tmp_path, monkeypatch):
++    """Codex B3 (block IE): a permission error on an attachment does not escape from loading;
++    `refute verify` reports FAIL and names the file."""
++    from refute.core.lock import VerifyStatus, create_lock, verify_claim
++
++    path = _self_attached(tmp_path)
++    create_lock(path, code_root=ROOT)
++    original = Path.stat
++
++    def fake(self, *args, **kwargs):
++        if self.name == "pins.json":
++            raise PermissionError(13, "Permission denied", str(self))
++        return original(self, *args, **kwargs)
++
++    monkeypatch.setattr(Path, "stat", fake)
++    result = verify_claim(path, code_root=ROOT)
++    assert result.status is VerifyStatus.FAIL and result.tampered == []
++    assert any(m.startswith("cannot read attachment pins.json: ") for m in result.failures)
 +
 +
 +def test_a_copy_of_the_v0524_bundle_locks_and_verifies(tmp_path):
