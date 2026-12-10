@@ -1,5 +1,8 @@
 # v0.5.24 charter review
 
+> **Budget spent: 3 rounds, the last `NOT APPROVABLE`. This is a stop (block ID); the charter at
+> `e50bdfa2` is not revised further without the maintainer's decision.**
+
 Codex review of [`../v0.5.24-charter.md`](../v0.5.24-charter.md) under **Convergent reviews**
 (CLAUDE.md; adopted by ADOPT-CR, #218, comment 7598037749). Block ID (#218).
 
@@ -17,6 +20,7 @@ Codex review of [`../v0.5.24-charter.md`](../v0.5.24-charter.md) under **Converg
 |---|---|---|---|---|---|
 | 1 | `26b24f925a9581fb0539b05cc510ee1ca22a141e` | `01a26181-2e9a-7fe1-982e-199249d4f3a2` | `NOT APPROVABLE` | 15 (B1 to B15); 4 non-blocking (N1 to N4) | [`r1-prompt.md`](r1-prompt.md) (3,052 B, SHA-256 `585cf287…fe4c`), [`r1-answer.md`](r1-answer.md) (10,579 B, SHA-256 `dd66f49a…e036`) |
 | 2 | `904d6aa7b473c5b4183de0cf597d176e0baeec31` | `01a26181-2e9a-7fe1-982e-199249d4f3a2` (resumed) | `NOT APPROVABLE` | B1, B2, B4, B5, B7 to B9, B14, B15 resolved; B3, B6, B10 to B13 open; new C1 to C4; non-blocking N5, N6 | [`r2-prompt.md`](r2-prompt.md) (27,763 B, SHA-256 `fbba75d6…b73b`), [`r2-answer.md`](r2-answer.md) (5,502 B, SHA-256 `1c06b90f…d70d`) |
+| 3 | `e50bdfa288be309cb2dc11a361c0646a98d41799` | `01a26181-2e9a-7fe1-982e-199249d4f3a2` (resumed) | `NOT APPROVABLE` | B6, B12, B13, C1, C3, C4 resolved; B3, B10, B11, C2 open; new D1; non-blocking N7, N8 | [`r3-prompt.md`](r3-prompt.md) (20,224 B, SHA-256 `07ad3ab0…bb75`), [`r3-answer.md`](r3-answer.md) (3,036 B, SHA-256 `d61f9474…0d2a`) |
 
 ## Round 1: what the revision does
 
@@ -56,3 +60,19 @@ the charter's text, so the evidence (Convergent reviews, item 2) is the diff its
 | C3 (the locked rerun's approval) | §8 and §9 (b3): its own approval, on the same lock and inputs, only on the recorded trigger |
 | C4 (a failed input check) | §4, Inputs: it counts as an execution and stops the next scientific step |
 | N5, N6 | §5 (each artifact's upload time); §8 (the rerun's public before-entry cites the first by SHA-256) |
+
+## After round 3: the stop
+
+The budget of 3 rounds is reached with five blocking findings open. Nothing below is applied; each is
+round 3's own text, in short, for the maintainer's decision (Convergent reviews, item 2).
+
+| Finding | Round 3's smallest edit |
+|---|---|
+| B3 (G-6) | the opening decision names compliant evidence; sections 5 and 9 stay stopped until exact-SHA full CI evidence exists that meets the network rule, or an adopted rule change applies |
+| B10 (CPU with a stalled watchdog) | reserve, before each launch, a proven upper bound on the job's total CPU through termination; test the stalled-watchdog case |
+| B11 (disk) | hold the disk reservation across launcher records, temporary files and scientific copies until those writes finish |
+| C2 (close order) | section 9 (c) lets the limits report and gate record be approved on their own when no result exists or delivery has not occurred |
+| D1 (criterion 5 and a limits report) | require recorded delivery before public text that discloses the result; the hash-only limits report and gate record follow section 10 |
+
+Non-blocking findings, recorded here: N1 to N4 (round 1), N5 and N6 (round 2, applied), N7 (define
+**R** as an exact documentary record) and N8 (keep "in #218" for cap increases).
