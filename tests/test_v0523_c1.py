@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT / "calibration" / "v0.5.23"
@@ -737,7 +738,16 @@ def test_claim_is_generated_from_the_bundle(tmp_path):
         check=True,
         capture_output=True,
     )
-    assert (copy / "claim.yaml").read_bytes() == (BUNDLE / "claim.yaml").read_bytes()
+    regenerated, recorded = (copy / "claim.yaml").read_bytes(), (BUNDLE / "claim.yaml").read_bytes()
+    if os.name == "nt":
+        assert regenerated == recorded
+    # gen_claim.py orders each folder's files by ``Path``, which is case-insensitive on Windows,
+    # where the recorded claim was written, and case-sensitive elsewhere (README.md sorts first on
+    # Linux): elsewhere, the same claim with the same attachments, in any order (block IE)
+    new, old = yaml.safe_load(regenerated), yaml.safe_load(recorded)
+    key = lambda a: (a["path"], a["role"])  # noqa: E731
+    assert sorted(new.pop("attachments"), key=key) == sorted(old.pop("attachments"), key=key)
+    assert new == old
 
 
 def test_bundle_holds_no_bytecode():
