@@ -69,23 +69,67 @@ NOTES = {
 }
 
 
+NORM_PAIRS = (
+    ("−", "-"),
+    ("′", "'"),
+    ("◦", "o"),
+    ("°", "o"),
+    ("’", "'"),
+    ("‘", "'"),
+    ("“", '"'),
+    ("”", '"'),
+    ("×", "x"),
+    ("^", ""),
+)
+
+
 def norm(s: str) -> str:
     s = unicodedata.normalize("NFKC", s)
-    for a, b in (
-        ("−", "-"),
-        ("′", "'"),
-        ("◦", "o"),
-        ("°", "o"),
-        ("’", "'"),
-        ("‘", "'"),
-        ("“", '"'),
-        ("”", '"'),
-        ("×", "x"),
-        ("^", ""),
-    ):
+    for a, b in NORM_PAIRS:
         s = s.replace(a, b)
     s = re.sub(r"-\s*(?=[0-9])", "~", s)  # a minus sign: kept, before any other hyphen is dropped
     return re.sub(r"[\s\-]", "", s).lower()
+
+
+SEP = "\x00"
+
+
+def norm_spaced(s: str) -> str:
+    """``norm`` with each run of white space kept as one ``SEP``: removing ``SEP`` gives ``norm``.
+    It tells a number that continues on the page from another number after a space or a line."""
+    s = unicodedata.normalize("NFKC", s)
+    for a, b in NORM_PAIRS:
+        s = s.replace(a, b)
+    s = re.sub(r"-\s*(?=[0-9])", "~", s)
+    return re.sub(r"\s+", SEP, s.replace("-", "")).lower()
+
+
+def _continues(text: str, at: int, step: int) -> bool:
+    """A number continues at ``text[at]`` (``step`` -1: before a match, +1: after it): a digit, or
+    a decimal point next to a digit on the far side."""
+    if not 0 <= at < len(text):
+        return False
+    if text[at].isdigit():
+        return True
+    far = at + step
+    return text[at] == "." and 0 <= far < len(text) and text[far].isdigit()
+
+
+def on_page(excerpt: str, page: str) -> bool:
+    """B8 (DECIDE-V0524-R1, item 2): the excerpt is on the page, its characters in order with only
+    white space between them, and a number does not continue past an end of the excerpt that is a
+    digit: neither a digit nor a decimal point and a digit directly before or after it."""
+    if not excerpt:
+        return False
+    pattern = re.compile("(?=(" + (re.escape(SEP) + "*").join(map(re.escape, excerpt)) + "))")
+    for m in pattern.finditer(page):
+        start, end = m.start(1), m.end(1)
+        if excerpt[0].isdigit() and _continues(page, start - 1, -1):
+            continue
+        if excerpt[-1].isdigit() and _continues(page, end, 1):
+            continue
+        return True
+    return False
 
 
 def tokens(printed_value: str) -> list[str]:
@@ -178,7 +222,7 @@ def main(argv: list[str]) -> int:
             pages[cur] = []
         elif cur is not None:
             pages[cur].append(line.rstrip("\n"))
-    text = {p: norm(" ".join(v)) for p, v in pages.items()}
+    text = {p: norm_spaced("\n".join(v)) for p, v in pages.items()}
     script = open(argv[2], encoding="utf-8").read().split("\n")
     out = csv.writer(open(argv[3], "w", encoding="utf-8", newline=""), lineterminator="\n")
     out.writerow(
@@ -201,12 +245,12 @@ def main(argv: list[str]) -> int:
     for r in csv.DictReader(open(argv[1], encoding="utf-8")):
         exc = norm(r["printed_form"])
         toks = tokens(r["printed_value"])
-        on_page = exc in text.get(int(r["page"]), "")
+        found = on_page(exc, text.get(int(r["page"]), ""))
         val = value_ok(r, exc, toks)
         dig = digits_ok(r["predicate"], toks)
         lit = script_literal(script, int(r["check_line"]))
         eq = literal_ok(r, lit)
-        outcome = "unchanged" if (on_page and val and dig and eq) else "unresolved"
+        outcome = "unchanged" if (found and val and dig and eq) else "unresolved"
         unresolved += outcome == "unresolved"
         out.writerow(
             [
@@ -215,7 +259,7 @@ def main(argv: list[str]) -> int:
                 r["check_line"],
                 r["scale"],
                 r["predicate"],
-                on_page,
+                found,
                 val,
                 dig,
                 lit,

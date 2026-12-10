@@ -2,6 +2,7 @@
 section 3). Standard library and the ``git`` program only.
 
     python -I -B revalidate.py --pins PINS --repo GITDIR --pdf FILE --manifest CSV
+                               [--pages-sha256 HEX]
 
 Started only by ``launch.py`` (step ``revalidation``), in its own working folder. In order:
 1. the preprint ``FILE`` must match its pins (size, MD5, SHA-256) and the manifest ``CSV`` its
@@ -9,6 +10,8 @@ Started only by ``launch.py`` (step ``revalidation``), in its own working folder
 2. the author's ``check_paper_numbers.py`` is read from the pinned commit's objects in ``GITDIR``
    (its SHA-1 recomputed, its blob equal to the pinned one) and written to the working folder;
 3. ``pdf_pages.py``, in its own process, writes the preprint's text page by page to ``pages.txt``;
+   with ``--pages-sha256`` (check-3, DECIDE-V0524-R1, item 2: the same pinned page text), a
+   ``pages.txt`` with another SHA-256 stops it before any comparison;
 4. ``check_rows.py`` compares every manifest row with that text and that script, writing
    ``revalidation.csv``. No manifest expression is parsed or evaluated.
 ``revalidate.json`` records the SHA-256 of every file read and written and the count of rows by
@@ -51,7 +54,9 @@ def script_blob(pins: dict, repo: Path) -> bytes:
         objs.close()
 
 
-def revalidate(pins: dict, repo: Path, pdf: Path, manifest: Path, work: Path) -> dict:
+def revalidate(
+    pins: dict, repo: Path, pdf: Path, manifest: Path, work: Path, pages_sha256: str | None = None
+) -> dict:
     record: dict = {"inputs_ok": False}
     if not (pdf.is_file() and inputs.matches(pdf.read_bytes(), pins["preprint"])):
         record["error"] = "pdf"
@@ -80,6 +85,10 @@ def revalidate(pins: dict, repo: Path, pdf: Path, manifest: Path, work: Path) ->
     if done.returncode != 0 or not pages.is_file():
         record["error"] = "pdf_pages"
         return record
+    if pages_sha256 is not None and sha(pages) != pages_sha256:
+        record["error"] = "pages_not_pinned"
+        record["inputs_ok"] = False
+        return record
     record["check_rows_exit"] = check_rows.main([str(pages), str(manifest), str(script), str(out)])
     with open(out, encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
@@ -101,7 +110,9 @@ def revalidate(pins: dict, repo: Path, pdf: Path, manifest: Path, work: Path) ->
 
 def main(argv=None) -> int:
     opts = inputs.options(
-        list(sys.argv[1:] if argv is None else argv), ("--pins", "--repo", "--pdf", "--manifest")
+        list(sys.argv[1:] if argv is None else argv),
+        ("--pins", "--repo", "--pdf", "--manifest"),
+        ("--pages-sha256",),
     )
     if opts is None:
         print("usage: revalidate.py --pins PINS --repo GITDIR --pdf FILE --manifest CSV")
@@ -109,7 +120,12 @@ def main(argv=None) -> int:
     pins = json.loads(Path(opts["--pins"]).read_text(encoding="utf-8"))
     work = Path.cwd()
     record = revalidate(
-        pins, Path(opts["--repo"]), Path(opts["--pdf"]), Path(opts["--manifest"]), work
+        pins,
+        Path(opts["--repo"]),
+        Path(opts["--pdf"]),
+        Path(opts["--manifest"]),
+        work,
+        opts.get("--pages-sha256"),
     )
     (work / "revalidate.json").write_text(
         json.dumps(record, sort_keys=True, indent=1) + "\n", encoding="utf-8", newline="\n"

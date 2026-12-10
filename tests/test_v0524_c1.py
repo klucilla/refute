@@ -125,6 +125,45 @@ def test_hyphens_and_line_breaks_still_match(tmp_path, mods, excerpt, page):
     assert (code, rows) == (0, ["C1-91:unchanged"])
 
 
+@pytest.mark.parametrize(
+    "page",
+    [
+        "8 × 10⁻⁵⁰\n",  # the printed exponent is −50, not −5
+        "8 × 10−50 stars\n",
+        "8 × 10⁻⁵.3\n",  # a decimal continues the number
+    ],
+)
+def test_b8_a_number_continuing_past_the_excerpts_end_is_unresolved(tmp_path, mods, page):
+    """B8 (lock-spec round 1; DECIDE-V0524-R1, item 2): the excerpt ends on a digit, and the page
+    continues that number; the substring match accepted it."""
+    code, rows = _revalidate(tmp_path, mods, LEAD + page, {"C1-33": C1_33}, SCRIPT_33)
+    assert (code, rows) == (1, ["C1-33:unresolved"])
+
+
+@pytest.mark.parametrize("page", ["17 stars in the group\n", "0.7 stars in the group\n"])
+def test_b8_a_number_continuing_before_the_excerpts_start_is_unresolved(tmp_path, mods, page):
+    """B8: the excerpt begins on a digit, and the page's number begins earlier."""
+    row = "1,1,7 stars in the group,NEVER_READ,1,exact,7,"
+    code, rows = _revalidate(
+        tmp_path, mods, f"===== PAGE 1 =====\n{page}", {"C1-92": row}, 'check("n", 7, x)\n'
+    )
+    assert (code, rows) == (1, ["C1-92:unresolved"])
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        "8 × 10⁻⁵.\n",  # a full stop ends the sentence
+        "8 × 10⁻⁵ (Table 2)\n",
+        "8 × 10⁻⁵\n50 stars\n",  # the next number on the next line is another number
+        "8 × 10⁻⁵ 50 stars\n",  # and after a space
+    ],
+)
+def test_b8_controls_a_separate_number_or_a_full_stop_still_match(tmp_path, mods, page):
+    code, rows = _revalidate(tmp_path, mods, LEAD + page, {"C1-33": C1_33}, SCRIPT_33)
+    assert (code, rows) == (0, ["C1-33:unchanged"])
+
+
 # ------------------------------------------------------------- the launcher (charter, section 4)
 
 WINDOWS = pytest.mark.skipif(os.name != "nt", reason="the launcher uses a Windows Job Object")
@@ -607,6 +646,22 @@ def test_the_revalidation_compares_nothing_when_an_input_fails(tool, tmp_path):
     bad = {**pins, "preprint": {**pins["preprint"], "sha256": "0" * 64}}
     record = tool["revalidate"].revalidate(bad, repo, pdf, manifest, work)
     assert record == {"inputs_ok": False, "error": "pdf"} and not list(work.iterdir())
+
+
+def test_check_3_compares_only_the_pinned_page_text(tool, tmp_path):
+    """DECIDE-V0524-R1, item 2: check-3 reads "the same pinned page text"; another text stops it
+    before any comparison, and the pinned one compares as before."""
+    page = "expected number is 8 x 10\n-5 and the 7 stars of TYC 7188-1606-1"
+    pins, repo, pdf, manifest = _inputs_case(tmp_path, page, ROWS_E2E)
+    work = tmp_path / "work"
+    work.mkdir()
+    record = tool["revalidate"].revalidate(pins, repo, pdf, manifest, work, "0" * 64)
+    assert not record["inputs_ok"] and record["error"] == "pages_not_pinned"
+    assert not (work / "revalidation.csv").exists()
+    pinned = hashlib.sha256((work / "pages.txt").read_bytes()).hexdigest()
+    (work / "pages.txt").unlink()
+    record = tool["revalidate"].revalidate(pins, repo, pdf, manifest, work, pinned)
+    assert record["inputs_ok"] and record["outcomes"] == {"unchanged": 2, "unresolved": 0}
 
 
 # ---------------------------------------------------------------- the comparator (R3-1 to R3-3)
