@@ -192,3 +192,14 @@ The budget was reached with round 5. LOCKPREP-V0522 (#218, comment 7584362595; b
 SHA-256 `366143d6bb4d148d9517cabbd7009348d96e97d0a420893ecac8d693992d9972`) raised no budget and
 approved two steps: the fix of round 5's two findings, each with a test that fails before and passes
 after, and the freeze review as the last review before the lock.
+
+## Block GB (#218)
+
+Round 5's two findings were fixed at `580e7ca43971989841fb45510be8aafff38542f8` (LOCKPREP-V0522,
+item 1). The freeze review (LOCKPREP-V0522, item 2; charter, sections 6 and 8, choice (v)) was a new,
+read-only Codex conversation, never resumed, on a clean clone of that commit, given the charter,
+amendment 1, the lock-spec and the bundle.
+
+| Review | Files | Verdict | Findings and disposition |
+|---|---|---|---|
+| Freeze review | [gb-freeze-prompt.md](gb-freeze-prompt.md), [gb-freeze-answer.md](gb-freeze-answer.md) | `NOT APPROVABLE` | 5 blocking, 1 non-blocking, all recorded and none applied. By LOCKPREP-V0522, item 2, the lock is not made: "lock not reached" (run log, entry 3; [report draft](../../reports/v0.5.22-report.md)). |
