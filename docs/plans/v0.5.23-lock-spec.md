@@ -48,12 +48,13 @@
   - `revalidation/pdf_pages.py` writes the preprint's text page by page (standard library: object
     streams, page tree, ToUnicode CMaps) to `.cache/hb/` (the text never enters git);
   - `revalidation/check_rows.py` requires four conditions per row: the excerpt on the cited page; each
-    printed value written in the excerpt as a whole number; the predicate's digits or range against
-    the written value; the cited script line a `check(...)` whose expected literal, times the row's
-    scale, equals the printed value. No condition is waived: each exception is a positive condition
-    replacing exactly one check (a recorded word in the excerpt; C1-08's recorded literal 253; a range
-    row's literal `True`). Tests mutate a synthetic row's scale, literal, page and word: each gives
-    `unresolved`.
+    printed value written in the excerpt as a whole number (a negative one with its minus sign); the
+    predicate's digits or range against the written value (range bounds as signed decimals); the
+    cited script line a `check(...)` whose expected literal, times the row's scale, equals the printed
+    value. No condition is waived: each exception is a positive condition replacing exactly one check
+    (a recorded word in the excerpt; C1-08's recorded literal 253 and a range row's literal `True`,
+    both with scale 1). Tests mutate a synthetic row's scale, literal, page, word, a range's scale and
+    a bound's sign, and a value's sign: each gives `unresolved`.
 - **Result:** `revalidation/revalidation.csv` (each row's page, line, scale and predicate), 54 rows,
   all `unchanged`, none `unresolved`, none changed; inputs and hashes in `revalidation/README.md`.
   Written as words: C1-08, C1-09, C1-10, C1-12, C1-20, C1-27, C1-30, C1-31, C1-36 (a value counts as
@@ -100,7 +101,7 @@
   .cache/v0523/run-1`. It imports no network or process module (a test checks) and never prints a
   value. It writes into `results.partial/` and renames it to `results/` as its last act.
 - **Step 3, the effective outcome:** `calibration/v0.5.23/compare/effective.py --work
-  .cache/v0523/run-1 --cause TOKEN --out .cache/v0523/sealed/run-1-effective.json`. The work folder may
+  .cache/v0523/run-1 --cause TOKEN --out .cache/v0523/sealed/run-1/effective.json`. The work folder may
   not exist; when `.cache/` cannot be written (a full disk), `--out` names a file in the Drive folder of
   §7 instead. `TOKEN` is the terminal cause the run log shows: `none`, `process_killed`,
   `machine_restarted`, `disk_full`, `cap_reached`, `other`. The record holds:
@@ -120,7 +121,7 @@
     true/false.
   - `integrity.json` and `verdicts.json`.
   - `provenance.json`: the SHA-256 of the manifest, the pins, `fetch.json`, `SHA256SUMS`, every file
-    read and every output, the CPU seconds, the phase's bytes on disk, and the disclosure.
+    read and every output, the Python CPU seconds, and the disclosure.
 
 ## 6. Disposition (`compare/verdict.py`)
 | Condition, in this order | C1 |
@@ -161,15 +162,17 @@ twice is never evidence: it is not compared, and the line makes C1 `INCONCLUSIVE
   says report, limits, close or gate. `test_every_v0523_report_carries_the_disclosure` fails a commit
   of one that does not.
 - **Caps** (charter §4), enforced from outside the step by the launcher `budget.py` (§5):
-  - **The caps:** at most 2 executions, 1 CPU-h, 0.2 GB received and 1 GB of peak disk.
+  - **The caps:** at most 2 executions, 1 CPU-h, 0.2 GB received and 1 GB of peak disk. An execution
+    starts with a fetch: a third `fetch` start is refused (`cap_executions`).
   - **Measured from outside:** on Windows each step runs in a Job Object, whose accounting covers the
     step and every process it starts (`git cat-file`); the disk is the phase folder `.cache/v0523/`
     plus the inputs read in place, polled every 0.5 s, its high-water kept; the bytes received come
-    from `fetch.json`, or, if it is missing, from the reserved bound (the pinned preprint size).
+    from `fetch.json`, counted at no less than the reserved bound (the pinned preprint size).
   - **The ledger** `.cache/v0523/ledger.jsonl`, append-only and synced line by line: a `start` entry
-    before the step, a `progress` entry every 5 s (CPU so far, disk high-water), an `end` entry. An
-    attempt with no `end` (a machine restart) counts as its last `progress` plus 5 s on every CPU
-    allowed; nothing is ever unknown.
+    before the step, a `progress` entry about every 5 s (CPU so far, disk high-water), an `end`
+    entry. An attempt with no `end` (a launcher killed, a machine restart) counts as its last
+    `progress` plus 10 s on every CPU allowed; nothing is ever unknown. The job is created with
+    kill-on-close, so a killed launcher takes its step with it (a test).
   - **The stop:** a step does not start (exit code 3, nothing run) when the ledger's totals plus its
     reservation reach 80% of a cap; during a step the job is terminated when its CPU or the disk
     reaches the allowance left (`stopped`, cause `cap_reached`). Either is a stop.
@@ -213,9 +216,10 @@ built in the tests:
 - a path listed twice in `SHA256SUMS` (never a pin failure) and checksum bytes not the pinned ones;
 - a comparator interrupted before its last write: no `results/`, output emitted, no rerun;
 - the effective outcome's branches, through the command line when the work folder was never created,
-  and final files that do not meet criterion 3;
-- the launcher: a refusal at a cap runs nothing; reservations and an attempt with no `end` count; a
-  step measured from outside; a step terminated at the CPU allowance (Windows);
+  and final files that do not meet criterion 3 (rows missing, or a file read without its digest);
+- the launcher: a refusal at a cap runs nothing; a third execution is refused; reservations and an
+  attempt with no `end` count; a step measured from outside; a step terminated at the CPU allowance
+  and a killed launcher taking its step with it (Windows);
 - revalidation mutations of a range row (scale, a bound's sign);
 - the bundle check (a line-ending change, a file left out).
 

@@ -17,6 +17,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -300,7 +301,11 @@ def test_the_check_never_fetches_a_missing_blob_lazily(tmp_path, mods):
         return repo, commit
 
     control, _ = cache("control")
-    assert git(control, "cat-file", "-p", blob) == "data"  # lazy fetch works here
+    try:
+        fetched = git(control, "cat-file", "-p", blob)
+    except subprocess.CalledProcessError:
+        pytest.skip("this git cannot fetch lazily from a local promisor; the control fails")
+    assert fetched == "data"  # lazy fetch works here
     repo, commit = cache("repo")
     pins = json.loads((SYNTH / "reproduced" / "pins.json").read_text(encoding="utf-8"))
     pins["author_commit"] = commit
@@ -489,6 +494,16 @@ def test_the_effective_outcome(tmp_path, mods):
     _compare(mods, config, work)
     rec = eff.effective(work, "none")
     assert rec["outcome"] == "REPRODUCED" and rec["files_final"] and rec["criterion_3_met"]
+    prov_path = work / "results" / "provenance.json"
+    prov = json.loads(prov_path.read_text(encoding="utf-8"))
+    assert prov["reference_files_read"]
+    first = sorted(prov["reference_files_read"])[0]
+    prov["reference_files_read"][first] = None  # a file read whose digest is missing
+    original = prov_path.read_bytes()
+    prov_path.write_text(json.dumps(prov), encoding="utf-8")
+    rec = eff.effective(work, "none")
+    assert rec["files_final"] and not rec["criterion_3_met"]
+    prov_path.write_bytes(original)
     # an output changed after provenance: not final
     target = work / "results" / "integrity.json"
     target.write_bytes(target.read_bytes() + b" ")
@@ -531,6 +546,16 @@ def test_the_launcher_refuses_at_a_cap_and_runs_nothing(tmp_path, mods):
     assert budget.main(args) == 3 and not marker.exists()
 
 
+def test_the_launcher_refuses_a_third_execution(tmp_path, mods):
+    budget = mods["budget"]
+    phase = tmp_path / "phase"
+    start = {"kind": "start", "step": "fetch", "reserve_bytes": 0}
+    _ledger(phase, {**start, "attempt": "a"})
+    assert budget.refusal(phase, step="fetch") is None
+    _ledger(phase, {**start, "attempt": "b"})
+    assert budget.refusal(phase, step="fetch") == "cap_executions"
+
+
 def test_the_launcher_counts_reservations_and_unended_attempts(tmp_path, mods):
     budget = mods["budget"]
     phase = tmp_path / "phase"
@@ -543,7 +568,7 @@ def test_the_launcher_counts_reservations_and_unended_attempts(tmp_path, mods):
         '{"kind": "progress", "attem',  # a line cut by the restart
     )
     used = budget.usage(phase)
-    assert used["cpu_seconds"] == 10.0 + budget.PROGRESS_EVERY * budget.cpus_allowed()
+    assert used["cpu_seconds"] == 10.0 + 2 * budget.PROGRESS_EVERY * budget.cpus_allowed()
     assert used["bytes_received"] == 156395 and used["disk_bytes"] >= 123
 
 
@@ -559,6 +584,50 @@ def test_the_launcher_measures_a_step_from_outside(tmp_path, mods):
     end = lines[-1]
     assert end["exit_code"] == 0 and not end["stopped"] and end["cpu_seconds"] > 0
     assert end["bytes_received"] == 7  # no fetch.json: the reserved bound counts
+
+
+def _alive(pid: int) -> bool:
+    import ctypes
+
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.OpenProcess.restype = ctypes.c_void_p
+    handle = k32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+    if not handle:
+        return False
+    try:
+        return k32.WaitForSingleObject(ctypes.c_void_p(handle), 0) != 0
+    finally:
+        k32.CloseHandle(ctypes.c_void_p(handle))
+
+
+@pytest.mark.skipif(os.name != "nt", reason="kill-on-close is a Windows Job Object limit")
+def test_a_killed_launcher_takes_its_step_with_it(tmp_path, mods):
+    phase = tmp_path / "phase"
+    pidfile = tmp_path / "child.pid"
+    child = f"import os, time; open({str(pidfile)!r}, 'w').write(str(os.getpid())); time.sleep(60)"
+    launch = (
+        f"import sys; sys.path.insert(0, {str(BUNDLE)!r}); import budget; "
+        f"sys.exit(budget.main(['--phase', {str(phase)!r}, '--step', 's', '--work', "
+        f"{str(phase / 'w')!r}, '--', {sys.executable!r}, '-c', {child!r}]))"
+    )
+    launcher = subprocess.Popen([sys.executable, "-I", "-B", "-c", launch])
+    try:
+        for _ in range(200):
+            if pidfile.exists() and pidfile.read_text():
+                break
+            time.sleep(0.05)
+        pid = int(pidfile.read_text())
+        assert _alive(pid)
+    finally:
+        launcher.kill()  # this test's own launcher, by its handle
+        launcher.wait()
+    for _ in range(100):
+        if not _alive(pid):
+            break
+        time.sleep(0.05)
+    assert not _alive(pid)
+    kinds = [json.loads(x)["kind"] for x in (phase / "ledger.jsonl").read_text().splitlines()]
+    assert kinds[0] == "start" and "end" not in kinds  # counted by its bound
 
 
 @pytest.mark.skipif(os.name != "nt", reason="the stop during a step uses a Windows Job Object")
@@ -712,6 +781,10 @@ def test_the_revalidation_accepts_the_scaled_literal_and_the_word(tmp_path, mods
         ({**ROWS, "C1-12": ROWS["C1-12"].replace("five", "four")}, SCRIPT),  # word not there
         ({**ROWS, "C1-49": ROWS["C1-49"].replace(",1,range", ",100,range")}, SCRIPT),  # scale
         ({**ROWS, "C1-49": ROWS["C1-49"].replace("range:0.04", "range:-0.04")}, SCRIPT),  # sign
+        (
+            {**ROWS, "C1-23": ROWS["C1-23"].replace(",99.6,", ",-99.6,")},
+            SCRIPT.replace("0.996", "-0.996"),
+        ),  # a negative value whose minus is not written
     ],
 )
 def test_the_revalidation_leaves_a_mutated_row_unresolved(tmp_path, mods, rows, script):

@@ -25,11 +25,15 @@ Measures:
 **The stop:**
 
 - **Before a step:** it refuses to start (exit code 3, nothing run) when the totals of the ledger,
-  plus the step's reservation, reach 80% of a cap.
+  plus the step's reservation, reach 80% of a cap, or, for a ``fetch`` (each execution starts with
+  one), when the ledger already holds ``MAX_EXECUTIONS`` fetch attempts.
 - **During a step:** on Windows the job is terminated when its CPU or the disk reaches the
-  allowance left (``stopped``).
-- **A ``start`` with no ``end``** (a machine restart): counted at its last ``progress`` figures plus
-  a bound of 5 seconds times the CPUs allowed. Nothing in the ledger is ever unknown.
+  allowance left (``stopped``). The job is created with kill-on-close, so a launcher that is killed
+  takes the step with it.
+- **A ``start`` with no ``end``** (a launcher killed, a machine restart): counted at its last
+  ``progress`` figures plus a bound of two progress intervals on every CPU allowed. Nothing in the
+  ledger is ever unknown.
+- **Bytes received:** the larger of the recorded figure and the reservation.
 """
 
 from __future__ import annotations
@@ -43,10 +47,12 @@ from pathlib import Path
 
 CAPS = {"cpu_seconds": 3600.0, "bytes_received": 200_000_000, "disk_bytes": 1_000_000_000}
 STOP_FRACTION = 0.8
+MAX_EXECUTIONS = 2
 LEDGER = "ledger.jsonl"
 POLL = 0.5
 PROGRESS_EVERY = 5.0
 CREATE_SUSPENDED = 0x00000004
+KILL_ON_JOB_CLOSE = 0x00002000
 
 
 def cpus_allowed() -> int:
@@ -83,23 +89,33 @@ def append(phase: Path, entry: dict) -> None:
         os.fsync(f.fileno())
 
 
+def bound() -> float:
+    """The CPU seconds an attempt may have used since its last ledger line."""
+    return 2 * PROGRESS_EVERY * cpus_allowed()
+
+
+def entries(phase: Path) -> list[dict]:
+    path = phase / LEDGER
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            continue  # a line cut by a restart; its attempt is bounded in usage()
+    return out
+
+
 def usage(phase: Path, inputs: list[Path] = ()) -> dict:
     """The phase totals from the ledger; an attempt with no ``end`` is counted at its last
-    ``progress`` plus the bound of one progress interval on every CPU allowed."""
+    ``progress`` plus ``bound()``."""
     attempts: dict[str, dict] = {}
-    path = phase / LEDGER
-    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
-    for line in lines:
-        try:
-            e = json.loads(line)
-        except ValueError:
-            continue  # a line cut by a restart; its attempt is bounded below
+    for e in entries(phase):
         a = attempts.setdefault(str(e.get("attempt")), {"cpu": 0.0, "disk": 0, "bytes": 0})
         if e.get("kind") == "start":
             a["bytes"] = int(e.get("reserve_bytes", 0))
-            a["cpu"] = PROGRESS_EVERY * cpus_allowed()
+            a["cpu"] = bound()
         elif e.get("kind") == "progress":
-            a["cpu"] = float(e["cpu_seconds"]) + PROGRESS_EVERY * cpus_allowed()
+            a["cpu"] = float(e["cpu_seconds"]) + bound()
             a["disk"] = max(a["disk"], int(e["disk_peak"]))
         elif e.get("kind") == "end":
             a["cpu"] = float(e["cpu_seconds"])
@@ -114,8 +130,16 @@ def usage(phase: Path, inputs: list[Path] = ()) -> dict:
     }
 
 
-def refusal(phase: Path, inputs: list[Path] = (), reserve_bytes: int = 0) -> str | None:
+def refusal(
+    phase: Path, inputs: list[Path] = (), reserve_bytes: int = 0, step: str = ""
+) -> str | None:
     """None if a step may start; else the token of the first cap reached (``cap_<name>``)."""
+    if step == "fetch":
+        fetches = [
+            e for e in entries(phase) if e.get("kind") == "start" and e.get("step") == "fetch"
+        ]
+        if len(fetches) >= MAX_EXECUTIONS:
+            return "cap_executions"
     used = usage(phase, inputs)
     used["bytes_received"] += reserve_bytes
     for name, cap in CAPS.items():
@@ -137,6 +161,37 @@ class _Job:
         self.handle = self.k32.CreateJobObjectW(None, None)
         if not self.handle:
             raise OSError("CreateJobObjectW")
+        c = ctypes
+
+        class Basic(c.Structure):
+            _fields_ = [
+                ("per_process_user_time", c.c_int64),
+                ("per_job_user_time", c.c_int64),
+                ("limit_flags", c.c_uint32),
+                ("min_working_set", c.c_size_t),
+                ("max_working_set", c.c_size_t),
+                ("active_process_limit", c.c_uint32),
+                ("affinity", c.c_size_t),
+                ("priority_class", c.c_uint32),
+                ("scheduling_class", c.c_uint32),
+            ]
+
+        class Extended(c.Structure):
+            _fields_ = [
+                ("basic", Basic),
+                ("io", c.c_uint64 * 6),
+                ("process_memory_limit", c.c_size_t),
+                ("job_memory_limit", c.c_size_t),
+                ("peak_process_memory", c.c_size_t),
+                ("peak_job_memory", c.c_size_t),
+            ]
+
+        info = Extended()
+        info.basic.limit_flags = KILL_ON_JOB_CLOSE
+        if not self.k32.SetInformationJobObject(
+            wintypes.HANDLE(self.handle), 9, c.byref(info), c.sizeof(info)
+        ):
+            raise OSError("SetInformationJobObject")
 
     def start(self, cmd: list[str]) -> subprocess.Popen:
         proc = subprocess.Popen(cmd, creationflags=CREATE_SUSPENDED)
@@ -177,7 +232,7 @@ class _Job:
 
 
 def run_step(phase: Path, step: str, work: Path, inputs: list[Path], reserve: int, cmd) -> int:
-    refused = refusal(phase, inputs, reserve)
+    refused = refusal(phase, inputs, reserve, step)
     if refused:
         print(f"{step}: refused, {refused}")
         return 3
@@ -211,10 +266,11 @@ def run_step(phase: Path, step: str, work: Path, inputs: list[Path], reserve: in
             after.children_system - before.children_system
         )
     try:
-        received = int(json.loads((work / "fetch.json").read_text(encoding="utf-8"))
+        recorded = int(json.loads((work / "fetch.json").read_text(encoding="utf-8"))
                        ["bytes_received"])  # fmt: skip
     except (OSError, ValueError, KeyError, TypeError):
-        received = reserve
+        recorded = 0
+    received = max(recorded, reserve)
     append(
         phase,
         {

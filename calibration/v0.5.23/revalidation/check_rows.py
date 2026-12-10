@@ -7,7 +7,7 @@ column is never read). A row is ``unchanged`` only if all four hold, else ``unre
 
 1. the excerpt is on the cited page of the preprint's text (``pdf_pages.py``);
 2. each printed value is written in the excerpt as a whole number, or, for the rows of ``WORDS``,
-   as the recorded word;
+   as the recorded word; a negative value only with its minus sign written before it;
 3. the predicate's digits or range match the written value;
 4. the cited line of ``check_paper_numbers.py`` is a ``check(...)`` call whose expected literal,
    multiplied by the row's scale, equals the printed value; for a ``range`` row the literal is
@@ -143,9 +143,22 @@ def literal_ok(row: dict, lit: str) -> bool:
         return False
 
 
+def signed_ok(raw: str, tok: str) -> bool:
+    """A negative value (``norm`` drops minus signs) needs its minus written before it."""
+    if not tok.startswith("-"):
+        return True
+    digits = re.escape(tok[1:].split("e")[0])
+    return re.search(r"[-\u2212]\s*" + digits + r"(?![0-9])", raw) is not None
+
+
 def value_ok(row: dict, excerpt: str, toks: list[str]) -> bool:
     words = WORDS.get(row["id"], {})
-    return all((norm(words[t]) in excerpt) if t in words else written_in(excerpt, t) for t in toks)
+    raw = unicodedata.normalize("NFKC", row["printed_form"])
+    return all(
+        ((norm(words[t]) in excerpt) if t in words else written_in(excerpt, t))
+        and signed_ok(raw, t)
+        for t in toks
+    )
 
 
 def main(argv: list[str]) -> int:

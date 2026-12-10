@@ -20,10 +20,13 @@ Charter section 3; lock-spec section 3. No manifest expression was parsed or eva
     condition that replaces exactly one check:
     - **Written as a word** (`WORDS`; the word must be in the excerpt): C1-08, C1-09, C1-10, C1-12,
       C1-20, C1-27, C1-30, C1-31, C1-36.
-    - **C1-08's literal:** the recorded 253 of block GA's translation (`TRANSLATED`).
-    - **C1-49, a range row:** the script's literal is `True`.
+    - **C1-08's literal:** the recorded 253 of block GA's translation (`TRANSLATED`), with scale 1.
+    - **C1-49, a range row:** the script's literal is `True`, with scale 1; the range's bounds are
+      compared with the written values as signed decimals.
   - **Scale:** every literal is compared after multiplying by the row's scale. That is 100 for C1-23
     (0.996 becomes 99.6) and 1 for every other row, so a wrong scale leaves the row `unresolved`.
+  - **Signs:** a negative printed value counts as written only with its minus sign before it; no
+    printed value of the manifest is negative.
   - `NOTES` also explains the superscript exponents (C1-33, C1-43) and the significant digits of
     integers with trailing zeros (C1-39, C1-46, C1-48).
 - **Digit boundaries:** a printed value counts as written only as a whole number. C1-30's 0 is not the
