@@ -243,6 +243,74 @@ def test_fetch_records_its_measurements(tmp_path, mods):
     assert record["work_bytes"] > 0 and record["bytes_received"] == 0
 
 
+def _plumbing_repo(path: Path, names: list[str]) -> str:
+    """A repository whose one commit holds ``names`` (built with plumbing, so that names a
+    Windows working tree cannot hold, such as a case collision, can still be committed)."""
+    env = {**os.environ, **mods_env()}
+    run = dict(cwd=path, env=env, check=True, capture_output=True)
+    path.mkdir()
+    subprocess.run(["git", "init", "-q"], **run)
+    lines = []
+    for name in names:
+        oid = (
+            subprocess.run(["git", "hash-object", "-w", "--stdin"], input=name.encode(), **run)
+            .stdout.decode()
+            .strip()
+        )
+        lines.append(f"100644 blob {oid}\t{name}\n")
+    tree = subprocess.run(["git", "mktree"], input="".join(lines).encode(), **run)
+    tree_oid = tree.stdout.decode().strip()
+    out = subprocess.run(["git", "commit-tree", tree_oid, "-m", "x"], **run)
+    return out.stdout.decode().strip()
+
+
+def mods_env() -> dict:
+    return {
+        "GIT_AUTHOR_NAME": "synthetic",
+        "GIT_AUTHOR_EMAIL": "synthetic@example.invalid",
+        "GIT_AUTHOR_DATE": "2026-12-10T00:00:00+0000",
+        "GIT_COMMITTER_NAME": "synthetic",
+        "GIT_COMMITTER_EMAIL": "synthetic@example.invalid",
+        "GIT_COMMITTER_DATE": "2026-12-10T00:00:00+0000",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+    }
+
+
+@pytest.mark.parametrize(
+    "names",
+    [
+        ["SHA256SUMS", "Data.csv", "data.csv"],  # equal up to case
+        ["SHA256SUMS", "aux.txt"],  # a Windows device name
+        ["SHA256SUMS", "trailing."],  # a trailing dot
+    ],
+)
+def test_an_unsafe_tree_stops_the_export_and_fails_the_check(tmp_path, mods, monkeypatch, names):
+    fetch = mods["fetch"]
+    commit = _plumbing_repo(tmp_path / "repo", names)
+    pins = json.loads((SYNTH / "reproduced" / "pins.json").read_text(encoding="utf-8"))
+    pins["author_commit"] = commit
+    assert not fetch.check(pins, tmp_path / "repo", SYNTH / "preprint.pdf")
+    with pytest.raises(fetch.FetchError, match="unsafe_tree"):
+        fetch.export_tree(tmp_path / "repo" / ".git", commit, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+
+    def failed_fetch(url, commit, git_dir):
+        raise OSError("no network in tests")
+
+    monkeypatch.setattr(fetch, "fetch_commit", failed_fetch)
+    rec = fetch.fetch(pins, tmp_path / "work", tmp_path / "repo", None, urlopen=_no_network)
+    assert not rec["tree_ok"] and rec["cached_repo_error"] == "unsafe_tree"
+    assert not (tmp_path / "work" / "reference").exists()
+
+
+def test_a_safe_plumbing_tree_passes_the_check(tmp_path, mods):
+    commit = _plumbing_repo(tmp_path / "repo", ["SHA256SUMS", "Data.csv", "notes (v1).txt"])
+    pins = json.loads((SYNTH / "reproduced" / "pins.json").read_text(encoding="utf-8"))
+    pins["author_commit"] = commit
+    assert mods["fetch"].check(pins, tmp_path / "repo", SYNTH / "preprint.pdf")
+
+
 def test_the_comparator_never_overwrites_results(tmp_path, mods):
     work, config, _ = _case(tmp_path, mods)
     _compare(mods, config, work)
@@ -300,6 +368,24 @@ def test_the_disclosure_is_open_v0523_s_text(mods):
         encoding="utf-8"
     )
     assert f'the disclosure "{mods["verdict"].DISCLOSURE}"' in body
+
+
+def test_every_v0523_report_carries_the_disclosure(mods):
+    """OPEN-V0523, item 0, branch (a): the report and any limits report carry the disclosure."""
+    reports = list((ROOT / "docs" / "reports").glob("v0.5.23*.md"))
+    reports += list((ROOT / "docs" / "validation" / "v0.5.23").glob("*report*.md"))
+    for path in reports:
+        assert mods["verdict"].DISCLOSURE in path.read_text(encoding="utf-8"), path.name
+    plan = (ROOT / "docs" / "plans" / "v0.5.23-lock-spec.md").read_text(encoding="utf-8")
+    assert "the author's files were read before the lock" in plan
+
+
+def test_revalidation_readme_states_its_inputs():
+    text = (BUNDLE / "revalidation" / "README.md").read_text(encoding="utf-8")
+    manifest = hashlib.sha256((BUNDLE / "c1_manifest.csv").read_bytes()).hexdigest()
+    assert manifest in text
+    assert "be6b4e87209f729b81c9a9a545186ff70fc70268" in text  # check_paper_numbers.py at the pin
+    assert "54 rows, all `unchanged`" in text
 
 
 def test_lock_spec_copy_is_the_plan():

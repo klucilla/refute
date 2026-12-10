@@ -14,9 +14,10 @@
 verify; otherwise the pinned commit is fetched once from the author's repository. ``--pdf`` names a
 cached copy, used if it verifies; otherwise the preprint is downloaded. A file already verified is
 never deleted or rewritten. ``verify`` re-hashes ``DIR`` against ``fetch.json`` and the pins,
-with no network. ``check`` is the hash-only check before the run (lock-spec, section 8): the
-pinned commit object and its ``SHA256SUMS`` blob in ``GITDIR``, and the cached preprint against
-its pins; it reads no other file and writes nothing. Nothing printed holds a value of the
+with no network. ``check`` is the check before the run (lock-spec, section 8): the pinned commit
+and its trees in ``GITDIR`` (names and modes; every name writable as itself, no case collision),
+its ``SHA256SUMS`` blob, and the cached preprint against its pins; it reads no other file's
+content and writes nothing. Nothing printed holds a value of the
 author's files.
 
 Measurement (charter, section 4): ``fetch.json`` records the Python process's CPU seconds, each git
@@ -27,6 +28,7 @@ received and the work folder's bytes on disk.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -40,7 +42,10 @@ from pathlib import Path
 
 CHUNK = 1 << 16
 SHA40 = re.compile(r"[0-9a-f]{40}\Z")
-SAFE_NAME = re.compile(r"[A-Za-z0-9._+\-][A-Za-z0-9._+\- ]{0,199}\Z")
+SAFE_NAME = re.compile(r"[A-Za-z0-9._+\-][A-Za-z0-9._+\- ]{0,199}\Z")  # download names
+# a tree entry name that cannot be written as itself on Windows or that escapes the folder
+BAD_CHARS = re.compile(r'[\x00-\x1f<>:"/\\|?*]')
+RESERVED = re.compile(r"(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?\Z", re.I)
 GIT_ONE_THREAD = ["-c", "pack.threads=1", "-c", "index.threads=1", "-c", "core.preloadIndex=false"]
 GIT_ENV = {
     "GIT_TERMINAL_PROMPT": "0",
@@ -122,7 +127,7 @@ def download_files(entries, dest: Path, record_path: Path, urlopen=urllib.reques
                     raise FetchError("mismatch")
                 os.replace(part, target)
                 done[name] = {"name": name, "status": "verified", **digests(data)}
-            except (OSError, ValueError, FetchError) as exc:
+            except (OSError, ValueError, http.client.HTTPException, FetchError) as exc:
                 ok = False
                 token = exc.args[0] if isinstance(exc, FetchError) else type(exc).__name__
                 done[name] = {"name": name, "status": "failed", "error_class": str(token)}
@@ -197,40 +202,69 @@ def tree_entries(data: bytes):
         yield mode, name, oid
 
 
+def name_problem(name: str) -> str | None:
+    if name in (".", "..") or name.lower() == ".git":
+        return "reserved_name"
+    if BAD_CHARS.search(name) or name.endswith((".", " ")) or RESERVED.match(name):
+        return "not_writable_on_windows"
+    return None
+
+
+def scan_tree(objs: Objects, commit: str) -> tuple[list[tuple[str, str, str]], dict[str, str]]:
+    """Pass 1, names and modes only (no blob is read): every entry of the commit's tree as
+    ``(mode, path, oid)``, and the problems that stop an export: a name that cannot be written
+    as itself, or two paths equal up to case (one would overwrite the other on Windows)."""
+    body = objs.get(commit, "commit")
+    first = body.split(b"\n", 1)[0].split()
+    if len(first) != 2 or first[0] != b"tree":
+        raise FetchError("bad_commit")
+    entries: list[tuple[str, str, str]] = []
+    problems: dict[str, str] = {}
+    folded: dict[str, str] = {}
+    stack = [(first[1].decode(), "")]
+    while stack:
+        oid, prefix = stack.pop()
+        for mode, name, child in tree_entries(objs.get(oid, "tree")):
+            rel = prefix + name
+            issue = name_problem(name)
+            if issue:
+                problems[rel] = issue
+            if rel.casefold() in folded:
+                problems[rel] = "case_collision"
+            folded[rel.casefold()] = rel
+            entries.append((mode, rel, child))
+            if mode == "40000":
+                stack.append((child, rel + "/"))
+    return entries, problems
+
+
 def export_tree(git_dir: Path, commit: str, dest: Path) -> dict:
-    """Writes the commit's regular files under ``dest`` (which must not exist). Symbolic links and
-    submodules are recorded and not written. Returns the per-file SHA-256 and the counts."""
+    """Writes the commit's regular files under ``dest`` (which must not exist), after a first
+    pass over names only. Symbolic links and submodules are recorded and not written."""
     objs = Objects(git_dir)
     try:
-        body = objs.get(commit, "commit")
-        first = body.split(b"\n", 1)[0].split()
-        if len(first) != 2 or first[0] != b"tree":
-            raise FetchError("bad_commit")
+        entries, problems = scan_tree(objs, commit)
+        if problems:
+            raise FetchError("unsafe_tree")
         files: dict[str, str] = {}
         skipped: dict[str, str] = {}
         dest.mkdir(parents=True)
-        stack = [(first[1].decode(), "")]
-        while stack:
-            oid, prefix = stack.pop()
-            for mode, name, child in tree_entries(objs.get(oid, "tree")):
-                if not SAFE_NAME.match(name) or name in (".", "..") or name.lower() == ".git":
-                    raise FetchError("bad_name")
-                rel = prefix + name
-                if mode == "40000":
-                    (dest / rel).mkdir()
-                    stack.append((child, rel + "/"))
-                elif mode in ("100644", "100755"):
-                    data = objs.get(child, "blob")
-                    (dest / rel).write_bytes(data)
-                    files[rel] = hashlib.sha256(data).hexdigest()
-                else:
-                    skipped[rel] = "symlink" if mode == "120000" else "other"
+        for mode, rel, oid in entries:
+            if mode == "40000":
+                (dest / rel).mkdir()
+            elif mode in ("100644", "100755"):
+                data = objs.get(oid, "blob")
+                (dest / rel).write_bytes(data)
+                files[rel] = hashlib.sha256(data).hexdigest()
+            else:
+                skipped[rel] = "symlink" if mode == "120000" else "other"
         return {"commit": commit, "files": files, "skipped": skipped}
     finally:
         GIT_WALL.append(objs.close())
 
 
 GIT_WALL: list[float] = []
+FETCHED: list[int] = []  # bytes a git fetch left on disk, failed fetches included
 
 
 def make_read_only(root: Path) -> None:
@@ -266,7 +300,8 @@ def fetch_commit(url: str, commit: str, git_dir: Path) -> int:
         )
     finally:
         GIT_WALL.append(time.monotonic() - started)
-    return sum(p.stat().st_size for p in (git_dir / "objects" / "pack").glob("*.pack"))
+        FETCHED.append(tree_bytes(git_dir / "objects"))
+    return FETCHED[-1]
 
 
 def git_dir_of(repo: Path) -> Path:
@@ -287,21 +322,25 @@ def fetch(
     save_record(rec_path, record)
     reference = work / "reference"
     source = None
+    # each attempt exports into its own folder, renamed to reference/ only once complete; a
+    # failed attempt's folder is left as it is (nothing is deleted)
     if repo is not None:
         try:
-            tree = export_tree(git_dir_of(repo), commit, reference)
+            tree = export_tree(git_dir_of(repo), commit, work / "reference.cached")
+            os.replace(work / "reference.cached", reference)
             source = "cached_repo"
         except (FetchError, OSError, ValueError, subprocess.SubprocessError) as exc:
             record["cached_repo_error"] = (
                 exc.args[0] if isinstance(exc, FetchError) else type(exc).__name__
             )
-            if reference.exists():
-                shutil.rmtree(reference)
     if source is None:
         try:
-            pack = fetch_commit(pins["author_repository"] + ".git", commit, work / "src.git")
-            record["bytes_received"] = record.get("bytes_received", 0) + pack
-            tree = export_tree(work / "src.git", commit, reference)
+            try:
+                fetch_commit(pins["author_repository"] + ".git", commit, work / "src.git")
+            finally:
+                record["bytes_received"] = record.get("bytes_received", 0) + sum(FETCHED)
+            tree = export_tree(work / "src.git", commit, work / "reference.fetched")
+            os.replace(work / "reference.fetched", reference)
             source = "fetched"
         except (FetchError, OSError, ValueError, subprocess.SubprocessError) as exc:
             record["tree_error"] = (
@@ -353,16 +392,15 @@ def measure(record: dict, work: Path) -> None:
 
 
 def check(pins: dict, repo: Path, pdf: Path) -> bool:
-    """Hash-only, before the run: the pinned commit object and its SHA256SUMS blob are present
-    with their recomputed SHA-1, and the cached preprint matches its pins."""
+    """Before the run, reading no file's content but SHA256SUMS: the pinned commit and its trees
+    are present with their recomputed SHA-1, every name can be written as itself (no case
+    collision), the SHA256SUMS blob is present and verifies, and the cached preprint matches its
+    pins."""
     objs = Objects(git_dir_of(repo))
     try:
-        body = objs.get(pins["author_commit"], "commit")
-        tree = body.split(b"\n", 1)[0].split()[1].decode()
-        sums = [
-            oid for mode, name, oid in tree_entries(objs.get(tree, "tree")) if name == "SHA256SUMS"
-        ]
-        if len(sums) != 1:
+        entries, problems = scan_tree(objs, pins["author_commit"])
+        sums = [oid for mode, rel, oid in entries if rel == "SHA256SUMS" and mode == "100644"]
+        if problems or len(sums) != 1:
             return False
         objs.get(sums[0], "blob")
     except (FetchError, OSError, ValueError, IndexError):

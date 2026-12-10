@@ -30,7 +30,9 @@ EXPLAINED = {
     "C1-23": "printed 99.6%; the script's literal is the fraction 0.996; the manifest's scale is "
     "100",
     "C1-27": "printed as 'none'",
+    "C1-30": "printed as 'none' (the 0 of '10 000 au' is another number)",
     "C1-31": "printed as 'two'",
+    "C1-36": "printed as 'seven stars' (the 7 of 'TYC 7188' is another number)",
     "C1-33": "the exponent is a superscript (8 x 10^-5); the excerpt writes it with ^",
     "C1-43": "the exponent is a superscript (5 x 10^35); the excerpt writes it with ^",
     "C1-49": "the script checks only that the value is inside the printed range 0.04 to 0.39",
@@ -71,6 +73,14 @@ def written(tok: str) -> list[str]:
     if m:
         return [norm(m.group(1) + "x10" + str(int(m.group(2))))]
     return [norm(tok)]
+
+
+def written_in(excerpt: str, tok: str) -> bool:
+    """The token written in the excerpt as a whole number: no digit (or decimal point) before
+    it, no digit after it, so that 2 is not found inside 2000."""
+    return any(
+        re.search(r"(?<![0-9.])" + re.escape(w) + r"(?![0-9])", excerpt) for w in written(tok)
+    )
 
 
 def digits_ok(pred: str, toks: list[str]) -> bool:
@@ -118,6 +128,8 @@ def main(argv: list[str]) -> int:
             "id",
             "page",
             "check_line",
+            "scale",
+            "predicate",
             "excerpt_on_page",
             "value_written",
             "digits_ok",
@@ -132,7 +144,7 @@ def main(argv: list[str]) -> int:
         exc = norm(r["printed_form"])
         toks = tokens(r["printed_value"])
         on_page = exc in text.get(int(r["page"]), "")
-        val = all(any(w in exc for w in written(t)) for t in toks)
+        val = all(written_in(exc, t) for t in toks)
         dig = digits_ok(r["predicate"], toks)
         lit = script_literal(script, int(r["check_line"]))
         eq = same_literal(lit, r["printed_value"])
@@ -151,6 +163,8 @@ def main(argv: list[str]) -> int:
                 r["id"],
                 r["page"],
                 r["check_line"],
+                r["scale"],
+                r["predicate"],
                 on_page,
                 val,
                 dig,

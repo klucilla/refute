@@ -172,14 +172,15 @@ index 00000000..7a74f63a
 +)
 diff --git a/tests/test_replicate_pack.py b/tests/test_replicate_pack.py
 new file mode 100644
-index 00000000..c9173437
+index 00000000..532cad5a
 --- /dev/null
 +++ b/tests/test_replicate_pack.py
-@@ -0,0 +1,132 @@
+@@ -0,0 +1,163 @@
 +"""The replicate pack (v0.5.23): it resolves and validates a claim; it never runs anything."""
 +
 +from __future__ import annotations
 +
++import shutil
 +import tomllib
 +from pathlib import Path
 +
@@ -308,3 +309,33 @@ index 00000000..c9173437
 +    for component in (PACK.adapter, PACK.gauntlet, PACK.analyzer, PACK.calibrator):
 +        with pytest.raises(RuntimeError, match="no in-process run"):
 +            component.run()
++
++
++def _locks_and_verifies(path: Path) -> None:
++    from refute.core.lock import VerifyStatus, create_lock, verify_claim
++
++    record = create_lock(path, code_root=ROOT)
++    assert len(record["claim_sha256"]) == 64
++    result = verify_claim(path, code_root=ROOT)
++    assert result.status == VerifyStatus.PASS, result.messages
++
++
++def test_a_replicate_claim_locks_and_verifies_through_the_registered_pack(tmp_path):
++    """No pack is passed: the core finds the replicate pack through its entry point. The claim
++    lists itself as an attachment, as the v0.5.23 bundle's claim does."""
++    from refute.core.pack import available_packs
++
++    assert available_packs()["replicate"] == "refute.packs.replicate:PACK"
++    path = _claim(tmp_path)
++    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
++    raw["attachments"].append({"path": "claim.yaml", "role": "claim"})
++    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
++    _locks_and_verifies(path)
++
++
++def test_a_copy_of_the_v0523_bundle_locks_and_verifies(tmp_path):
++    bundle = tmp_path / "v0.5.23"
++    shutil.copytree(
++        ROOT / "calibration" / "v0.5.23", bundle, ignore=shutil.ignore_patterns("__pycache__")
++    )
++    _locks_and_verifies(bundle / "claim.yaml")

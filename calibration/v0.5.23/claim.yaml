@@ -52,6 +52,8 @@ attachments:
   role: revalidation
 - path: revalidation/pdf_pages.py
   role: revalidation
+- path: revalidation/README.md
+  role: revalidation
 - path: revalidation/revalidation.csv
   role: revalidation
 - path: synthetic/build_repo.py

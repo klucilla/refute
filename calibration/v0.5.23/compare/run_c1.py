@@ -6,8 +6,10 @@ network module and starts no process.
 ``--config`` holds ``c1_manifest.csv`` and ``pins.json`` (the bundle, or a synthetic case);
 ``--work`` is the folder ``fetch.py`` filled. It reads ``work/fetch.json`` and ``work/reference/``
 and writes ``work/results/`` (a new folder): ``c1.json``, ``integrity.json``, ``verdicts.json`` and,
-last, ``provenance.json`` with the SHA-256 of every input and output. It never prints a value and
-never raises: a step it cannot complete is recorded as a token and C1 becomes INCONCLUSIVE.
+last, ``provenance.json`` with the SHA-256 of every input and output. It never prints a value. An
+existing ``results/`` stops it (``FileExistsError``) before anything is written; after that it
+never raises: a step it cannot complete is recorded as a token and C1 becomes INCONCLUSIVE. Files
+are hashed in chunks with no size cap (the 64 MiB cap of ``common.py`` bounds only what C1 parses).
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ import csv
 import hashlib
 import json
 import os
+import stat
 import sys
 from pathlib import Path
 
@@ -23,7 +26,23 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import c1  # noqa: E402
 import verdict  # noqa: E402
-from common import InputError, read_bytes, read_text, sha256_bytes  # noqa: E402
+from common import InputError, read_text  # noqa: E402
+
+CHUNK = 1 << 20
+
+
+def stream_sha256(path: Path) -> str | None:
+    """SHA-256 of a regular file, read in chunks; None for anything else (a link, a folder)."""
+    try:
+        if not stat.S_ISREG(os.lstat(path).st_mode):
+            return None
+        h = hashlib.sha256()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(CHUNK), b""):
+                h.update(chunk)
+        return h.hexdigest()
+    except OSError:
+        return None
 
 
 def author_sums(reference: Path) -> dict[str, str]:
@@ -44,10 +63,7 @@ def integrity_of(files: list[str], reference: Path, sums: dict[str, str]) -> dic
         if rel not in sums:
             unlisted += 1
             continue
-        try:
-            ok = sha256_bytes(read_bytes(reference / rel)) == sums[rel]
-        except InputError:
-            ok = False
+        ok = stream_sha256(reference / rel) == sums[rel]
         checked += int(ok)
         failures += int(not ok)
     return {"checked": checked, "total": len(files), "pin_failures": failures, "unlisted": unlisted}
@@ -62,16 +78,14 @@ def reference_matches(reference: Path, recorded: dict) -> bool:
         for name in filenames:
             rel = (Path(dirpath) / name).relative_to(reference).as_posix()
             seen.add(rel)
-            try:
-                if sha256_bytes(read_bytes(reference / rel)) != recorded.get(rel):
-                    return False
-            except InputError:
+            digest = stream_sha256(reference / rel)
+            if digest is None or digest != recorded.get(rel):
                 return False
     return seen == set(recorded)
 
 
 def file_sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    return stream_sha256(path) or "unreadable"
 
 
 def write(results: Path, name: str, data) -> None:
@@ -123,10 +137,7 @@ def main(argv=None) -> int:
         inputs["fetch.json"] = file_sha256(work / "fetch.json")
     read = {}
     for rel in (r1 or {}).get("files_read", []):
-        try:
-            read[rel] = sha256_bytes(read_bytes(reference / rel))
-        except InputError as exc:
-            read[rel] = "unreadable:" + exc.args[0]
+        read[rel] = stream_sha256(reference / rel) or "unreadable"
     outputs = {n: file_sha256(results / n) for n in ("c1.json", "integrity.json", "verdicts.json")}
     times = os.times()
     write(
