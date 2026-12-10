@@ -55,3 +55,62 @@ item 6).
 The answer also says where the text would go (`CLAUDE.md`, after Process diet 2, item 7, with a
 cross-reference in the Process diet's Codex bullet; `ROADMAP.md`, Process diet 2, item 6) and gives
 the final text it would adopt, under its own heading.
+
+## Proposal v2
+
+The maintainer's second text (2026-12-10, #218), written after the first blind review. It names that
+review's answer `answer.md`; in this folder the file is
+[`blind-review-answer.md`](blind-review-answer.md).
+
+- **The proposed text:** [`proposal-v2.md`](proposal-v2.md), stored as given, 3,973 bytes, SHA-256
+  `b18cd32b5232f3d510587a2bd3cb091c7964d26f54d78b5b25a1357676a3c9a7`, committed at
+  `27969de56530bce8b794c1bb3b6004484a9d68c0`.
+
+## The second blind review
+
+- **How it ran:** one new, read-only Codex conversation through `codex_affinity.ps1` (sandbox
+  read-only, CPU affinity 8 to 31), thread `01a26156-e919-7603-9d32-0dd0d14a20cc`, never resumed.
+  Tokens: 257,797 input (203,520 cached) and 4,140 output. Its working directory was a clean,
+  shallow, sparse clone of `27969de5` holding four files only: `proposal-v2.md`,
+  `blind-review-answer.md`, `CLAUDE.md` and `ROADMAP.md`. It received no conversation and no
+  reasoning behind either proposal.
+- **The question** (the maintainer's, verbatim in the prompt): (1) for each of the first review's
+  five findings, is it addressed, quoting the v2 text; (2) does v2 relax, remove or contradict any
+  safeguard, non-negotiable rule or standing rule, quoting each; (3) is any wording ambiguous enough
+  to weaken a safeguard; (4) ADOPT AS IS, ADOPT WITH THESE EDITS (minimal edits, each with its
+  reason) or DO NOT ADOPT.
+- **The prompt:** [`blind-review-2-prompt.md`](blind-review-2-prompt.md), 1,266 bytes, SHA-256
+  `1f8419df1a163ec22dd4a95b84a5a30a54f637ec10223f687ac2ac1a7c62ab3c`.
+- **The answer, unchanged:** [`blind-review-2-answer.md`](blind-review-2-answer.md), 7,458 bytes,
+  SHA-256 `391332aa14633fe330729755a1fd1e48f93051a4069732255efb195c1b3b8a06`. Its verdict:
+  "ADOPT WITH THESE EDITS". Its links point to paths in the review clone, which no longer exists.
+
+### The first review's findings, as the second review rates them
+
+1. **Stops:** partly addressed.
+2. **Evidence and coverage:** partly addressed.
+3. **Reruns and third-party code:** partly addressed.
+4. **Sandbox, data and caps:** partly addressed.
+5. **Gate and tracking:** addressed.
+
+### The edits it asks for, one line each
+
+The answer lists them under "Safeguards affected and minimal edits"; each one's reason is that the
+v2 wording could weaken a safeguard.
+
+1. **Item 1:** replace the exclusive test ("blocks only if", "any other finding is non-blocking") so
+   that an established breach, a missing prerequisite or missing, invalid or unverifiable evidence
+   blocks without a pinned-input scenario.
+2. **Item 2:** add "where authorized and feasible" to the fail-before, pass-after check, and keep the
+   step stopped until every applicable approval, prerequisite and evidence requirement is met.
+3. **Item 3:** a newly found blocker is resolved before any approval or step it affects, even outside
+   the diff; only blockers that affect a later step are carried to that step's review.
+4. **Item 4:** the one freeze verification round is bound by the review limits and stops, records the
+   exact verified commit, and the first lock uses only that commit, with every known blocker resolved.
+5. **Item 5:** delete the sentence that exempts some checks from a container and encryption, and
+   allow external measurement only where the applicable rules permit it and it covers every cap.
+
+### What follows
+
+Because the edits concern safeguards, no pull request is opened and `CLAUDE.md` and `ROADMAP.md` are
+unchanged (the maintainer's block of 2026-12-10, step 3b). This record decides nothing.
