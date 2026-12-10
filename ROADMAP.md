@@ -88,8 +88,44 @@ how later work is done.
 
 ## Current phase
 
-**No phase is open.** v0.5.22 closed on 2026-12-10 (record below). The next phase opens only when the
-maintainer approves its charter.
+**v0.5.23 Replicate C1 only: the printed numbers of the TYC 7188-1606-1 search.** Open since
+2026-12-10T15:30:25Z, the timestamp of the maintainer's approval
+([#218, comment 7591158752](https://github.com/klucilla/refute/issues/218#issuecomment-7591158752),
+OPEN-V0523), which cites the charter's commit `5f903916a5da393ab786e605b31182d48cef4d6e`. It takes up
+C1 alone from v0.5.22, the previous phase, whose record is below.
+- **Charter:** [docs/plans/v0.5.23-charter.md](docs/plans/v0.5.23-charter.md), SHA-256
+  `71358d0b7c250d13ba4a2cdcab72fdc47c1fbd8bc6a51f6e350bb9f0da34a33f`, 149 lines, approved as
+  committed at that SHA (OPEN-V0523, item 1). Its status header still reads "Draft, not approved; the
+  phase is not open"; this section records the approval, and the approved blob is not edited. The
+  lock-spec (`docs/plans/v0.5.23-lock-spec.md`) is written after the opening and frozen at the lock
+  stop. OPEN-V0523's body is stored byte for byte in
+  [docs/validation/v0.5.23/open-v0523-body.md](docs/validation/v0.5.23/open-v0523-body.md).
+- **Item 0, branch (a)** (OPEN-V0523, item 0): the maintainer authorizes a C1 paper verdict in this
+  phase on the published files at the pin `5c1808b2979a8e8eb5b6e98c7fa8295d675609e2`, already read in
+  v0.5.22's block GA, with its reasons; this phase only, no rule changed. Conditions: the revalidation
+  evaluates no expression; all 54 row IDs stay expected; the verdict and the report carry the
+  disclosure "the author's files were read before the lock (v0.5.22, block GA); the checks and
+  printed values are the author's".
+- **Choices** (charter, section 9; OPEN-V0523, item 2), each approved on its own: (i) the GA manifest
+  reused after revalidation; (ii) the neutral notice in issue #1 and the e-mail, both by the
+  maintainer; (iii) 14 days of reply from the delivered e-mail if not `REPRODUCED`; (iv) the preprint
+  only from Zenodo; (v) the embargo of charter section 10; (vi) the freeze review and the gate in
+  fresh, separate conversations.
+- **Where it runs:** locally, on the maintainer's PC (CPUs 8 to 31, BelowNormal); no scientific
+  execution on GitHub Actions, no new repository, no container, no encryption. No code of the author
+  runs.
+- **Caps** (charter, section 4; OPEN-V0523, item 4): 4 agent blocks; Codex at most 3 rounds for the
+  lock-spec; at most 2 runs, 1 CPU-h, 0.2 GB of downloads and 1 GB of peak disk, pre-lock fetches
+  and failures included. Reaching a cap is a stop.
+- **Stops** (charter, section 6; OPEN-V0523, item 3): the `replicate` pack in `src/` and
+  `pyproject.toml` (its own decision, with Codex's review of the diff); the lock (b1); the run (b2);
+  the notice in issue #1 and the e-mail, each approved separately; the report, the gate record and
+  any other public text; any dependency change.
+- **Time box:** seven calendar days, to 2026-12-17T15:30:25Z (ROADMAP.md, "How phases work",
+  item 3); the reply period runs on its own.
+- **Run log:** [docs/validation/v0.5.23/run-log.jsonl](docs/validation/v0.5.23/run-log.jsonl)
+  (under the embargo of charter section 10 from the run); errata:
+  [docs/validation/v0.5.23/errata.md](docs/validation/v0.5.23/errata.md).
 
 **0.5.20:** an engineering release outside a phase; there was no phase v0.5.20
 ([docs/releases/v0.5.20-publication.md](docs/releases/v0.5.20-publication.md)).
