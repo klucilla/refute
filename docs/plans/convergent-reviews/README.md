@@ -1,8 +1,8 @@
 # Convergent reviews: the proposal and its blind review
 
-**Status:** proposal, not adopted. Nothing in `CLAUDE.md` or `ROADMAP.md` changes here. Adoption is the
-maintainer's decision, on a final text, through a guarded pull request with `Lane-Approval` citing its
-tree SHA (CLAUDE.md, Two lanes, section 2.3). This record decides nothing.
+**Status:** adopted on 2026-12-10 by ADOPT-CR (#218, comment 7598037749), for phases opened after
+that adoption; see "Adoption" at the end. The sections before it were written while the text was a
+proposal. This record decides nothing.
 
 ## What it is
 
@@ -152,3 +152,25 @@ are applied as written and that nothing else changed relative to proposal v2.
   span, edit 2's position) faithful, and found that the label and the cross-reference add no rule.
   It found no other problem. It noted that `ROADMAP.md` says the lanes are on hold and not in force;
   that concerns the pull-request procedure, not the text. Recorded here, nothing applied.
+
+## Adoption
+
+- **ADOPT-CR:** the maintainer's comment in #218,
+  https://github.com/klucilla/refute/issues/218#issuecomment-7598037749. The author is klucilla and
+  the comment is unedited (created and updated 2026-12-10T19:35:28Z). Its body is stored byte for
+  byte as [`adopt-cr-body.md`](adopt-cr-body.md), 2,474 bytes, SHA-256
+  `6c49c559253f6399c44deac31498f14758a628b3b57998806738ee129edb9d13`. It adopts `final-text.md`
+  (SHA-256 `c9cc4c34d228b9e2ff6fcbe41f11279eea62b67e9d5016a6096bc830daa543c5`) for phases opened
+  after the adoption.
+- **Landed:** commit `4c0c2570a533a07516d7165c7455e2ee357d95f4` on `main`, with the approved tree
+  `f0f61548d347d04c0f506e7efc88f0c24436b4e5`, parent `f8f8b5c6884b99964db7fd23c139262120697907`
+  and the trailer `Lane-Approval: 7598037749`. It reached `main` by a fast-forward push, with no
+  force push. Its content is the pull request's head `dcfcb403` with only the message changed. It
+  was recommitted through `scripts/commit_checked.py`, which takes no `--amend`, on the same parent
+  and the same staged tree, which was checked before and after.
+- **CI evidence:** for this commit `scripts/ci_plan.py` gives `level=docs` ("every touched path is
+  documentation that no test reads"), with no test job. `scripts/ci_evidence.py` accepts only
+  `full` or `fast`; at `docs` it stops with `ValueError: unknown level 'docs'`, so there was no
+  test evidence to take.
+- **Pull request:** https://github.com/klucilla/refute/pull/232, closed with a comment that names
+  the commit. The branch `convergent-reviews` is deleted, locally and on GitHub.
