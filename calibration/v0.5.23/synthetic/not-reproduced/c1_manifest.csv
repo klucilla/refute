@@ -1,0 +1,8 @@
+id,check_line,page,printed_form,expr,scale,predicate,printed_value,note
+S-01,0,0,12 records,"J('s1_summary.json', 'records_archive_count')",1,exact,12,synthetic
+S-02,0,0,"5, 4 and 3","[J('s1_summary.json', 'by_type', 'A'), J('s1_summary.json', 'by_type', 'B'), J('s1_summary.json', 'by_type', 'C')]",1,exact,"[5, 4, 3]",synthetic
+S-03,0,0,"3, 1, 0 and 1","counts(J('s9_summary.json', 'by_bodies_before'))",1,exact,"[3, 1, 0, 1]",synthetic (s9 is unlisted in SHA256SUMS)
+S-04,0,0,99.6%,"J('s9_summary.json', 'frac')",100,round:1,99.6,synthetic
+S-05,0,0,7 rows,len(ROWS()),1,exact,7,synthetic
+S-06,0,0,2 systems of five or more,"distinct_ge(ROWS(), 'system', 'n_bodies', 5)",1,exact,2,synthetic
+S-07,0,0,0.04 to 0.39,0.17,1,range:0.04:0.39,"[0.04, 0.39]",synthetic literal-only row

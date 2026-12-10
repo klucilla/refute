@@ -1,0 +1,14 @@
+{
+ "author_repository": "https://github.com/ipaulsmith/tyc7188-gaia-dr4-search",
+ "author_commit": "5c1808b2979a8e8eb5b6e98c7fa8295d675609e2",
+ "preprint": {
+  "record": 24843857,
+  "file": "tyc7188.pdf",
+  "bytes": 156395,
+  "md5": "9edc763a5f18cac5a2cf32492022eb69",
+  "sha256": "cd8457178bd7e6fc05220e70a590d826c42a20414163771785a53bab71eef8c5"
+ },
+ "zenodo_url_template": "https://zenodo.org/records/{record}/files/{file}?download=1",
+ "c1_expected_rows": 54,
+ "sources": "docs/plans/v0.5.22-charter-sources.md at 2081d8fe, sections 1, 3 and 4 (read 2026-12-09); the preprint's SHA-256 checked again on 2026-12-10 (block HB)"
+}

@@ -1,0 +1,14 @@
+{
+ "author_repository": "https://example.invalid/synthetic",
+ "author_commit": "84acb48ed831ede6e65bbf274174b24cc3daa0bd",
+ "preprint": {
+  "record": 1,
+  "file": "preprint.pdf",
+  "bytes": 79,
+  "md5": "43b148a239753a75b34f2665988adc84",
+  "sha256": "dddf21d404f2750ea831613f3ee6a2eca154aa4f9d85362282e7337939288309"
+ },
+ "zenodo_url_template": "https://example.invalid/{record}/{file}",
+ "c1_expected_rows": 7,
+ "sources": "synthetic case (calibration/v0.5.23/synthetic/build_repo.py)"
+}

@@ -1,0 +1,310 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index 40cdd9d5..984262d7 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -43,6 +43,7 @@ refute = "refute:main"
+ [project.entry-points."refute.packs"]
+ tess = "refute.packs.tess:PACK"
+ ml = "refute.packs.ml:PACK"
++replicate = "refute.packs.replicate:PACK"
+ 
+ [dependency-groups]
+ # py-ecc verifies the drand signature in the v0.2 target selection (calibration/v0.2/);
+diff --git a/src/refute/packs/replicate/__init__.py b/src/refute/packs/replicate/__init__.py
+new file mode 100644
+index 00000000..7a74f63a
+--- /dev/null
++++ b/src/refute/packs/replicate/__init__.py
+@@ -0,0 +1,154 @@
++"""Replicate pack: a paper claim whose run is a locked, attached runner (v0.5.23).
++
++The pack only resolves and validates the claim, so that ``refute lock`` and ``refute verify``
++can hash it with its attachments. It has no in-process run: the fetch, the comparison and the
++verdicts are the frozen scripts listed as the claim's attachments, executed outside this package
++(v0.5.23: locally, under its lock-spec). Every run-time component therefore refuses to run.
++"""
++
++from __future__ import annotations
++
++import re
++from typing import Any
++
++from refute.core.claim import ClaimError, LoadedClaim
++from refute.core.pack import DomainPack, duplicate_target_keys
++
++NAME = "replicate"
++VERSION = "1"
++KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
++TARGET_FIELDS = {"key", "statement", "source", "units", "verdicts"}
++PAPER_VERDICTS = ["REPRODUCED", "FRAGILE", "NOT_REPRODUCED", "NOT_REPRODUCIBLE", "INCONCLUSIVE"]
++
++
++TEST_PLAN_FIELDS = {
++    "runner": str,
++    "fetch": str,
++    "comparator": str,
++    "pins": str,
++    "lock_spec": str,
++    "author_commit": str,
++}
++RUNNERS = {"local"}
++# the test-plan fields that must name one of the claim's attachments
++ATTACHED = ("fetch", "comparator", "pins", "lock_spec")
++SHA40 = re.compile(r"^[0-9a-f]{40}$")
++
++
++def _text(value: Any) -> bool:
++    return isinstance(value, str) and bool(value.strip())
++
++
++class _Schema:
++    def resolve_test_plan(self, raw: dict[str, Any]) -> dict[str, Any]:
++        if not isinstance(raw, dict):
++            raise ClaimError("test_plan: a mapping is required")
++        extra = set(raw) - set(TEST_PLAN_FIELDS)
++        if extra:
++            raise ClaimError(f"test_plan: unknown fields {sorted(extra)}")
++        if not _text(raw.get("comparator")):
++            raise ClaimError("test_plan.comparator: the path of the frozen comparator is required")
++        if raw.get("runner", "local") not in RUNNERS:
++            raise ClaimError(f"test_plan.runner: one of {sorted(RUNNERS)}")
++        for field, kind in TEST_PLAN_FIELDS.items():
++            if field not in raw:
++                continue
++            value = raw[field]
++            if kind is int:
++                if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
++                    raise ClaimError(f"test_plan.{field}: a positive integer is required")
++            elif not _text(value):
++                raise ClaimError(f"test_plan.{field}: a non-empty string is required")
++        if "author_commit" in raw and not SHA40.match(raw["author_commit"]):
++            raise ClaimError("test_plan.author_commit: a full 40-hex commit is required")
++        return dict(raw)
++
++    def resolve_targets(self, raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
++        if not isinstance(raw, list) or not raw:
++            raise ClaimError("targets: at least one claim is required")
++        out = []
++        for i, target in enumerate(raw):
++            if not isinstance(target, dict):
++                raise ClaimError(f"targets.{i}: not a mapping")
++            extra = set(target) - TARGET_FIELDS
++            if extra:
++                raise ClaimError(f"targets.{i}: unknown fields {sorted(extra)}")
++            key = target.get("key")
++            if not isinstance(key, str) or not KEY.match(key):
++                raise ClaimError(f"targets.{i}.key: required, letters, digits, '.', '_' or '-'")
++            if not _text(target.get("statement")):
++                raise ClaimError(f"targets.{i}.statement: required")
++            if "source" in target and not _text(target["source"]):
++                raise ClaimError(f"targets.{i}.source: a non-empty string")
++            if "units" in target:
++                units = target["units"]
++                if isinstance(units, bool) or not isinstance(units, int) or units <= 0:
++                    raise ClaimError(f"targets.{i}.units: a positive integer")
++            verdicts = target.get("verdicts", PAPER_VERDICTS)
++            if (
++                not isinstance(verdicts, list)
++                or not verdicts
++                or not all(isinstance(v, str) for v in verdicts)
++                or not set(verdicts) <= set(PAPER_VERDICTS)
++            ):
++                raise ClaimError(f"targets.{i}.verdicts: a list drawn from {PAPER_VERDICTS}")
++            out.append({**target, "verdicts": list(verdicts)})
++        dupes = duplicate_target_keys(t["key"] for t in out)
++        if dupes:
++            raise ClaimError(f"targets: duplicate keys {dupes}")
++        return out
++
++    def resolve_pass_criteria(self, raw: dict[str, Any] | None, kind: str) -> dict[str, Any] | None:
++        # the verdict rules are the frozen comparator's (lock-spec, section 6), never the claim's
++        if raw:
++            raise ClaimError("pass_criteria: not allowed; the attached comparator decides")
++        return None
++
++    def validate_claim(self, loaded: LoadedClaim) -> None:
++        claim = loaded.claim
++        if claim.kind != "replicate":
++            raise ClaimError("the replicate pack accepts only kind: replicate")
++        paths = {a.path for a in claim.attachments}
++        for a in claim.attachments:
++            if not a.role:
++                raise ClaimError(f"attachment {a.path}: a role is required")
++            if not loaded.attachment_path(a).is_file():
++                raise ClaimError(f"attachment {a.path}: not found")
++        for field in ATTACHED:
++            if field in claim.test_plan and claim.test_plan[field] not in paths:
++                raise ClaimError(f"test_plan.{field} must be one of the attachments")
++
++    def targets_for_run(self, loaded: LoadedClaim) -> list[dict[str, Any]]:
++        return list(loaded.claim.targets)
++
++    def target_key(self, target: dict[str, Any]) -> str:
++        return str(target["key"])
++
++
++class _NoRun:
++    """Every run-time component of the pack: the run happens in the locked runner."""
++
++    def _refuse(self, *args: Any, **kwargs: Any) -> Any:
++        raise RuntimeError(
++            "the replicate pack has no in-process run; the locked runner attached to the "
++            "claim runs it"
++        )
++
++    fetch = load = run = export = analyze = error_result = report = _refuse
++    evaluate = summary_markdown = _refuse
++
++
++_NO_RUN = _NoRun()
++PACK = DomainPack(
++    name=NAME,
++    version=VERSION,
++    description="Paper claims whose run is a locked, attached runner (lock and verify only)",
++    schema=_Schema(),
++    adapter=_NO_RUN,
++    search=_NO_RUN,
++    gauntlet=_NO_RUN,
++    holdout=_NO_RUN,
++    exporter=_NO_RUN,
++    analyzer=_NO_RUN,
++    calibrator=_NO_RUN,
++)
+diff --git a/tests/test_replicate_pack.py b/tests/test_replicate_pack.py
+new file mode 100644
+index 00000000..c9173437
+--- /dev/null
++++ b/tests/test_replicate_pack.py
+@@ -0,0 +1,132 @@
++"""The replicate pack (v0.5.23): it resolves and validates a claim; it never runs anything."""
++
++from __future__ import annotations
++
++import tomllib
++from pathlib import Path
++
++import pytest
++import yaml
++
++from refute.core.claim import ClaimError, load_claim
++from refute.core.pack import DomainPack
++from refute.packs.replicate import PACK
++
++ROOT = Path(__file__).resolve().parents[1]
++
++
++def _claim(tmp_path: Path, **over) -> Path:
++    (tmp_path / "compare").mkdir(exist_ok=True)
++    (tmp_path / "compare/run_c1.py").write_text("print('x')\n", encoding="utf-8")
++    (tmp_path / "pins.json").write_text("{}\n", encoding="utf-8")
++    raw = {
++        "id": "v0.5.23-test",
++        "kind": "replicate",
++        "pack": "replicate",
++        "title": "t",
++        "hypothesis": "h",
++        "created": "2026-12-10",
++        "authors": ["refute"],
++        "attachments": [
++            {"path": "compare/run_c1.py", "role": "comparator"},
++            {"path": "pins.json", "role": "pins"},
++        ],
++        "test_plan": {"comparator": "compare/run_c1.py"},
++        "targets": [{"key": "C1", "statement": "s", "units": 54}],
++    }
++    raw.update(over)
++    path = tmp_path / "claim.yaml"
++    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
++    return path
++
++
++def test_pack_is_registered_in_pyproject():
++    data = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))
++    eps = data["project"]["entry-points"]["refute.packs"]
++    assert eps["replicate"] == "refute.packs.replicate:PACK"
++    assert isinstance(PACK, DomainPack) and PACK.name == "replicate"
++
++
++def test_valid_claim_loads(tmp_path):
++    loaded = load_claim(_claim(tmp_path), pack=PACK)
++    assert loaded.claim.targets[0]["verdicts"] == [
++        "REPRODUCED",
++        "FRAGILE",
++        "NOT_REPRODUCED",
++        "NOT_REPRODUCIBLE",
++        "INCONCLUSIVE",
++    ]
++    assert PACK.schema.target_key(loaded.claim.targets[0]) == "C1"
++
++
++@pytest.mark.parametrize(
++    "over",
++    [
++        {"kind": "discover"},
++        {"test_plan": {}},
++        {"test_plan": {"comparator": "absent.py"}},
++        {"test_plan": {"comparator": "compare/run_c1.py", "runner": "github"}},
++        {"test_plan": {"comparator": "compare/run_c1.py", "fetch": "absent.py"}},
++        {"test_plan": {"comparator": "compare/run_c1.py", "pins": "absent.json"}},
++        {"targets": []},
++        {"targets": [{"key": "C1", "statement": "s", "row": [83.1, -71.2]}]},
++        {"targets": [{"key": "C 1", "statement": "s"}]},
++        {"targets": [{"key": "C1", "statement": "s", "verdicts": ["TRUE"]}]},
++        {"targets": [{"key": "C1", "statement": "s"}, {"key": "c1", "statement": "t"}]},
++        {"attachments": [{"path": "compare/run_c1.py"}]},
++        {"attachments": [{"path": "absent.txt", "role": "x"}]},
++        # the test plan is a closed, typed set of fields
++        {"test_plan": {"comparator": "compare/run_c1.py", "rows": [[83.1, -71.2]]}},
++        {"test_plan": {"comparator": ["compare/run_c1.py"]}},
++        {"test_plan": {"comparator": "compare/run_c1.py", "pins": 3}},
++        {"test_plan": {"comparator": "compare/run_c1.py", "author_commit": "5c1808b"}},
++        # the v0.5.22 workflow field is gone
++        {"test_plan": {"workflow": "workflow/replicate.yml"}},
++        # the verdict rules are the comparator's, never the claim's
++        {"pass_criteria": {"threshold": 0.5}},
++        # every target field is typed
++        {"targets": [{"key": "C1", "statement": ["s"]}]},
++        {"targets": [{"key": "C1", "statement": "s", "source": 7}]},
++        {"targets": [{"key": "C1", "statement": "s", "units": "54"}]},
++        {"targets": [{"key": "C1", "statement": "s", "units": 0}]},
++        {"targets": [{"key": "C1", "statement": "s", "verdicts": "REPRODUCED"}]},
++        {"targets": [{"key": "C1", "statement": "s", "verdicts": []}]},
++        {"targets": [{"key": "C1", "statement": "s", "verdicts": [1]}]},
++    ],
++)
++def test_invalid_claims_are_refused(tmp_path, over):
++    with pytest.raises(ClaimError):
++        load_claim(_claim(tmp_path, **over), pack=PACK)
++
++
++def test_full_test_plan_loads(tmp_path):
++    (tmp_path / "fetch.py").write_text("print('x')\n", encoding="utf-8")
++    (tmp_path / "lock-spec.md").write_text("# x\n", encoding="utf-8")
++    plan = {
++        "runner": "local",
++        "fetch": "fetch.py",
++        "comparator": "compare/run_c1.py",
++        "pins": "pins.json",
++        "lock_spec": "lock-spec.md",
++        "author_commit": "5c1808b2979a8e8eb5b6e98c7fa8295d675609e2",
++    }
++    attachments = [
++        {"path": "compare/run_c1.py", "role": "comparator"},
++        {"path": "pins.json", "role": "pins"},
++        {"path": "fetch.py", "role": "fetch"},
++        {"path": "lock-spec.md", "role": "lock-spec"},
++    ]
++    loaded = load_claim(_claim(tmp_path, test_plan=plan, attachments=attachments), pack=PACK)
++    assert loaded.claim.test_plan == plan
++
++
++def test_the_v0523_bundle_claim_loads():
++    loaded = load_claim(ROOT / "calibration" / "v0.5.23" / "claim.yaml", pack=PACK)
++    assert [t["key"] for t in loaded.claim.targets] == ["C1"]
++    assert loaded.claim.targets[0]["units"] == 54
++
++
++def test_no_run_component_runs():
++    for component in (PACK.adapter, PACK.gauntlet, PACK.analyzer, PACK.calibrator):
++        with pytest.raises(RuntimeError, match="no in-process run"):
++            component.run()
