@@ -50,6 +50,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -61,6 +62,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BUNDLE = Path(__file__).resolve().parent
 PHASE = ROOT / ".cache" / "v0524"
 RUN_LOG = ROOT / "docs" / "validation" / "v0.5.24" / "run-log.jsonl"
+HEX64 = re.compile(r"[0-9a-f]{64}")
 PYTHON = ROOT / ".venv" / "Scripts" / "python.exe"
 
 # step -> (entry point relative to the bundle, kind, reserved seconds); each execution is ended
@@ -608,8 +610,17 @@ def main(argv=None) -> int:
         return 2
     # the child runs in its execution folder: a relative path would name a file there, so every
     # value given to the entry point is an absolute path that exists (refused before any entry)
-    relative = [a for a in entry_args if not a.startswith("--") and not Path(a).is_absolute()]
-    absent = [a for a in entry_args if not a.startswith("--") and not Path(a).exists()]
+    # the one value that is not a path: check-3's pinned page text, a 64-digit SHA-256
+    # (DECIDE-V0524-R1, item 2)
+    values = [
+        a
+        for k, a in zip(entry_args, entry_args[1:], strict=False)
+        if not a.startswith("--") and not (k == "--pages-sha256" and HEX64.fullmatch(a))
+    ]
+    if entry_args and not entry_args[0].startswith("--"):
+        values.insert(0, entry_args[0])
+    relative = [a for a in values if not Path(a).is_absolute()]
+    absent = [a for a in values if not Path(a).exists()]
     if relative or absent:
         print(f"usage: entry-point paths must be absolute and exist: {relative + absent}")
         return 2

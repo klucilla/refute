@@ -1014,3 +1014,17 @@ def test_a_relative_entry_path_is_refused_before_any_entry(launch, tmp_path, mon
     assert launch.main([*base, "--config", str(tmp_path / "absent")]) == 2
     assert not calls
     assert launch.main([*base, "--config", str(tmp_path)]) == 0 and len(calls) == 1
+
+
+def test_only_check_3s_page_digest_may_be_a_value_that_is_not_a_path(launch, tmp_path, monkeypatch):
+    """DECIDE-V0524-R1, item 2: check-3 passes the pinned page text's SHA-256; that option alone
+    may carry a value that is not a path, and only a 64-digit lower-case hexadecimal one."""
+    calls = []
+    monkeypatch.setattr(launch, "launch", lambda *a, **k: calls.append(a) or 0)
+    base = ["--step", "revalidation", "--id", "check-9", "--question", "q", "--"]
+    pdf = ["--pdf", str(tmp_path)]
+    assert launch.main([*base, *pdf, "--pages-sha256", "ab" * 32]) == 0 and len(calls) == 1
+    assert launch.main([*base, *pdf, "--pages-sha256", "AB" * 32]) == 2
+    assert launch.main([*base, *pdf, "--pages-sha256", "ab" * 31]) == 2
+    assert launch.main([*base, "--pdf", "ab" * 32]) == 2
+    assert len(calls) == 1
