@@ -33,12 +33,19 @@ Prompt and answer: [r1-prompt.md](r1-prompt.md), [r1-answer.md](r1-answer.md). V
 `NOT APPROVABLE`, twelve blocking findings (B1 to B12) and three non-blocking (N1 to N3).
 - **B1** (CPU bound with the launcher's watchdog stalled: the operating system limits user time
   only) and **B2** (disk: overruns are found after the writes; a transient file escapes the final
-  scan) carry the charter review's B10 and B11. With the launcher frozen, no bound holds from
-  operating-system limits and a reservation alone: CPU needs a second, independent cutoff of wall
-  time; preventing a job's transient writes beyond its reservation needs a mechanism that a user
-  without elevation cannot set on Windows (a volume or quota of fixed size) or a bound argued from
-  the frozen entry points. The agent stopped before fixing the other ten and asked the maintainer
-  (Convergent reviews, item 2), because the answer decides whether round 2 can resolve them.
+  scan) carry the charter review's B10 and B11. What Windows offers without elevation (Microsoft
+  Learn, read 2026-12-10):
+  - the job time limit is user-mode time, checked periodically
+    ([JOBOBJECT_BASIC_LIMIT_INFORMATION](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information));
+  - a write-bytes limit only notifies, and "Processes in the job continue to run"
+    ([JOBOBJECT_NOTIFICATION_LIMIT_INFORMATION](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_notification_limit_information));
+  - job I/O rate control is not supported from Windows 10, version 1607
+    ([SetIoRateControlInformationJobObject](https://learn.microsoft.com/en-us/windows/win32/api/jobapi2/nf-jobapi2-setioratecontrolinformationjobobject)).
+
+  B1 is fixed in round 2 by a second, independent wall-clock cutoff (a guard process). So are the
+  launcher's own writes under B2. One point goes to the maintainer before round 2 (Convergent
+  reviews, item 2): whether a job's transient write is detected and stopped, with a bound from the
+  frozen entry points, or prevented.
 - **B3 to B12** are open: admission and recovery serialized (B3); Git paths derived from the entry
   arguments, inherited object-store variables cleared, alternates refused (B4); the exact input
   inventory and the sealed record checked before a verdict (B5); a buffer that fails its hash never
