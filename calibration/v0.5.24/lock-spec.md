@@ -91,8 +91,11 @@
   `calibration/v0.5.24/inputs.json`, committed with the bundle.
 - **Result** (block IE, `check-1` of the run log): `PASS`; 1,034 tree entries, 1,014 blobs verified,
   the script blob, `SHA256SUMS`, the preprint and the manifest as pinned, no name problem; `c1_inputs`
-  holds the 10 files the 54 expressions name plus `SHA256SUMS`, none missing. `inputs.json` SHA-256
-  `0fe7db25…39ae06`; exit code 0, cause `exited`.
+  holds the 10 files the 54 expressions name plus `SHA256SUMS`, none missing; exit code 0, cause
+  `exited`. `inputs.json` was written with CRLF line ends (SHA-256 `0fe7db25…39ae06` in the
+  after-entry); git stores it with LF (`eol=lf`), the same text, SHA-256 `0f49bb72…efdb9c2`, and that
+  file is the one the run reads. Every writer of the bundle now fixes `newline="\n"` (a test checks it),
+  so the run's records are stored as written.
 - **Nothing is written** from the author's files: blobs are hashed in memory, never exported or
   parsed. A missing or invalid object fails the check and stops the work (OPEN-V0524, item 5 (iv)).
 

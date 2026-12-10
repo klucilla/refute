@@ -125,7 +125,9 @@ class Source:
 
 
 def write(results: Path, name: str, data) -> None:
-    (results / name).write_text(json.dumps(data, sort_keys=True, indent=1) + "\n", encoding="utf-8")
+    (results / name).write_text(
+        json.dumps(data, sort_keys=True, indent=1) + "\n", encoding="utf-8", newline="\n"
+    )
 
 
 def compare(config: Path, repo: Path, partial: Path) -> None:

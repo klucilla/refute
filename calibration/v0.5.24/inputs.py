@@ -238,7 +238,7 @@ def main(argv=None) -> int:
         record["matches_fixed"] = fixed == record.get("c1_inputs")
         record["pass"] = record["pass"] and record["matches_fixed"]
     Path("inputs.json").write_text(
-        json.dumps(record, sort_keys=True, indent=1) + "\n", encoding="utf-8"
+        json.dumps(record, sort_keys=True, indent=1) + "\n", encoding="utf-8", newline="\n"
     )
     print("inputs check: " + ("PASS" if record["pass"] else "FAIL"))
     return 0 if record["pass"] else 1

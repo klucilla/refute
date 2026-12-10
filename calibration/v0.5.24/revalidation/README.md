@@ -21,7 +21,8 @@ and after the inputs check (`check-1`, passed). No manifest expression was parse
   0.11 s of kernel time, cause `exited`.
 - **Result:** [`revalidation.csv`](revalidation.csv) (SHA-256
   `497fca0e2b0d3607ab7c452ba7d74fa521a6f4a1a98df280f1fcb4042d3e6e66`) and
-  [`revalidate.json`](revalidate.json): **54 rows, the exact IDs, all `unchanged`, none `unresolved`,
+  [`revalidate.json`](revalidate.json) (written with CRLF line ends, SHA-256 `8db799d8…` in the
+  after-entry; stored by git with LF, the same text, SHA-256 `1966f328…d8c9e8`): **54 rows, the exact IDs, all `unchanged`, none `unresolved`,
   none changed.** Criterion 1 is met.
   - The CSV is byte for byte the one of v0.5.23 (`calibration/v0.5.23/revalidation/revalidation.csv`),
     and the page text has the same SHA-256: with the minus signs kept, every row still matches its

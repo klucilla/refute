@@ -112,7 +112,7 @@ def main(argv=None) -> int:
         pins, Path(opts["--repo"]), Path(opts["--pdf"]), Path(opts["--manifest"]), work
     )
     (work / "revalidate.json").write_text(
-        json.dumps(record, sort_keys=True, indent=1) + "\n", encoding="utf-8"
+        json.dumps(record, sort_keys=True, indent=1) + "\n", encoding="utf-8", newline="\n"
     )
     if not record["inputs_ok"]:
         print("revalidation: inputs do not verify, nothing compared")

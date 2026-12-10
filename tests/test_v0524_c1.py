@@ -925,3 +925,23 @@ def test_the_fixed_inputs_are_exactly_what_the_manifest_names(cmp):
     named = sys.modules["c1"].files_named(BUNDLE / "c1_manifest.csv")
     assert sorted(fixed["c1_inputs"]) == sorted([*named, "SHA256SUMS"])
     assert fixed["pass"] and not fixed["c1_inputs_missing"] and len(named) == 10
+
+
+def test_every_text_the_bundle_writes_has_lf_line_ends():
+    """A record written with CRLF on Windows would be stored with LF by git (``eol=lf``), so the
+    SHA-256 in the run log would not be the committed file's (block IE): every text writer of the
+    bundle fixes ``newline``."""
+    import ast
+
+    for path in sorted(BUNDLE.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Call):
+                continue
+            name = getattr(node.func, "attr", getattr(node.func, "id", ""))
+            words = {k.arg for k in node.keywords}
+            if name == "write_text":
+                assert "newline" in words, f"{path.name}:{node.lineno}"
+            if name == "open" and len(node.args) > 1:
+                mode = node.args[1].value if isinstance(node.args[1], ast.Constant) else "?"
+                if "b" not in mode and mode != "r":
+                    assert "newline" in words, f"{path.name}:{node.lineno}"

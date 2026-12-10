@@ -122,7 +122,7 @@ def main(argv=None) -> int:
     )
     out = Path(opts["--out"])
     out.parent.mkdir(parents=True, exist_ok=True)
-    with open(out, "x", encoding="utf-8") as f:  # never overwritten
+    with open(out, "x", encoding="utf-8", newline="\n") as f:  # never overwritten
         f.write(json.dumps(record, sort_keys=True, indent=1) + "\n")
     print("effective: written")
     return 0

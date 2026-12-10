@@ -471,7 +471,7 @@ def launch(
     with open(folder / "stdout.txt", "wb") as out, open(folder / "stderr.txt", "wb") as err:
         started = time.monotonic()
         proc = job.start(cmd, folder, child_env(folder), out, err)
-        (folder / "job.pid").write_text(str(proc.pid), encoding="ascii")
+        (folder / "job.pid").write_text(str(proc.pid), encoding="ascii", newline="\n")
         cause, wall = wait_gone(job, kill_s, started, kill=kill)
     acct = job.accounting()
     job.close()
@@ -520,7 +520,9 @@ def record_after(log: Path, phase: Path, kind: str, after: dict) -> None:
         sealed = phase / "sealed" / after["id"]
         sealed.mkdir(parents=True)
         path = sealed / "after.json"
-        path.write_text(json.dumps(after, sort_keys=True, indent=1) + "\n", encoding="utf-8")
+        path.write_text(
+            json.dumps(after, sort_keys=True, indent=1) + "\n", encoding="utf-8", newline="\n"
+        )
         append(log, {"kind": "after", "id": after["id"], "sealed_sha256": sha256(path)})
     else:
         append(log, after)
