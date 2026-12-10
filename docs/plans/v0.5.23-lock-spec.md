@@ -14,64 +14,73 @@
   - `c1_manifest.csv`: block GA's manifest, byte for byte (SHA-256 `c3b4a925…a9be`), revalidated (§3);
   - `pins.json`: the author's repository and commit, the preprint's size, MD5 and SHA-256, and the
     frozen expected coverage, `c1_expected_rows: 54`;
-  - `fetch.py` (§4); `compare/c1.py` and `compare/common.py`, the blobs of `580e7ca4`
-    (`2db61b98…`, `038da7d4…`, checked by a test); `compare/verdict.py` and `compare/run_c1.py`, new (§5, §6);
-  - `revalidation/` (§3); `synthetic/` (§9); `replicate-pack.diff` (§10); `lock-spec.md`.
+  - `fetch.py` (§4) and `budget.py` (the caps, §7); `compare/c1.py` and `compare/common.py`, the blobs
+    of `580e7ca4` (`2db61b98…`, `038da7d4…`, checked by a test); `compare/verdict.py`,
+    `compare/run_c1.py` and `compare/effective.py`, new (§5, §6); `check_bundle.py` (§8);
+  - `revalidation/` (§3); `synthetic/` (§9); `replicate-pack.diff` (§10); `lock-spec.md`;
+  - `gen_claim.py` refuses a top-level file with no role, so no file of the folder is left out.
 - **Exposure and disclosure** (charter §3; OPEN-V0523, item 0, branch (a)): the author's files were read
   in block GA. Every verdict and report carries, verbatim: "the author's files were read before the lock
   (v0.5.22, block GA); the checks and printed values are the author's". `verdict.DISCLOSURE` holds it;
   `verdicts.json` and `provenance.json` write it; a test checks it against OPEN-V0523's text.
 
 ## 2. Order and the commit locked
-- **Commits:** R, the commit the freeze review reads; P, R plus `replicate-pack.diff` applied verbatim
-  (the separate decision of §10), the only commit between R and the lock. Before (b1) a deterministic
-  check: `git diff --name-only R P` is exactly `pyproject.toml`, `src/refute/packs/replicate/__init__.py`
-  and `tests/test_replicate_pack.py`; `git diff R P -- calibration/v0.5.23 docs/plans` is empty; `git
-  diff R P` equals the diff file. Any other change returns to the freeze review.
-- **Steps, in order:** criterion 1 met (§3); the freeze review on R with no blocking finding; decision
-  (0) and P (§10), with `scripts/ci_evidence.py P --level full`; **(b1)** `refute lock
-  calibration/v0.5.23/claim.yaml` on P; the check between (§8); **(b2)** the run (§5).
-- **Nothing early:** no fetch, no export of the tree and no comparator run on the author's files before
-  (b2). A failed step returns to its stop.
+- **Commits:** R, the commit the lock-spec's Codex rounds end on; P, R plus `replicate-pack.diff`
+  applied verbatim (the separate decision of §10), the commit to be locked. The deterministic check of
+  P against R: `git diff --name-only R P` is exactly `pyproject.toml`,
+  `src/refute/packs/replicate/__init__.py` and `tests/test_replicate_pack.py`; `git diff R P --
+  calibration docs` is empty; `git diff R P` equals the diff file. Any other change returns to the
+  lock-spec's review.
+- **Steps, in order:** criterion 1 met (§3); decision (0) and P (§10); `scripts/ci_evidence.py P
+  --level full`; **the freeze review on P** (charter §8: a fresh read-only Codex conversation on the
+  bundle at the commit to be locked, the last review before the lock; any blocking finding: no lock);
+  **(b1)** `refute lock calibration/v0.5.23/claim.yaml` on P; the check between (§8); **(b2)** the run
+  (§5).
+- A freeze review on R, before P exists, can only stop the phase: a blocking finding there ends it as
+  §11 says; a clean one does not replace the freeze review on P.
+- **Nothing early:** no export of the tree, no download and no comparator run on the author's files
+  before (b2). A failed step returns to its stop.
 
 ## 3. The revalidation (criterion 1, done in block HB)
 - **Inputs:** `.cache/v0522/inputs/pdf/tyc7188.pdf` (SHA-256 `cd845717…ef8c5`, equal to the pin) and
   `check_paper_numbers.py` of `.cache/v0522/inputs/repo` (HEAD `5c1808b2…`, clean).
-- **Method,** with no manifest expression parsed or evaluated:
+- **Method,** with no manifest expression parsed or evaluated (the `expr` column is never read):
   - `revalidation/pdf_pages.py` writes the preprint's text page by page (standard library: object
     streams, page tree, ToUnicode CMaps) to `.cache/hb/` (the text never enters git);
-  - `revalidation/check_rows.py` compares strings only: the excerpt on the cited page; the printed
-    value written in the excerpt; the predicate's digits or range against the written value; the cited
-    script line is a `check(...)` whose expected literal equals the printed value.
-- **Result:** `revalidation/revalidation.csv` (with each row's page, line, scale and predicate), 54 rows,
-  all `unchanged`, none `unresolved`; inputs and hashes in `revalidation/README.md`. A value counts as
-  written only as a whole number (not the 7 inside "7188"). Thirteen rows differ from bare digits for a
-  recorded reason: numbers written as words (C1-09, C1-10, C1-12, C1-20, C1-27, C1-30, C1-31, C1-36),
-  superscript exponents (C1-33, C1-43), and block GA's translations (C1-08 "one more pair" for the
-  script's 253; C1-23 99.6% at scale 100 for the literal 0.996; C1-49 the range only). Three integers
-  with trailing zeros are read as their non-zero digits: C1-39 `6450` `sig:3`, C1-46 `780` `sig:2`,
-  C1-48 `300 000` `sig:1`. All 54 IDs stay expected.
+  - `revalidation/check_rows.py` requires four conditions per row: the excerpt on the cited page; each
+    printed value written in the excerpt as a whole number; the predicate's digits or range against
+    the written value; the cited script line a `check(...)` whose expected literal, times the row's
+    scale, equals the printed value. No condition is waived: each exception is a positive condition
+    replacing exactly one check (a recorded word in the excerpt; C1-08's recorded literal 253; a range
+    row's literal `True`). Tests mutate a synthetic row's scale, literal, page and word: each gives
+    `unresolved`.
+- **Result:** `revalidation/revalidation.csv` (each row's page, line, scale and predicate), 54 rows,
+  all `unchanged`, none `unresolved`, none changed; inputs and hashes in `revalidation/README.md`.
+  Written as words: C1-08, C1-09, C1-10, C1-12, C1-20, C1-27, C1-30, C1-31, C1-36 (a value counts as
+  written only as a whole number: not the 7 inside "7188"). Scale 100 for C1-23 (0.996 is printed as
+  99.6%), 1 for every other row. C1-49 is a range row. Notes explain the superscripts (C1-33, C1-43)
+  and the significant digits of C1-39, C1-46 and C1-48. All 54 IDs stay expected.
 
 ## 4. The fetch (`fetch.py`; N1)
-- **The tree:** written from git objects whose SHA-1 the script recomputes (the commit, every tree,
-  every blob), never from a working copy. A first pass reads names and modes only: `.`, `..`, `.git`, a
-  name Windows cannot write as itself (a reserved character, a trailing dot or space, a device name) or
-  two paths equal up to case stop the export (`unsafe_tree`). Symbolic links and submodules are
-  recorded, not written. The tree goes to its own folder, renamed to `reference/` once complete, then
-  made read-only; a failed attempt's folder is left as it is (nothing is deleted). Its per-file SHA-256
-  go to `fetch.json`.
-- **Sources:** the objects of `.cache/v0522/inputs/repo` if they verify (its names already pass: §8's
-  check gave `PASS` in block HB); otherwise one shallow fetch of the pinned commit from the author's
-  repository into the work folder (git with one thread; the bytes it leaves, failed fetches included,
-  count as received).
+- **The tree:** written from the objects of `.cache/v0522/inputs/repo`, whose SHA-1 the script
+  recomputes (the commit, every tree, every blob), never from a working copy. A first pass reads
+  names and modes only: `.`, `..`, `.git`, a name Windows cannot write as itself (a reserved character,
+  a trailing dot or space, a device name) or two paths equal up to case stop the export
+  (`unsafe_tree`). Symbolic links and submodules are recorded, not written. The tree goes to its own
+  folder, renamed to `reference/` once complete, then made read-only; a failed export's folder is left
+  as it is (nothing is deleted). Its per-file SHA-256 go to `fetch.json`.
+- **No network path for the tree** (charter §3, "reused only if it passes the same checks"): §8's check
+  requires every object of the pinned tree in the cache before (b2); a cache that fails it is a stop
+  under charter §6, before any run. Fetching the tree over the network would need a new lock-spec.
 - **The preprint:** the cached copy if its size, MD5 and SHA-256 match the pins; else a download from
-  Zenodo, kept only once it matches.
+  Zenodo (`download_files`), kept only once it matches, its bytes counted even when it fails.
 - **N1:** `fetch.json` is rewritten atomically after each step; a file once verified is never deleted or
   rewritten, and a later failure removes only its own partial file. Test
   `test_n1_a_later_failure_keeps_the_verified_file_and_its_record`: JUnit before the fix 1 test, 1
   failure; after it 1 test, 1 passed (block HB).
-- **Measured** in `fetch.json`: the Python process's CPU seconds, each git process's wall seconds (one
-  thread, so a bound on its CPU), every byte received, the work folder's bytes.
+- **Measured** in `fetch.json` after each step: the Python process's CPU seconds; the CPU seconds of the
+  one `git cat-file --batch` process (single-threaded, no child process; Windows `GetProcessTimes`);
+  every byte received; the work folder's bytes.
 
 ## 5. The run (b2), local
 - **Where:** the maintainer's PC, CPUs 8 to 31, BelowNormal, inherited by child processes:
@@ -79,63 +88,115 @@
   The folder `.cache/v0523/run-1/` (for the rerun, `.cache/v0523/run-2/`) must not exist before it.
 - **Step 1, fetch:** `calibration/v0.5.23/fetch.py fetch --pins calibration/v0.5.23/pins.json --work
   .cache/v0523/run-1 --repo .cache/v0522/inputs/repo --pdf .cache/v0522/inputs/pdf/tyc7188.pdf`.
-- **Step 2, compare, offline:** `calibration/v0.5.23/compare/run_c1.py --config calibration/v0.5.23
-  --work .cache/v0523/run-1`. It imports no network or process module (a test checks), writes a new
-  `results/` folder (an existing one stops it before anything is written), hashes files in chunks with
-  no size cap, and never prints a value.
-- **Outputs:** `results/c1.json` (per row: status, the value only if a number, a list of integers or
-  true/false), `integrity.json`, `verdicts.json`, then `provenance.json` (the SHA-256 of the manifest,
-  the pins, `fetch.json`, every file read and every output; CPU seconds; the disclosure).
+- **Step 2, compare, offline,** started once step 1's process has ended by itself (exit code 0 or 1):
+  `calibration/v0.5.23/compare/run_c1.py --config calibration/v0.5.23 --work .cache/v0523/run-1`. It
+  imports no network or process module (a test checks) and never prints a value. It writes into
+  `results.partial/` and renames it to `results/` as its last act, so `results/` exists only complete.
+- **Step 3, the effective outcome:** `calibration/v0.5.23/compare/effective.py --work
+  .cache/v0523/run-1 --cause TOKEN` writes `effective.json`, with the disclosure. `TOKEN` is the
+  terminal cause the run log shows: `none`, `process_killed`, `machine_restarted`, `disk_full`, `other`.
+  - **Complete:** `results/` holds exactly the four outputs, and `provenance.json` gives the SHA-256 of
+    the other three as they are on disk. The outcome is the verdict in `verdicts.json`.
+  - **Otherwise:** the outcome is `INCONCLUSIVE`, Refute's side (charter §5, criterion 3).
+  - **The named rerun** (charter §7) is eligible only if the cause is one of the three Refute-side
+    causes and no comparator output was emitted. Any file in `results/` or `results.partial/` counts as
+    emitted output.
+  - If step 1 does not end by itself, step 2 does not start, and step 3 is run with the cause.
+- **Outputs:**
+  - `c1.json`: per row, the status, and the value only if it is a number, a list of integers or
+    true/false.
+  - `integrity.json` and `verdicts.json`.
+  - `provenance.json`: the SHA-256 of the manifest, the pins, `fetch.json`, `SHA256SUMS`, every file
+    read and every output, the CPU seconds, the phase's bytes on disk, and the disclosure.
 
 ## 6. Disposition (`compare/verdict.py`)
 | Condition, in this order | C1 |
 |---|---|
-| a file the rows read differs from the author's `SHA256SUMS` at the pin (pin failure) | `NOT_REPRODUCIBLE` |
-| the tree not verified or changed after the fetch, a comparator error, a row that errors, or completed rows < 54 | `INCONCLUSIVE` |
+| a file the rows read: its SHA-256, recorded from the pinned commit's verified objects, differs from a well-formed line of the author's `SHA256SUMS` (pin failure) | `NOT_REPRODUCIBLE` |
+| the tree not verified or changed after the fetch; `SHA256SUMS` unreadable or with a malformed or duplicate line; a listed file not compared; a comparator error; a row that errors; completed rows < 54; an incomplete run (§5, step 3) | `INCONCLUSIVE` |
 | 54 of 54 completed, at least one outside its predicate | `NOT_REPRODUCED` |
 | 54 of 54 completed, all inside | `REPRODUCED` |
 
-Coverage reports completed and expected (54) rows; integrity coverage reports "k of K files read
-checked against `SHA256SUMS`", pin failures and unlisted files (fixed by the commit, never counted as
-checked). A row's predicates are those of `c1.py`: `exact`, `round:d` and `sig:k` (half-up on the
+Coverage reports completed and expected (54) rows. Integrity coverage reports "k of K files read
+compared with `SHA256SUMS`" (k counts every comparison made, failed ones included), pin failures,
+files not compared, and unlisted files (fixed by the commit, never counted as checked). A row's predicates are those of `c1.py`: `exact`, `round:d` and `sig:k` (half-up on the
 decimal value, after the scale), `range:lo:hi` (inclusive).
 
 ## 7. Records and embargo (charter §10)
 - **Run log** `docs/validation/v0.5.23/run-log.jsonl`, append-only. Before each execution, public: the
   question, the bundle commit and lock file SHA-256, the inputs' pins, the choices, the machine time.
-- **After each execution:** the after-entry (provenance, coverage, outcome, CPU, bytes, disk) is written
-  to `.cache/v0523/sealed/` and copied to the maintainer's Drive with a checked SHA-256 manifest; the
-  public log carries only its SHA-256. Outputs, times, statuses and delivery dates stay sealed until the
+- **After each execution:** the after-entry is written to `.cache/v0523/sealed/` and copied to the
+  maintainer's Drive with a checked SHA-256 manifest. It holds:
+  - the exit code of each step and the terminal cause;
+  - `effective.json`;
+  - the SHA-256 of every file in `results/` or `results.partial/`, partial ones included;
+  - provenance, coverage, CPU, bytes and disk.
+
+  The public log carries only the after-entry's SHA-256. Outputs, times, statuses and delivery dates stay sealed until the
   release of charter §10; nothing of them goes into commit messages, issues or the STATUS line.
 - **A rerun** (§7 of the charter) has its own public before-entry, which cites the first attempt by the
   SHA-256 of its sealed after-entry only; the reason for the rerun stays in the sealed log (the
   non-blocking finding of the charter's round 3, accepted as stated).
-- **The report** `docs/reports/v0.5.23-report.md` and any limits report carry the disclosure of §1
-  verbatim; `test_every_v0523_report_carries_the_disclosure` fails a commit of one that does not.
-- **Caps** (charter §4): at most 2 executions, 1 CPU-h, 0.2 GB received, 1 GB peak under `.cache/v0523/`.
-  The check of §8 and the synthetic tests are verification, not executions.
+- **The report:** the phase has one report, `docs/reports/v0.5.23-report.md`, also when it closes with
+  limits. It carries the disclosure of §1 verbatim, and so does every other v0.5.23 record whose name
+  says report, limits, close or gate. `test_every_v0523_report_carries_the_disclosure` fails a commit
+  of one that does not.
+- **Caps** (charter §4), enforced by `budget.py`:
+  - **The caps:** at most 2 executions, 1 CPU-h, 0.2 GB received and 1 GB of peak disk.
+  - **What counts:** the phase folder `.cache/v0523/` plus the cached inputs read in place.
+  - **The stop:** before writing anything, each step sums the totals recorded so far (CPU and bytes in
+    every `fetch.json` and `provenance.json`; the disk now). It refuses to start, with exit code 3, when
+    a total has reached 80% of its cap; that is a stop.
+  - **Bounds within a step:** the download is bounded by the pinned size (`too_large`), the export by
+    the pinned tree, and the comparator makes one pass over the 54 rows.
+  - **Peak disk:** nothing under `.cache/v0523/` is deleted during the phase, so the last disk figure is
+    the peak.
+  - **Verification, not executions:** the checks of §8 and the synthetic tests.
 
 ## 8. The check between (b1) and (b2)
-All on the locked commit, before step 1 of §5:
+All on the lock commit, before step 1 of §5:
 - `refute verify calibration/v0.5.23/claim.yaml` gives `PASS` (claim, every attachment and the code
   hash equal to the lock), and the lock file records `git_commit` P and `git_dirty: false`;
+- `check_bundle.py --root . --commit P` gives `PASS`. The files on disk, apart from `claim.lock.json`
+  and `LOCK_HISTORY.md`, are exactly the attachments, which are exactly P's files of the folder.
+  Every file's raw bytes have the SHA-256 of its blob in P, so a line-ending change fails here even
+  where the lock's text hashing would not see it;
 - `fetch.py check --pins calibration/v0.5.23/pins.json --repo .cache/v0522/inputs/repo --pdf
-  .cache/v0522/inputs/pdf/tyc7188.pdf` gives `PASS`: the pinned commit and its trees with recomputed
-  SHA-1, every name writable as itself, the `SHA256SUMS` blob, the preprint's size, MD5 and SHA-256
-  (no other file's content is read).
+  .cache/v0522/inputs/pdf/tyc7188.pdf` gives `PASS`. It checks:
+  - the pinned commit, every tree and every blob of the tree present, with recomputed SHA-1 (blobs are
+    hashed, never written or parsed);
+  - every name writable as itself;
+  - a `SHA256SUMS` blob;
+  - the preprint's size, MD5 and SHA-256.
 
-A `FAIL` of either is a stop: no run.
+  This check, in this form, gave `PASS` on these inputs in block HB, at the commit that follows
+  `42ca6546`.
+
+A `FAIL` of any is a stop: no run.
 
 ## 9. Synthetic cases and tests (`tests/test_v0523_c1.py`, no network)
 `synthetic/build_repo.py` builds a git repository from `synthetic/tree/` with fixed authors and dates
 (commit `84acb48e…`, the one both synthetic `pins.json` name). Cases: `reproduced` (7 rows, REPRODUCED,
 integrity 2 of 3 checked, 1 unlisted) and `not-reproduced` (one printed value changed, NOT_REPRODUCED);
-built in the tests: a pin failure (NOT_REPRODUCIBLE), a reference changed after the fetch, and an absent
-commit with a failed fetch (both INCONCLUSIVE); trees with a case collision, a device name or a
-trailing dot (the export stops, the check fails, nothing is left in `reference/`). Also: N1, the check
-of §8, the measurements, results never overwritten, the frozen manifest and its 54 IDs, the
-revalidation record and its README, the reused blobs, the disclosure (in verdicts and in any v0.5.23
-report), this file's copy, the claim's regeneration, no bytecode in the bundle.
+built in the tests:
+- a pin failure (NOT_REPRODUCIBLE);
+- INCONCLUSIVE outcomes: a reference changed after the fetch; a commit absent from the cache; a
+  malformed `SHA256SUMS`;
+- unsafe trees (a case collision, a device name, a trailing dot): the export stops, the check fails,
+  and nothing is left in `reference/`;
+- a missing blob, which fails the check;
+- a comparator interrupted before its last write: no `results/`, output emitted, no rerun;
+- the effective outcome's branches;
+- the caps' refusal;
+- the bundle check (a line-ending change, a file left out).
+
+Also tested:
+- N1, the measurements, and results never overwritten;
+- the frozen manifest and its 54 IDs;
+- the revalidation record, its README and its mutation cases;
+- the reused blobs;
+- the disclosure, in verdicts and in any v0.5.23 report;
+- this file's copy, the claim's regeneration, and no bytecode in the bundle.
 
 ## 10. The pack in `src/` (a separate decision, charter §6)
 `refute lock` resolves a claim through an installed pack, and none resolves `kind: replicate`.
@@ -146,12 +207,17 @@ file must be an attachment; no run-time component runs), its test and one entry 
 point, of a synthetic replicate claim that lists itself as an attachment, and of a copy of this
 bundle's claim. An entry point of the project itself is not a dependency change: `uv.lock` stays
 byte-identical and `uv lock --locked --offline` passes (both checked in block HB on a scratch clone).
-- **Steps:** the maintainer approves the diff, with Codex's review, before the first `src/` commit; P
-  is committed; `uv sync --locked --offline` re-installs the project so that the entry point is
-  registered, and `refute packs` lists `replicate`; then `ci_evidence P --level full`. Never merged
-  with (b1).
+- **Steps:**
+  1. The maintainer approves the diff, with Codex's own review of the diff (a stored prompt and
+     answer), before the first `src/` commit.
+  2. P is committed and checked against R (§2).
+  3. `uv sync --locked --offline` re-installs the project, so that the entry point is registered, and
+     `refute packs` lists `replicate`.
+  4. `ci_evidence P --level full`, then the freeze review on P (§2).
+
+  Never merged with (b1).
 
 ## 11. When the lock is not reached
-If the lock-spec's 3 Codex rounds end without `APPROVABLE`, or the freeze review has any blocking
-finding: no lock; "lock not reached" goes to the run log and the report; criteria 2 to 5 are "not run";
+If the lock-spec's 3 Codex rounds end without `APPROVABLE`, or a freeze review (on R or on P) has any
+blocking finding: no lock; "lock not reached" goes to the run log and the report; criteria 2 to 5 are "not run";
 the phase closes with declared limits after the gate (charter §5).

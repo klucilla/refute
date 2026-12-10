@@ -19,12 +19,23 @@ TOP = {
     "c1_manifest.csv": "c1-manifest",
     "pins.json": "pins",
     "fetch.py": "fetch",
+    "budget.py": "caps",
+    "check_bundle.py": "bundle-check",
     "lock-spec.md": "lock-spec",
     "replicate-pack.diff": "pack-patch",
     "gen_claim.py": "claim-generator",
     # the claim's own bytes, so that the check between (b1) and (b2) hashes them too
     "claim.yaml": "claim",
 }
+# written by the lock itself, never attachments (lock-spec, section 8)
+LOCK_FILES = {"claim.lock.json", "LOCK_HISTORY.md"}
+extra = sorted(
+    f.name
+    for f in B.iterdir()
+    if f.name not in TOP and f.name not in ROLES and f.name not in LOCK_FILES
+)
+if extra:
+    sys.exit("gen_claim: a file or folder of the bundle has no role: " + ", ".join(extra))
 att = [{"path": p, "role": r} for p, r in TOP.items()]
 for d, role in ROLES.items():
     for f in sorted((B / d).rglob("*")):

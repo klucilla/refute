@@ -12,10 +12,10 @@ index 40cdd9d5..984262d7 100644
  # py-ecc verifies the drand signature in the v0.2 target selection (calibration/v0.2/);
 diff --git a/src/refute/packs/replicate/__init__.py b/src/refute/packs/replicate/__init__.py
 new file mode 100644
-index 00000000..7a74f63a
+index 00000000..93fd691f
 --- /dev/null
 +++ b/src/refute/packs/replicate/__init__.py
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,155 @@
 +"""Replicate pack: a paper claim whose run is a locked, attached runner (v0.5.23).
 +
 +The pack only resolves and validates the claim, so that ``refute lock`` and ``refute verify``
@@ -66,7 +66,8 @@ index 00000000..7a74f63a
 +            raise ClaimError(f"test_plan: unknown fields {sorted(extra)}")
 +        if not _text(raw.get("comparator")):
 +            raise ClaimError("test_plan.comparator: the path of the frozen comparator is required")
-+        if raw.get("runner", "local") not in RUNNERS:
++        runner = raw.get("runner", "local")
++        if not isinstance(runner, str) or runner not in RUNNERS:
 +            raise ClaimError(f"test_plan.runner: one of {sorted(RUNNERS)}")
 +        for field, kind in TEST_PLAN_FIELDS.items():
 +            if field not in raw:
@@ -172,10 +173,10 @@ index 00000000..7a74f63a
 +)
 diff --git a/tests/test_replicate_pack.py b/tests/test_replicate_pack.py
 new file mode 100644
-index 00000000..532cad5a
+index 00000000..d804cf28
 --- /dev/null
 +++ b/tests/test_replicate_pack.py
-@@ -0,0 +1,163 @@
+@@ -0,0 +1,164 @@
 +"""The replicate pack (v0.5.23): it resolves and validates a claim; it never runs anything."""
 +
 +from __future__ import annotations
@@ -245,6 +246,7 @@ index 00000000..532cad5a
 +        {"test_plan": {}},
 +        {"test_plan": {"comparator": "absent.py"}},
 +        {"test_plan": {"comparator": "compare/run_c1.py", "runner": "github"}},
++        {"test_plan": {"comparator": "compare/run_c1.py", "runner": []}},
 +        {"test_plan": {"comparator": "compare/run_c1.py", "fetch": "absent.py"}},
 +        {"test_plan": {"comparator": "compare/run_c1.py", "pins": "absent.json"}},
 +        {"targets": []},

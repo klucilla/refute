@@ -24,7 +24,18 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT / "calibration" / "v0.5.23"
 SYNTH = BUNDLE / "synthetic"
-NAMES = ("fetch", "common", "c1", "verdict", "run_c1", "build_repo")
+NAMES = (
+    "budget",
+    "fetch",
+    "common",
+    "c1",
+    "verdict",
+    "run_c1",
+    "effective",
+    "build_repo",
+    "check_rows",
+    "check_bundle",
+)
 
 
 @pytest.fixture
@@ -34,6 +45,7 @@ def mods(monkeypatch):
     for name in NAMES:
         monkeypatch.delitem(sys.modules, name, raising=False)
     monkeypatch.syspath_prepend(str(BUNDLE / "synthetic"))
+    monkeypatch.syspath_prepend(str(BUNDLE / "revalidation"))
     monkeypatch.syspath_prepend(str(BUNDLE / "compare"))
     monkeypatch.syspath_prepend(str(BUNDLE))
     loaded = {name: importlib.import_module(name) for name in NAMES}
@@ -189,13 +201,9 @@ def test_a_reference_changed_after_the_fetch_is_inconclusive(tmp_path, mods):
     assert out["comparator_errors"] == {"fetch": "reference_changed"}
 
 
-def test_a_commit_absent_from_the_cache_and_a_failed_fetch_are_inconclusive(
-    tmp_path, mods, monkeypatch
-):
-    def failed_fetch(url, commit, git_dir):
-        raise OSError("no network in tests")
-
-    monkeypatch.setattr(mods["fetch"], "fetch_commit", failed_fetch)
+def test_a_commit_absent_from_the_cache_is_inconclusive(tmp_path, mods):
+    """There is no network path for the tree: a cache without the pinned commit leaves the tree
+    unverified, and C1 INCONCLUSIVE."""
     mods["build_repo"].build(tmp_path / "repo")
     pins = json.loads((SYNTH / "reproduced" / "pins.json").read_text(encoding="utf-8"))
     pins["author_commit"] = "1" * 40
@@ -207,8 +215,8 @@ def test_a_commit_absent_from_the_cache_and_a_failed_fetch_are_inconclusive(
     rec = mods["fetch"].fetch(
         pins, work, tmp_path / "repo", SYNTH / "preprint.pdf", urlopen=_no_network
     )
-    assert not rec["tree_ok"] and rec["cached_repo_error"] == "missing_object"
-    assert rec["tree_error"] == "OSError"
+    assert not rec["tree_ok"] and rec["tree_error"] == "missing_object"
+    assert not hasattr(mods["fetch"], "fetch_commit")
     assert not (work / "reference").exists()
     out = _compare(mods, config, work)[0]
     v = out["verdicts"]["C1"]
@@ -237,9 +245,31 @@ def test_the_hash_only_check(tmp_path, mods):
     )
 
 
+def test_the_check_fails_when_a_blob_is_missing(tmp_path, mods):
+    """Every blob of the pinned tree must be in the cache before (b2)."""
+    repo = tmp_path / "repo"
+    env = {**os.environ, **mods_env()}
+    run = dict(cwd=repo, env=env, check=True, capture_output=True)
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q"], **run)
+    sums = subprocess.run(["git", "hash-object", "-w", "--stdin"], input=b"x", **run)
+    lines = f"100644 blob {sums.stdout.decode().strip()}\tSHA256SUMS\n"
+    lines += "100644 blob " + "3" * 40 + "\tdata.csv\n"  # an object the cache does not hold
+    tree = subprocess.run(["git", "mktree", "--missing"], input=lines.encode(), **run)
+    commit = (
+        subprocess.run(["git", "commit-tree", tree.stdout.decode().strip(), "-m", "x"], **run)
+        .stdout.decode()
+        .strip()
+    )
+    pins = json.loads((SYNTH / "reproduced" / "pins.json").read_text(encoding="utf-8"))
+    pins["author_commit"] = commit
+    assert not mods["fetch"].check(pins, repo, SYNTH / "preprint.pdf")
+
+
 def test_fetch_records_its_measurements(tmp_path, mods):
     _work, _config, record = _case(tmp_path, mods)
-    assert record["python_cpu_seconds"] >= 0 and record["git_wall_seconds"] > 0
+    assert record["python_cpu_seconds"] >= 0 and record["git_cpu_seconds"] >= 0
+    assert record.get("git_cpu_unmeasured", 0) == 0
     assert record["work_bytes"] > 0 and record["bytes_received"] == 0
 
 
@@ -285,7 +315,7 @@ def mods_env() -> dict:
         ["SHA256SUMS", "trailing."],  # a trailing dot
     ],
 )
-def test_an_unsafe_tree_stops_the_export_and_fails_the_check(tmp_path, mods, monkeypatch, names):
+def test_an_unsafe_tree_stops_the_export_and_fails_the_check(tmp_path, mods, names):
     fetch = mods["fetch"]
     commit = _plumbing_repo(tmp_path / "repo", names)
     pins = json.loads((SYNTH / "reproduced" / "pins.json").read_text(encoding="utf-8"))
@@ -294,13 +324,8 @@ def test_an_unsafe_tree_stops_the_export_and_fails_the_check(tmp_path, mods, mon
     with pytest.raises(fetch.FetchError, match="unsafe_tree"):
         fetch.export_tree(tmp_path / "repo" / ".git", commit, tmp_path / "out")
     assert not (tmp_path / "out").exists()
-
-    def failed_fetch(url, commit, git_dir):
-        raise OSError("no network in tests")
-
-    monkeypatch.setattr(fetch, "fetch_commit", failed_fetch)
     rec = fetch.fetch(pins, tmp_path / "work", tmp_path / "repo", None, urlopen=_no_network)
-    assert not rec["tree_ok"] and rec["cached_repo_error"] == "unsafe_tree"
+    assert not rec["tree_ok"] and rec["tree_error"] == "unsafe_tree"
     assert not (tmp_path / "work" / "reference").exists()
 
 
@@ -314,8 +339,107 @@ def test_a_safe_plumbing_tree_passes_the_check(tmp_path, mods):
 def test_the_comparator_never_overwrites_results(tmp_path, mods):
     work, config, _ = _case(tmp_path, mods)
     _compare(mods, config, work)
-    with pytest.raises(FileExistsError):
+    before = {p.name: p.read_bytes() for p in (work / "results").iterdir()}
+    assert mods["run_c1"].main(["--config", str(config), "--work", str(work)]) == 3
+    assert {p.name: p.read_bytes() for p in (work / "results").iterdir()} == before
+
+
+def test_a_malformed_sha256sums_is_inconclusive(tmp_path, mods):
+    tree = tmp_path / "tree"
+    shutil.copytree(SYNTH / "tree", tree)
+    with open(tree / "SHA256SUMS", "ab") as f:
+        f.write(b"not-a-digest  other.csv\n")
+    work, config, _ = _case(tmp_path, mods, tree=tree)
+    out = _compare(mods, config, work)[0]
+    assert out["verdicts"]["C1"]["verdict"] == "INCONCLUSIVE"
+    assert out["comparator_errors"] == {"integrity": "sums_malformed"}
+
+
+def test_author_sums_counts_malformed_and_duplicate_lines(mods):
+    d = "a" * 64
+    sums, bad = mods["run_c1"].author_sums(f"{d}  x.csv\n{d}  x.csv\nzz  y\nonly\n\n")
+    assert sums == {"x.csv": d} and bad == 3
+
+
+def test_integrity_counts_every_comparison(mods):
+    d, e = "a" * 64, "b" * 64
+    out = mods["run_c1"].integrity_of(
+        ["x", "y", "z", "w"],
+        {"x": d, "y": d, "z": d},
+        {
+            "x": d,
+            "y": e,
+            "w": d,
+        },
+    )
+    assert out == {"checked": 2, "total": 4, "pin_failures": 1, "unlisted": 1, "not_compared": 1}
+
+
+def test_an_interrupted_comparator_leaves_no_results_folder(tmp_path, mods, monkeypatch):
+    work, config, _ = _case(tmp_path, mods)
+    real = mods["run_c1"].write
+
+    def disk_full(folder, name, data):
+        if name == "provenance.json":
+            raise OSError("synthetic disk full")
+        real(folder, name, data)
+
+    monkeypatch.setattr(mods["run_c1"], "write", disk_full)
+    with pytest.raises(OSError):
         mods["run_c1"].main(["--config", str(config), "--work", str(work)])
+    assert not (work / "results").exists() and (work / "results.partial").is_dir()
+    eff = mods["effective"].effective(work, "disk_full")
+    assert eff["outcome"] == "INCONCLUSIVE" and eff["output_emitted"]
+    assert not eff["rerun_eligible"]  # output was emitted: no rerun
+    assert eff["disclosure"] == mods["verdict"].DISCLOSURE
+
+
+def test_the_effective_outcome(tmp_path, mods):
+    eff = mods["effective"]
+    # nothing emitted: the rerun is eligible only for a Refute-side terminal cause
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    assert eff.effective(empty, "process_killed")["rerun_eligible"]
+    assert eff.effective(empty, "machine_restarted")["rerun_eligible"]
+    assert not eff.effective(empty, "other")["rerun_eligible"]
+    assert not eff.effective(empty, "none")["rerun_eligible"]
+    with pytest.raises(ValueError):
+        eff.effective(empty, "anything")
+    # complete: the comparator's verdict
+    work, config, _ = _case(tmp_path, mods)
+    _compare(mods, config, work)
+    assert eff.main(["--work", str(work), "--cause", "none"]) == 0
+    rec = json.loads((work / "effective.json").read_text(encoding="utf-8"))
+    assert rec["outcome"] == "REPRODUCED" and rec["complete"]
+    assert rec["disclosure"] == mods["verdict"].DISCLOSURE
+    with pytest.raises(FileExistsError):
+        eff.main(["--work", str(work), "--cause", "none"])
+    # an output changed after provenance: not complete
+    target = work / "results" / "integrity.json"
+    target.write_bytes(target.read_bytes() + b" ")
+    assert eff.effective(work, "none")["outcome"] == "INCONCLUSIVE"
+
+
+def test_a_step_refuses_to_start_at_a_cap(tmp_path, mods):
+    phase = tmp_path / "phase"
+    (phase / "run-1").mkdir(parents=True)
+    (phase / "run-1" / "fetch.json").write_text(
+        json.dumps({"python_cpu_seconds": 2000, "git_cpu_seconds": 900}), encoding="utf-8"
+    )
+    assert mods["budget"].refusal(phase) == "cap_cpu_seconds"
+    work = phase / "run-2"
+    args = ["--config", str(SYNTH / "reproduced"), "--work", str(work)]
+    work.mkdir()
+    assert mods["run_c1"].main(args) == 3
+    assert list(work.iterdir()) == []
+    mods["build_repo"].build(tmp_path / "repo")
+    fargs = ["fetch", "--pins", str(SYNTH / "reproduced" / "pins.json"), "--work"]
+    assert mods["fetch"].main([*fargs, str(phase / "run-3"), "--repo", str(tmp_path / "repo")]) == 3
+    assert not (phase / "run-3").exists()
+    (phase / "run-1" / "fetch.json").write_text(
+        json.dumps({"bytes_received": 160_000_000}), encoding="utf-8"
+    )
+    assert mods["budget"].refusal(phase) == "cap_bytes_received"
 
 
 # ------------------------------------------------------------------ the frozen bundle
@@ -356,8 +480,11 @@ def test_reused_comparator_files_are_the_580e7ca4_blobs():
 
 
 def test_the_comparator_imports_no_network_or_process_module():
-    for name in ("c1.py", "common.py", "verdict.py", "run_c1.py"):
-        text = (BUNDLE / "compare" / name).read_text(encoding="utf-8")
+    files = [BUNDLE / "compare" / n for n in ("c1.py", "common.py", "verdict.py", "run_c1.py")]
+    files += [BUNDLE / "compare" / "effective.py", BUNDLE / "budget.py"]
+    for path in files:
+        name = path.name
+        text = path.read_text(encoding="utf-8")
         assert not re.search(
             r"^\s*(import|from)\s+(socket|urllib|http|subprocess|ssl)\b", text, re.M
         ), name
@@ -372,8 +499,12 @@ def test_the_disclosure_is_open_v0523_s_text(mods):
 
 def test_every_v0523_report_carries_the_disclosure(mods):
     """OPEN-V0523, item 0, branch (a): the report and any limits report carry the disclosure."""
-    reports = list((ROOT / "docs" / "reports").glob("v0.5.23*.md"))
-    reports += list((ROOT / "docs" / "validation" / "v0.5.23").glob("*report*.md"))
+    reports = [
+        p
+        for p in (ROOT / "docs").rglob("*.md")
+        if "v0.5.23" in p.relative_to(ROOT).as_posix()
+        and re.search(r"report|limits|close|gate", p.name)
+    ]
     for path in reports:
         assert mods["verdict"].DISCLOSURE in path.read_text(encoding="utf-8"), path.name
     plan = (ROOT / "docs" / "plans" / "v0.5.23-lock-spec.md").read_text(encoding="utf-8")
@@ -408,3 +539,71 @@ def test_claim_is_generated_from_the_bundle(tmp_path):
 
 def test_bundle_holds_no_bytecode():
     assert not [p for p in BUNDLE.rglob("*") if p.suffix == ".pyc" or p.name == "__pycache__"]
+
+
+# ------------------------------------------------------------------ the revalidation's conditions
+
+PAGES = "===== PAGE 1 =====\nand the rules keep 99.6% of these, with five neighbours\n"
+HEADER = "id,check_line,page,printed_form,expr,scale,predicate,printed_value,note\n"
+ROWS = {
+    "C1-23": "1,1,and the rules keep 99.6% of these,NEVER_READ,100,round:1,99.6,",
+    "C1-12": "2,1,with five neighbours,NEVER_READ,1,exact,5,",
+}
+SCRIPT = 'check("keep", 0.996, x)\ncheck("n", 5, y)\n'
+
+
+def _revalidate(tmp_path, mods, rows=None, script=SCRIPT) -> int:
+    (tmp_path / "pages.txt").write_text(PAGES, encoding="utf-8")
+    body = "".join(f"{k},{v}\n" for k, v in (rows or ROWS).items())
+    (tmp_path / "m.csv").write_text(HEADER + body, encoding="utf-8")
+    (tmp_path / "s.py").write_text(script, encoding="utf-8")
+    args = [str(tmp_path / n) for n in ("pages.txt", "m.csv", "s.py", "out.csv")]
+    return mods["check_rows"].main(args)
+
+
+def test_the_revalidation_accepts_the_scaled_literal_and_the_word(tmp_path, mods):
+    assert _revalidate(tmp_path, mods) == 0
+
+
+@pytest.mark.parametrize(
+    "rows, script",
+    [
+        ({**ROWS, "C1-23": ROWS["C1-23"].replace(",100,", ",1,")}, SCRIPT),  # wrong scale
+        (ROWS, SCRIPT.replace("5, y", "6, y")),  # wrong literal
+        ({**ROWS, "C1-12": ROWS["C1-12"].replace("2,1,", "2,2,", 1)}, SCRIPT),  # wrong page
+        ({**ROWS, "C1-12": ROWS["C1-12"].replace("five", "four")}, SCRIPT),  # word not there
+    ],
+)
+def test_the_revalidation_leaves_a_mutated_row_unresolved(tmp_path, mods, rows, script):
+    assert _revalidate(tmp_path, mods, rows, script) == 1
+
+
+# ------------------------------------------------------------------ the bundle check (section 8)
+
+
+def test_the_bundle_check(tmp_path, mods):
+    root = tmp_path / "repo"
+    folder = root / "calibration" / "v0.5.23"
+    folder.mkdir(parents=True)
+    (folder / "a.txt").write_bytes(b"one\ntwo\n")
+    (folder / "claim.yaml").write_text(
+        "attachments:\n- {path: a.txt, role: x}\n- {path: claim.yaml, role: claim}\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    env = {**os.environ, **mods_env()}
+    run = dict(cwd=root, env=env, check=True, capture_output=True)
+    subprocess.run(["git", "init", "-q"], **run)
+    subprocess.run(["git", "-c", "core.autocrlf=false", "add", "-A"], **run)
+    subprocess.run(["git", "commit", "-q", "-m", "x"], **run)
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], **run).stdout.decode().strip()
+    check = mods["check_bundle"]
+    assert check.problems(root, commit) == []
+    (folder / "LOCK_HISTORY.md").write_text("x", encoding="utf-8")  # written by the lock
+    (folder / "claim.lock.json").write_text("{}", encoding="utf-8")
+    assert check.problems(root, commit) == []
+    (folder / "a.txt").write_bytes(b"one\r\ntwo\r\n")  # a line-ending change
+    assert check.problems(root, commit) == ["bytes:a.txt"]
+    (folder / "a.txt").write_bytes(b"one\ntwo\n")
+    (folder / "b.txt").write_bytes(b"new")  # a file left out of the claim
+    assert check.problems(root, commit) == ["disk_vs_attachments"]

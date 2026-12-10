@@ -4,9 +4,10 @@ Precedence: (1) a demonstrated artifact defect -> NOT_REPRODUCIBLE; (2) a Refute
 completed rows below the frozen 54 -> INCONCLUSIVE; (3) full coverage: any row outside its
 predicate -> NOT_REPRODUCED, none -> REPRODUCED. FRAGILE is never assigned (charter, section 1).
 
-The only artifact defect C1 can demonstrate: a file the rows read whose SHA-256 differs from the
-author's own ``SHA256SUMS`` at the pinned commit (a pin failure). A reference tree that does not
-verify against the pinned commit is a fetch failure, on Refute's side.
+The only artifact defect C1 can demonstrate: a file the rows read whose SHA-256, recorded from the
+pinned commit's verified objects, differs from a well-formed line of the author's own
+``SHA256SUMS`` at that commit (a pin failure). A reference tree that does not verify against the
+pinned commit, a file not compared, or a malformed or unreadable ``SHA256SUMS`` is on Refute's side.
 """
 
 from __future__ import annotations
@@ -52,6 +53,7 @@ def c1_verdict(c1: dict | None, integrity: dict, errors: dict, expected: int) ->
             "integrity_total": integrity.get("total", 0),
             "pin_failures": integrity.get("pin_failures", 0),
             "unlisted": integrity.get("unlisted", 0),
+            "not_compared": integrity.get("not_compared", 0),
             "disclosure": DISCLOSURE,
         }
     )

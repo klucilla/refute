@@ -2,13 +2,19 @@
 
     python -I -B check_rows.py PAGES.txt MANIFEST.csv SCRIPT.py OUT.csv
 
-String comparisons only: no manifest expression is parsed or evaluated. For each row it checks
-(1) the excerpt is on the cited page of the preprint's text (``pdf_pages.py``); (2) the printed
-value is written in the excerpt; (3) the predicate's digits or range match the written value;
-(4) the cited line of ``check_paper_numbers.py`` is a ``check(...)`` call whose expected literal
-equals the printed value. A row that fails a check is ``unchanged`` only if ``EXPLAINED`` gives the
-reason (a word for a number, a superscript, a recorded translation of the check); otherwise
-``unresolved``. A row would be ``changed`` only to match the text and the script line.
+String and literal comparisons only: no manifest expression is parsed or evaluated (the ``expr``
+column is never read). A row is ``unchanged`` only if all four hold, else ``unresolved``:
+
+1. the excerpt is on the cited page of the preprint's text (``pdf_pages.py``);
+2. each printed value is written in the excerpt as a whole number, or, for the rows of ``WORDS``,
+   as the recorded word;
+3. the predicate's digits or range match the written value;
+4. the cited line of ``check_paper_numbers.py`` is a ``check(...)`` call whose expected literal,
+   multiplied by the row's scale, equals the printed value; for a ``range`` row the literal is
+   ``True`` (the script checks the range); for C1-08 the literal is the recorded one of
+   ``TRANSLATED``.
+
+The exceptions are positive conditions, each replacing exactly one check; ``NOTES`` only explain.
 """
 
 from __future__ import annotations
@@ -18,30 +24,41 @@ import json
 import re
 import sys
 import unicodedata
+from decimal import Decimal, InvalidOperation
 
-# rows whose written form differs from the bare digits, with the reason (block HB, 2026-12-10)
-EXPLAINED = {
-    "C1-08": "printed as 'one more pair' than the 252; the script line checks the first pass's 253 "
-    "pairs, the manifest the difference 1 (the recorded translation of block GA)",
-    "C1-09": "'one with six and one with seven': the 1 and 1 are written as words",
-    "C1-10": "'one with six and one with seven': the 1 and 1 are written as words",
+# (2) values written as words in the printed text: {row: {printed token: the word}}
+WORDS = {
+    "C1-08": {"1": "one more pair"},
+    "C1-09": {"1": "one with six"},
+    "C1-10": {"1": "one with six"},
+    "C1-12": {"5": "five"},
+    "C1-20": {"false": "fails"},
+    "C1-27": {"0": "none"},
+    "C1-30": {"0": "none"},
+    "C1-31": {"2": "two"},
+    "C1-36": {"7": "seven"},
+}
+# (4) block GA's recorded translation: the script checks the first pass's 253 pairs, the manifest
+# the difference 1 printed as "one more pair" than the 252
+TRANSLATED = {"C1-08": "253"}
+NOTES = {
+    "C1-08": "printed as 'one more pair' than the 252; the script line checks the first pass's "
+    "253 pairs, the manifest the difference 1 (block GA's translation)",
+    "C1-09": "'one with six and one with seven': the two 1 are written as words",
+    "C1-10": "'one with six and one with seven': the two 1 are written as words",
     "C1-12": "'five neighbours': written as a word",
     "C1-20": "printed as 'fails'; the script compares with the string false",
-    "C1-23": "printed 99.6%; the script's literal is the fraction 0.996; the manifest's scale is "
-    "100",
+    "C1-23": "printed 99.6%; the script's literal 0.996 times the scale 100",
     "C1-27": "printed as 'none'",
     "C1-30": "printed as 'none' (the 0 of '10 000 au' is another number)",
     "C1-31": "printed as 'two'",
     "C1-36": "printed as 'seven stars' (the 7 of 'TYC 7188' is another number)",
-    "C1-33": "the exponent is a superscript (8 x 10^-5); the excerpt writes it with ^",
-    "C1-43": "the exponent is a superscript (5 x 10^35); the excerpt writes it with ^",
-    "C1-49": "the script checks only that the value is inside the printed range 0.04 to 0.39",
-}
-# rows whose significant digits are read from a written integer with trailing zeros
-SIG_READING = {
+    "C1-33": "the exponent is a superscript (8 x 10^-5)",
+    "C1-43": "the exponent is a superscript (5 x 10^35)",
     "C1-39": "6450 read as 3 significant digits (the trailing zero is not significant)",
     "C1-46": "780 read as 2 significant digits",
     "C1-48": "300 000 read as 1 significant digit",
+    "C1-49": "the script checks only that the value is inside the printed range 0.04 to 0.39",
 }
 
 
@@ -104,11 +121,28 @@ def script_literal(lines: list[str], n: int) -> str:
     return m.group(1).strip() if m else ""
 
 
-def same_literal(lit: str, printed: str) -> bool:
+def literal_ok(row: dict, lit: str) -> bool:
+    if not lit:
+        return False
+    if row["id"] in TRANSLATED:
+        return lit == TRANSLATED[row["id"]]
+    if row["predicate"].startswith("range:"):
+        return lit == "True"
     try:
-        return json.loads(lit.replace("'", '"')) == json.loads(printed)
+        a, b = json.loads(lit.replace("'", '"')), json.loads(row["printed_value"])
     except ValueError:
         return False
+    if isinstance(a, list) or isinstance(b, list) or isinstance(a, str) or isinstance(b, str):
+        return row["scale"] == "1" and a == b
+    try:
+        return Decimal(str(a)) * Decimal(row["scale"]) == Decimal(str(b))
+    except InvalidOperation:
+        return False
+
+
+def value_ok(row: dict, excerpt: str, toks: list[str]) -> bool:
+    words = WORDS.get(row["id"], {})
+    return all((norm(words[t]) in excerpt) if t in words else written_in(excerpt, t) for t in toks)
 
 
 def main(argv: list[str]) -> int:
@@ -144,19 +178,11 @@ def main(argv: list[str]) -> int:
         exc = norm(r["printed_form"])
         toks = tokens(r["printed_value"])
         on_page = exc in text.get(int(r["page"]), "")
-        val = all(written_in(exc, t) for t in toks)
+        val = value_ok(r, exc, toks)
         dig = digits_ok(r["predicate"], toks)
         lit = script_literal(script, int(r["check_line"]))
-        eq = same_literal(lit, r["printed_value"])
-        reasons = []
-        clean = on_page and val and dig and bool(lit) and eq
-        if r["id"] in EXPLAINED:
-            reasons.append(EXPLAINED[r["id"]])
-        if r["id"] in SIG_READING:
-            reasons.append(SIG_READING[r["id"]])
-        superscript = r["id"] in ("C1-33", "C1-43")
-        ok = clean or (r["id"] in EXPLAINED and bool(lit) and (on_page or superscript) and dig)
-        outcome = "unchanged" if ok else "unresolved"
+        eq = literal_ok(r, lit)
+        outcome = "unchanged" if (on_page and val and dig and eq) else "unresolved"
         unresolved += outcome == "unresolved"
         out.writerow(
             [
@@ -171,7 +197,7 @@ def main(argv: list[str]) -> int:
                 lit,
                 eq,
                 outcome,
-                "; ".join(reasons),
+                NOTES.get(r["id"], ""),
             ]
         )
     return 1 if unresolved else 0

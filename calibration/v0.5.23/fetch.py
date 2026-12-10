@@ -1,28 +1,29 @@
 """The C1 fetch of v0.5.23 (lock-spec, section 4). Standard library and the ``git`` program only.
 
-    python -I -B fetch.py fetch  --pins PINS --work DIR [--repo GITDIR] [--pdf FILE]
+    python -I -B fetch.py fetch  --pins PINS --work DIR --repo GITDIR [--pdf FILE]
     python -I -B fetch.py verify --pins PINS --work DIR
     python -I -B fetch.py check  --pins PINS --repo GITDIR --pdf FILE
 
 ``fetch`` writes, under the fresh folder ``DIR``:
-  - ``reference/``: the pinned commit's tree, written from git objects whose SHA-1 is recomputed
-    here (commit, every tree, every blob), never from a working copy; then made read-only;
-  - ``pdf/``: the preprint, its size, MD5 and SHA-256 checked against the pins;
+  - ``reference/``: the pinned commit's tree, written from the objects of ``GITDIR`` (the cached
+    clone ``.cache/v0522/inputs/repo``) whose SHA-1 is recomputed here (commit, every tree, every
+    blob), never from a working copy; then made read-only. There is no network path for the tree:
+    ``check`` must pass on ``GITDIR`` before the run (lock-spec, section 8);
+  - ``pdf/``: the preprint, from ``--pdf`` if it verifies, else downloaded; its size, MD5 and
+    SHA-256 checked against the pins;
   - ``fetch.json``: the provenance, rewritten atomically after each step, so that a later failure
     never erases what an earlier step verified (v0.5.22 finding N1).
-``--repo`` names an existing clone (``.cache/v0522/inputs/repo``) whose objects are used if they
-verify; otherwise the pinned commit is fetched once from the author's repository. ``--pdf`` names a
-cached copy, used if it verifies; otherwise the preprint is downloaded. A file already verified is
-never deleted or rewritten. ``verify`` re-hashes ``DIR`` against ``fetch.json`` and the pins,
-with no network. ``check`` is the check before the run (lock-spec, section 8): the pinned commit
-and its trees in ``GITDIR`` (names and modes; every name writable as itself, no case collision),
-its ``SHA256SUMS`` blob, and the cached preprint against its pins; it reads no other file's
-content and writes nothing. Nothing printed holds a value of the
-author's files.
+A file already verified is never deleted or rewritten. ``verify`` re-hashes ``DIR`` against
+``fetch.json`` and the pins, with no network. ``check`` reads ``GITDIR`` and ``FILE`` and
+writes nothing: the pinned commit, every tree and every blob of its tree present with its
+recomputed SHA-1 (blobs are hashed, never written or parsed), every name writable as itself with
+no case collision, a ``SHA256SUMS`` blob, and the preprint's size, MD5 and SHA-256. Nothing printed
+holds a value of the author's files.
 
-Measurement (charter, section 4): ``fetch.json`` records the Python process's CPU seconds, each git
-process's wall seconds (git runs with one thread, so its wall time bounds its CPU time), every byte
-received and the work folder's bytes on disk.
+Measurement and caps (charter, section 4; ``budget.py``): ``fetch.json`` records the Python
+process's CPU seconds, the CPU seconds of the one ``git cat-file`` process (single-threaded, no
+child process), every byte received (failed downloads included) and the bytes on disk; ``fetch``
+refuses to start when a phase total has reached 80% of its cap.
 """
 
 from __future__ import annotations
@@ -36,9 +37,12 @@ import shutil
 import stat
 import subprocess
 import sys
-import time
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import budget  # noqa: E402
 
 CHUNK = 1 << 16
 SHA40 = re.compile(r"[0-9a-f]{40}\Z")
@@ -46,7 +50,7 @@ SAFE_NAME = re.compile(r"[A-Za-z0-9._+\-][A-Za-z0-9._+\- ]{0,199}\Z")  # downloa
 # a tree entry name that cannot be written as itself on Windows or that escapes the folder
 BAD_CHARS = re.compile(r'[\x00-\x1f<>:"/\\|?*]')
 RESERVED = re.compile(r"(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?\Z", re.I)
-GIT_ONE_THREAD = ["-c", "pack.threads=1", "-c", "index.threads=1", "-c", "core.preloadIndex=false"]
+GIT_ONE_THREAD = ["-c", "core.preloadIndex=false"]
 GIT_ENV = {
     "GIT_TERMINAL_PROMPT": "0",
     "GIT_CONFIG_NOSYSTEM": "1",
@@ -158,7 +162,6 @@ class Objects:
     """``git cat-file --batch`` on one repository; every object's SHA-1 is recomputed here."""
 
     def __init__(self, git_dir: Path):
-        self.started = time.monotonic()
         self.proc = subprocess.Popen(
             ["git", *GIT_ONE_THREAD, "--git-dir", str(git_dir), "cat-file", "--batch"],
             stdin=subprocess.PIPE,
@@ -184,11 +187,29 @@ class Objects:
             raise FetchError("object_hash")
         return data
 
-    def close(self) -> float:
+    def close(self) -> float | None:
         with _Ignored():
             self.proc.stdin.close()
         self.proc.wait(timeout=60)
-        return time.monotonic() - self.started
+        return process_cpu_seconds(self.proc)
+
+
+def process_cpu_seconds(proc: subprocess.Popen) -> float | None:
+    """CPU seconds of a child that has exited: Windows ``GetProcessTimes`` on its handle; None
+    elsewhere (there ``os.times()`` counts waited children, see :func:`measure`)."""
+    if os.name != "nt":
+        return None
+    import ctypes
+    from ctypes import wintypes
+
+    times = [wintypes.FILETIME() for _ in range(4)]
+    ok = ctypes.windll.kernel32.GetProcessTimes(
+        wintypes.HANDLE(int(proc._handle)), *(ctypes.byref(x) for x in times)
+    )
+    if not ok:
+        return None
+    ticks = sum((x.dwHighDateTime << 32) | x.dwLowDateTime for x in times[2:])
+    return ticks / 1e7
 
 
 def tree_entries(data: bytes):
@@ -260,48 +281,16 @@ def export_tree(git_dir: Path, commit: str, dest: Path) -> dict:
                 skipped[rel] = "symlink" if mode == "120000" else "other"
         return {"commit": commit, "files": files, "skipped": skipped}
     finally:
-        GIT_WALL.append(objs.close())
+        GIT_CPU.append(objs.close())
 
 
-GIT_WALL: list[float] = []
-FETCHED: list[int] = []  # bytes a git fetch left on disk, failed fetches included
+GIT_CPU: list[float | None] = []
 
 
 def make_read_only(root: Path) -> None:
     for dirpath, _dirs, names in os.walk(root):
         for name in names:
             os.chmod(Path(dirpath) / name, stat.S_IREAD)
-
-
-def fetch_commit(url: str, commit: str, git_dir: Path) -> int:
-    """A one-commit fetch into a new bare repository; returns the pack bytes on disk."""
-    env = {**os.environ, **GIT_ENV}
-    run = dict(
-        check=True, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1800
-    )
-    started = time.monotonic()
-    try:
-        subprocess.run(["git", "init", "-q", "--bare", str(git_dir)], **run)
-        subprocess.run(
-            [
-                "git",
-                *GIT_ONE_THREAD,
-                "--git-dir",
-                str(git_dir),
-                "fetch",
-                "-q",
-                "--depth",
-                "1",
-                "--no-tags",
-                url,
-                commit,
-            ],
-            **run,
-        )
-    finally:
-        GIT_WALL.append(time.monotonic() - started)
-        FETCHED.append(tree_bytes(git_dir / "objects"))
-    return FETCHED[-1]
 
 
 def git_dir_of(repo: Path) -> Path:
@@ -312,7 +301,7 @@ def git_dir_of(repo: Path) -> Path:
 
 
 def fetch(
-    pins: dict, work: Path, repo: Path | None, pdf: Path | None, urlopen=urllib.request.urlopen
+    pins: dict, work: Path, repo: Path, pdf: Path | None, urlopen=urllib.request.urlopen
 ) -> dict:
     work.mkdir(parents=True, exist_ok=True)
     rec_path = work / "fetch.json"
@@ -321,44 +310,27 @@ def fetch(
     record.update({"author_commit": commit, "tree_ok": False})
     save_record(rec_path, record)
     reference = work / "reference"
-    source = None
-    # each attempt exports into its own folder, renamed to reference/ only once complete; a
-    # failed attempt's folder is left as it is (nothing is deleted)
-    if repo is not None:
-        try:
-            tree = export_tree(git_dir_of(repo), commit, work / "reference.cached")
-            os.replace(work / "reference.cached", reference)
-            source = "cached_repo"
-        except (FetchError, OSError, ValueError, subprocess.SubprocessError) as exc:
-            record["cached_repo_error"] = (
-                exc.args[0] if isinstance(exc, FetchError) else type(exc).__name__
-            )
-    if source is None:
-        try:
-            try:
-                fetch_commit(pins["author_repository"] + ".git", commit, work / "src.git")
-            finally:
-                record["bytes_received"] = record.get("bytes_received", 0) + sum(FETCHED)
-            tree = export_tree(work / "src.git", commit, work / "reference.fetched")
-            os.replace(work / "reference.fetched", reference)
-            source = "fetched"
-        except (FetchError, OSError, ValueError, subprocess.SubprocessError) as exc:
-            record["tree_error"] = (
-                exc.args[0] if isinstance(exc, FetchError) else type(exc).__name__
-            )
-            measure(record, work)
-            save_record(rec_path, record)
-            return record
+    # the export goes to its own folder, renamed to reference/ only once complete; a failed
+    # export's folder is left as it is (nothing is deleted)
+    try:
+        tree = export_tree(git_dir_of(repo), commit, work / "reference.export")
+        os.replace(work / "reference.export", reference)
+    except (FetchError, OSError, ValueError, subprocess.SubprocessError) as exc:
+        record["tree_error"] = exc.args[0] if isinstance(exc, FetchError) else type(exc).__name__
+        measure(record, work)
+        save_record(rec_path, record)
+        return record
     make_read_only(reference)
     record.update(
         {
             "tree_ok": True,
-            "tree_source": source,
+            "tree_source": "cached_repo",
             "reference_files": tree["files"],
             "reference_skipped": tree["skipped"],
             "reference_count": len(tree["files"]),
         }
     )
+    measure(record, work)
     save_record(rec_path, record)
     p = pins["preprint"]
     entry = {
@@ -376,25 +348,22 @@ def fetch(
     return record
 
 
-def tree_bytes(root: Path) -> int:
-    return (
-        sum((Path(d) / n).stat().st_size for d, _dirs, names in os.walk(root) for n in names)
-        if root.exists()
-        else 0
-    )
-
-
 def measure(record: dict, work: Path) -> None:
     t = os.times()
     record["python_cpu_seconds"] = round(t.user + t.system, 3)
-    record["git_wall_seconds"] = round(sum(GIT_WALL), 3)
-    record["work_bytes"] = tree_bytes(work)
+    if os.name == "nt":
+        git = sum(x for x in GIT_CPU if x is not None)
+        record["git_cpu_unmeasured"] = sum(1 for x in GIT_CPU if x is None)
+    else:
+        git = t.children_user + t.children_system
+    record["git_cpu_seconds"] = round(git, 3)
+    record["work_bytes"] = budget.tree_bytes(work)
 
 
 def check(pins: dict, repo: Path, pdf: Path) -> bool:
-    """Before the run, reading no file's content but SHA256SUMS: the pinned commit and its trees
-    are present with their recomputed SHA-1, every name can be written as itself (no case
-    collision), the SHA256SUMS blob is present and verifies, and the cached preprint matches its
+    """Before the run (lock-spec, section 8), writing nothing: the pinned commit, its trees and
+    every blob of its tree are present with their recomputed SHA-1, every name can be written as
+    itself (no case collision), a SHA256SUMS blob exists, and the cached preprint matches its
     pins."""
     objs = Objects(git_dir_of(repo))
     try:
@@ -402,7 +371,9 @@ def check(pins: dict, repo: Path, pdf: Path) -> bool:
         sums = [oid for mode, rel, oid in entries if rel == "SHA256SUMS" and mode == "100644"]
         if problems or len(sums) != 1:
             return False
-        objs.get(sums[0], "blob")
+        for mode, _rel, oid in entries:
+            if mode in ("100644", "100755"):
+                objs.get(oid, "blob")  # present, its SHA-1 recomputed; never written or parsed
     except (FetchError, OSError, ValueError, IndexError):
         return False
     finally:
@@ -453,11 +424,15 @@ def main(argv=None) -> int:
         ok = verify(pins, work)
         print("verify: " + ("PASS" if ok else "FAIL"))
         return 0 if ok else 1
-    if (work / "reference").exists():
-        print("fetch: the work folder already holds a reference tree; use a fresh folder")
+    if work.exists():
+        print("fetch: the work folder exists; use a fresh folder")
         return 1
-    repo = Path(opts["--repo"]) if "--repo" in opts else None
+    repo = Path(opts["--repo"])
     pdf = Path(opts["--pdf"]) if "--pdf" in opts else None
+    refused = budget.refusal(work.parent, [repo] + ([pdf] if pdf else []))
+    if refused:
+        print("fetch: refused, " + refused)
+        return 3
     record = fetch(pins, work, repo, pdf)
     ok = bool(record.get("tree_ok")) and bool(record.get("downloads_ok"))
     print("fetch: " + ("done" if ok else "incomplete, see fetch.json"))

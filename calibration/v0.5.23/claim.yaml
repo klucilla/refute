@@ -32,6 +32,10 @@ attachments:
   role: pins
 - path: fetch.py
   role: fetch
+- path: budget.py
+  role: caps
+- path: check_bundle.py
+  role: bundle-check
 - path: lock-spec.md
   role: lock-spec
 - path: replicate-pack.diff
@@ -43,6 +47,8 @@ attachments:
 - path: compare/c1.py
   role: comparator
 - path: compare/common.py
+  role: comparator
+- path: compare/effective.py
   role: comparator
 - path: compare/run_c1.py
   role: comparator
