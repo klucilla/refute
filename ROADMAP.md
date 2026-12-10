@@ -88,44 +88,8 @@ how later work is done.
 
 ## Current phase
 
-**v0.5.23 Replicate C1 only: the printed numbers of the TYC 7188-1606-1 search.** Open since
-2026-12-10T15:30:25Z, the timestamp of the maintainer's approval
-([#218, comment 7591158752](https://github.com/klucilla/refute/issues/218#issuecomment-7591158752),
-OPEN-V0523), which cites the charter's commit `5f903916a5da393ab786e605b31182d48cef4d6e`. It takes up
-C1 alone from v0.5.22, the previous phase, whose record is below.
-- **Charter:** [docs/plans/v0.5.23-charter.md](docs/plans/v0.5.23-charter.md), SHA-256
-  `71358d0b7c250d13ba4a2cdcab72fdc47c1fbd8bc6a51f6e350bb9f0da34a33f`, 149 lines, approved as
-  committed at that SHA (OPEN-V0523, item 1). Its status header still reads "Draft, not approved; the
-  phase is not open"; this section records the approval, and the approved blob is not edited. The
-  lock-spec (`docs/plans/v0.5.23-lock-spec.md`) is written after the opening and frozen at the lock
-  stop. OPEN-V0523's body is stored byte for byte in
-  [docs/validation/v0.5.23/open-v0523-body.md](docs/validation/v0.5.23/open-v0523-body.md).
-- **Item 0, branch (a)** (OPEN-V0523, item 0): the maintainer authorizes a C1 paper verdict in this
-  phase on the published files at the pin `5c1808b2979a8e8eb5b6e98c7fa8295d675609e2`, already read in
-  v0.5.22's block GA, with its reasons; this phase only, no rule changed. Conditions: the revalidation
-  evaluates no expression; all 54 row IDs stay expected; the verdict and the report carry the
-  disclosure "the author's files were read before the lock (v0.5.22, block GA); the checks and
-  printed values are the author's".
-- **Choices** (charter, section 9; OPEN-V0523, item 2), each approved on its own: (i) the GA manifest
-  reused after revalidation; (ii) the neutral notice in issue #1 and the e-mail, both by the
-  maintainer; (iii) 14 days of reply from the delivered e-mail if not `REPRODUCED`; (iv) the preprint
-  only from Zenodo; (v) the embargo of charter section 10; (vi) the freeze review and the gate in
-  fresh, separate conversations.
-- **Where it runs:** locally, on the maintainer's PC (CPUs 8 to 31, BelowNormal); no scientific
-  execution on GitHub Actions, no new repository, no container, no encryption. No code of the author
-  runs.
-- **Caps** (charter, section 4; OPEN-V0523, item 4): 4 agent blocks; Codex at most 3 rounds for the
-  lock-spec; at most 2 runs, 1 CPU-h, 0.2 GB of downloads and 1 GB of peak disk, pre-lock fetches
-  and failures included. Reaching a cap is a stop.
-- **Stops** (charter, section 6; OPEN-V0523, item 3): the `replicate` pack in `src/` and
-  `pyproject.toml` (its own decision, with Codex's review of the diff); the lock (b1); the run (b2);
-  the notice in issue #1 and the e-mail, each approved separately; the report, the gate record and
-  any other public text; any dependency change.
-- **Time box:** seven calendar days, to 2026-12-17T15:30:25Z (ROADMAP.md, "How phases work",
-  item 3); the reply period runs on its own.
-- **Run log:** [docs/validation/v0.5.23/run-log.jsonl](docs/validation/v0.5.23/run-log.jsonl)
-  (under the embargo of charter section 10 from the run); errata:
-  [docs/validation/v0.5.23/errata.md](docs/validation/v0.5.23/errata.md).
+**No phase is open.** v0.5.23 closed on 2026-12-10 (record below). The next phase opens only when the
+maintainer approves its charter.
 
 **0.5.20:** an engineering release outside a phase; there was no phase v0.5.20
 ([docs/releases/v0.5.20-publication.md](docs/releases/v0.5.20-publication.md)).
@@ -146,6 +110,77 @@ items 1 and 2).
 ([PD3-HOLD](https://github.com/klucilla/refute/issues/218#issuecomment-7311276904)); commit 3 was
 not made, and `scripts/lane.py`, its tests and the `lane` job report only. Limits:
 [docs/plans/process-diet-3-impl/limits.md](docs/plans/process-diet-3-impl/limits.md).
+
+### Previous phase record: v0.5.23 Replicate C1 only: the printed numbers of the TYC 7188-1606-1 search
+
+**Closed on 2026-12-10: 'closed with declared limits (lock not reached: lock-spec budget spent, 3 rounds NOT APPROVABLE, 7/7/6 blocking; gate REFUTED: criterion 1 UNVERIFIABLE (C1-33 exponent sign), criteria 2 to 5 not met; revalidation 54 of 54 unchanged; no verdict for C1; findings tracked in docs/backlog/v0.5.23-lock-spec-findings.md)'**, by the maintainer's decision in
+[#218, comment 7594058851](https://github.com/klucilla/refute/issues/218#issuecomment-7594058851)
+(CLOSE-V0523, stored as
+[close-v0523-body.md](docs/validation/v0.5.23/close-v0523-body.md)), under the advance rule's
+amendment of 2026-11-21, case (c).
+- **Opening:** 2026-12-10T15:30:25Z
+  ([#218, comment 7591158752](https://github.com/klucilla/refute/issues/218#issuecomment-7591158752),
+  OPEN-V0523), citing the charter's commit `5f903916a5da393ab786e605b31182d48cef4d6e`. It took up C1
+  alone from v0.5.22.
+- **The limits label:** the label above, literally. Every later result that uses this phase's work
+  carries it. This relaxes no target and changes no verdict. The phase used no v0.5-line battery, so
+  no earlier phase's label is carried (CLOSE-V0523, item 6).
+- **Charter:** [docs/plans/v0.5.23-charter.md](docs/plans/v0.5.23-charter.md), SHA-256
+  `71358d0b7c250d13ba4a2cdcab72fdc47c1fbd8bc6a51f6e350bb9f0da34a33f`, 149 lines, approved as
+  committed at that SHA (OPEN-V0523, item 1). Its status header still reads "Draft, not approved; the
+  phase is not open"; this section records the approval, and the approved blob is not edited.
+  OPEN-V0523's body is stored byte for byte in
+  [docs/validation/v0.5.23/open-v0523-body.md](docs/validation/v0.5.23/open-v0523-body.md).
+- **Item 0, branch (a)** (OPEN-V0523, item 0): a C1 paper verdict authorized in this phase only, on
+  the files at the pin `5c1808b2979a8e8eb5b6e98c7fa8295d675609e2` already read in v0.5.22's block GA.
+  Disclosure: "the author's files were read before the lock (v0.5.22, block GA); the checks and
+  printed values are the author's". No verdict was reached.
+- **Lock not reached** (charter, section 4; CLOSE-V0523, item 4).
+  - **The lock-spec:** [v0.5.23-lock-spec.md](docs/plans/v0.5.23-lock-spec.md) went through three
+    Codex rounds in thread `01a260af-49dd-7e20-b7cb-a3b105036464`, the whole budget, all
+    `NOT APPROVABLE`: 7, 7 and 6 blocking findings, at `42ca6546`, `35d10b6f` and `0c3dadea`
+    ([records](docs/plans/v0.5.23-lock-spec-review/README.md)). The run log, entry 1, records
+    `lock_not_reached`.
+  - **What did not happen:** no freeze review; no commit of the `replicate` pack in `src/` or
+    `pyproject.toml`; no lock and no run; no scientific execution; no verdict for C1; no notice in
+    issue #1, no e-mail, no reply period.
+  - **Kept as records, for a new attempt:** the bundle at `0c3dadea07877ef77d7ac3b6c5b89ff46b237d26`
+    (`calibration/v0.5.23/`), with the `replicate` pack still a patch (`replicate-pack.diff`); the
+    lock-spec and its three rounds; the revalidation record.
+- **Caps** (charter, section 4): 4 agent blocks; Codex at most 3 rounds for the lock-spec; at most 2
+  runs, 1 CPU-h, 0.2 GB of downloads and 1 GB of peak disk.
+  - **Used:** 3 of 4 blocks (HB, HC, HD) and 3 of 3 lock-spec rounds; 0 runs, 0 CPU-h, nothing
+    downloaded; `.cache/v0523/` was never created for a run.
+  - **Outside the budget:** the gate.
+- **Time box:** seven calendar days, to 2026-12-17T15:30:25Z; the phase closed inside it.
+- **Run log:** [docs/validation/v0.5.23/run-log.jsonl](docs/validation/v0.5.23/run-log.jsonl);
+  errata: [docs/validation/v0.5.23/errata.md](docs/validation/v0.5.23/errata.md).
+- **Report:** [docs/reports/v0.5.23-report.md](docs/reports/v0.5.23-report.md), approved as committed
+  at `46346260e9d44f2200e324fce9562fcaa9d5083d` (CLOSE-V0523, item 1; SHA-256
+  `c6f68d54592fcc7c2b241fdb3aaffe33d7bb244b9b1be51f98a1dadbb03d340e`). The gate checked its draft at
+  `9338912c` (SHA-256 `48ff36ea3366cc723b6be18416580faa96ab4c988b1e9ac153c01c83ed1ffc94`); the change
+  is in the errata log. It is not edited after this.
+- **The gate:** one new read-only Codex conversation (thread
+  `01a260e0-b445-7563-8130-8cc3b3b60ee3`) on a clean clone of `9338912c`.
+  - **Verdict:** `REFUTED`
+    ([docs/gates/v0.5.23-review.md](docs/gates/v0.5.23-review.md), with
+    [its record](docs/gates/v0.5.23-review-record.md) and an English translation).
+  - **Findings:** two critical (G-1, G-2), four important (G-3 to G-6) and two minor (G-7, G-8),
+    with the lock-spec's R3-1 to R3-8. They are tracked, none applied, in
+    [docs/backlog/v0.5.23-lock-spec-findings.md](docs/backlog/v0.5.23-lock-spec-findings.md), not in
+    #59 (CLOSE-V0523, item 3).
+- **Exit criteria** (the charter, section 5):
+  - [ ] 1. The manifest revalidated: **UNVERIFIABLE** at the gate. The record gives 54 of 54 rows
+    unchanged, none unresolved, none corrected; the method drops the sign of C1-33's exponent, so
+    C1-33's `unchanged` does not attest the printed sign (G-1, R3-6; CLOSE-V0523, item 5).
+  - [ ] 2. Locked before running: **not met** (lock not reached).
+  - [ ] 3. Run under the lock: **not met** (not run; cause: criterion 2).
+  - [ ] 4. A verdict for C1: **not met** (not run; cause: criterion 2).
+  - [ ] 5. The result goes to the author first: **not met** (no result; nothing was sent).
+- **Records:** `docs/validation/v0.5.23/` holds the decisions stored byte for byte (OPEN, CLOSE), the
+  run log and errata, and the gate's prompt and answer. The Codex rounds are in
+  [docs/plans/v0.5.23-lock-spec-review/](docs/plans/v0.5.23-lock-spec-review/README.md); the bundle
+  is in `calibration/v0.5.23/`.
 
 ### Previous phase record: v0.5.22 Replicate: the TYC 7188-1606-1 search
 
@@ -899,6 +934,7 @@ is the one its record gives.
 | v0.5.19 #224's third and last round: one confirmatory measurement of F1 on fresh stars | 2026-12-05 | closed with declared limits (gate REFUTED: criterion 1 not run, END-V0519, procedural; criterion 2 met; #224 round 3 of 3 spent; #224 paused; charter §7 download cap breached in block DN) | [record](#previous-phase-record-v0519-224s-third-and-last-round-one-confirmatory-measurement-of-f1-on-fresh-stars) (in this file until it moves to the archive) | [report](docs/reports/v0.5.19-report.md) |
 | v0.5.21 The visual side of `refute demo` | 2026-12-09 | closed with declared limits (gate REFUTED: criterion 4 not met, no record of an outside run, END-V0521, item 1; criteria 1 to 3 met; G21-1 to G21-3 important and G21-4 minor, tracked in docs/backlog/v0.5.21-gate-findings.md) | [record](#previous-phase-record-v0521-the-visual-side-of-refute-demo) (in this file until it moves to the archive) | [report](docs/reports/v0.5.21-report.md) |
 | v0.5.22 Replicate: the TYC 7188-1606-1 search | 2026-12-10 | closed with declared limits (lock not reached: freeze review NOT APPROVABLE with 5 blocking findings, LOCKPREP-V0522, item 2; gate REFUTED: criteria 1, 2, 3 and 5 not met, criteria 4 and 6 met; no verdict for C1 to C3; census exploratory: 362 of 715 matched Gaia DR4 vari_planetary_transit sources with a SPOC 2-minute light curve; findings tracked in docs/backlog/v0.5.22-freeze-review-findings.md) | [record](#previous-phase-record-v0522-replicate-the-tyc-7188-1606-1-search) (in this file until it moves to the archive) | [report](docs/reports/v0.5.22-report.md) |
+| v0.5.23 Replicate C1 only: the printed numbers of the TYC 7188-1606-1 search | 2026-12-10 | closed with declared limits (lock not reached: lock-spec budget spent, 3 rounds NOT APPROVABLE, 7/7/6 blocking; gate REFUTED: criterion 1 UNVERIFIABLE (C1-33 exponent sign), criteria 2 to 5 not met; revalidation 54 of 54 unchanged; no verdict for C1; findings tracked in docs/backlog/v0.5.23-lock-spec-findings.md) | [record](#previous-phase-record-v0523-replicate-c1-only-the-printed-numbers-of-the-tyc-7188-1606-1-search) (in this file until it moves to the archive) | [report](docs/reports/v0.5.23-report.md) |
 
 The engineering lane's changelog is `CHANGELOG.md`.
 
