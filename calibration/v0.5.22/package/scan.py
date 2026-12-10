@@ -140,6 +140,7 @@ PROVENANCE = O(
         "commands": L(CMD, 20),
         "c4_runs": INT,
         "c4_refused": BOOL,
+        "host_stop": E("none", "disk", "cleanup"),
         "reference_files": INT,
         "zenodo": O({"files": INT, "md5_ok": INT, "sha256": L(HEX, 6)}),
         "archive_v1": O({"verified": BOOL, "equal": INT, "differing": INT, "missing": INT}),

@@ -241,7 +241,8 @@ def snapshot(root: Path, rel: str, dest: Path) -> str:
     try:
         fd = os.open(leaf, os.O_RDONLY | NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
     except OSError:
-        return "not_regular"
+        # it was seen regular, and no container runs now: a failed open is the host's
+        return "copy_failed"
     target = dest.joinpath(*_rel_parts(rel))
     part = target.with_name(target.name + f".part-{secrets.token_hex(4)}")
     try:
@@ -404,6 +405,7 @@ class Ran(NamedTuple):
     started: bool
     stopped: bool
     timed_out: bool = False
+    oom: bool = False
 
 
 def _docker_quiet(args: list[str], timeout: int) -> subprocess.CompletedProcess | None:
@@ -415,30 +417,31 @@ def _docker_quiet(args: list[str], timeout: int) -> subprocess.CompletedProcess 
         return None
 
 
-def container_state(name: str) -> tuple[bool, bool, int | None]:
-    """``(exists_or_unknown, running_or_unknown, exit_code)`` of a named container. Anything the
-    host cannot establish is reported as the unsafe answer (it exists and may be running)."""
+def container_state(name: str) -> tuple[bool, bool, int | None, bool]:
+    """``(exists_or_unknown, running_or_unknown, exit_code, oom_killed)`` of a named container.
+    Anything the host cannot establish is reported as the unsafe answer (it exists and may be
+    running)."""
     got = _docker_quiet(
         [
             "inspect",
             "--format",
-            "{{.State.Running}}|{{.State.StartedAt}}|{{.State.ExitCode}}",
+            "{{.State.Running}}|{{.State.StartedAt}}|{{.State.ExitCode}}|{{.State.OOMKilled}}",
             name,
         ],
         60,
     )
     if got is not None and got.returncode == 0:
-        running, started_at, code = (got.stdout.strip().split("|") + ["", "", ""])[:3]
+        running, started_at, code, oom = (got.stdout.strip().split("|") + ["", "", "", ""])[:4]
         started = bool(started_at) and not started_at.startswith("0001-01-01")
         try:
             exit_code = int(code)
         except ValueError:
             exit_code = None
-        return True, running != "false", exit_code if started else None
+        return True, running != "false", exit_code if started else None, oom == "true"
     listed = _docker_quiet(["ps", "-a", "-q", "--filter", f"name=^/{name}$"], 60)
     if listed is not None and listed.returncode == 0 and not listed.stdout.strip():
-        return False, False, None  # never created
-    return True, True, None
+        return False, False, None, False  # never created
+    return True, True, None, False
 
 
 def docker(
@@ -500,7 +503,7 @@ def docker(
         _docker_quiet(["wait", name], 120)
     except OSError:
         pass
-    exists, running, exit_code = container_state(name)
+    exists, running, exit_code, oom = container_state(name)
     if exists and not running:
         _docker_quiet(["rm", "-f", name], 120)
     started = exists and (exit_code is not None or running)
@@ -510,7 +513,7 @@ def docker(
         code = exit_code
     else:
         code = client_code
-    return Ran(code=code, started=started, stopped=not running, timed_out=timed_out)
+    return Ran(code=code, started=started, stopped=not running, timed_out=timed_out, oom=oom)
 
 
 def halted(work: Path) -> bool:
@@ -654,6 +657,7 @@ def run(case: str, bundle: Path, work: Path, image: str) -> None:
     fetched = load(work, "fetch.json", {}).get("fetched", False)
     record = {"probes": {"author": probe(image, work)}, "preflight": preflight(image, work)}
     record["commands"] = []
+    record["host_stop"] = "none"
     go = installed and fetched and record["probes"]["author"] == 1 and not halted(work)
     for c in cmds:
         i = int(c["index"])
@@ -669,10 +673,14 @@ def run(case: str, bundle: Path, work: Path, image: str) -> None:
             run_one(c, i, inv.get(i, []), rec, work, image)
             if halted(work):
                 go = False  # a container not seen stopped: nothing more touches the scratch
-            elif disk_growth(work) > DISK_STOP:
-                # the work folder outgrew its bound: the later commands are skipped (Refute's
+            elif rec.get("cleanup_failed"):
+                # a stale file could remain in the scratch: no later command reads it (Refute's
                 # side, their units not completed), and the comparator still runs
-                go, record["disk_stop"] = False, i
+                go, record["host_stop"] = False, "cleanup"
+            elif disk_growth(work) > DISK_STOP:
+                # the runner disk outgrew its bound: the later commands are skipped (Refute's
+                # side, their units not completed), and the comparator still runs
+                go, record["host_stop"] = False, "disk"
         record["commands"].append(rec)
     save(work, "run.json", record)
     disk_sample(work)
@@ -691,6 +699,11 @@ def run_one(c: dict, i: int, paths: list[str], rec: dict, work: Path, image: str
             remove_leaf(scratch, rel)
         except (UnsafePathError, OSError):
             cleanup_failed.add(rel)
+    if cleanup_failed:
+        # a stale output could remain: the command never runs against it (Refute's side)
+        rec["skipped"], rec["cleanup_failed"] = True, True
+        rec["outputs"] = {rel: "cleanup_failed" for rel in paths}
+        return
     argv = [a.replace("{py}", "/env/bin/python") for a in c["argv"]]
     out, err = meta / f"cmd_{i}.out", meta / f"cmd_{i}.err"
     rec["stdout_file"], rec["stderr_file"] = out.name, err.name
@@ -716,6 +729,7 @@ def run_one(c: dict, i: int, paths: list[str], rec: dict, work: Path, image: str
         return
     rec["exit_code"] = ran.code
     rec["timed_out"] = ran.timed_out
+    rec["oom"] = ran.oom
     if c["cwd"] == "selection" and c["argv"] == ["bash", "run_all.sh"]:
         # the search's per-step logs, as they were when the search exited: the attribution
         # reads these copies, never the scratch, which later commands can change
@@ -727,6 +741,8 @@ def run_one(c: dict, i: int, paths: list[str], rec: dict, work: Path, image: str
             install_file(scratch, stdout_rel(c), out)
         except (UnsafePathError, OSError):
             cleanup_failed.add(stdout_rel(c))
+    if cleanup_failed:
+        rec["cleanup_failed"] = True  # the captured output could not be written: stop after
     for rel in paths:
         if rel in cleanup_failed:
             rec["outputs"][rel] = "cleanup_failed"
@@ -770,10 +786,11 @@ def c4(case: str, bundle: Path, work: Path, image: str) -> None:
     seeds = json.loads((cfg / "c4_seeds.json").read_text(encoding="utf-8"))["seeds"]
     run_rec = load(work, "run.json", {"commands": []})
     search = next((c for c in run_rec["commands"] if c["index"] == 0), None)
-    runs, refused = 0, False
+    runs, refused, stop = 0, False, run_rec.get("host_stop", "none")
     root = work / "c4"
     root.mkdir(parents=True, exist_ok=True)
-    if search and not search["skipped"] and search["exit_code"] == 0 and not halted(work):
+    go = search and not search["skipped"] and search["exit_code"] == 0 and not halted(work)
+    if go and stop != "disk":
         import c4_patch
 
         source = work / "scratch" / "selection"
@@ -783,6 +800,9 @@ def c4(case: str, bundle: Path, work: Path, image: str) -> None:
         # ``.git`` included, the same set of paths that copytree copies, and it is checked again
         refused = not regular_tree(source)
         for seed in [] if refused else seeds:
+            if disk_growth(work) > DISK_STOP:
+                stop = "disk"  # no further copy or container (lock-spec, section 7)
+                break
             sel = root / str(seed) / "selection"
             shutil.copytree(source, sel, symlinks=True)
             if not regular_tree(sel):
@@ -797,6 +817,9 @@ def c4(case: str, bundle: Path, work: Path, image: str) -> None:
                 continue
             ran_all = True
             for script in ("s6_inject.py", "s7_tyc_field.py"):
+                if disk_growth(work) > DISK_STOP:
+                    stop, ran_all = "disk", False
+                    break
                 ran = docker(
                     image,
                     [(sel, "/work/selection", "rw"), (work / "env", "/env", "ro")],
@@ -809,10 +832,10 @@ def c4(case: str, bundle: Path, work: Path, image: str) -> None:
                 if not ran.stopped:
                     halt(work, "c4")
                     break
-            if halted(work):
+            if halted(work) or stop == "disk":
                 break
             runs += int(ran_all)
-    save(work, "c4.json", {"c4_runs": runs, "c4_refused": refused})
+    save(work, "c4.json", {"c4_runs": runs, "c4_refused": refused, "stop": stop})
     disk_sample(work)
 
 
@@ -983,6 +1006,14 @@ def create_new(path: Path, text: str) -> None:
 # ---------------------------------------------------------------- finish
 
 
+def host_stop(run_rec: dict, c4_rec: dict) -> str:
+    """Why the host stopped starting the author's code early: ``disk``, ``cleanup`` or
+    ``none`` (sealed in the provenance)."""
+    if "disk" in (run_rec.get("host_stop"), c4_rec.get("stop")):
+        return "disk"
+    return "cleanup" if run_rec.get("host_stop") == "cleanup" else "none"
+
+
 def finish(
     case: str,
     bundle: Path,
@@ -1049,6 +1080,7 @@ def finish(
         ],
         "c4_runs": int(c4_rec.get("c4_runs", 0)),
         "c4_refused": bool(c4_rec.get("c4_refused", False)),
+        "host_stop": host_stop(run_rec, c4_rec),
         "reference_files": int(fetch_rec.get("reference_files", 0)),
         "zenodo": {
             "files": int(zen.get("files", 0)),
@@ -1127,9 +1159,15 @@ def taint(case: str, work: Path) -> int:
             (work / "regen" / "check" / "probe_out.txt").read_text(encoding="utf-8"),
         )
     elif case == "syn-row":
-        c2 = json.loads((results / "c2.json").read_text(encoding="utf-8"))
+        import scan
+
+        # read as a regular file, without following a link or blocking; written as a new file
+        # and renamed over the result
+        c2 = json.loads(scan.read_regular(results / "c2.json").decode("utf-8"))
         c2["items"][0]["row"] = GAIA_LIKE_ROW
-        (results / "c2.json").write_text(json.dumps(c2), encoding="utf-8")
+        tmp = work / "c2.json.new"
+        create_new(tmp, json.dumps(c2))
+        os.replace(tmp, results / "c2.json")
     else:
         return 2
     return 0

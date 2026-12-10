@@ -559,6 +559,7 @@ def _valid_results(folder: Path):
             "commands": [{"index": 0, "skipped": False, "exit_code": 0}],
             "c4_runs": 0,
             "c4_refused": False,
+            "host_stop": "none",
             "reference_files": 3,
             "zenodo": {"files": 0, "md5_ok": 0, "sha256": []},
             "archive_v1": {"verified": False, "equal": 0, "differing": 0, "missing": 0},
@@ -824,6 +825,7 @@ def _runs(expected: dict, commit: str, blob: str) -> dict:
                         "results_clean": True,
                         "containers_stopped": True,
                     },
+                    "host_stop": "none",
                 },
             }
         )
@@ -909,6 +911,8 @@ def test_b3_check(mods):
             ),
             "containment",
         ),
+        # a valid package whose host stopped starting the author's code early
+        (lambda r: _case(r, "syn-valid-b")["provenance"].update(host_stop="disk"), "host_stop"),
         # a valid case without the scan's pass
         (lambda r: _case(r, "syn-valid-a")["log_lines"].pop(1), "evidence"),
     ],
@@ -1263,6 +1267,11 @@ def test_docker_waits_until_the_container_is_seen_stopped(mods, monkeypatch):
     states["inspect"] = "false|0001-01-01T00:00:00Z|128"
     ran = host.docker("img", [], ["x"], "/")
     assert (ran.code, ran.started, ran.stopped) == (125, False, True)
+    # a container killed for memory: recorded, so the attribution never reads its log
+    monkeypatch.setattr(host.subprocess, "run", lambda cmd, **kw: _Proc(137))
+    states["inspect"] = "false|2026-12-10T00:00:00Z|137|true"
+    ran = host.docker("img", [], ["x"], "/")
+    assert ran.oom and ran.code == 137 and ran.stopped
 
     # inspect fails and the listing cannot tell: unsafe answer, not stopped
     def unknown(args, timeout):
@@ -1284,9 +1293,21 @@ def test_run_one_records_refute_side_failures(mods, tmp_path, monkeypatch):
     host = mods["host"]
     c = {"index": 0, "cwd": ".", "argv": ["{py}", "x.py"], "stdout": "out/log.txt"}
     paths = ["out/a.txt", "out/log.txt", "out/stale"]
-    # a path of E that cannot be deleted before the command: a directory where a file is due
-    work = _run_setup(tmp_path / "1")
+    # a path of E that cannot be deleted before the command (a directory where a file is due):
+    # the command never runs against the stale state
+    work = _run_setup(tmp_path / "0")
     (work / "scratch" / "out" / "stale").mkdir()
+
+    def never(*a, **k):
+        raise AssertionError("the command ran")
+
+    monkeypatch.setattr(host, "docker", never)
+    rec = {"outputs": {}, "skipped": False}
+    host.run_one(c, 0, paths, rec, work, "img")
+    assert rec["skipped"] and rec["cleanup_failed"]
+    assert set(rec["outputs"].values()) == {"cleanup_failed"}
+    paths = ["out/a.txt", "out/log.txt"]
+    work = _run_setup(tmp_path / "1")
 
     def ok(*a, stdout=None, **k):
         stdout.write(b"printed\n")
@@ -1296,11 +1317,8 @@ def test_run_one_records_refute_side_failures(mods, tmp_path, monkeypatch):
     monkeypatch.setattr(host, "docker", ok)
     rec = {"outputs": {}, "skipped": False}
     host.run_one(c, 0, paths, rec, work, "img")
-    assert rec["outputs"] == {
-        "out/a.txt": "regular",
-        "out/log.txt": "regular",
-        "out/stale": "cleanup_failed",
-    }
+    assert rec["outputs"] == {"out/a.txt": "regular", "out/log.txt": "regular"}
+    assert not rec.get("cleanup_failed")
     assert (work / "regen" / "out" / "log.txt").read_text() == "printed\n"
     # a container that never started: nothing is counted, its stdout is not installed
     work = _run_setup(tmp_path / "2")
@@ -1330,6 +1348,17 @@ def test_snapshot_publishes_whole_copies_only(mods, tmp_path, monkeypatch):
         out.write(b"par")
         raise OSError("disk")
 
+    real_open = host.os.open
+
+    def refuse(path, *a, **k):
+        if str(path).endswith("c.txt"):
+            raise PermissionError("denied")
+        return real_open(path, *a, **k)
+
+    write(root / "out/c.txt", "c\n")
+    monkeypatch.setattr(host.os, "open", refuse)
+    assert host.snapshot(root, "out/c.txt", dest) == "copy_failed"  # seen regular: the host's
+    monkeypatch.setattr(host.os, "open", real_open)
     monkeypatch.setattr(host.shutil, "copyfileobj", broken)
     write(root / "out/b.txt", "b\n")
     assert host.snapshot(root, "out/b.txt", dest) == "copy_failed"
@@ -1416,6 +1445,69 @@ def test_taint_reads_the_host_copy_only(mods, tmp_path):
     host.halt(work2, "command_1")
     assert host.taint("syn-raw", work2) == 2
     assert not any((work2 / "results").iterdir())
+
+
+def test_c3_missing_count_key_follows_the_exit_rule(mods, tmp_path):
+    c3 = mods["c3"]
+    reg = {c3.S9: "regular", c3.S4: "regular"}
+    _summaries(tmp_path, by_bodies={"4": 209, "6": 1, "7": 1})
+    after_error = {u["unit"]: u for u in c3.run(tmp_path, 1, False, reg)["units"]}
+    assert after_error["bodies_5"]["status"] == "absent_after_error"
+    after_ok = {u["unit"]: u for u in c3.run(tmp_path, 0, False, reg)["units"]}
+    assert after_ok["bodies_5"]["status"] == "fail"
+    assert after_ok["bodies_5"]["error_class"] == "missing_key"
+    assert after_ok["bodies_4"]["status"] == "pass"
+
+
+def test_attribution_never_reads_the_log_of_an_oom_kill(mods, tmp_path):
+    a = mods["attribution"]
+    write(tmp_path / "cmd_1.err", TB_AUTHOR)
+    cmd = {"index": 1, "skipped": False, "exit_code": 137, "oom": True, "stderr_file": "cmd_1.err"}
+    pinned = {"selection/s3_select.py"}
+    out = a.classify_command(cmd, tmp_path, tmp_path, "/work", pinned)
+    assert out == {"attribution": "unknown", "exception": "none"}
+
+
+def test_c4_respects_the_disk_stop(mods, tmp_path, monkeypatch):
+    host = mods["host"]
+
+    def never(*a, **k):
+        raise AssertionError("an author container started")
+
+    monkeypatch.setattr(host, "docker", never)
+    search = {"index": 0, "skipped": False, "exit_code": 0}
+    for name, growth, stop in (("a", 0, "disk"), ("b", 11 * 1024**3, "none")):
+        work = tmp_path / name
+        (work / "scratch" / "selection").mkdir(parents=True)
+        host.save(work, "run.json", {"commands": [search], "host_stop": stop})
+        monkeypatch.setattr(host, "disk_growth", lambda w, g=growth: g)
+        host.c4("real", BUNDLE, work, "img")  # the real config has the 20 seeds
+        rec = json.loads((work / "meta" / "c4.json").read_text("utf-8"))
+        assert rec == {"c4_runs": 0, "c4_refused": False, "stop": "disk"}
+        assert not any((work / "c4").iterdir())
+    assert host.host_stop({"host_stop": "none"}, {"stop": "disk"}) == "disk"
+    assert host.host_stop({"host_stop": "cleanup"}, {"stop": "none"}) == "cleanup"
+    assert host.host_stop({}, {}) == "none"
+
+
+def test_taint_row_replaces_the_result_safely(mods, tmp_path):
+    host = mods["host"]
+    work = tmp_path / "w"
+    write(work / "results" / "c2.json", json.dumps({"claim": "C2", "items": [{"path": "x"}]}))
+    assert host.taint("syn-row", work) == 0
+    doc = json.loads((work / "results" / "c2.json").read_text("utf-8"))
+    assert doc["items"][0]["row"] == host.GAIA_LIKE_ROW
+    assert sorted(p.name for p in (work / "results").iterdir()) == ["c2.json"]
+    if hasattr(os, "mkfifo"):
+        work2 = tmp_path / "w2"
+        (work2 / "results").mkdir(parents=True)
+        os.mkfifo(work2 / "results" / "c2.json")
+        try:
+            host.taint("syn-row", work2)  # refused, never blocks
+        except Exception as exc:  # noqa: BLE001 - the host's own scan module raises it
+            assert type(exc).__name__ == "ScanError"
+        else:
+            raise AssertionError("a FIFO was read")
 
 
 def test_host_failures_are_never_evaluated_units(mods, tmp_path):
@@ -1612,6 +1704,8 @@ def test_run_identity(mods, tmp_path):
     assert ri.check(repo, head, wf, "v0522-b2", None)[0] == "rulesets"
     bypass = [{**locked[0], "bypass_actors": [{"actor_id": 5}]}, locked[1]]
     assert ri.check(repo, head, wf, "v0522-b2", bypass)[0] == "rulesets"
+    absent = [{k: v for k, v in locked[0].items() if k != "current_user_can_bypass"}, locked[1]]
+    assert ri.check(repo, head, wf, "v0522-b2", absent)[0] == "rulesets"
     can = [{**locked[0], "current_user_can_bypass": "always"}, locked[1]]
     assert ri.check(repo, head, wf, "v0522-b2", can)[0] == "rulesets"
     off = [locked[0], {**locked[1], "enforcement": "evaluate"}]

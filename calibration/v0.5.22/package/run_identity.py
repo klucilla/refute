@@ -100,7 +100,7 @@ def _essence(rs: dict) -> tuple:
 
 def rulesets_ok(fetched: list, locked_dir: Path) -> bool:
     """Every locked ruleset is active in ``fetched``, identical in what it protects, with no
-    bypass actor (and, when GitHub reports it, no bypass for the current user)."""
+    bypass actor and ``current_user_can_bypass`` reported as ``never`` (a missing field fails)."""
     want = [json.loads((locked_dir / n).read_text(encoding="utf-8")) for n in LOCKED_RULESETS]
     if not isinstance(fetched, list):
         return False
@@ -111,7 +111,7 @@ def rulesets_ok(fetched: list, locked_dir: Path) -> bool:
                 if (
                     _essence(rs) == _essence(w)
                     and rs.get("bypass_actors") == []
-                    and rs.get("current_user_can_bypass", "never") == "never"
+                    and rs.get("current_user_can_bypass") == "never"
                 ):
                     found = True
                     break

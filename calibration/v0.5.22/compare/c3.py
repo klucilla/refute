@@ -66,7 +66,11 @@ def run(regen: Path, search_exit_code, search_skipped: bool, outputs: dict | Non
                 value, err = None, e_b
             else:
                 extra = set(by_bodies) - set(BODY_KEYS.values())
-                value, err = by_bodies.get(BODY_KEYS[unit]), ("extra_keys" if extra else None)
+                value = by_bodies.get(BODY_KEYS[unit])
+                if value is None:
+                    err = "missing_key"  # as a missing systems or members key
+                else:
+                    err = "extra_keys" if extra else None
         else:
             if s9 is None:
                 value, err = None, e9

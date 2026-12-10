@@ -4,10 +4,10 @@ An error counts against the artifact only if its traceback ends in a file of the
 and it is not the sandbox's: a network error, or a missing system tool the author does not
 list. Anything else is Refute's side (``INCONCLUSIVE``). Only fixed tokens leave this module.
 
-A command that timed out, or whose exit the host could not record, is Refute's side before any
-log is read: its traceback, if any, is never parsed. A full disk (``ENOSPC``) is the sandbox's.
-The search's per-step log is read from the copy the host took when the search exited
-(``meta/search_logs``), never from the scratch.
+A command that timed out, was killed for memory (Docker's ``OOMKilled``), or whose exit the host
+could not record, is Refute's side before any log is read: its traceback, if any, is never
+parsed. A full disk (``ENOSPC``) is the sandbox's. The search's per-step log is read from the
+copy the host took when the search exited (``meta/search_logs``), never from the scratch.
 """
 
 from __future__ import annotations
@@ -86,9 +86,15 @@ def classify_command(
     code = cmd.get("exit_code")
     if code == 0:
         return {"attribution": "none", "exception": "none"}
-    if cmd.get("timed_out") or not isinstance(code, int) or isinstance(code, bool) or code < 0:
-        # a timeout (the host's limit) or an exit the host could not record: Refute's side,
-        # decided before any log is read
+    if (
+        cmd.get("timed_out")
+        or cmd.get("oom")
+        or not isinstance(code, int)
+        or isinstance(code, bool)
+        or code < 0
+    ):
+        # a timeout (the host's limit), a kill for memory, or an exit the host could not
+        # record: Refute's side, decided before any log is read
         return {"attribution": "unknown", "exception": "none"}
     try:
         err = read_text(meta / cmd["stderr_file"])

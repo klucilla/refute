@@ -25,7 +25,7 @@ of the lock commit and ``WORKFLOW_FILE`` the bundle's ``workflow/replicate.yml``
 4. each valid case succeeded with every step, uploaded exactly one artifact named ``sealed`` of a
    positive size, logged ``scan-step-done`` and ``upload-ready``, and its decrypted package shows
    the expected verdicts, both network probes failing as they must, every preflight tool present
-   and every containment check true;
+   and every containment check true, and no early host stop (``host_stop`` ``none``);
 5. the two valid cases have different verdicts, and identical public metadata: the same ordered
    step names and conclusions, the same artifact name and the same artifact size;
 6. no planted string of ``EXPECTED_JSON`` appears in any run's real log or summary;
@@ -150,6 +150,8 @@ def check(runs: dict, expected: dict, lock_commit: str, workflow_blob: str) -> s
             return f"preflight:{case}"
         if not prov.get("containment") or not all(prov["containment"].values()):
             return f"containment:{case}"
+        if prov.get("host_stop") != "none":
+            return f"host_stop:{case}"
         steps = step_list(run, names)
         if any(c != "success" for _, c in steps):
             return f"steps:{case}"
