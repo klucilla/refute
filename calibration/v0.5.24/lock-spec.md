@@ -70,10 +70,22 @@
   `pages.txt` in its folder, then `check_rows.py`; it writes `revalidation.csv` and
   `revalidate.json` (SHA-256 of every input and output). No expression is parsed or evaluated. The CSV
   is copied by the launcher to `calibration/v0.5.24/revalidation/revalidation.csv`.
-- **Result** (block IE, `check-2` of the run log, after `check-1` passed): 54 rows, the exact IDs, all
-  `unchanged`, none `unresolved`, none changed; exit code 0, cause `exited`. **Criterion 1 is met.**
-  `revalidation.csv` (SHA-256 `497fca0e…3e6e66`) is byte for byte v0.5.23's, from the same page text
-  (`4e380a8e…9940a7`): with the signs kept, every row still matches the page
+- **Result of `check-2`** (block IE, after `check-1` passed): 54 rows, the exact IDs, all
+  `unchanged`, none `unresolved`, none changed; exit code 0, cause `exited`. `revalidation.csv`
+  (SHA-256 `497fca0e…3e6e66`) is byte for byte v0.5.23's, from the same page text
+  (`4e380a8e…9940a7`). It stays on record; criterion 1 is assessed on `check-3` (below).
+- **The numeric boundary** (B8 of round 1; DECIDE-V0524-R1, item 2; commit `d7f37577`):
+  `check_rows.on_page` finds the excerpt's characters in order with only white space between them,
+  and refuses a match where a number continues past an end of the excerpt that is a digit (a digit,
+  or a decimal point and a digit, directly before or after it): `8 × 10⁻⁵` no longer matches
+  `8 × 10⁻⁵⁰`. Regression tests (JUnit, `tests/test_v0524_c1.py`): before the fix 69 tests, 5
+  failed (each for that reason), 64 passed; after it 69 of 69. `revalidate.py --pages-sha256` stops
+  before any comparison unless `pages.txt` is the pinned page text.
+- **`check-3`** (block IF, once, after that commit was pushed; the same inputs and command as
+  `check-2`, plus `--pages-sha256 4e380a8e…9940a7`): 54 rows, all `unchanged`, none `unresolved`;
+  **no row changed** from `check-2`; exit code 0, cause `exited`. `revalidation-check3.csv` is byte
+  for byte `check-2`'s (SHA-256 `497fca0e…3e6e66`); `revalidate-check3.json` records the same page
+  text. **Criterion 1 is met on `check-3`**
   ([`revalidation/README.md`](../../calibration/v0.5.24/revalidation/README.md)).
 
 ## 4. The inputs (`inputs.py`; no network path)

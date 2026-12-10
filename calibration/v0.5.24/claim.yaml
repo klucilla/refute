@@ -60,9 +60,13 @@ attachments:
   role: revalidation
 - path: revalidation/pdf_pages.py
   role: revalidation
+- path: revalidation/revalidate-check3.json
+  role: revalidation
 - path: revalidation/revalidate.json
   role: revalidation
 - path: revalidation/revalidate.py
+  role: revalidation
+- path: revalidation/revalidation-check3.csv
   role: revalidation
 - path: revalidation/revalidation.csv
   role: revalidation
