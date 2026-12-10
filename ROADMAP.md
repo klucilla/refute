@@ -72,6 +72,9 @@ Agents working in this repo must read it before planning any work.
     threshold that a lock, a calibration or a published result uses. Code or a specification that
     none of them uses gets one Codex round, and its blind review happens once, when it is frozen for
     confirmatory use. That freeze review precedes the first lock that uses it.
+    For phases covered by **Convergent reviews** (`CLAUDE.md`), that freeze review applies its
+    finding criteria and its one fix-and-verify round. The phase gate and pre-adoption blind reviews
+    keep their own requirements.
 
 ## Cross-cutting principles
 
