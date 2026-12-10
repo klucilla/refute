@@ -114,3 +114,19 @@ v2 wording could weaken a safeguard.
 
 Because the edits concern safeguards, no pull request is opened and `CLAUDE.md` and `ROADMAP.md` are
 unchanged (the maintainer's block of 2026-12-10, step 3b). This record decides nothing.
+
+## The final text
+
+The maintainer then decided (2026-12-10, #218) that the condition of step 3b was ambiguous and the
+five edits strengthen safeguards. The decision: adopt proposal v2 with the five edits applied exactly
+as written, and nothing more, with no third blind review.
+
+- **The final text:** [`final-text.md`](final-text.md). It holds the text for `CLAUDE.md` and
+  `ROADMAP.md`, each edit with the v2 text it replaces or completes, and the two pieces of wording
+  that come from neither proposal v2 nor the second blind review: the bold label and a pointer-only
+  cross-reference.
+- **Fidelity check:** a deterministic local script rebuilt the final `CLAUDE.md` block from v2. It
+  applied the five edits as literal replacements and got the same text (whitespace normalised). The
+  `ROADMAP.md` sentence is v2's, unchanged.
+- **Adoption:** only through the guarded pull request, after the maintainer's approval citing its
+  tree SHA. Until then `CLAUDE.md` and `ROADMAP.md` on `main` are unchanged.
