@@ -1,0 +1,248 @@
+"""The inputs of v0.5.24, read from the cache only (charter, section 4; lock-spec, section 4).
+Standard library and the ``git`` program only.
+
+    python -I -B inputs.py --pins PINS --repo GITDIR --pdf FILE --manifest CSV
+
+Started only by ``launch.py`` (step ``inputs-check``). It reads ``GITDIR`` (the cached clone
+``.cache/v0522/inputs/repo``) and ``FILE`` and writes only ``inputs.json`` in its working folder:
+the pinned commit, every tree and every regular-file blob of its tree present with its SHA-1
+recomputed here (blobs are hashed, never written or parsed), every name writable as itself with
+no case collision, a ``SHA256SUMS`` blob, the C1 script's blob at its pinned path, the preprint's
+size, MD5 and SHA-256, and the manifest's SHA-256. It also records ``c1_inputs``: the SHA-256 of
+``SHA256SUMS`` and of every file the manifest's expressions name (``compare/c1.py``,
+``files_named``, from their syntax alone; nothing is evaluated). That record, copied into the
+bundle before the lock, fixes the bytes the run may read (R3-1, R3-2). Nothing is downloaded: there
+is no network path. Nothing printed or written holds a value of the author's files.
+
+``git cat-file`` runs with ``GIT_NO_LAZY_FETCH=1`` and ``protocol.allow=never``, so a cache that is
+a partial clone cannot fetch a missing object (the launcher sets the same in the environment).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+SHA40 = re.compile(r"[0-9a-f]{40}\Z")
+# a tree entry name that cannot be written as itself on Windows or that escapes the folder
+BAD_CHARS = re.compile(r'[\x00-\x1f<>:"/\\|?*]')
+RESERVED = re.compile(r"(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?\Z", re.I)
+GIT_ARGS = ["-c", "core.preloadIndex=false", "-c", "protocol.allow=never"]
+GIT_ENV = {
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_CONFIG_GLOBAL": os.devnull,
+    "GIT_ASKPASS": "",
+    "GIT_NO_LAZY_FETCH": "1",
+}
+
+
+class InputError(Exception):
+    """An input that cannot be verified. ``args[0]`` is a fixed class token."""
+
+
+def digests(data: bytes) -> dict:
+    return {
+        "bytes": len(data),
+        "md5": hashlib.md5(data).hexdigest(),
+        "sha256": hashlib.sha256(data).hexdigest(),
+    }
+
+
+def matches(data: bytes, entry: dict) -> bool:
+    d = digests(data)
+    return all(entry.get(k) is None or d[k] == entry[k] for k in ("bytes", "md5", "sha256"))
+
+
+class Objects:
+    """``git cat-file --batch`` on one repository; every object's SHA-1 is recomputed here."""
+
+    def __init__(self, git_dir: Path):
+        self.proc = subprocess.Popen(
+            ["git", *GIT_ARGS, "--git-dir", str(git_dir), "cat-file", "--batch"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env={**os.environ, **GIT_ENV},
+        )
+
+    def get(self, oid: str, kind: str) -> bytes:
+        if not SHA40.match(oid):
+            raise InputError("bad_oid")
+        self.proc.stdin.write(oid.encode() + b"\n")
+        self.proc.stdin.flush()
+        header = self.proc.stdout.readline().split()
+        if len(header) != 3 or header[1].decode() != kind:
+            raise InputError("missing_object")
+        size = int(header[2])
+        data = self.proc.stdout.read(size)
+        self.proc.stdout.read(1)
+        if len(data) != size:
+            raise InputError("short_object")
+        if hashlib.sha1(f"{kind} {size}\0".encode() + data).hexdigest() != oid:
+            raise InputError("object_hash")
+        return data
+
+    def close(self) -> None:
+        try:
+            self.proc.stdin.close()
+        except OSError:
+            pass
+        self.proc.wait(timeout=60)
+
+
+def tree_entries(data: bytes):
+    i = 0
+    while i < len(data):
+        sp = data.index(b" ", i)
+        nul = data.index(b"\0", sp)
+        mode, name = data[i:sp].decode(), data[sp + 1 : nul].decode("utf-8")
+        oid = data[nul + 1 : nul + 21].hex()
+        i = nul + 21
+        yield mode, name, oid
+
+
+def name_problem(name: str) -> str | None:
+    if name in (".", "..") or name.lower() == ".git":
+        return "reserved_name"
+    if BAD_CHARS.search(name) or name.endswith((".", " ")) or RESERVED.match(name):
+        return "not_writable_on_windows"
+    return None
+
+
+def scan_tree(objs: Objects, commit: str) -> tuple[list[tuple[str, str, str]], dict[str, str]]:
+    """Names and modes only (no blob is read): every entry of the commit's tree as
+    ``(mode, path, oid)``, and the problems: a name that cannot be written as itself, or two paths
+    equal up to case."""
+    body = objs.get(commit, "commit")
+    first = body.split(b"\n", 1)[0].split()
+    if len(first) != 2 or first[0] != b"tree":
+        raise InputError("bad_commit")
+    entries: list[tuple[str, str, str]] = []
+    problems: dict[str, str] = {}
+    folded: dict[str, str] = {}
+    stack = [(first[1].decode(), "")]
+    while stack:
+        oid, prefix = stack.pop()
+        for mode, name, child in tree_entries(objs.get(oid, "tree")):
+            rel = prefix + name
+            issue = name_problem(name)
+            if issue:
+                problems[rel] = issue
+            if rel.casefold() in folded:
+                problems[rel] = "case_collision"
+            folded[rel.casefold()] = rel
+            entries.append((mode, rel, child))
+            if mode == "40000":
+                stack.append((child, rel + "/"))
+    return entries, problems
+
+
+def git_dir_of(repo: Path) -> Path:
+    return repo / ".git" if (repo / ".git").is_dir() else repo
+
+
+def check(pins: dict, repo: Path, pdf: Path, manifest: Path) -> dict:
+    """Every condition of the module's docstring, each recorded as true or false, with the
+    token of the first failure if any."""
+    record = {"tree_ok": False, "pdf_ok": False, "manifest_ok": False, "error": None}
+    objs = Objects(git_dir_of(repo))
+    try:
+        entries, problems = scan_tree(objs, pins["author_commit"])
+        by_path = {rel: (mode, oid) for mode, rel, oid in entries}
+        script = by_path.get(pins["check_script"]["path"])
+        sums = by_path.get("SHA256SUMS")
+        record.update(
+            {
+                "tree_entries": len(entries),
+                "name_problems": len(problems),
+                "sha256sums_blob": sums is not None and sums[0] == "100644",
+                "check_script_blob": script is not None
+                and script[0] in ("100644", "100755")
+                and script[1] == pins["check_script"]["blob"],
+            }
+        )
+        try:
+            wanted = set(c1_files(manifest)) | {"SHA256SUMS"}
+        except Exception:  # an unreadable manifest or an expression outside the closed language
+            wanted = set()
+            record["error"] = "manifest_expressions"
+        c1_inputs: dict[str, str] = {}
+        blobs = 0
+        for mode, rel, oid in entries:
+            if mode in ("100644", "100755"):
+                data = objs.get(oid, "blob")  # its SHA-1 recomputed; never written or parsed
+                blobs += 1
+                if rel in wanted:
+                    c1_inputs[rel] = hashlib.sha256(data).hexdigest()
+        record["blobs_verified"] = blobs
+        record["c1_inputs"] = dict(sorted(c1_inputs.items()))
+        record["c1_inputs_missing"] = sorted(wanted - set(c1_inputs))
+        record["tree_ok"] = (
+            not problems
+            and record["sha256sums_blob"]
+            and record["check_script_blob"]
+            and bool(wanted)
+            and not record["c1_inputs_missing"]
+        )
+    except (InputError, OSError, ValueError, IndexError) as exc:
+        record["error"] = exc.args[0] if isinstance(exc, InputError) else type(exc).__name__
+    finally:
+        objs.close()
+    record["pdf_ok"] = pdf.is_file() and matches(pdf.read_bytes(), pins["preprint"])
+    record["manifest_ok"] = (
+        manifest.is_file()
+        and hashlib.sha256(manifest.read_bytes()).hexdigest() == pins["c1_manifest"]["sha256"]
+    )
+    record["pass"] = record["tree_ok"] and record["pdf_ok"] and record["manifest_ok"]
+    return record
+
+
+def c1_files(manifest: Path) -> list[str]:
+    """The files C1's expressions read, from their syntax alone (``compare/c1.py``)."""
+    compare = str(Path(__file__).resolve().parent / "compare")
+    if compare not in sys.path:
+        sys.path.insert(0, compare)
+    import c1
+
+    return c1.files_named(manifest)
+
+
+def options(argv: list[str], names: tuple[str, ...], optional: tuple[str, ...] = ()) -> dict | None:
+    if len(argv) % 2:
+        return None
+    opts = dict(zip(argv[::2], argv[1::2], strict=True))
+    if len(opts) * 2 != len(argv) or not set(names) <= set(opts) <= set(names) | set(optional):
+        return None
+    return opts
+
+
+def main(argv=None) -> int:
+    opts = options(
+        list(sys.argv[1:] if argv is None else argv),
+        ("--pins", "--repo", "--pdf", "--manifest"),
+        ("--fixed",),
+    )
+    if opts is None:
+        print("usage: inputs.py --pins PINS --repo GITDIR --pdf FILE --manifest CSV [--fixed JSON]")
+        return 2
+    pins = json.loads(Path(opts["--pins"]).read_text(encoding="utf-8"))
+    record = check(pins, Path(opts["--repo"]), Path(opts["--pdf"]), Path(opts["--manifest"]))
+    if "--fixed" in opts:  # the check before the run: the same bytes as those fixed before the lock
+        fixed = json.loads(Path(opts["--fixed"]).read_text(encoding="utf-8")).get("c1_inputs")
+        record["matches_fixed"] = fixed == record.get("c1_inputs")
+        record["pass"] = record["pass"] and record["matches_fixed"]
+    Path("inputs.json").write_text(
+        json.dumps(record, sort_keys=True, indent=1) + "\n", encoding="utf-8"
+    )
+    print("inputs check: " + ("PASS" if record["pass"] else "FAIL"))
+    return 0 if record["pass"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

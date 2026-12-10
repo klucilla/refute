@@ -1,0 +1,27 @@
+# v0.5.24 lock-spec review
+
+The Codex review of [`../v0.5.24-lock-spec.md`](../v0.5.24-lock-spec.md), under Convergent reviews
+(`CLAUDE.md`): at most 3 rounds in one thread (OPEN-V0524, item 7); round 1 reviews the whole
+artifact, later rounds the fixes, the diff and the text it interacts with. Each round's prompt and
+answer are stored here as `rN-prompt.md` and `rN-answer.md`.
+
+## Evidence of the charter's T rows before the fix (charter, section 3)
+[`before-0c3dadea/test_before.py`](before-0c3dadea/test_before.py) asserts each T row's property
+against `calibration/v0.5.23/` (unchanged since `0c3dadea`); its passing counterparts are in
+`tests/test_v0524_c1.py`. JUnit (block IE, `scripts/run_tests_affinity.ps1`, 1 worker): **9 tests, 8
+failed, 1 passed** (the R3-7 control):
+
+| Row | Test (before) | Before | After (`tests/test_v0524_c1.py`) |
+|---|---|---|---|
+| R3-6, G-1 | the sign cases | 5 of 14 failed (C1-33 on three pages, a positive exponent, an unsigned value in a signed one) | 14 of 14 passed |
+| R3-2 | `test_r3_2_the_value_comes_from_the_verified_bytes` | failed: the value came from the other bytes (3), the digest from the pinned ones | `test_r3_2_value_and_digest_come_from_the_one_verified_read` |
+| R3-1 | `test_r3_1_…[deleted_entry]`, `[wrong_digest]`, `[null]` | 3 failed: criterion 3 met for a deleted entry and a wrong input digest; outcome `REPRODUCED` with a `null` | `test_criterion_3_fails_on_any_provenance_gap` (4 cases), `test_a_changed_output_fails_criterion_3` |
+| R3-3 | `test_r3_3_a_refusal_before_any_launch_is_not_run` | failed: `INCONCLUSIVE` with no launch | `test_a_run_never_launched_is_not_run_never_inconclusive` |
+| R3-4 | `test_r3_4_a_torn_tail_is_kept_and_blocks_the_next_launch` | failed: the step was launched after a torn line | `test_a_torn_run_log_is_kept_and_blocks_the_next_launch` |
+| R3-5 | `test_r3_5_a_start_above_the_disk_reservation_is_refused` | failed: launched with 0.79 GB used and 50 MB to reserve | `test_the_caps_refuse_a_start`, `test_a_job_with_a_child_is_ended_with_its_child`, `test_writing_past_the_reservation_is_a_stop` |
+| R3-7 | `test_r3_7_a_remote_alternate_is_refused_before_launch` | failed: launched with a UNC alternate | `test_a_remote_alternate_object_path_is_refused`, `test_a_non_local_input_is_refused_before_launch` |
+| R3-7 (control) | `test_r3_7_control_a_missing_object_fails_closed` | passed | `test_the_inputs_check_passes_and_fails_closed` (an absent commit) |
+| R3-8 | (R row: a record and a test after) | — | `test_the_inner_command_is_exactly_the_venv_python_isolated` |
+
+## Rounds
+*(added as they run)*
