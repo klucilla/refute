@@ -26,7 +26,7 @@ FLOAT_RE = re.compile(_NUM + r"\Z")
 TOKEN_RE = re.compile(r"[A-Za-z0-9_.:/+\-]{1,120}\Z")
 # states the host records for a path of E when the failure is on Refute's side (lock-spec,
 # section 4, rule 3): the path is not an evaluated unit, so its claim cannot reach full coverage
-HOST_FAILURES = ("cleanup_failed", "not_started", "halted")
+HOST_FAILURES = ("cleanup_failed", "not_started", "halted", "copy_failed")
 
 
 class InputError(Exception):

@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -287,19 +288,29 @@ def _summaries(root, systems=244, by_bodies=None):
 
 def test_c3_units(mods, tmp_path):
     c3 = mods["c3"]
+    reg = {c3.S9: "regular", c3.S4: "regular"}
     _summaries(tmp_path)
-    assert all(u["status"] == "pass" for u in c3.run(tmp_path, 0, False)["units"])
+    assert all(u["status"] == "pass" for u in c3.run(tmp_path, 0, False, reg)["units"])
     _summaries(tmp_path, systems=243)
-    st = {u["unit"]: u["status"] for u in c3.run(tmp_path, 0, False)["units"]}
+    st = {u["unit"]: u["status"] for u in c3.run(tmp_path, 0, False, reg)["units"]}
     assert st["systems"] == "fail" and st["members"] == "pass"
     _summaries(tmp_path, by_bodies={"4": 209, "5": 33, "6": 1, "7": 1, "8": 0})
-    st = {u["unit"]: u["status"] for u in c3.run(tmp_path, 0, False)["units"]}
+    st = {u["unit"]: u["status"] for u in c3.run(tmp_path, 0, False, reg)["units"]}
     assert all(st[f"bodies_{k}"] == "fail" for k in "4567")
     (tmp_path / "selection/out/s9_summary.json").unlink()
-    st = {u["unit"]: u["status"] for u in c3.run(tmp_path, 0, False)["units"]}
+    st = {u["unit"]: u["status"] for u in c3.run(tmp_path, 0, False, reg)["units"]}
     assert st["systems"] == "fail"  # absent after exit 0: a completed, failed unit
-    st = {u["unit"]: u["status"] for u in c3.run(tmp_path, 1, False)["units"]}
+    st = {u["unit"]: u["status"] for u in c3.run(tmp_path, 1, False, reg)["units"]}
     assert st["systems"] == "absent_after_error"
+    # only a summary recorded regular at the search command's exit is read
+    _summaries(tmp_path)
+    for state in ("absent", "not_regular", None):
+        st = {u["unit"]: u for u in c3.run(tmp_path, 0, False, {**reg, c3.S9: state})["units"]}
+        assert st["systems"]["status"] == "fail" and st["members"]["status"] == "fail"
+        assert st["systems"]["error_class"] == (state or "absent")
+        assert st["bodies_4"]["status"] == "pass"
+    st = {u["unit"]: u for u in c3.run(tmp_path, 0, False, {**reg, c3.S4: "copy_failed"})["units"]}
+    assert st["bodies_4"]["status"] == "not_run" and st["bodies_4"]["error_class"] == "copy_failed"
     assert all(u["status"] == "not_run" for u in c3.run(tmp_path, None, True)["units"])
 
 
@@ -345,7 +356,8 @@ def test_attribution(mods, tmp_path):
     meta, scratch = tmp_path / "meta", tmp_path / "scratch"
     write(meta / "cmd_0.out", "== s3_select\nerror in s3_select, see out/log_s3_select.txt\n")
     write(meta / "cmd_0.err", "")
-    write(scratch / "selection/out/log_s3_select.txt", TB_AUTHOR)
+    # the scratch's log is never read: a later command could have changed it
+    write(scratch / "selection/out/log_s3_select.txt", TB_NET)
     cmd = {
         "index": 0,
         "skipped": False,
@@ -355,7 +367,17 @@ def test_attribution(mods, tmp_path):
         "stdout_file": "cmd_0.out",
         "stderr_file": "cmd_0.err",
     }
+    assert a.classify_command(cmd, meta, scratch, "/work", pinned)["attribution"] == "unknown"
+    # the host's copy taken when the search exited is
+    write(meta / "search_logs/selection/out/log_s3_select.txt", TB_AUTHOR)
     assert a.classify_command(cmd, meta, scratch, "/work", pinned)["attribution"] == "author"
+    # a timeout or an unrecorded exit is Refute's side before any log is read
+    for extra in ({"timed_out": True}, {"exit_code": -1}, {"exit_code": None}):
+        out = a.classify_command({**cmd, **extra}, meta, scratch, "/work", pinned)
+        assert out == {"attribution": "unknown", "exception": "none"}
+    # a full disk is the sandbox's, even in a pinned file
+    full = TB_AUTHOR.replace("IndexError: list index out of range", "OSError: [Errno 28] No space")
+    assert a.classify_traceback(full, "/work", pinned)["attribution"] == "sandbox"
 
 
 def test_verdict_precedence(mods):
@@ -1297,12 +1319,111 @@ def test_run_one_records_refute_side_failures(mods, tmp_path, monkeypatch):
     assert not any((work / "regen").iterdir())
 
 
+def test_snapshot_publishes_whole_copies_only(mods, tmp_path, monkeypatch):
+    host = mods["host"]
+    root, dest = tmp_path / "s", tmp_path / "d"
+    write(root / "out/a.txt", "a\n")
+    assert host.snapshot(root, "out/a.txt", dest) == "regular"
+    assert (dest / "out/a.txt").read_text() == "a\n"
+
+    def broken(src, out, *a):
+        out.write(b"par")
+        raise OSError("disk")
+
+    monkeypatch.setattr(host.shutil, "copyfileobj", broken)
+    write(root / "out/b.txt", "b\n")
+    assert host.snapshot(root, "out/b.txt", dest) == "copy_failed"
+    assert sorted(p.name for p in (dest / "out").iterdir()) == ["a.txt"]  # no partial file
+
+
+def test_search_logs_are_captured_when_the_search_exits(mods, tmp_path, monkeypatch):
+    host = mods["host"]
+    work = tmp_path / "w"
+    (work / "scratch" / "selection" / "out").mkdir(parents=True)
+    (work / "meta").mkdir()
+    (work / "regen").mkdir()
+    c = {"index": 0, "cwd": "selection", "argv": ["bash", "run_all.sh"]}
+
+    def search(*a, **k):
+        write(work / "scratch/selection/out/log_s3_select.txt", "tb\n")
+        write(work / "scratch/selection/out/other.txt", "x\n")
+        return host.Ran(1, True, True)
+
+    monkeypatch.setattr(host, "docker", search)
+    rec = {"outputs": {}, "skipped": False}
+    host.run_one(c, 0, [], rec, work, "img")
+    logs = work / "meta" / "search_logs" / "selection" / "out"
+    assert [p.name for p in logs.iterdir()] == ["log_s3_select.txt"]
+    assert rec["exit_code"] == 1 and rec["timed_out"] is False
+    monkeypatch.setattr(host, "docker", lambda *a, **k: host.Ran(-1, True, True, True))
+    rec = {"outputs": {}, "skipped": False}
+    host.run_one({**c, "cwd": "."}, 1, [], rec, work, "img")
+    assert rec["timed_out"] is True and rec["exit_code"] == -1
+
+
+def test_install_reads_nothing_after_a_container_not_seen_stopped(mods, tmp_path, monkeypatch):
+    host = mods["host"]
+    work = tmp_path / "w"
+    write(work / "wh" / "planted.whl", "x")
+    monkeypatch.setattr(host, "image_bytes", lambda image: 1)
+    monkeypatch.setattr(host, "docker", lambda *a, **k: host.Ran(-1, True, False))
+
+    def never(*a):
+        raise AssertionError("the wheelhouse was read")
+
+    monkeypatch.setattr(host, "sha256_file", never)
+    host.install("syn-valid-a", BUNDLE, work, "img")
+    rec = json.loads((work / "meta" / "install.json").read_text("utf-8"))
+    assert host.halted(work)
+    assert rec["status"] == "failed" and rec["wheels"] == [] and rec["wheel_bytes"] == 0
+
+
+def test_finish_never_overwrites_a_result(mods, tmp_path):
+    host = mods["host"]
+    args = ("0" * 64, "a" * 40, "b" * 40, "2.4.4")
+    work = tmp_path / "w"
+    (work / "results").mkdir(parents=True)
+    assert host.finish("syn-valid-a", BUNDLE, work, "img", *args) == 0
+    assert (work / "results" / "provenance.json").is_file()
+    work2 = tmp_path / "w2"
+    write(work2 / "results" / "provenance.json", "{}")
+    assert host.finish("syn-valid-a", BUNDLE, work2, "img", *args) == 3
+    assert (work2 / "results" / "provenance.json").read_text() == "{}"
+
+
+def test_complete_results_never_opens_a_special_file(mods, tmp_path):
+    host = mods["host"]
+    if not hasattr(os, "mkfifo"):
+        pytest.skip("no FIFO on this system; the Linux CI jobs run this")
+    results = tmp_path / "results"
+    results.mkdir()
+    os.mkfifo(results / "verdicts.json")
+    host.complete_results(results, {"C1": 54, "C2": 56, "C3": 6})  # returns, never blocks
+    assert stat.S_ISFIFO(os.lstat(results / "verdicts.json").st_mode)
+    assert not (results / "c1.json").exists()
+
+
+def test_taint_reads_the_host_copy_only(mods, tmp_path):
+    host = mods["host"]
+    work = tmp_path / "w"
+    (work / "results").mkdir(parents=True)
+    write(work / "regen" / "check" / "probe_out.txt", "attempts 5\n")
+    write(work / "scratch" / "check" / "probe_out.txt", "changed later\n")
+    assert host.taint("syn-raw", work) == 0
+    assert (work / "results" / "probe_out.txt").read_text() == "attempts 5\n"
+    work2 = tmp_path / "w2"
+    (work2 / "results").mkdir(parents=True)
+    host.halt(work2, "command_1")
+    assert host.taint("syn-raw", work2) == 2
+    assert not any((work2 / "results").iterdir())
+
+
 def test_host_failures_are_never_evaluated_units(mods, tmp_path):
     c2, c3 = mods["c2"], mods["c3"]
     inv = _inventory(tmp_path, [("out/a.json", 0, "s.py", "json")])
     (tmp_path / "vol.csv").write_text("path,rule\n", encoding="utf-8")
     write(tmp_path / "ref/out/a.json", "{}")
-    for state in ("cleanup_failed", "not_started", "halted"):
+    for state in ("cleanup_failed", "not_started", "halted", "copy_failed"):
         cmds = [{"index": 0, "skipped": False, "exit_code": 0, "outputs": {"out/a.json": state}}]
         item = c2.run(inv, tmp_path / "vol.csv", cmds, tmp_path / "regen", tmp_path / "ref")
         assert item["items"][0]["status"] == "not_run"
@@ -1471,13 +1592,42 @@ def test_run_identity(mods, tmp_path):
     _git(*env, "commit", "-q", "-m", "o", cwd=repo)
     head3 = _git("rev-parse", "HEAD", cwd=repo).stdout.strip()
     assert ri.check(repo, head3, wf)[0] == "blob"
-    # the dispatch tag must point at the checked commit
+    # the dispatch tag must point at the checked commit, under the two locked rulesets
+    locked = [
+        {
+            **json.loads((BUNDLE / "workflow" / n).read_text("utf-8")),
+            "id": k,
+            "current_user_can_bypass": "never",
+        }
+        for k, n in enumerate(ri.LOCKED_RULESETS)
+    ]
     _git("tag", "v0522-b2", head, cwd=repo)
-    assert ri.check(repo, head, wf, "v0522-b2")[0] is None
-    assert ri.check(repo, head3, wf, "v0522-b2")[0] == "tag"
-    assert ri.check(repo, head, wf, "v0522-missing")[0] == "tag"
-    assert ri.check(repo, head, wf, "main")[0] == "tag"
+    assert ri.check(repo, head, wf, "v0522-b2", locked)[0] is None
+    assert ri.check(repo, head3, wf, "v0522-b2", locked)[0] == "tag"
+    assert ri.check(repo, head, wf, "v0522-missing", locked)[0] == "tag"
+    assert ri.check(repo, head, wf, "main", locked)[0] == "tag"
     assert ri.check(repo, "zz", wf)[0] == "head"
+    # a ruleset missing, with a bypass actor, disabled, or weaker, fails
+    assert ri.check(repo, head, wf, "v0522-b2", locked[:1])[0] == "rulesets"
+    assert ri.check(repo, head, wf, "v0522-b2", None)[0] == "rulesets"
+    bypass = [{**locked[0], "bypass_actors": [{"actor_id": 5}]}, locked[1]]
+    assert ri.check(repo, head, wf, "v0522-b2", bypass)[0] == "rulesets"
+    can = [{**locked[0], "current_user_can_bypass": "always"}, locked[1]]
+    assert ri.check(repo, head, wf, "v0522-b2", can)[0] == "rulesets"
+    off = [locked[0], {**locked[1], "enforcement": "evaluate"}]
+    assert ri.check(repo, head, wf, "v0522-b2", off)[0] == "rulesets"
+    weak = [{**locked[0], "rules": [{"type": "deletion"}]}, locked[1]]
+    assert ri.check(repo, head, wf, "v0522-b2", weak)[0] == "rulesets"
+    # a branch of the same name as the tag fails: --ref could resolve to it
+    _git("branch", "v0522-b2", head3, cwd=repo)
+    assert ri.check(repo, head, wf, "v0522-b2", locked)[0] == "branch"
+    # the command line: 3 or 5 arguments
+    rs_file = tmp_path / "rulesets.json"
+    rs_file.write_text(json.dumps(locked), "utf-8")
+    assert ri.main([str(repo), head, str(wf), "v0522-b2"]) == 3
+    assert ri.main([str(repo), head, str(wf), "v0522-b2", str(rs_file)]) == 3  # the branch
+    _git("branch", "-D", "v0522-b2", cwd=repo)
+    assert ri.main([str(repo), head, str(wf), "v0522-b2", str(rs_file)]) == 0
 
 
 def test_entry_points_run_isolated_without_bytecode(tmp_path):

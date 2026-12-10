@@ -3,7 +3,8 @@
 The trusted host deletes every path of the inventory E from the author's scratch before the
 command that writes it, runs each command in its own network-less container, and, when that
 command exits, records the state of each of its paths (``outputs``: ``regular``, ``absent``,
-``not_regular``, or a Refute-side ``cleanup_failed``, ``not_started`` or ``halted``) and
+``not_regular``, or a Refute-side ``cleanup_failed``, ``not_started``, ``halted`` or
+``copy_failed``) and
 copies each regular one into the host-owned ``regen`` folder. A path
 counts as regenerated only if it was a regular file, reached through real directories, when
 its own command exited; the copy taken then is what is compared with the published file of

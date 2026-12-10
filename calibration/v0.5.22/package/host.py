@@ -46,6 +46,10 @@ import bundle_check  # noqa: E402
 
 COMMAND_TIMEOUT = 150 * 60
 C4_TIMEOUT = 20 * 60
+# growth of the runner disk after which no further author command starts (lock-spec, section 7,
+# "Caps ledger"); the charter's cap is 14 GB of peak disk
+DISK_STOP = 10 * 1024**3
+SEARCH_LOG = "selection/out/log_{}.txt"
 # O_NOFOLLOW on the runner (Linux); O_BINARY keeps the bytes unchanged where it exists
 NOFOLLOW = getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
 PROBE = (
@@ -131,6 +135,13 @@ def regular_tree(root: Path) -> bool:
     return True
 
 
+def disk_growth(work: Path) -> int:
+    """Bytes the runner disk grew by since the first sample (after the image pull)."""
+    disk_sample(work)
+    rec = load(work, "disk.json", {"first": 0, "max": 0})
+    return int(rec["max"]) - int(rec["first"])
+
+
 def disk_sample(work: Path) -> None:
     """Record the runner disk's used bytes (lock-spec, section 7, "Caps ledger")."""
     try:
@@ -211,7 +222,9 @@ def install_file(root: Path, rel: str, source: Path) -> None:
 
 def snapshot(root: Path, rel: str, dest: Path) -> str:
     """The state of ``root/rel`` when its command exited: ``regular`` (then copied, without
-    following a link, to ``dest/rel``), ``absent`` or ``not_regular``."""
+    following a link, to ``dest/rel``), ``absent`` or ``not_regular``. A copy that fails after
+    the file was seen regular is ``copy_failed`` (Refute's side): the copy is written under a
+    temporary name and renamed only when complete, so no partial file is ever published."""
     try:
         parent = safe_parent(root, rel, create=False)
     except UnsafePathError:
@@ -226,16 +239,25 @@ def snapshot(root: Path, rel: str, dest: Path) -> str:
     if not stat.S_ISREG(st.st_mode):
         return "not_regular"
     try:
-        fd = os.open(leaf, os.O_RDONLY | NOFOLLOW)
+        fd = os.open(leaf, os.O_RDONLY | NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
     except OSError:
         return "not_regular"
-    with os.fdopen(fd, "rb") as src:
-        if not stat.S_ISREG(os.fstat(src.fileno()).st_mode):
-            return "not_regular"
-        target = dest.joinpath(*_rel_parts(rel))
-        target.parent.mkdir(parents=True, exist_ok=True)
-        with open(target, "wb") as out:
-            shutil.copyfileobj(src, out)
+    target = dest.joinpath(*_rel_parts(rel))
+    part = target.with_name(target.name + f".part-{secrets.token_hex(4)}")
+    try:
+        with os.fdopen(fd, "rb") as src:
+            if not stat.S_ISREG(os.fstat(src.fileno()).st_mode):
+                return "not_regular"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with open(part, "xb") as out:
+                shutil.copyfileobj(src, out)
+        os.replace(part, target)
+    except OSError:
+        try:
+            os.unlink(part)
+        except OSError:
+            pass
+        return "copy_failed"
     return "regular"
 
 
@@ -322,8 +344,15 @@ def zenodo_and_archive(p: dict, src: Path, dest: Path):
     for f in p["zenodo"]:
         url = p["zenodo_url_template"].format(record=f["record"], file=f["file"])
         target = dest / f["file"]
+        # streamed with a bound: never more than the pinned size plus one byte is written
         with urllib.request.urlopen(url, timeout=120) as resp, open(target, "wb") as out:
-            shutil.copyfileobj(resp, out)
+            left = int(f["bytes"]) + 1
+            while left > 0:
+                block = resp.read(min(1 << 20, left))
+                if not block:
+                    break
+                out.write(block)
+                left -= len(block)
         data = target.read_bytes()
         total += len(data)
         digests.append(hashlib.sha256(data).hexdigest())
@@ -374,6 +403,7 @@ class Ran(NamedTuple):
     code: int
     started: bool
     stopped: bool
+    timed_out: bool = False
 
 
 def _docker_quiet(args: list[str], timeout: int) -> subprocess.CompletedProcess | None:
@@ -480,7 +510,7 @@ def docker(
         code = exit_code
     else:
         code = client_code
-    return Ran(code=code, started=started, stopped=not running)
+    return Ran(code=code, started=started, stopped=not running, timed_out=timed_out)
 
 
 def halted(work: Path) -> bool:
@@ -560,10 +590,14 @@ def install(case: str, bundle: Path, work: Path, image: str) -> None:
         network=True,
     )
     if not ran.stopped:
+        # the download container may still write the wheelhouse: nothing in it is read
         halt(work, "install")
+        record["attribution"] = "sandbox"
+        save(work, "install.json", record)
+        return
     files = [p for p in wh.iterdir() if p.is_file() and not p.is_symlink()]
     record["wheel_bytes"] = sum(p.stat().st_size for p in files)
-    if ran.code != 0 or not ran.stopped:
+    if ran.code != 0:
         record["attribution"] = "sandbox"  # the download, with the network: never the author's
         save(work, "install.json", record)
         disk_sample(work)
@@ -635,6 +669,10 @@ def run(case: str, bundle: Path, work: Path, image: str) -> None:
             run_one(c, i, inv.get(i, []), rec, work, image)
             if halted(work):
                 go = False  # a container not seen stopped: nothing more touches the scratch
+            elif disk_growth(work) > DISK_STOP:
+                # the work folder outgrew its bound: the later commands are skipped (Refute's
+                # side, their units not completed), and the comparator still runs
+                go, record["disk_stop"] = False, i
         record["commands"].append(rec)
     save(work, "run.json", record)
     disk_sample(work)
@@ -677,6 +715,11 @@ def run_one(c: dict, i: int, paths: list[str], rec: dict, work: Path, image: str
         rec["outputs"] = {rel: "not_started" for rel in paths}
         return
     rec["exit_code"] = ran.code
+    rec["timed_out"] = ran.timed_out
+    if c["cwd"] == "selection" and c["argv"] == ["bash", "run_all.sh"]:
+        # the search's per-step logs, as they were when the search exited: the attribution
+        # reads these copies, never the scratch, which later commands can change
+        capture_search_logs(scratch, meta / "search_logs")
     if c.get("stdout") and stdout_rel(c) not in cleanup_failed:
         # reproduce.py writes this file from the command's standard output; the host writes
         # it after the command exits, so no placeholder exists while it runs
@@ -691,7 +734,22 @@ def run_one(c: dict, i: int, paths: list[str], rec: dict, work: Path, image: str
         try:
             rec["outputs"][rel] = snapshot(scratch, rel, regen)
         except (UnsafePathError, OSError):
-            rec["outputs"][rel] = "not_regular"
+            rec["outputs"][rel] = "copy_failed"
+
+
+def capture_search_logs(scratch: Path, dest: Path) -> None:
+    """Copy each regular ``selection/out/log_<step>.txt`` of the scratch into ``dest``."""
+    try:
+        parent = safe_parent(scratch, SEARCH_LOG.format("x"), create=False)
+        names = sorted(os.listdir(parent)) if parent is not None else []
+    except (UnsafePathError, OSError):
+        return
+    for name in names:
+        if name.startswith("log_s") and name.endswith(".txt") and name[4:-4].isidentifier():
+            try:
+                snapshot(scratch, f"selection/out/{name}", dest)
+            except (UnsafePathError, OSError):
+                continue
 
 
 def preflight(image: str, work: Path) -> dict:
@@ -886,16 +944,18 @@ def complete_results(results: Path, expected: dict[str, int]) -> None:
         return
     if "verdicts.json" not in bad:
         try:
+            # read without following a link and only from a regular file (scan.read_regular)
+            raw = scan.read_regular(results / "verdicts.json")
             scan.scan_file(results / "verdicts.json")
         except (OSError, scan.ScanError):
             return  # left as written: the final scan refuses it
     for name in bad:
         if name in STUBS:
-            (results / name).write_text(json.dumps(STUBS[name]), encoding="utf-8")
+            create_new(results / name, json.dumps(STUBS[name]))
     if "verdicts.json" in bad:
         doc = {"verdicts": {}, "comparator_errors": {}}
     else:
-        doc = json.loads((results / "verdicts.json").read_text(encoding="utf-8"))
+        doc = json.loads(raw.decode("utf-8"))
     affected = {claim for name in bad for claim in DEPENDS[name]}
     for claim in ("C1", "C2", "C3"):
         if claim in affected or claim not in doc["verdicts"]:
@@ -908,7 +968,16 @@ def complete_results(results: Path, expected: dict[str, int]) -> None:
                 "integrity_total": 0,
             }
     doc["comparator_errors"]["partial"] = "+".join(bad)
-    (results / "verdicts.json").write_text(json.dumps(doc), encoding="utf-8")
+    tmp = results.parent / "verdicts.json.new"
+    create_new(tmp, json.dumps(doc))
+    os.replace(tmp, results / "verdicts.json")
+
+
+def create_new(path: Path, text: str) -> None:
+    """Write ``text`` to ``path``, which must not exist (no link is followed)."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | NOFOLLOW, 0o644)
+    with os.fdopen(fd, "wb") as out:
+        out.write(text.encode("utf-8"))
 
 
 # ---------------------------------------------------------------- finish
@@ -923,7 +992,7 @@ def finish(
     refute_commit: str,
     workflow_blob: str,
     gpg_version: str,
-) -> None:
+) -> int:
     disk_sample(work)
     p = pins(bundle)
     fetch_rec, run_rec = load(work, "fetch.json", {}), load(work, "run.json", {})
@@ -1002,10 +1071,14 @@ def finish(
         "disk_peak": max(0, int(disk["max"]) - int(disk["first"])),
     }
     results = work / "results"
-    (results / "provenance.json").write_text(
-        json.dumps(provenance, sort_keys=True, indent=1), encoding="utf-8"
-    )
-    (results / "status.json").write_text(json.dumps({"lines": status_lines[:40]}), encoding="utf-8")
+    # the two host-owned files are created, never overwritten: if the comparator wrote either,
+    # that output is unexpected, so no package is built (exit 3, the step fails)
+    try:
+        create_new(results / "provenance.json", json.dumps(provenance, sort_keys=True, indent=1))
+        create_new(results / "status.json", json.dumps({"lines": status_lines[:40]}))
+    except OSError:
+        return 3
+    return 0
 
 
 # ---------------------------------------------------------------- synthetic cases only
@@ -1045,8 +1118,14 @@ def taint(case: str, work: Path) -> int:
     exits 0 only when the fixture is in place, so the workflow writes ``taint-done`` before the
     scan; the scan then refuses with its own code and fails the job, so no package is built."""
     results = work / "results"
+    if halted(work):
+        return 2  # nothing is read after a container that was not seen stopped
     if case == "syn-raw":
-        shutil.copyfile(work / "scratch" / "check" / "probe_out.txt", results / "probe_out.txt")
+        # the host's copy taken when the command exited, never the scratch
+        create_new(
+            results / "probe_out.txt",
+            (work / "regen" / "check" / "probe_out.txt").read_text(encoding="utf-8"),
+        )
     elif case == "syn-row":
         c2 = json.loads((results / "c2.json").read_text(encoding="utf-8"))
         c2["items"][0]["row"] = GAIA_LIKE_ROW
@@ -1079,8 +1158,7 @@ def main(argv: list[str]) -> int:
         elif step == "finish":
             if load(work, "halted.json", {}).get("step") == "compare":
                 return 3  # the comparator was not seen stopped: no package (lock-spec, section 7)
-            finish(case, bundle, work, image, *argv[4:8])
-            return 0
+            return finish(case, bundle, work, image, *argv[4:8])
         else:
             return 2
     except Exception:  # noqa: BLE001 - a host failure is recorded by what is missing, never raised

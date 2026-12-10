@@ -14,7 +14,9 @@ reason (``REASON_CODES``), which the workflow writes to the log as ``scan-refuse
 from __future__ import annotations
 
 import json
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -260,13 +262,28 @@ def check(node, value, where="$"):
         raise ScanError("bad_schema")
 
 
+def read_regular(path: Path) -> bytes:
+    """The bytes of ``path``, opened without following a link and without blocking (a pipe or
+    a device is never read): anything but a regular file is ``not_a_file``."""
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    try:
+        fd = os.open(path, flags | getattr(os, "O_BINARY", 0))
+    except OSError:
+        raise ScanError("not_a_file") from None
+    with os.fdopen(fd, "rb") as f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            raise ScanError("not_a_file")
+        data = f.read(MAX_FILE + 1)
+    if len(data) > MAX_FILE:
+        raise ScanError("too_large")
+    return data
+
+
 def scan_file(path: Path) -> None:
     name = path.name
     if name not in SCHEMAS:
         raise ScanError("unknown_file")
-    data = path.read_bytes()
-    if len(data) > MAX_FILE:
-        raise ScanError("too_large")
+    data = read_regular(path)
     try:
         value = json.loads(
             data.decode("utf-8"),

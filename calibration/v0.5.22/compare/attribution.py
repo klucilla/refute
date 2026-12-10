@@ -3,6 +3,11 @@
 An error counts against the artifact only if its traceback ends in a file of the pinned tree
 and it is not the sandbox's: a network error, or a missing system tool the author does not
 list. Anything else is Refute's side (``INCONCLUSIVE``). Only fixed tokens leave this module.
+
+A command that timed out, or whose exit the host could not record, is Refute's side before any
+log is read: its traceback, if any, is never parsed. A full disk (``ENOSPC``) is the sandbox's.
+The search's per-step log is read from the copy the host took when the search exited
+(``meta/search_logs``), never from the scratch.
 """
 
 from __future__ import annotations
@@ -36,6 +41,7 @@ BUILTIN_EXC = {
     if isinstance(getattr(builtins, n), type) and issubclass(getattr(builtins, n), BaseException)
 }
 TOOL_MISSING = re.compile(r"(command not found|No such file or directory: '(bash|nice|shasum)')")
+NO_SPACE = re.compile(r"No space left on device|\[Errno 28\]")
 
 
 def exception_token(name: str) -> str:
@@ -49,6 +55,8 @@ def classify_traceback(text: str, scratch_root: str, pinned: set[str]) -> dict:
     lines = text.splitlines()
     if TOOL_MISSING.search(text):
         return {"attribution": "sandbox", "exception": "tool_missing"}
+    if NO_SPACE.search(text):
+        return {"attribution": "sandbox", "exception": "OSError"}
     frames = [m.group(1) for line in lines if (m := FRAME.match(line))]
     final = None
     for line in reversed(lines):
@@ -75,16 +83,21 @@ def classify_command(
     """``cmd`` is one record of commands.json; stdout and stderr files live in ``meta``."""
     if cmd.get("skipped"):
         return {"attribution": "not_run", "exception": "none"}
-    if cmd.get("exit_code") == 0:
+    code = cmd.get("exit_code")
+    if code == 0:
         return {"attribution": "none", "exception": "none"}
+    if cmd.get("timed_out") or not isinstance(code, int) or isinstance(code, bool) or code < 0:
+        # a timeout (the host's limit) or an exit the host could not record: Refute's side,
+        # decided before any log is read
+        return {"attribution": "unknown", "exception": "none"}
     try:
         err = read_text(meta / cmd["stderr_file"])
         if cmd.get("cwd") == "selection" and cmd.get("label") == "bash run_all.sh":
             out = read_text(meta / cmd["stdout_file"])
             m = SEARCH_ERROR.search(out)
             if m:
-                # read without following a link the author's code may have left in the scratch
-                err = read_text(under(scratch, f"selection/out/log_{m.group(1)}.txt"))
+                # the host's copy of the log, taken when the search exited
+                err = read_text(under(meta, f"search_logs/selection/out/log_{m.group(1)}.txt"))
     except InputError:
         return {"attribution": "unknown", "exception": "none"}
     return classify_traceback(err, scratch_root, pinned)

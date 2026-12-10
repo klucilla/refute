@@ -5,7 +5,8 @@ summaries are paths of E written by the search command, so they are read from th
 taken when that command exited (``regen``, as in C2), never from the scratch. A file that is
 absent, unreadable or lacks a key after the search command exited 0 makes the units it holds
 completed failed units (lock-spec, section 5). After a non-zero exit, those units are not
-completed and the attribution decides.
+completed and the attribution decides. Only a summary the host recorded ``regular`` at the search
+command's exit is read; any other state is never read from ``regen``.
 """
 
 from __future__ import annotations
@@ -27,7 +28,9 @@ EXPECTED = {
 BODY_KEYS = {"bodies_4": "4", "bodies_5": "5", "bodies_6": "6", "bodies_7": "7"}
 
 
-def _read(regen: Path, rel: str):
+def _read(regen: Path, rel: str, state):
+    if state != "regular":
+        return None, state if isinstance(state, str) and state else "absent"
     try:
         return read_json(under(regen, rel)), None
     except InputError as exc:
@@ -35,8 +38,9 @@ def _read(regen: Path, rel: str):
 
 
 def run(regen: Path, search_exit_code, search_skipped: bool, outputs: dict | None = None) -> dict:
-    """``outputs``: the host's states of the search command's paths. A summary whose state is
-    a Refute-side failure (``HOST_FAILURES``) leaves the units it holds ``not_run``."""
+    """``outputs``: the host's states of the search command's paths. A summary is read only
+    when its state is ``regular``; a Refute-side failure (``HOST_FAILURES``) leaves the units it
+    holds ``not_run``."""
     units = []
     if search_skipped:
         return {"claim": "C3", "units": [{"unit": u, "status": "not_run"} for u in EXPECTED]}
@@ -45,8 +49,9 @@ def run(regen: Path, search_exit_code, search_skipped: bool, outputs: dict | Non
         for rel in (S9, S4)
         if (outputs or {}).get(rel) in HOST_FAILURES
     }
-    s9, e9 = _read(regen, S9)
-    s4, e4 = _read(regen, S4)
+    states = outputs or {}
+    s9, e9 = _read(regen, S9, states.get(S9))
+    s4, e4 = _read(regen, S4, states.get(S4))
     by_bodies, e_b = None, e4
     if s4 is not None:
         try:

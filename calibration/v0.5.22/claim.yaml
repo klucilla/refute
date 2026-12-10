@@ -163,6 +163,10 @@ attachments:
   role: synthetic-case
 - path: workflow/replicate.yml
   role: workflow
+- path: workflow/ruleset-branches.json
+  role: workflow
+- path: workflow/ruleset-tags.json
+  role: workflow
 test_plan:
   workflow: workflow/replicate.yml
   pins: pins.json
