@@ -227,9 +227,16 @@ A `FAIL` of any is a stop: no run.
   attachment; no run-time component runs), `tests/test_replicate_pack.py` (a lock and verify round
   trip through the registered entry point, and on a copy of this bundle) and one entry point in
   `pyproject.toml`. `uv.lock` stays byte-identical and `uv lock --locked --offline` passes (checked in
-  block IE on a scratch clone). The maintainer approves the diff, with Codex's review of it, before
-  the first `src/` commit; S then applies it verbatim (`git diff --name-only S^ S` is exactly those
-  three files and `git diff S^ S` equals the diff), and `uv sync --locked --offline` registers it.
+  block IE on a scratch clone). In block IE, a clone at `34d8e9bb` with the diff applied and its own
+  environment (`uv sync --frozen --offline`, every locked package but `filelock`, whose 4.3.2 wheel
+  was not in the cache and which no test imports) ran the pack's tests with those of discovery, the
+  experimental-import guard, the v0.5.22 and v0.5.24 bundles and the lock format: JUnit, 282 tests,
+  279 passed, 3 skipped (a FIFO and two symbolic links, unavailable on Windows), 0 failed;
+  `tests/test_replicate_pack.py` 36 of 36. The maintainer approves the diff, with Codex's review of
+  it, before the first `src/` commit; S then applies it verbatim (`git diff --name-only S^ S` is
+  exactly those three files and `git diff S^ S` equals the diff), and `uv sync --locked` registers it
+  in the project's environment (installing `filelock` 4.3.2 there, the release OPEN-V0524, item 3,
+  approved; nothing else changes).
 - **Run log** `docs/validation/v0.5.24/run-log.jsonl`, append-only: each before-entry (question,
   command, the SHA-256 of every bundle file, each input file's SHA-256 and size and a repository's
   `HEAD` commit, reservations, machine time) and each check's
