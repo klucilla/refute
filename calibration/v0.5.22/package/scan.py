@@ -128,7 +128,12 @@ PROVENANCE = O(
         "probes": O({"author": INT, "comparator": INT}),
         "preflight": O({"bash": BOOL, "nice": BOOL, "shasum": BOOL, "python": BOOL}),
         "containment": O(
-            {"bundle_unchanged": BOOL, "reference_unchanged": BOOL, "results_clean": BOOL}
+            {
+                "bundle_unchanged": BOOL,
+                "reference_unchanged": BOOL,
+                "results_clean": BOOL,
+                "containers_stopped": BOOL,
+            }
         ),
         "commands": L(CMD, 20),
         "c4_runs": INT,
@@ -166,7 +171,8 @@ SCHEMAS = {
     ),
     "verdicts.json": O(
         {
-            "verdicts": M(r"C[1-3]", VERDICT, 3),
+            # all three claims, always: an empty or partial map is refused
+            "verdicts": O({"C1": VERDICT, "C2": VERDICT, "C3": VERDICT}),
             "comparator_errors": M(r"[A-Za-z0-9]{1,20}", TOK, 10),
         }
     ),

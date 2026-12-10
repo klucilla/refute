@@ -78,6 +78,9 @@ def run(seeds_file: Path, baselines_file: Path, reference: Path, c4_root: Path) 
         rows.append(
             {"seed": seed, "status": "reported", **s, **{f"in_{k}": v for k, v in flags.items()}}
         )
+    if not any(r["status"] == "reported" for r in rows):
+        # no seed ran (the search failed, the copy was refused, or every run failed)
+        return {"diagnostic": "C4", "status": "not_run", "seeds": []}
     return {
         "diagnostic": "C4",
         "status": "reported",

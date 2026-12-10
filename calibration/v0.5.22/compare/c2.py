@@ -2,8 +2,9 @@
 
 The trusted host deletes every path of the inventory E from the author's scratch before the
 command that writes it, runs each command in its own network-less container, and, when that
-command exits, records the state of each of its paths (``outputs``: ``regular``, ``absent`` or
-``not_regular``) and copies each regular one into the host-owned ``regen`` folder. A path
+command exits, records the state of each of its paths (``outputs``: ``regular``, ``absent``,
+``not_regular``, or a Refute-side ``cleanup_failed``, ``not_started`` or ``halted``) and
+copies each regular one into the host-owned ``regen`` folder. A path
 counts as regenerated only if it was a regular file, reached through real directories, when
 its own command exited; the copy taken then is what is compared with the published file of
 the reference tree, so a later command can neither supply nor change it.
@@ -18,6 +19,7 @@ import csv
 from pathlib import Path
 
 from common import (
+    HOST_FAILURES,
     SPLIT_RE,
     InputError,
     read_csv_rows,
@@ -139,6 +141,13 @@ def run(inventory: Path, volatile: Path, commands: list, regen: Path, reference:
         item["regenerated"] = present
         if item["skipped"]:
             item["status"] = "not_run"
+            if state in HOST_FAILURES:
+                item["error_class"] = state
+        elif state in HOST_FAILURES:
+            # Refute's side: the stale file could not be removed, or the container was not
+            # seen to start or stop; the path is not an evaluated unit (INCONCLUSIVE)
+            item["status"] = "not_run"
+            item["error_class"] = state
         elif not present:
             # rule 4: absent after its command; a failed unit only if that command exited 0
             item["status"] = "absent" if cmd.get("exit_code") == 0 else "absent_after_error"

@@ -29,6 +29,7 @@ import csv
 import hashlib
 import json
 import os
+import secrets
 import shutil
 import stat
 import subprocess
@@ -36,6 +37,7 @@ import sys
 import tarfile
 import urllib.request
 from pathlib import Path, PurePosixPath
+from typing import NamedTuple
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -111,13 +113,13 @@ def tree_files(root: Path) -> list[str]:
 
 
 def regular_tree(root: Path) -> bool:
-    """True when ``root`` is a real directory whose every entry (``.git`` aside) is a real
-    directory or a regular file: no link, no device, no pipe, no socket."""
+    """True when ``root`` is a real directory whose every entry, at any depth and ``.git``
+    included, is a real directory or a regular file: no link, no device, no pipe, no socket.
+    It checks exactly the set of paths that ``shutil.copytree`` then copies."""
     try:
         if not stat.S_ISDIR(os.lstat(root).st_mode):
             return False
         for dirpath, dirnames, filenames in os.walk(root):
-            dirnames[:] = [d for d in dirnames if d != ".git"]
             for name in dirnames:
                 if not stat.S_ISDIR(os.lstat(Path(dirpath) / name).st_mode):
                     return False
@@ -261,6 +263,9 @@ def fetch(case: str, bundle: Path, work: Path) -> None:
             head = git("rev-parse", "HEAD", cwd=src)
             record["author_commit"] = head
             record["author_commit_ok"] = head == p["author_commit"]
+            if not record["author_commit_ok"]:
+                # another commit is never executed: the fetch fails, nothing of the author runs
+                raise ValueError("head")
             # Zenodo and archive v1 are reported apart from the claims: a failure here never
             # stops the fetch, and an unverified file is never used (lock-spec, section 2)
             try:
@@ -277,6 +282,8 @@ def fetch(case: str, bundle: Path, work: Path) -> None:
                 if ln.strip()
             )
             record["author_commit_ok"] = ok
+            if not ok:
+                raise ValueError("head")
         if not regular_tree(src):
             raise ValueError("not_regular")  # a link or a special file in the pinned tree
         reference, scratch = work / "reference", work / "scratch"
@@ -360,6 +367,50 @@ def archive_identity(p: dict, src: Path, zen: Path) -> dict:
 # ---------------------------------------------------------------- docker
 
 
+class Ran(NamedTuple):
+    """One container: its exit code (-1 on a timeout), whether it was created and started
+    (``started``), and whether the host saw it stopped before going on (``stopped``)."""
+
+    code: int
+    started: bool
+    stopped: bool
+
+
+def _docker_quiet(args: list[str], timeout: int) -> subprocess.CompletedProcess | None:
+    try:
+        return subprocess.run(
+            ["docker", *args], capture_output=True, text=True, timeout=timeout, check=False
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def container_state(name: str) -> tuple[bool, bool, int | None]:
+    """``(exists_or_unknown, running_or_unknown, exit_code)`` of a named container. Anything the
+    host cannot establish is reported as the unsafe answer (it exists and may be running)."""
+    got = _docker_quiet(
+        [
+            "inspect",
+            "--format",
+            "{{.State.Running}}|{{.State.StartedAt}}|{{.State.ExitCode}}",
+            name,
+        ],
+        60,
+    )
+    if got is not None and got.returncode == 0:
+        running, started_at, code = (got.stdout.strip().split("|") + ["", "", ""])[:3]
+        started = bool(started_at) and not started_at.startswith("0001-01-01")
+        try:
+            exit_code = int(code)
+        except ValueError:
+            exit_code = None
+        return True, running != "false", exit_code if started else None
+    listed = _docker_quiet(["ps", "-a", "-q", "--filter", f"name=^/{name}$"], 60)
+    if listed is not None and listed.returncode == 0 and not listed.stdout.strip():
+        return False, False, None  # never created
+    return True, True, None
+
+
 def docker(
     image: str,
     mounts: list[tuple[Path, str, str]],
@@ -370,11 +421,17 @@ def docker(
     timeout: int = COMMAND_TIMEOUT,
     stdout=None,
     stderr=None,
-) -> int:
+) -> Ran:
+    """Run one named container and return only after the host has seen it stop (lock-spec,
+    section 7, "Containers"). On a timeout the client is killed, then the container itself
+    (``docker kill``, ``docker wait``); ``stopped`` is true only when ``docker inspect`` then
+    shows it not running, or shows that it was never created. The container is removed after."""
+    name = f"refute-v0522-{os.getpid()}-{secrets.token_hex(8)}"
     cmd = [
         "docker",
         "run",
-        "--rm",
+        "--name",
+        name,
         "--pull",
         "never",
         "--user",
@@ -399,20 +456,48 @@ def docker(
     for host, target, mode in mounts:
         cmd += ["-v", f"{host}:{target}:{mode}"]
     cmd += [image, *argv]
+    timed_out, client_code = False, -1
     try:
-        return subprocess.run(
+        client_code = subprocess.run(
             cmd,
             stdout=stdout or subprocess.DEVNULL,
             stderr=stderr or subprocess.DEVNULL,
             timeout=timeout,
         ).returncode
     except subprocess.TimeoutExpired:
-        return -1
+        timed_out = True
+        _docker_quiet(["kill", name], 60)
+        _docker_quiet(["wait", name], 120)
+    except OSError:
+        pass
+    exists, running, exit_code = container_state(name)
+    if exists and not running:
+        _docker_quiet(["rm", "-f", name], 120)
+    started = exists and (exit_code is not None or running)
+    if timed_out:
+        code = -1
+    elif exit_code is not None:
+        code = exit_code
+    else:
+        code = client_code
+    return Ran(code=code, started=started, stopped=not running)
 
 
-def probe(image: str) -> int:
+def halted(work: Path) -> bool:
+    """True once any container was not seen stopped: no later step touches the scratch."""
+    return (work / "meta" / "halted.json").is_file()
+
+
+def halt(work: Path, step: str) -> None:
+    save(work, "halted.json", {"step": step})
+
+
+def probe(image: str, work: Path) -> int:
     """1 when the network probe fails inside a network-less container, as it must."""
-    return int(docker(image, [], ["python3", "-I", "-c", PROBE], "/", timeout=60) == 7)
+    ran = docker(image, [], ["python3", "-I", "-c", PROBE], "/", timeout=60)
+    if not ran.stopped:
+        halt(work, "probe")
+    return int(ran.started and ran.stopped and ran.code == 7)
 
 
 def image_bytes(image: str) -> int:
@@ -450,8 +535,11 @@ def install(case: str, bundle: Path, work: Path, image: str) -> None:
         "wheel_bytes": 0,
         "image_bytes": image_bytes(image),
     }
+    if halted(work):
+        save(work, "install.json", record)
+        return
     mounts = [(req, "/req.txt", "ro"), (wh, "/wh", "rw")]
-    code = docker(
+    ran = docker(
         image,
         mounts,
         [
@@ -471,16 +559,18 @@ def install(case: str, bundle: Path, work: Path, image: str) -> None:
         "/",
         network=True,
     )
+    if not ran.stopped:
+        halt(work, "install")
     files = [p for p in wh.iterdir() if p.is_file() and not p.is_symlink()]
     record["wheel_bytes"] = sum(p.stat().st_size for p in files)
-    if code != 0:
+    if ran.code != 0 or not ran.stopped:
         record["attribution"] = "sandbox"  # the download, with the network: never the author's
         save(work, "install.json", record)
         disk_sample(work)
         return
     record["wheels"] = sorted(sha256_file(p) for p in files)
     mounts = [(req, "/req.txt", "ro"), (wh, "/wh", "ro"), (env, "/env", "rw")]
-    code = docker(
+    ran = docker(
         image,
         mounts,
         [
@@ -492,7 +582,9 @@ def install(case: str, bundle: Path, work: Path, image: str) -> None:
         ],
         "/",
     )
-    if code == 0:
+    if not ran.stopped:
+        halt(work, "install")
+    if ran.code == 0 and ran.stopped:
         record["status"] = "installed"
         record["wheels_verified"] = total
     else:
@@ -522,12 +614,13 @@ def stdout_rel(c: dict) -> str:
 
 def run(case: str, bundle: Path, work: Path, image: str) -> None:
     cmds, inv = commands_config(case, bundle)
-    scratch, meta, regen = work / "scratch", work / "meta", work / "regen"
+    regen = work / "regen"
     regen.mkdir(parents=True, exist_ok=True)
     installed = load(work, "install.json", {}).get("status") == "installed"
     fetched = load(work, "fetch.json", {}).get("fetched", False)
-    record = {"probes": {"author": probe(image)}, "preflight": preflight(image), "commands": []}
-    go = installed and fetched and record["probes"]["author"] == 1
+    record = {"probes": {"author": probe(image, work)}, "preflight": preflight(image, work)}
+    record["commands"] = []
+    go = installed and fetched and record["probes"]["author"] == 1 and not halted(work)
     for c in cmds:
         i = int(c["index"])
         rec = {
@@ -539,52 +632,75 @@ def run(case: str, bundle: Path, work: Path, image: str) -> None:
             "outputs": {},
         }
         if go:
-            for rel in inv.get(i, []):
-                try:
-                    remove_leaf(scratch, rel)
-                except (UnsafePathError, OSError):
-                    pass  # left in place: the copy after the command records it as not regular
-            argv = [a.replace("{py}", "/env/bin/python") for a in c["argv"]]
-            out, err = meta / f"cmd_{i}.out", meta / f"cmd_{i}.err"
-            rec["stdout_file"], rec["stderr_file"] = out.name, err.name
-            workdir = "/work" if c["cwd"] == "." else f"/work/{c['cwd']}"
-            with open(out, "wb") as so, open(err, "wb") as se:
-                rec["exit_code"] = docker(
-                    image,
-                    [(scratch, "/work", "rw"), (work / "env", "/env", "ro")],
-                    argv,
-                    workdir,
-                    env={
-                        "PY": "/env/bin/python",
-                        "PYTHONDONTWRITEBYTECODE": "1",
-                        "MPLBACKEND": "Agg",
-                    },
-                    stdout=so,
-                    stderr=se,
-                )
-            if c.get("stdout"):
-                # reproduce.py writes this file from the command's standard output; the host
-                # writes it after the command exits, so no placeholder exists while it runs
-                try:
-                    install_file(scratch, stdout_rel(c), out)
-                except (UnsafePathError, OSError):
-                    pass
-            for rel in inv.get(i, []):
-                try:
-                    rec["outputs"][rel] = snapshot(scratch, rel, regen)
-                except (UnsafePathError, OSError):
-                    rec["outputs"][rel] = "not_regular"
+            run_one(c, i, inv.get(i, []), rec, work, image)
+            if halted(work):
+                go = False  # a container not seen stopped: nothing more touches the scratch
         record["commands"].append(rec)
     save(work, "run.json", record)
     disk_sample(work)
 
 
-def preflight(image: str) -> dict:
+def run_one(c: dict, i: int, paths: list[str], rec: dict, work: Path, image: str) -> None:
+    """One author command (lock-spec, section 4, rule 3). Each path of E it owns is deleted
+    first; a deletion that fails makes that path ``cleanup_failed`` (Refute's side) and it is
+    never copied. Standard output is installed, and the paths are copied, only when the
+    container was started and has been seen stopped; a container that never started leaves
+    its paths ``not_started`` and the command ``skipped`` with ``not_started``."""
+    scratch, meta, regen = work / "scratch", work / "meta", work / "regen"
+    cleanup_failed = set()
+    for rel in paths:
+        try:
+            remove_leaf(scratch, rel)
+        except (UnsafePathError, OSError):
+            cleanup_failed.add(rel)
+    argv = [a.replace("{py}", "/env/bin/python") for a in c["argv"]]
+    out, err = meta / f"cmd_{i}.out", meta / f"cmd_{i}.err"
+    rec["stdout_file"], rec["stderr_file"] = out.name, err.name
+    workdir = "/work" if c["cwd"] == "." else f"/work/{c['cwd']}"
+    with open(out, "wb") as so, open(err, "wb") as se:
+        ran = docker(
+            image,
+            [(scratch, "/work", "rw"), (work / "env", "/env", "ro")],
+            argv,
+            workdir,
+            env={"PY": "/env/bin/python", "PYTHONDONTWRITEBYTECODE": "1", "MPLBACKEND": "Agg"},
+            stdout=so,
+            stderr=se,
+        )
+    if not ran.stopped:
+        halt(work, f"command_{i}")
+        rec["exit_code"] = None
+        rec["outputs"] = {rel: "halted" for rel in paths}
+        return
+    if not ran.started:
+        rec["skipped"], rec["not_started"] = True, True
+        rec["outputs"] = {rel: "not_started" for rel in paths}
+        return
+    rec["exit_code"] = ran.code
+    if c.get("stdout") and stdout_rel(c) not in cleanup_failed:
+        # reproduce.py writes this file from the command's standard output; the host writes
+        # it after the command exits, so no placeholder exists while it runs
+        try:
+            install_file(scratch, stdout_rel(c), out)
+        except (UnsafePathError, OSError):
+            cleanup_failed.add(stdout_rel(c))
+    for rel in paths:
+        if rel in cleanup_failed:
+            rec["outputs"][rel] = "cleanup_failed"
+            continue
+        try:
+            rec["outputs"][rel] = snapshot(scratch, rel, regen)
+        except (UnsafePathError, OSError):
+            rec["outputs"][rel] = "not_regular"
+
+
+def preflight(image: str, work: Path) -> dict:
     out = {}
     for tool in (*PREFLIGHT_TOOLS, "python3"):
-        out["python" if tool == "python3" else tool] = (
-            docker(image, [], ["sh", "-c", f"command -v {tool}"], "/", timeout=60) == 0
-        )
+        ran = docker(image, [], ["sh", "-c", f"command -v {tool}"], "/", timeout=60)
+        if not ran.stopped:
+            halt(work, "preflight")
+        out["python" if tool == "python3" else tool] = ran.started and ran.code == 0
     return out
 
 
@@ -599,23 +715,31 @@ def c4(case: str, bundle: Path, work: Path, image: str) -> None:
     runs, refused = 0, False
     root = work / "c4"
     root.mkdir(parents=True, exist_ok=True)
-    if search and not search["skipped"] and search["exit_code"] == 0:
+    if search and not search["skipped"] and search["exit_code"] == 0 and not halted(work):
         import c4_patch
 
         source = work / "scratch" / "selection"
-        # the copy is taken only from a tree of real directories and regular files
+        base = work / "reference" / "selection"
+        # every container has been seen stopped (``halted`` is false), so nothing writes the
+        # scratch now; the copy is taken only from a tree of real directories and regular files,
+        # ``.git`` included, the same set of paths that copytree copies, and it is checked again
         refused = not regular_tree(source)
         for seed in [] if refused else seeds:
             sel = root / str(seed) / "selection"
-            shutil.copytree(source, sel)
+            shutil.copytree(source, sel, symlinks=True)
+            if not regular_tree(sel):
+                refused = True
+                break
             try:
-                c4_patch.apply(sel, int(seed))
+                # the pinned scripts of the reference tree are the patch base (lock-spec, section 9)
+                c4_patch.apply(sel, int(seed), base)
                 for name in ("s6_summary.json", "s7_summary.json"):
                     remove_leaf(sel, f"out/{name}")
             except (ValueError, OSError, UnsafePathError):
                 continue
+            ran_all = True
             for script in ("s6_inject.py", "s7_tyc_field.py"):
-                docker(
+                ran = docker(
                     image,
                     [(sel, "/work/selection", "rw"), (work / "env", "/env", "ro")],
                     ["/env/bin/python", script],
@@ -623,7 +747,13 @@ def c4(case: str, bundle: Path, work: Path, image: str) -> None:
                     env={"PYTHONDONTWRITEBYTECODE": "1", "MPLBACKEND": "Agg"},
                     timeout=C4_TIMEOUT,
                 )
-            runs += 1
+                ran_all = ran_all and ran.started and ran.stopped
+                if not ran.stopped:
+                    halt(work, "c4")
+                    break
+            if halted(work):
+                break
+            runs += int(ran_all)
     save(work, "c4.json", {"c4_runs": runs, "c4_refused": refused})
     disk_sample(work)
 
@@ -682,6 +812,7 @@ def compare(case: str, bundle: Path, work: Path, image: str, lock_sha256: str) -
         "bundle_unchanged": bundle_check.check(bundle, lock_sha256) is None,
         "reference_unchanged": bool(ref_sums) and ref_now == ref_sums,
         "results_clean": not any(results.iterdir()),
+        "containers_stopped": not halted(work),
     }
     fetch_rec, run_rec = load(work, "fetch.json", {}), load(work, "run.json", {"commands": []})
     host = {
@@ -690,7 +821,7 @@ def compare(case: str, bundle: Path, work: Path, image: str, lock_sha256: str) -
         "install": load(work, "install.json", {}),
     }
     save(work, "host.json", host)
-    comparator_probe = probe(image)
+    comparator_probe = probe(image, work) if containment["containers_stopped"] else 0
     if all(containment.values()) and comparator_probe == 1:
         cfg = "/bundle" if case == "real" else f"/bundle/synthetic/{SYNTHETIC[case]}"
         mounts = [
@@ -702,7 +833,7 @@ def compare(case: str, bundle: Path, work: Path, image: str, lock_sha256: str) -
             (work / "c4", "/c4", "ro"),
             (results, "/results", "rw"),
         ]
-        docker(
+        ran = docker(
             image,
             mounts,
             [
@@ -730,26 +861,34 @@ def compare(case: str, bundle: Path, work: Path, image: str, lock_sha256: str) -
             "/",
             timeout=60 * 60,
         )
+        if not ran.stopped:
+            # the comparator's container may still write the results: nothing is packaged
+            halt(work, "compare")
+            containment["containers_stopped"] = False
+            save(work, "compare.json", {"containment": containment, "comparator_probe": 0})
+            return
     complete_results(results, expected_units(config_dir(case, bundle)))
     save(work, "compare.json", {"containment": containment, "comparator_probe": comparator_probe})
     disk_sample(work)
 
 
 def complete_results(results: Path, expected: dict[str, int]) -> None:
-    """Partial output (lock-spec, section 7). A missing or invalid comparator file is replaced
+    """Partial output (lock-spec, section 7). A comparator file that is **missing** is replaced
     by a fixed stub, and only the claims that file is evidence for (``DEPENDS``) become
     INCONCLUSIVE, with their frozen expected coverage; the other claims keep their verdicts.
-    A file the comparator should not have written is left in place, so the scan fails the job."""
+    A file that is present is never replaced: if it breaks its schema, the final scan refuses
+    it and fails the job, so a schema violation is never hidden behind a stub. A file the
+    comparator should not have written is left in place for the same reason."""
     import scan
 
-    bad = []
-    for name in EXPECTED_RESULTS:
-        try:
-            scan.scan_file(results / name)
-        except (OSError, scan.ScanError):
-            bad.append(name)
+    bad = [name for name in EXPECTED_RESULTS if not os.path.lexists(results / name)]
     if not bad:
         return
+    if "verdicts.json" not in bad:
+        try:
+            scan.scan_file(results / "verdicts.json")
+        except (OSError, scan.ScanError):
+            return  # left as written: the final scan refuses it
     for name in bad:
         if name in STUBS:
             (results / name).write_text(json.dumps(STUBS[name]), encoding="utf-8")
@@ -828,7 +967,12 @@ def finish(
         },
         "containment": cmp_rec.get(
             "containment",
-            {"bundle_unchanged": False, "reference_unchanged": False, "results_clean": False},
+            {
+                "bundle_unchanged": False,
+                "reference_unchanged": False,
+                "results_clean": False,
+                "containers_stopped": False,
+            },
         ),
         "commands": [
             {"index": c["index"], "skipped": c["skipped"], "exit_code": c["exit_code"]}
@@ -933,6 +1077,8 @@ def main(argv: list[str]) -> int:
         elif step == "compare":
             compare(case, bundle, work, image, argv[4])
         elif step == "finish":
+            if load(work, "halted.json", {}).get("step") == "compare":
+                return 3  # the comparator was not seen stopped: no package (lock-spec, section 7)
             finish(case, bundle, work, image, *argv[4:8])
             return 0
         else:

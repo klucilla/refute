@@ -1,15 +1,17 @@
 """The out-of-band identity check of the run repository (lock-spec, section 7, "Identity").
 
-    python3 -I -B run_identity.py RUN_REPO_CLONE HEAD_SHA WORKFLOW_FILE
+    python3 -I -B run_identity.py RUN_REPO_CLONE HEAD_SHA WORKFLOW_FILE [TAG]
 
 ``RUN_REPO_CLONE`` is a fresh clone of ``klucilla/refute-replications`` made on the maintainer's
-machine (never inside a run), ``HEAD_SHA`` the commit to check (the default branch's head before a
+machine (never inside a run), ``HEAD_SHA`` the commit to check (the dispatch tag's commit before a
 dispatch; a run's ``head_sha`` after it) and ``WORKFLOW_FILE`` the locked bundle's
 ``workflow/replicate.yml``. It passes only if, at ``HEAD_SHA``, the repository's tree holds exactly
 one file, ``.github/workflows/replicate.yml``, whose git blob id is the blob id of the locked file
-with LF line endings. This check, run outside the workflow, is the anchor of the workflow's
-identity; the workflow's own check of its blob is defence in depth only, since it runs inside the
-code being checked.
+with LF line endings, and, when ``TAG`` is given, the clone's tag ``TAG`` points at ``HEAD_SHA``.
+Runs are dispatched only with ``--ref`` set to such a tag (lock-spec, section 7, "Run identity"),
+so the revision checked before the dispatch is the revision the job runs. This check, run outside
+the workflow, is the anchor of the workflow's identity; the workflow's own check of its blob is
+defence in depth only, since it runs inside the code being checked.
 
 It prints one line, ``run-identity: pass <blob>`` or ``run-identity: fail <reason>``, and exits 0
 or 3. It runs ``git`` read-only and nothing else.
@@ -50,11 +52,28 @@ def tree_entries(clone: Path, head: str) -> list[tuple[str, str, str]]:
     return entries
 
 
-def check(clone: Path, head: str, workflow_file: Path) -> tuple[str | None, str]:
+TAG = re.compile(r"v0522-[a-z0-9-]{1,40}\Z")
+
+
+def tag_commit(clone: Path, tag: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(clone), "rev-parse", "--verify", "-q", f"refs/tags/{tag}^{{commit}}"],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    ).stdout.strip()  # empty when the tag is missing
+
+
+def check(
+    clone: Path, head: str, workflow_file: Path, tag: str | None = None
+) -> tuple[str | None, str]:
     want = git_blob_id(Path(workflow_file).read_bytes())
     if not HEX40.match(head):
         return "head", want
     try:
+        if tag is not None and (not TAG.match(tag) or tag_commit(clone, tag) != head):
+            return "tag", want
         entries = tree_entries(clone, head)
     except (OSError, subprocess.SubprocessError, ValueError):
         return "git", want
@@ -67,7 +86,9 @@ def check(clone: Path, head: str, workflow_file: Path) -> tuple[str | None, str]
 
 def main(argv: list[str]) -> int:
     try:
-        reason, blob = check(Path(argv[0]), argv[1], Path(argv[2]))
+        if len(argv) not in (3, 4):
+            raise IndexError
+        reason, blob = check(Path(argv[0]), argv[1], Path(argv[2]), argv[3] if argv[3:] else None)
     except (IndexError, OSError):
         reason, blob = "input", ""
     print(f"run-identity: pass {blob}" if reason is None else f"run-identity: fail {reason}")

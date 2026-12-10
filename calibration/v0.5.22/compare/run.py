@@ -60,6 +60,23 @@ def integrity_of(files: list[str], reference: Path, sums: dict[str, str]) -> dic
     return {"checked": checked, "total": len(files), "pin_failures": failures, "unlisted": unlisted}
 
 
+def c3_inputs(reference: Path) -> list[str]:
+    """The search's inputs, listed from the files of the reference tree (never from
+    ``SHA256SUMS``): every file under ``selection/raw/``, every top-level ``selection/*.py``
+    and ``selection/run_all.sh``."""
+    out = []
+    for dirpath, _dirnames, filenames in os.walk(reference):
+        for name in filenames:
+            rel = (Path(dirpath) / name).relative_to(reference).as_posix()
+            if (
+                rel.startswith(C3_INPUT_PREFIXES)
+                or (rel.startswith("selection/") and rel.count("/") == 1 and rel.endswith(".py"))
+                or rel in SEARCH_SCRIPTS
+            ):
+                out.append(rel)
+    return sorted(out)
+
+
 def expected_units(config: Path) -> dict[str, int]:
     """The frozen expected coverage: the manifest's rows, the inventory's paths, six values."""
     with open(config / "c1_manifest.csv", encoding="utf-8", newline="") as f:
@@ -137,7 +154,13 @@ def main(argv=None) -> int:
         None
         if "C3" in errors
         else guarded(
-            "C3", lambda: c3.run(a.regen, search.get("exit_code"), bool(search.get("skipped")))
+            "C3",
+            lambda: c3.run(
+                a.regen,
+                search.get("exit_code"),
+                bool(search.get("skipped")),
+                search.get("outputs") or {},
+            ),
         )
     )
     r4 = guarded(
@@ -170,17 +193,9 @@ def main(argv=None) -> int:
             "pin_failures": int(not tree_ok),
             "unlisted": 0,
         },
-        "C3": integrity_of(
-            sorted(
-                p
-                for p in sums
-                if p.startswith(C3_INPUT_PREFIXES)
-                or (p.startswith("selection/") and p.count("/") == 1 and p.endswith(".py"))
-                or p in SEARCH_SCRIPTS
-            ),
-            a.reference,
-            sums,
-        ),
+        # C3's inputs are enumerated from the reference tree itself, so a raw file or a script
+        # that SHA256SUMS omits is still counted, as ``unlisted``
+        "C3": integrity_of(c3_inputs(a.reference), a.reference, sums),
     }
     for claim in ("C1", "C3"):
         integrity[claim]["pin_failures"] += int(not tree_ok)

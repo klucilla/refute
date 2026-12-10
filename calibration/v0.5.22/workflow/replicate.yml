@@ -147,7 +147,10 @@ jobs:
             python3 -I -B "$B/package/host.py" taint "$IN_CASE" "$B" "$W"
             python3 -I -B "$B/package/status.py" taint-done | tee -a "$W/status.lines" >&3
           fi
+          # the reason code depends on the results, so only a synthetic case logs it; a real run
+          # logs the bare word (amendment 1: a public failure, no content-dependent detail)
           RC=0; python3 -I -B "$B/package/scan.py" "$W/results" || RC=$?
+          if [ "$RC" != 0 ] && [ "$IN_CASE" = real ]; then python3 -I -B "$B/package/status.py" scan-refused >&3; exit 3; fi
           if [ "$RC" != 0 ]; then python3 -I -B "$B/package/status.py" scan-refused "$RC" >&3; exit 3; fi
           python3 -I -B "$B/package/status.py" scan-step-done | tee -a "$W/status.lines" >&3
           python3 -I -B "$B/package/pack.py" build "$W/results" "$W/out"

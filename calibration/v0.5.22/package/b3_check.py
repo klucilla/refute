@@ -13,8 +13,9 @@ of the lock commit and ``WORKFLOW_FILE`` the bundle's ``workflow/replicate.yml``
 (LF line endings) the run repository's workflow must have. The check passes only if:
 
 1. the identity is the locked one: ``run_identity.py`` found the locked blob as the only file of the
-   run repository at ``run_repo_head``, and every case ran exactly once, by ``workflow_dispatch``,
-   from ``.github/workflows/replicate.yml`` at that commit, with the locked Refute commit;
+   run repository at ``run_repo_head``, the tag ``v0522-b2`` (``dispatch_tag``) points there, and
+   every case ran exactly once, by ``workflow_dispatch`` on that tag (``head_branch``), from
+   ``.github/workflows/replicate.yml`` at that commit, with the locked Refute commit;
 2. every run's job has the expected steps in order (``expected["steps"]``; the runner's own steps
    such as "Set up job" are ignored), with a non-empty real log and a list of summary lines;
 3. each fail-closed case failed at its own step (``fail_step``): every step before it succeeded, it
@@ -46,6 +47,9 @@ from pathlib import Path
 ARTIFACT = "sealed"
 WORKFLOW_PATH = ".github/workflows/replicate.yml"
 EVENT = "workflow_dispatch"
+# the tag the synthetic runs of stop (b2) are dispatched on (``--ref``); run_identity.py checks
+# that it points at ``run_repo_head`` before the first dispatch and after the last run
+DISPATCH_TAG = "v0522-b2"
 HEX40 = re.compile(r"[0-9a-f]{40}\Z")
 
 
@@ -75,6 +79,8 @@ def check(runs: dict, expected: dict, lock_commit: str, workflow_blob: str) -> s
         return "pins"
     if not (isinstance(head, str) and HEX40.match(head)):
         return "identity"
+    if runs.get("dispatch_tag") != DISPATCH_TAG:
+        return "identity"
     names = list(expected["steps"])
     by_case: dict[str, dict] = {}
     for run in runs.get("runs", []):
@@ -90,6 +96,7 @@ def check(runs: dict, expected: dict, lock_commit: str, workflow_blob: str) -> s
             return f"run_pins:{case}"
         if (
             run.get("head_sha") != head
+            or run.get("head_branch") != DISPATCH_TAG
             or run.get("workflow_path") != WORKFLOW_PATH
             or run.get("event") != EVENT
         ):

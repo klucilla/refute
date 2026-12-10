@@ -500,7 +500,7 @@ def _valid_results(folder: Path):
         "integrity.json": {"C1": {"checked": 1, "total": 2, "pin_failures": 0, "unlisted": 1}},
         "verdicts.json": {
             "verdicts": {
-                "C1": {
+                claim: {
                     "verdict": "REPRODUCED",
                     "expected": 1,
                     "completed": 1,
@@ -508,6 +508,7 @@ def _valid_results(folder: Path):
                     "integrity_checked": 1,
                     "integrity_total": 1,
                 }
+                for claim in ("C1", "C2", "C3")
             },
             "comparator_errors": {},
         },
@@ -531,6 +532,7 @@ def _valid_results(folder: Path):
                 "bundle_unchanged": True,
                 "reference_unchanged": True,
                 "results_clean": True,
+                "containers_stopped": True,
             },
             "commands": [{"index": 0, "skipped": False, "exit_code": 0}],
             "c4_runs": 0,
@@ -570,6 +572,9 @@ def test_scan_accepts_the_closed_schema(mods, tmp_path):
         lambda f: f["verdicts.json"]["verdicts"]["C1"].update(verdict="TRUE"),
         # a location list with a float hiding a value
         lambda f: f["c2.json"]["items"][0].update(locations=[[1, 2, 0.5]]),
+        # a verdict map without every claim, or empty
+        lambda f: f["verdicts.json"]["verdicts"].pop("C3"),
+        lambda f: f["verdicts.json"].update(verdicts={}),
     ],
 )
 def test_scan_rejects_data_outside_the_schema(mods, tmp_path, mutate):
@@ -752,6 +757,7 @@ def _runs(expected: dict, commit: str, blob: str) -> dict:
         "refute_commit": commit,
         "workflow_blob": blob,
         "head_sha": HEAD,
+        "head_branch": "v0522-b2",
         "workflow_path": ".github/workflows/replicate.yml",
         "event": "workflow_dispatch",
         "summary_lines": [],
@@ -794,11 +800,18 @@ def _runs(expected: dict, commit: str, blob: str) -> dict:
                         "bundle_unchanged": True,
                         "reference_unchanged": True,
                         "results_clean": True,
+                        "containers_stopped": True,
                     },
                 },
             }
         )
-    return {"refute_commit": commit, "workflow_blob": blob, "run_repo_head": HEAD, "runs": runs}
+    return {
+        "refute_commit": commit,
+        "workflow_blob": blob,
+        "run_repo_head": HEAD,
+        "dispatch_tag": "v0522-b2",
+        "runs": runs,
+    }
 
 
 def test_b3_check(mods):
@@ -864,6 +877,16 @@ def test_b3_check(mods):
         (lambda r: _case(r, "syn-badkey").update(head_sha="d" * 40), "run_identity"),
         (lambda r: _case(r, "syn-badkey").update(event="push"), "run_identity"),
         (lambda r: r.update(run_repo_head="x"), "identity"),
+        # dispatched on a branch, or on another tag, instead of the checked tag
+        (lambda r: _case(r, "syn-raw").update(head_branch="main"), "run_identity"),
+        (lambda r: r.update(dispatch_tag="v0522-other"), "identity"),
+        # a valid package whose comparator container was not seen stopped
+        (
+            lambda r: _case(r, "syn-valid-a")["provenance"]["containment"].update(
+                containers_stopped=False
+            ),
+            "containment",
+        ),
         # a valid case without the scan's pass
         (lambda r: _case(r, "syn-valid-a")["log_lines"].pop(1), "evidence"),
     ],
@@ -920,9 +943,10 @@ def test_expected_steps_and_evidence_match_the_workflow(mods):
 # ------------------------------------------------------------------ end to end, synthetic
 
 
-def _simulate(mods, tmp_path: Path, variant: str) -> dict:
+def _simulate(mods, tmp_path: Path, variant: str, after_comparator=None) -> dict:
     """The host's steps without Docker: the synthetic search is run with this interpreter (our
-    own stdlib script); the probe step's outcome is written as the host would record it."""
+    own stdlib script); the probe step's outcome is written as the host would record it.
+    ``after_comparator(results)`` may change the comparator's output before the host goes on."""
     host = mods["host"]
     bundle = tmp_path / "bundle"
     shutil.copytree(BUNDLE, bundle, ignore=shutil.ignore_patterns("__pycache__"))
@@ -1057,6 +1081,8 @@ def _simulate(mods, tmp_path: Path, variant: str) -> dict:
         cwd=tmp_path,
     ).returncode
     assert code == 0
+    if after_comparator is not None:
+        after_comparator(results)
     host.complete_results(results, host.expected_units(cfg))
     host.save(
         work,
@@ -1066,6 +1092,7 @@ def _simulate(mods, tmp_path: Path, variant: str) -> dict:
                 "bundle_unchanged": True,
                 "reference_unchanged": True,
                 "results_clean": True,
+                "containers_stopped": True,
             },
             "comparator_probe": 1,
         },
@@ -1074,6 +1101,8 @@ def _simulate(mods, tmp_path: Path, variant: str) -> dict:
     host.finish(
         f"syn-{variant}", bundle, work, pins["image"], "d" * 64, "a" * 40, "e" * 40, "2.4.4"
     )
+    if after_comparator is not None:
+        return {}
     assert mods["scan"].scan_dir(results) == 10
     assert not list(bundle.rglob("__pycache__"))  # -B: no bytecode written into the bundle
     verdicts = json.loads((results / "verdicts.json").read_text("utf-8"))["verdicts"]
@@ -1104,7 +1133,7 @@ def test_partial_output_affects_only_its_claims(mods, tmp_path):
     results = tmp_path / "w" / "results"
     for name in ("provenance.json", "status.json"):
         (results / name).unlink()
-    (results / "c3.json").write_text("{not json", encoding="utf-8")
+    (results / "c3.json").unlink()  # missing: replaced by a stub, only C3 is affected
     write(results / "stray.csv", "ra,dec\n1,2\n")  # never deleted: the scan must see it
     host.complete_results(results, {"C1": 4, "C2": 5, "C3": 6})
     doc = json.loads((results / "verdicts.json").read_text("utf-8"))
@@ -1127,6 +1156,224 @@ def test_partial_output_affects_only_its_claims(mods, tmp_path):
         "C2": ("INCONCLUSIVE", 5),
         "C3": ("INCONCLUSIVE", 6),
     }
+
+
+def test_a_present_invalid_result_is_never_replaced(mods, tmp_path):
+    host, scan = mods["host"], mods["scan"]
+    _simulate(mods, tmp_path, "valid-a")
+    results = tmp_path / "w" / "results"
+    (results / "c3.json").write_text("{not json", encoding="utf-8")
+    (results / "c4.json").unlink()
+    before = (results / "verdicts.json").read_bytes()
+    host.complete_results(results, {"C1": 4, "C2": 5, "C3": 6})
+    # the invalid file stays for the final scan; the missing one is stubbed
+    assert (results / "c3.json").read_text("utf-8") == "{not json"
+    assert (results / "c4.json").is_file()
+    assert (results / "verdicts.json").read_bytes() != before
+    with pytest.raises(scan.ScanError):
+        scan.scan_dir(results)
+    # a verdicts file that breaks its schema is left as written, and nothing is merged into it
+    (results / "c4.json").unlink()
+    write(results / "verdicts.json", json.dumps({"verdicts": {}, "comparator_errors": {}}))
+    host.complete_results(results, {"C1": 4, "C2": 5, "C3": 6})
+    assert json.loads((results / "verdicts.json").read_text("utf-8"))["verdicts"] == {}
+    with pytest.raises(scan.ScanError):
+        scan.scan_dir(results)
+
+
+def test_a_tainted_comparator_result_is_refused_through_the_full_path(mods, tmp_path):
+    """An ID-free Gaia-like row written by the comparator itself (not injected after the
+    package step): the host keeps the file, and the final scan refuses the results."""
+
+    def taint(results):
+        c2 = json.loads((results / "c2.json").read_text("utf-8"))
+        c2["items"][0]["row"] = mods["host"].GAIA_LIKE_ROW
+        write(results / "c2.json", json.dumps(c2))
+
+    _simulate(mods, tmp_path, "valid-a", after_comparator=taint)
+    results = tmp_path / "w" / "results"
+    assert "row" in json.loads((results / "c2.json").read_text("utf-8"))["items"][0]
+    scan = mods["scan"]
+    assert scan.main([str(results)]) == 10 + scan.REASON_CODES.index("unknown_key")
+
+
+# ------------------------------------------------------------------ containers and commands
+
+
+class _Proc:
+    def __init__(self, code=0, out=""):
+        self.returncode, self.stdout = code, out
+
+
+def test_docker_waits_until_the_container_is_seen_stopped(mods, monkeypatch):
+    host = mods["host"]
+    calls = []
+    # the runner is Linux; on a Windows test machine there is no uid to pass to --user
+    monkeypatch.setattr(host.os, "getuid", lambda: 1001, raising=False)
+    monkeypatch.setattr(host.os, "getgid", lambda: 1001, raising=False)
+
+    def fake_run(cmd, **kw):
+        calls.append(cmd[:2])
+        raise subprocess.TimeoutExpired(cmd, 1)
+
+    monkeypatch.setattr(host.subprocess, "run", fake_run)
+    states = {"inspect": "true|2026-12-10T00:00:00Z|0"}
+
+    def quiet(args, timeout):
+        calls.append(["docker", args[0]])
+        if args[0] == "inspect":
+            return _Proc(0, states["inspect"])
+        return _Proc(0, "")
+
+    monkeypatch.setattr(host, "_docker_quiet", quiet)
+    ran = host.docker("img", [], ["x"], "/")
+    # killed and waited for, but still running: not stopped, never removed
+    assert ran.code == -1 and ran.started and not ran.stopped
+    assert ["docker", "kill"] in calls and ["docker", "wait"] in calls
+    assert ["docker", "rm"] not in calls
+    calls.clear()
+    states["inspect"] = "false|2026-12-10T00:00:00Z|137"
+    ran = host.docker("img", [], ["x"], "/")
+    assert (ran.code, ran.started, ran.stopped) == (-1, True, True)
+    assert ["docker", "rm"] in calls
+    # a container that was created but never started
+    monkeypatch.setattr(host.subprocess, "run", lambda cmd, **kw: _Proc(125))
+    states["inspect"] = "false|0001-01-01T00:00:00Z|128"
+    ran = host.docker("img", [], ["x"], "/")
+    assert (ran.code, ran.started, ran.stopped) == (125, False, True)
+
+    # inspect fails and the listing cannot tell: unsafe answer, not stopped
+    def unknown(args, timeout):
+        return None
+
+    monkeypatch.setattr(host, "_docker_quiet", unknown)
+    assert not host.docker("img", [], ["x"], "/").stopped
+
+
+def _run_setup(tmp_path):
+    work = tmp_path / "w"
+    (work / "scratch" / "out").mkdir(parents=True)
+    (work / "meta").mkdir()
+    (work / "regen").mkdir()
+    return work
+
+
+def test_run_one_records_refute_side_failures(mods, tmp_path, monkeypatch):
+    host = mods["host"]
+    c = {"index": 0, "cwd": ".", "argv": ["{py}", "x.py"], "stdout": "out/log.txt"}
+    paths = ["out/a.txt", "out/log.txt", "out/stale"]
+    # a path of E that cannot be deleted before the command: a directory where a file is due
+    work = _run_setup(tmp_path / "1")
+    (work / "scratch" / "out" / "stale").mkdir()
+
+    def ok(*a, stdout=None, **k):
+        stdout.write(b"printed\n")
+        write(work / "scratch" / "out" / "a.txt", "a\n")
+        return host.Ran(0, True, True)
+
+    monkeypatch.setattr(host, "docker", ok)
+    rec = {"outputs": {}, "skipped": False}
+    host.run_one(c, 0, paths, rec, work, "img")
+    assert rec["outputs"] == {
+        "out/a.txt": "regular",
+        "out/log.txt": "regular",
+        "out/stale": "cleanup_failed",
+    }
+    assert (work / "regen" / "out" / "log.txt").read_text() == "printed\n"
+    # a container that never started: nothing is counted, its stdout is not installed
+    work = _run_setup(tmp_path / "2")
+    monkeypatch.setattr(host, "docker", lambda *a, **k: host.Ran(125, False, True))
+    rec = {"outputs": {}, "skipped": False}
+    host.run_one(c, 0, paths, rec, work, "img")
+    assert rec["skipped"] and rec["not_started"]
+    assert set(rec["outputs"].values()) == {"not_started"}
+    assert not (work / "scratch" / "out" / "log.txt").exists()
+    # a container not seen stopped: the run halts, the scratch is not touched again
+    work = _run_setup(tmp_path / "3")
+    monkeypatch.setattr(host, "docker", lambda *a, **k: host.Ran(-1, True, False))
+    rec = {"outputs": {}, "skipped": False}
+    host.run_one(c, 0, paths, rec, work, "img")
+    assert host.halted(work) and set(rec["outputs"].values()) == {"halted"}
+    assert not any((work / "regen").iterdir())
+
+
+def test_host_failures_are_never_evaluated_units(mods, tmp_path):
+    c2, c3 = mods["c2"], mods["c3"]
+    inv = _inventory(tmp_path, [("out/a.json", 0, "s.py", "json")])
+    (tmp_path / "vol.csv").write_text("path,rule\n", encoding="utf-8")
+    write(tmp_path / "ref/out/a.json", "{}")
+    for state in ("cleanup_failed", "not_started", "halted"):
+        cmds = [{"index": 0, "skipped": False, "exit_code": 0, "outputs": {"out/a.json": state}}]
+        item = c2.run(inv, tmp_path / "vol.csv", cmds, tmp_path / "regen", tmp_path / "ref")
+        assert item["items"][0]["status"] == "not_run"
+        assert item["items"][0]["error_class"] == state
+    out = c3.run(tmp_path / "regen", 0, False, {c3.S9: "cleanup_failed"})
+    by = {u["unit"]: u["status"] for u in out["units"]}
+    assert by["systems"] == by["members"] == "not_run"
+    assert by["bodies_4"] == "fail"  # S4 absent after exit 0: a completed failed unit
+
+
+def test_fetch_never_runs_another_tree(mods, tmp_path):
+    host = mods["host"]
+    bundle = tmp_path / "bundle"
+    shutil.copytree(BUNDLE, bundle, ignore=shutil.ignore_patterns("__pycache__"))
+    tree = bundle / "synthetic" / "valid-a" / "tree"
+    victim = next(p for p in sorted(tree.rglob("*.py")))
+    victim.write_bytes(victim.read_bytes() + b"#\n")
+    work = tmp_path / "w"
+    host.fetch("syn-valid-a", bundle, work)
+    rec = json.loads((work / "meta" / "fetch.json").read_text("utf-8"))
+    assert rec["fetched"] is False and rec["author_commit_ok"] is False
+    assert not (work / "scratch").exists()
+
+
+def test_c3_inputs_come_from_the_tree_not_from_the_sums(mods, tmp_path):
+    run = mods["run"]
+    ref = tmp_path / "ref"
+    write(ref / "selection/raw/a.csv", "1\n")
+    write(ref / "selection/raw/omitted.csv", "2\n")
+    write(ref / "selection/s1.py", "x = 1\n")
+    write(ref / "selection/run_all.sh", "true\n")
+    write(ref / "selection/out/s9_summary.json", "{}")
+    write(ref / "README.md", "r\n")
+    sums = {
+        "selection/raw/a.csv": hashlib.sha256(b"1\n").hexdigest(),
+        "selection/s1.py": hashlib.sha256(b"x = 1\n").hexdigest(),
+        "selection/run_all.sh": hashlib.sha256(b"true\n").hexdigest(),
+    }
+    files = run.c3_inputs(ref)
+    assert files == [
+        "selection/raw/a.csv",
+        "selection/raw/omitted.csv",
+        "selection/run_all.sh",
+        "selection/s1.py",
+    ]
+    got = run.integrity_of(files, ref, sums)
+    assert got == {"checked": 3, "total": 4, "pin_failures": 0, "unlisted": 1}
+
+
+def test_c4_patch_base_is_the_pinned_script(mods, tmp_path):
+    p = mods["c4_patch"]
+    pinned, sel = tmp_path / "pinned", tmp_path / "sel"
+    for name, (line_no, seed) in p.TARGETS.items():
+        body = "import numpy as np\n" * (line_no - 1) + f"rng = np.random.default_rng({seed})\n"
+        write(pinned / name, body)
+        # the author's copy was changed by the run: it is replaced, never patched in place
+        write(sel / name, body + "print('changed by the run')\n")
+    p.apply(sel, 99, pinned)
+    for name, (_line_no, seed) in p.TARGETS.items():
+        want = (pinned / name).read_text().replace(f"default_rng({seed})", "default_rng(99)")
+        assert (sel / name).read_text() == want
+    assert p.main([str(sel), "7188", str(pinned)]) == 3  # a pinned seed is refused
+
+
+def test_c4_reports_not_run_when_no_seed_ran(mods, tmp_path):
+    c4 = mods["c4"]
+    frozen = json.loads((BUNDLE / "c4_baselines.json").read_text("utf-8"))
+    # the pinned summaries are not available here: an empty file list stands for them
+    write(tmp_path / "b.json", json.dumps({**frozen, "files": {}}))
+    out = c4.run(BUNDLE / "c4_seeds.json", tmp_path / "b.json", tmp_path / "ref", tmp_path / "c4")
+    assert out == {"diagnostic": "C4", "status": "not_run", "seeds": []}
 
 
 # ------------------------------------------------------------------ the scratch boundary
@@ -1183,13 +1430,15 @@ def test_c4_patch_refuses_a_link(mods, tmp_path):
     if not getattr(os, "O_NOFOLLOW", 0):
         pytest.skip("O_NOFOLLOW is a POSIX flag; the runner is Linux")
     target = write(tmp_path / "outside.py", "x\n")
-    sel = tmp_path / "sel"
+    sel, pinned = tmp_path / "sel", tmp_path / "pinned"
     sel.mkdir()
-    for name in p.TARGETS:
+    for name, (line_no, seed) in p.TARGETS.items():
+        write(pinned / name, "#\n" * (line_no - 1) + f"rng = np.random.default_rng({seed})\n")
         os.symlink(target, sel / name)
     with pytest.raises(OSError):
-        p.apply(sel, 99)
+        p.apply(sel, 99, pinned)
     assert target.read_text() == "x\n"
+    assert all((sel / name).is_symlink() for name in p.TARGETS)
 
 
 # ------------------------------------------------------------------ the run repository's identity
@@ -1222,6 +1471,12 @@ def test_run_identity(mods, tmp_path):
     _git(*env, "commit", "-q", "-m", "o", cwd=repo)
     head3 = _git("rev-parse", "HEAD", cwd=repo).stdout.strip()
     assert ri.check(repo, head3, wf)[0] == "blob"
+    # the dispatch tag must point at the checked commit
+    _git("tag", "v0522-b2", head, cwd=repo)
+    assert ri.check(repo, head, wf, "v0522-b2")[0] is None
+    assert ri.check(repo, head3, wf, "v0522-b2")[0] == "tag"
+    assert ri.check(repo, head, wf, "v0522-missing")[0] == "tag"
+    assert ri.check(repo, head, wf, "main")[0] == "tag"
     assert ri.check(repo, "zz", wf)[0] == "head"
 
 

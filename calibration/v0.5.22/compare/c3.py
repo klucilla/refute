@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from common import InputError, read_json, under
+from common import HOST_FAILURES, InputError, read_json, under
 
 S9 = "selection/out/s9_summary.json"
 S4 = "selection/out/s4_summary.json"
@@ -34,10 +34,17 @@ def _read(regen: Path, rel: str):
         return None, exc.args[0]
 
 
-def run(regen: Path, search_exit_code, search_skipped: bool) -> dict:
+def run(regen: Path, search_exit_code, search_skipped: bool, outputs: dict | None = None) -> dict:
+    """``outputs``: the host's states of the search command's paths. A summary whose state is
+    a Refute-side failure (``HOST_FAILURES``) leaves the units it holds ``not_run``."""
     units = []
     if search_skipped:
         return {"claim": "C3", "units": [{"unit": u, "status": "not_run"} for u in EXPECTED]}
+    host_failed = {
+        rel: (outputs or {}).get(rel)
+        for rel in (S9, S4)
+        if (outputs or {}).get(rel) in HOST_FAILURES
+    }
     s9, e9 = _read(regen, S9)
     s4, e4 = _read(regen, S4)
     by_bodies, e_b = None, e4
@@ -62,7 +69,11 @@ def run(regen: Path, search_exit_code, search_skipped: bool) -> dict:
                 value = s9.get(unit) if isinstance(s9, dict) else None
                 err = None if value is not None else "missing_key"
         item = {"unit": unit}
-        if err is not None and search_exit_code != 0:
+        source = S4 if unit in BODY_KEYS else S9
+        if source in host_failed:
+            item["status"] = "not_run"
+            item["error_class"] = host_failed[source]
+        elif err is not None and search_exit_code != 0:
             item["status"] = "absent_after_error"
         elif err is not None:
             item["status"] = "fail"
