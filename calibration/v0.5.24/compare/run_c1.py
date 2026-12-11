@@ -114,10 +114,13 @@ class Source:
                 data = self.objs.get(oid, "blob")
             except inputs.InputError as exc:
                 raise c1.InputError(exc.args[0]) from None
-            self.buffers[rel] = data
             self.digests[rel] = sha256(data)
             if self.fixed.get(rel) != self.digests[rel]:
+                # B6: bytes not fixed before the lock never reach the evaluator; the Refute-side
+                # error is kept (``input_not_fixed``) and the row gets no value from them
                 self.not_fixed.add(rel)
+                raise c1.InputError("not_fixed")
+            self.buffers[rel] = data
         return self.buffers[rel]
 
     def close(self) -> None:

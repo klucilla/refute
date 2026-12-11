@@ -54,6 +54,26 @@ Prompt and answer: [r1-prompt.md](r1-prompt.md), [r1-answer.md](r1-answer.md). V
   lock's receipt before (b2) (B10); comparable T-row fixtures (B11); OPEN-V0524 item 1 controlling
   the carried close decisions (B12).
 
+### Fixes before round 2 (block IF; DECIDE-V0524-R1)
+The maintainer's decisions after round 1:
+[`decide-v0524-r1-body.md`](../../validation/v0.5.24/decide-v0524-r1-body.md) (comment 7604348042).
+Per-case JUnit outcomes: [round-2/junit-outcomes.md](round-2/junit-outcomes.md).
+
+| Finding | Fix (lock-spec section) | Evidence (JUnit) |
+|---|---|---|
+| B1 | a guard process, its own handle to the job, ends it at the reservation less 30 s whatever the launcher does; termination measured (§7) | guard test: before, 153.9 s of wall time at a 4 s limit; after, ended at the deadline |
+| B2 | decision 1 (a): the job's written bytes counted; copies refused by size before writing; reservation held through the close and Drive copy; entry points write only named files (§7) | transient write and copy tests fail before, pass after; static test |
+| B3 | one launcher at a time (a lock); records written whole, never overwritten; recovery completes a sealed record; a resumable close (§7, §5) | three B3 tests fail before, pass after |
+| B4 | paths from the entry point's arguments; any alternates, `commondir` or `.git` file refused; inherited `GIT_*` cleared (§7) | three B4 tests fail before, pass after |
+| B5 | exact inventory with `SHA256SUMS`; `author_commit`; outputs checked against the sealed after-entry (§5) | two new provenance cases and the sealed-output test fail before, pass after |
+| B6 | an unfixed buffer is refused at its hash check; the row gets no value (§5) | the R3-2 test's new assertion fails before, passes after |
+| B7 | causes from the launcher's evidence (`start_failed`, `guard_limit`, `disk_full` with its error line); `effective.py` reads the sealed records, no flags; the rerun's `--prior` and hash link (§5, §7) | five B7 tests fail before, pass after |
+| B8 | numeric boundary at both ends of the page match; check-3 run once: 54 of 54 `unchanged`, no row changed (§3) | 5 of 69 failed before, 69 of 69 after |
+| B9 | `ci_evidence.py 6576f16d --level full` (run 48654575825) before `main` moved to it (§10) | [round-2/ci-evidence-6576f16d.txt](round-2/ci-evidence-6576f16d.txt) |
+| B10 | the pushed lock SHA and its parent V as a receipt before (b2); V is the freeze-verified commit (§2, §8) | records |
+| B11 | before and after on the same test file; both R3-3 states through the launch records (§9) | 87 tests: 20 failed before, 87 of 87 after |
+| B12 | OPEN-V0524 item 1 controls; hash-only approvals; criterion 2 unmet, 3 to 5 `not run`; the close is the maintainer's (§10, header) | records |
+
 ### The pack's review (separate conversation, one round)
 [pack-review/r1-prompt.md](pack-review/r1-prompt.md), [pack-review/r1-answer.md](pack-review/r1-answer.md):
 `NOT APPROVABLE`, B1 to B3 and N1, N2, all fixed in the current `replicate-pack.diff`, with the
