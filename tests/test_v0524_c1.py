@@ -1080,6 +1080,7 @@ def test_r2_b10_b5_outputs_rewritten_after_the_job_leave_criterion_3_unmet(launc
     assert {r["outcome"] for r in records} == {"INCONCLUSIVE"}
 
 
+@WINDOWS
 def test_r2_b10_r3_5_a_start_whose_reservation_passes_the_disk_cap_is_refused(launch, tmp_path):
     """R3-5 (the pair of ``round-3/test_before_r3_5.py``): the disk used is 10 MB under the stop
     point, here the cap itself; a start that reserves 50 MB is refused; at 50 MB under, admitted."""
