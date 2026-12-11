@@ -97,6 +97,13 @@ after: 109 of 109.
 | R2-B9 | stop (b) is one comment; (b2)'s approval is conditional on the receipt and the §8 checks (§2, §8) | records |
 | R2-B10 | the round-2 baselines re-driven through each revision's own entry points with the same fixture; the R3-5 pair with the disk 10 MB under each revision's stop point (§9) | against `966c0155`, three cases fail by the wrong outcome; v0.5.23's R3-5 start admitted, its control refused |
 
+### Round 3 (same thread, delta `e3f63d7d..d89fceab`; the last)
+Prompt and answer: [r3-prompt.md](r3-prompt.md), [r3-answer.md](r3-answer.md) (SHA-256
+`af90ca829612fc170adff4c34f5f806414f320917a782a4b7fa7d1e75928366e`). Verdict `NOT APPROVABLE`, eight
+blocking findings (R3-B1 to R3-B8) and three non-blocking (R3-N1 to R3-N3). The budget of three rounds
+is spent: the lock was not reached (run log, `lock_not_reached`). The findings are recorded, not
+applied, in [docs/backlog/v0.5.24-lock-spec-findings.md](../../backlog/v0.5.24-lock-spec-findings.md).
+
 ### The pack's review (separate conversation, one round)
 [pack-review/r1-prompt.md](pack-review/r1-prompt.md), [pack-review/r1-answer.md](pack-review/r1-answer.md):
 `NOT APPROVABLE`, B1 to B3 and N1, N2, all fixed in the current `replicate-pack.diff`, with the
