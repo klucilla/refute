@@ -12,7 +12,8 @@ own records, each verified first:
   must be there, the after-entry a hash of ``sealed/ID/after.json`` under ``--phase`` that matches
   the file. A before-entry without an after-entry is not closed: refused.
 - **Not run** (R3-3): no before-entry for the run, or an after-entry that says the process was
-  never resumed (``started`` false, cause ``start_failed``): the outcome is ``not_run``; nothing
+  never resumed (``started`` false: ``start_failed``, ``launcher_lost_unstarted``): the outcome is
+  ``not_run``; a start not known never to have resumed (``start_unconfirmed``) is a start; nothing
   ran, and a later start is allowed under the same approval. ``INCONCLUSIVE`` is only for a run
   that started.
 - **Criterion 3** (R3-1, B5) is met only if ``results/`` holds exactly the four fixed outputs, each
@@ -53,7 +54,13 @@ CONFIG_FILES = ("c1_manifest.csv", "pins.json", "inputs.json")
 RERUN_CAUSES = frozenset(
     {"wall_limit", "guard_limit", "os_time_limit", "launcher_lost", "disk_full"}
 )
-CAUSES = RERUN_CAUSES | {"exited", "not_gone", "start_failed", "launcher_lost_unstarted"}
+CAUSES = RERUN_CAUSES | {
+    "exited",
+    "not_gone",
+    "start_failed",
+    "start_unconfirmed",
+    "launcher_lost_unstarted",
+}
 HEX = frozenset("0123456789abcdef")
 
 
@@ -143,7 +150,8 @@ def launch_record(phase: Path, log: Path, exec_id: str) -> dict | None:
 def effective(config: Path, phase: Path, log: Path, exec_id: str) -> dict:
     record = launch_record(phase, log, exec_id)
     base = {"id": exec_id, "disclosure": verdict.DISCLOSURE}
-    if record is None or not record.get("started"):
+    # only a process known never resumed is not run; ``started`` unknown (None) is a start
+    if record is None or record.get("started") is False:
         return {
             **base,
             "launched": record is not None,

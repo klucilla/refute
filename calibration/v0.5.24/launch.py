@@ -59,8 +59,10 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
+import threading
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -79,7 +81,11 @@ ENTRY_POINTS = {
 }
 KILL_MARGIN_S = 60  # the launcher's kill and the system's user-time limit, before the reservation
 TERMINATION_S = 30  # the guard's deadline is this much before the reservation
-RECORDS_BOUND = 64 * 1024
+RECORDS_BOUND = 64 * 1024  # the launcher's log lines for one execution
+BEFORE_BOUND = 32 * 1024  # a before-entry's line, checked before it is appended (R2-B3)
+AFTER_BOUND = RECORDS_BOUND - BEFORE_BOUND - 1024  # an after-entry; 1 KiB for the closed line
+STREAM_CAP = 1 << 20  # each of the job's two output streams is kept to this many bytes (R2-B2)
+READY_S = 60  # the guard resumes the job only within this time of being ready (R2-B1)
 CAPS = {"check": 6, "run": 2, "cpu_seconds": 3600, "disk_bytes": 10**9}
 DISK_RESERVE = 50 * 10**6
 MEMORY_LIMIT = 1 << 30
@@ -87,6 +93,7 @@ CPU = 8
 CLOSED_PROXY = "http://127.0.0.1:9"
 POLL = 0.1
 FREE_FLOOR = 1 << 20  # below this many free bytes after a failed job, disk_full may be the cause
+LOCK_FILE = BUNDLE / "claim.lock.json"  # a run starts only with the claim locked (R2-B7)
 PATH_OPTIONS = frozenset({"--pins", "--repo", "--pdf", "--manifest", "--config", "--fixed"})
 HEX_OPTIONS = frozenset({"--pages-sha256"})
 HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -105,6 +112,9 @@ LIMIT_AFFINITY = 0x10
 CREATE_SUSPENDED = 0x4
 BELOW_NORMAL = 0x4000
 DRIVE_FIXED = 3
+FILE_ATTRIBUTE_REPARSE_POINT = 0x400
+PROCESS_SUSPEND_RESUME = 0x800
+PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 ERROR_ALREADY_EXISTS = 183
 ERROR_FILE_NOT_FOUND = 2
 JOB_QUERY_TERMINATE = 0x4 | 0x8
@@ -257,29 +267,64 @@ def usage(entries: list[dict], phase: Path) -> dict:
 # ------------------------------------------------------------------ local paths (R3-7, B4)
 
 
-def is_local(path: Path) -> bool:
-    text = str(path)
-    if text.startswith(("\\\\", "//")):
-        return False
-    resolved = path.resolve()
-    if str(resolved).startswith(("\\\\", "//")):
-        return False
-    if os.name != "nt":
-        return True
-    import ctypes
+def _is_reparse(st: os.stat_result) -> bool:
+    return stat.S_ISLNK(st.st_mode) or bool(
+        getattr(st, "st_file_attributes", 0) & FILE_ATTRIBUTE_REPARSE_POINT
+    )
 
-    root = resolved.anchor
-    return ctypes.windll.kernel32.GetDriveTypeW(ctypes.c_wchar_p(root)) == DRIVE_FIXED
+
+def has_reparse_point(path: Path) -> bool:
+    """True if a folder on the way to ``path``, or the path itself, is a symbolic link, a junction
+    or a mount point. Checked with ``lstat`` from the root down, so nothing beyond such a point is
+    ever probed."""
+    probe = Path(path.parts[0])
+    for part in path.parts[1:]:
+        probe = probe / part
+        try:
+            st = os.lstat(probe)
+        except FileNotFoundError:
+            return False
+        if _is_reparse(st):
+            return True
+    return False
+
+
+def is_local(path: Path) -> bool:
+    """R3-7, R2-B6: an absolute path on a local fixed drive with no reparse point on the way. A UNC
+    or device path is refused from its text, and the drive's type is read from its letter, before
+    any probe of the path itself."""
+    text = str(path)
+    if text.startswith(("\\\\", "//")) or not path.is_absolute() or ".." in path.parts:
+        return False
+    if os.name == "nt":
+        import ctypes
+
+        if ctypes.windll.kernel32.GetDriveTypeW(ctypes.c_wchar_p(path.anchor)) != DRIVE_FIXED:
+            return False
+    return not has_reparse_point(path)
+
+
+def reparse_under(folder: Path) -> bool:
+    """True if anything under ``folder`` is a reparse point (checked before it is entered)."""
+    for dirpath, dirs, names in os.walk(folder):
+        for name in [*dirs, *names]:
+            if _is_reparse(os.lstat(Path(dirpath) / name)):
+                return True
+    return False
 
 
 def check_repo(repo: Path) -> None:
-    """B4: a repository's object store is its own folder, on a local drive: ``.git`` a folder
-    (never a file pointing elsewhere), no ``commondir``, no alternates of any kind."""
+    """B4, R2-B6: a repository's object store is its own folder, on a local drive: ``.git`` a folder
+    (never a file pointing elsewhere), no ``commondir``, no alternates of any kind, and nothing
+    under ``objects/`` (``pack/`` and ``info/`` included) a link, junction or mount point to
+    elsewhere."""
+    if not is_local(repo):
+        raise RefusedError("input_not_local")
     if (repo / ".git").exists() and not (repo / ".git").is_dir():
         raise RefusedError("repo_gitfile")
     git_dir = repo / ".git" if (repo / ".git").is_dir() else repo
     objects = git_dir / "objects"
-    if not objects.is_dir() or not is_local(objects):
+    if not is_local(objects) or not objects.is_dir() or reparse_under(objects):
         raise RefusedError("object_path_not_local")
     if (git_dir / "commondir").exists():
         raise RefusedError("repo_commondir")
@@ -314,7 +359,8 @@ def entry_paths(entry_args: list[str]) -> tuple[list[Path], list[Path]] | None:
                 return None
         elif opt in PATH_OPTIONS:
             path = Path(value)
-            if not path.is_absolute() or not path.exists():
+            # R2-B6: refused from its text or its drive before any probe of the path
+            if not is_local(path) or not path.exists():
                 return None
             (repos if opt == "--repo" else paths).append(path)
         else:
@@ -468,14 +514,15 @@ class Job:
             raise OSError("SetInformationJobObject")
         self.terminated = False
 
-    def start(self, cmd: list[str], cwd: Path, env: dict, out, err) -> subprocess.Popen:
+    def create(self, cmd: list[str], cwd: Path, env: dict) -> subprocess.Popen:
+        """The process, created suspended and assigned to the job; only the guard resumes it."""
         proc = subprocess.Popen(
             cmd,
             cwd=cwd,
             env=env,
             stdin=subprocess.DEVNULL,
-            stdout=out,
-            stderr=err,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             creationflags=CREATE_SUSPENDED | BELOW_NORMAL,
         )
         h = self.w.HANDLE(int(proc._handle))
@@ -483,10 +530,6 @@ class Job:
             proc.kill()  # never resumed: nothing ran
             proc.wait()
             raise OSError("AssignProcessToJobObject")
-        if self.c.WinDLL("ntdll").NtResumeProcess(h) != 0:
-            self.k32.TerminateJobObject(self.w.HANDLE(self.handle), LAUNCHER_CODE)
-            proc.wait()
-            raise OSError("NtResumeProcess")
         return proc
 
     def accounting(self) -> dict:
@@ -511,50 +554,167 @@ def job_exists(name: str) -> bool:
     return True
 
 
-# ------------------------------------------------------------------ the guard (B1)
+# ------------------------------------------------------------------ the guard (B1, R2-B1, R2-B4)
 
 
-def guard(name: str, seconds: float, launcher_pid: int) -> int:
-    """Holds its own handle to the job; at ``seconds`` after it is ready, or as soon as the
-    launcher's process ends, it ends the job (exit code ``GUARD_CODE``) and waits until no process
-    of the job is left. It writes nothing but two lines on its standard output: ``ready``, then
-    ``terminated SECONDS`` (the time from its termination call to no process left) or ``idle``.
-    It is never ready without both handles, so a start without a working guard never resumes."""
-    _c, w, k32 = _kernel32()
+def _stdin_line(timeout: float) -> bytes | None:
+    got: list[bytes] = []
+    reader = threading.Thread(target=lambda: got.append(sys.stdin.buffer.readline()), daemon=True)
+    reader.start()
+    reader.join(timeout)
+    return got[0] if got and got[0] else None
+
+
+def guard(
+    name: str, seconds: float, launcher_pid: int, folder: Path, ready_s: float = READY_S
+) -> int:
+    """The guard holds its own handles to the job and to the launcher's process. It is the only
+    process that resumes the job: the launcher sends the job's process ID on its standard input,
+    and the guard resumes it only if it arrives within ``READY_S`` of the guard being ready and
+    the process is in the job; a guard that has passed that point never resumes anything
+    (R2-B1). From the resume, it ends the job at ``seconds``, or at once if the launcher's
+    process ends, and keeps ending it until no process of the job is left or the launcher is
+    gone. It then writes ``guard.json`` in the execution's folder, whole: whether it resumed the
+    job, how the job ended (``exited``, ``terminated``, ``not_gone``, ``not_resumed``), the time
+    from its termination call to no process left (``termination_s``), and the job's accounting
+    at that moment, its written bytes included (R2-B4). It prints ``ready``, then ``resumed`` or
+    ``not_resumed``, then ``done`` and the record."""
+    c, w, k32 = _kernel32()
     handle = k32.OpenJobObjectW(JOB_QUERY_TERMINATE, False, name)
     launcher = k32.OpenProcess(SYNCHRONIZE, False, launcher_pid)
     if not handle or not launcher:
         print("no_handle", flush=True)
         return 3
     print("ready", flush=True)
-    k32.WaitForSingleObject(w.HANDLE(launcher), int(seconds * 1000))
-    if not accounting_of(handle)["active"]:
-        print("idle", flush=True)
-        return 0
-    t0 = time.monotonic()
-    k32.TerminateJobObject(w.HANDLE(handle), GUARD_CODE)
-    while accounting_of(handle)["active"] and time.monotonic() < t0 + TERMINATION_S:
-        time.sleep(POLL / 10)
-    print(f"terminated {time.monotonic() - t0:.3f}", flush=True)
+    record: dict = {"resumed": False, "outcome": "not_resumed", "termination_s": None}
+    line = _stdin_line(ready_s)
+    proc = None
+    if line is not None and line.strip().isdigit():
+        access = PROCESS_SUSPEND_RESUME | PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE
+        proc = k32.OpenProcess(access, False, int(line))
+    inside = w.BOOL(False)
+    if (
+        proc
+        and k32.IsProcessInJob(w.HANDLE(proc), w.HANDLE(handle), c.byref(inside))
+        and inside.value
+        and c.WinDLL("ntdll").NtResumeProcess(w.HANDLE(proc)) == 0
+    ):
+        record["resumed"] = True
+        print("resumed", flush=True)
+        deadline = time.monotonic() + seconds
+        record["outcome"] = "terminated"
+        while time.monotonic() < deadline:
+            if not accounting_of(handle)["active"]:
+                record["outcome"] = "exited"
+                break
+            if k32.WaitForSingleObject(w.HANDLE(launcher), int(POLL * 1000)) == 0:
+                break  # the launcher is gone
+    else:
+        print("not_resumed", flush=True)
+    if proc:
+        k32.CloseHandle(w.HANDLE(proc))
+    if record["outcome"] != "exited":
+        # ended until no process is left (a process never resumed included), or the launcher is
+        # gone (its last handle closed, the system ends the job); never reported before that
+        # bounded by TERMINATION_S; ``terminated`` only after a call the system accepted and with no
+        # process of the job left, otherwise ``not_gone`` (R2-B1)
+        t0 = time.monotonic()
+        accepted = False
+        while accounting_of(handle)["active"] and time.monotonic() - t0 < TERMINATION_S:
+            accepted = bool(k32.TerminateJobObject(w.HANDLE(handle), GUARD_CODE)) or accepted
+            if k32.WaitForSingleObject(w.HANDLE(launcher), int(POLL * 100)) == 0:
+                break
+        gone = not accounting_of(handle)["active"]
+        record["terminate_accepted"] = accepted
+        if record["resumed"]:
+            record["outcome"] = "terminated" if gone and accepted else "not_gone"
+            record["termination_s"] = round(time.monotonic() - t0, 3)
+    acct = accounting_of(handle)
+    record.update(
+        user_s=acct["user_s"],
+        kernel_s=acct["kernel_s"],
+        write_bytes=acct["write_bytes"],
+        total_processes=acct["total_processes"],
+        active=acct["active"],
+    )
+    data = (json.dumps(record, sort_keys=True) + "\n").encode("utf-8")
+    try:
+        write_new(folder / "guard.json", data)
+    except OSError:
+        pass  # its absence keeps the execution stopped (recovery: accounting_missing)
+    print("done " + data.decode("utf-8").strip(), flush=True)
     k32.CloseHandle(w.HANDLE(handle))
     return 0
 
 
-def start_guard(name: str, seconds: float) -> subprocess.Popen:
-    proc = subprocess.Popen(
-        [sys.executable, "-I", "-B", str(Path(__file__).resolve()), "--guard", name, str(seconds)]
-        + [str(os.getpid())],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        env=clean_env(),
-        creationflags=BELOW_NORMAL if os.name == "nt" else 0,  # the machine rule; it mostly waits
-    )
-    if proc.stdout.readline().strip() != b"ready":
-        proc.kill()
-        proc.wait()
-        raise OSError("guard_not_ready")
-    return proc
+class Guard:
+    """The launcher's side of the guard: its process, and its output lines read as they come."""
+
+    def __init__(self, name: str, seconds: float, folder: Path):
+        self.proc = subprocess.Popen(
+            [sys.executable, "-I", "-B", str(Path(__file__).resolve()), "--guard", name]
+            + [str(seconds), str(os.getpid()), str(folder), str(READY_S)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env=clean_env(),
+            creationflags=BELOW_NORMAL if os.name == "nt" else 0,  # the machine rule
+        )
+        self.lines: list[str] = []
+        self.event = threading.Condition()
+        threading.Thread(target=self._read, daemon=True).start()
+        if self.wait_for(("ready", "no_handle"), READY_S) != "ready":
+            self.kill()
+            raise OSError("guard_not_ready")
+
+    def _read(self) -> None:
+        for raw in self.proc.stdout:
+            with self.event:
+                self.lines.append(raw.decode("utf-8", "replace").strip())
+                self.event.notify_all()
+        with self.event:
+            self.lines.append("eof")
+            self.event.notify_all()
+
+    def wait_for(self, words: tuple[str, ...], timeout: float) -> str | None:
+        """The first line that starts with one of ``words`` (``eof`` always ends the wait)."""
+        end = time.monotonic() + timeout
+        with self.event:
+            while True:
+                for line in self.lines:
+                    if line.split(" ", 1)[0] in (*words, "eof"):
+                        return line
+                left = end - time.monotonic()
+                if left <= 0:
+                    return None
+                self.event.wait(left)
+
+    def resume(self, pid: int) -> str | None:
+        self.proc.stdin.write(f"{pid}\n".encode("ascii"))
+        self.proc.stdin.flush()
+        return self.wait_for(("resumed", "not_resumed"), READY_S)
+
+    def record(self, timeout: float) -> dict | None:
+        line = self.wait_for(("done",), timeout)
+        if line is None or not line.startswith("done "):
+            return None
+        return json.loads(line[5:])
+
+    def kill(self) -> None:
+        self.proc.kill()  # this launcher's own guard, by its handle
+        self.proc.wait()
+
+
+def _drain(pipe, path: Path, counts: dict) -> None:
+    """R2-B2: keeps at most ``STREAM_CAP`` bytes of a job's stream; the rest is counted only."""
+    kept = dropped = 0
+    with open(path, "xb") as f:
+        while chunk := pipe.read1(65536):
+            take = max(0, min(len(chunk), STREAM_CAP - kept))
+            f.write(chunk[:take])
+            kept += take
+            dropped += len(chunk) - take
+    counts[path.name] = dropped
 
 
 def wait_gone(job: Job, kill_s: float, started: float, kill: bool = True) -> tuple[bool, float]:
@@ -616,7 +776,7 @@ def disk_full_evidence(folder: Path) -> bool:
 
 
 def cause_of(code, gone: bool, job: Job, guard_said: str, acct: dict, kill_s: float, folder) -> str:
-    if not gone:
+    if not gone or guard_said == "not_gone":  # R2-B1: the guard could not end the job
         return "not_gone"
     if job.terminated and code == LAUNCHER_CODE:
         return "wall_limit"
@@ -715,8 +875,10 @@ def _launch(
     kill, cpu, repos, prior, kind, folder,
 ) -> int:  # fmt: skip
     try:
-        admit(step, exec_id, prior, log, phase, limit, folder)
+        entries = admit(step, exec_id, prior, log, phase, limit, folder)
         check_inputs(list(inputs), list(repos))
+        if kind == "run" and not LOCK_FILE.is_file():
+            raise RefusedError("not_locked")  # R2-B7: a run only on a locked claim
     except RefusedError as exc:
         print(f"{step}: refused, {exc.args[0]}")
         return 3
@@ -744,65 +906,105 @@ def _launch(
         "job_name": name,
         "machine_time": datetime.now(UTC).isoformat(timespec="seconds"),
     }
+    if kind == "run":
+        before["lock_sha256"] = sha256(LOCK_FILE)
     if prior is not None:  # B7: the public link to the first attempt, its trigger sealed
         before["prior"] = {
             "id": prior,
             "after_line_sha256": hashlib.sha256(entry_line(log, "after", prior)).hexdigest(),
             "closed_line_sha256": hashlib.sha256(entry_line(log, "closed", prior)).hexdigest(),
         }
-    before_line = append(log, before)
+        # R2-B7: the rerun uses the same lock, bundle, inputs and command as the first attempt
+        first = [e for e in entries if e.get("kind") == "before" and e.get("id") == prior][0]
+        for key in ("lock_sha256", "bundle_sha256", "inputs", "command"):
+            if first.get(key) != before.get(key):
+                print(f"{step}: refused, rerun_differs_{key}")
+                return 3
+    before_line = log_line(before)
+    if len(before_line) > BEFORE_BOUND:  # R2-B3: the allowance checked before the write
+        print(f"{step}: refused, records_over_allowance")
+        return 3
+    append(log, before)
     (folder / "tmp").mkdir(parents=True)
-    job = guard_proc = proc = None
+    job = guard = proc = None
     started, code, gone, wall = False, None, True, 0.0
     acct = {"user_s": 0.0, "kernel_s": 0.0, "total_processes": 0, "peak_job_memory": 0}
     acct["write_bytes"] = 0
     start_error = None
-    guard_said = ""
-    with open(folder / "stdout.txt", "wb") as out, open(folder / "stderr.txt", "wb") as err:
-        try:
-            job = Job(name, kill_s, cpu=cpu)
-            guard_proc = start_guard(name, guard_s)
-            t0 = time.monotonic()
-            proc = job.start(cmd, folder, child_env(folder), out, err)
+    streams: dict = {}
+    drains = []
+    guard_record = None
+    try:
+        job = Job(name, kill_s, cpu=cpu)
+        guard = Guard(name, guard_s, folder)
+        proc = job.create(cmd, folder, child_env(folder))
+        for pipe, fname in ((proc.stdout, "stdout.txt"), (proc.stderr, "stderr.txt")):
+            t = threading.Thread(target=_drain, args=(pipe, folder / fname, streams), daemon=True)
+            t.start()
+            drains.append(t)
+        # R2-B4: the intent is on disk before the guard may resume the process
+        write_new(folder / "resuming.json", _json_line({"pid": proc.pid, "job_name": name}))
+        said = guard.resume(proc.pid)
+        if said == "resumed":
             started = True
-            write_new(
-                folder / "started.json",
-                (json.dumps({"pid": proc.pid, "job_name": name}, sort_keys=True) + "\n").encode(),
-            )
+            t0 = time.monotonic()
+            write_new(folder / "started.json", _json_line({"pid": proc.pid, "job_name": name}))
             gone, wall = wait_gone(job, kill_s, t0, kill=kill)
-        except OSError as exc:
-            start_error = exc.args[0] if exc.args else type(exc).__name__
+        elif said == "not_resumed":
+            raise OSError("not_resumed")
+        else:  # no answer: the guard may have resumed it; never counted as not run
+            started = None
+            job.terminate()
+            gone, wall = wait_gone(job, 0, time.monotonic(), kill=True)
+            start_error = "resume_unconfirmed"
+    except OSError as exc:
+        start_error = exc.args[0] if exc.args else type(exc).__name__
+        if guard is not None and proc is None:
+            guard.kill()  # it was sent nothing, so it resumed nothing
+            guard = None
         if job is not None:
-            acct = job.accounting()
-            gone = gone and not acct["active"]
-    if proc is not None and gone:
+            job.terminate()
+            gone, wall = wait_gone(job, 0, time.monotonic(), kill=True)
+    if job is not None:
+        acct = job.accounting()
+        gone = gone and not acct["active"]
+    if not gone:
+        # R2-B5: processes of the job are left: no inventory, no after-entry; the guard ends the
+        # job (or the system does, when the last handle closes); --recover records it as a stop
+        write_new(folder / "pending.json", _json_line({"cause": "not_gone", "id": exec_id}))
+        job.close()  # this handle only; the job ends when the guard's handle closes too
+        print(f"{step}: not_gone, STOP; recover with --recover {exec_id} once the job is gone")
+        return 4
+    if proc is not None:
         code = proc.wait(timeout=TERMINATION_S)
-    guard_termination_s = None
-    if guard_proc is not None and gone:
-        # the exit code first: if the guard ended the job, its report is read, never cut short
-        if code != GUARD_CODE:
-            guard_proc.kill()  # this launcher's own guard, by its handle
-        try:
-            said = guard_proc.communicate(timeout=TERMINATION_S + 5)[0]
-        except subprocess.TimeoutExpired:
-            guard_proc.kill()
-            said = guard_proc.communicate()[0]
-        words = said.decode("ascii", "replace").split()
-        if "terminated" in words and words.index("terminated") + 1 < len(words):
-            guard_said = "terminated"
-            guard_termination_s = float(words[words.index("terminated") + 1])
-    # not gone: the guard is left running; it ends the job at its deadline or when this one ends
+    for t in drains:
+        t.join(TERMINATION_S)
+    if guard is not None:
+        guard_record = guard.record(TERMINATION_S + 5)
+        if guard_record is None:
+            guard.kill()
     if job is not None:
         job.close()
-    if not started:
+    guard_said = (guard_record or {}).get("outcome", "")
+    acct["write_bytes"] = max(
+        int(acct["write_bytes"]), int((guard_record or {}).get("write_bytes") or 0)
+    )
+    acct["guard_termination_s"] = (guard_record or {}).get("termination_s")
+    acct["streams_dropped"] = streams
+    if started is None:
+        cause = "start_unconfirmed"
+    elif not started:
         cause = "start_failed"
     else:
         cause = cause_of(code, gone, job, guard_said, acct, kill_s, folder)
-    acct["guard_termination_s"] = guard_termination_s
     return _record(
         step, exec_id, kind, log, phase, folder, copies, limit, before_line, started, cause,
         code, wall, acct, start_error,
     )  # fmt: skip
+
+
+def _json_line(data: dict) -> bytes:
+    return (json.dumps(data, sort_keys=True) + "\n").encode("utf-8")
 
 
 def _record(
@@ -855,15 +1057,21 @@ def _record(
         "copies": copied,
         "machine_time": datetime.now(UTC).isoformat(timespec="seconds"),
     }
-    if cause == "not_gone":
-        stop_reasons.append("not_gone")
+    if cause in ("not_gone", "start_unconfirmed"):
+        stop_reasons.append(cause)
+    if acct.get("streams_dropped") and any(acct["streams_dropped"].values()):
+        after["streams_dropped"] = acct["streams_dropped"]
     if size > DISK_RESERVE or acct["write_bytes"] > DISK_RESERVE:
         stop_reasons.append("disk_over_reservation")
     if over_time:
         stop_reasons.append("time_over_reservation")
     after["stop"] = sorted(set(stop_reasons))
-    records = len(before_line) + len(log_line(after)) + 200
-    if records > RECORDS_BOUND:  # B2: the records' allowance checked against their sizes
+    if len(log_line(after)) > AFTER_BOUND:  # R2-B3: never written past its allowance
+        inventory = json.dumps(after["files_sha256"], sort_keys=True).encode("utf-8")
+        after["files_sha256"] = {
+            "omitted_count": len(after["files_sha256"]),
+            "sha256": hashlib.sha256(inventory).hexdigest(),
+        }
         after["stop"] = sorted({*after["stop"], "records_over_allowance"})
     record_after(log, phase, kind, after)
     print(f"{step}: {cause}, exit code {code}" + (", STOP" if after["stop"] else ""))
@@ -904,8 +1112,10 @@ def close(exec_id: str, drive: Path, log: Path = RUN_LOG, phase: Path = PHASE) -
 
 
 def _close(exec_id: str, drive: Path, log: Path, phase: Path) -> int:
-    """Resumable: a close cut short (its launcher lost) is completed by the next ``--close``. A
-    record or a copy already written is checked, never rewritten; a difference is a stop."""
+    """Resumable (R2-B3): the close's plan, its Drive folder and the SHA-256 and size of every file
+    it copies, is measured against the reservation and sealed as ``close-plan.json`` before any
+    write; a close cut short is completed by the next ``--close`` with the same plan (another Drive
+    folder is refused), every source and copy checked against it, never rewritten."""
     sys.path.insert(0, str(BUNDLE / "compare"))
     import effective  # noqa: E402  (standard library; verification, not an execution)
 
@@ -916,6 +1126,11 @@ def _close(exec_id: str, drive: Path, log: Path, phase: Path) -> int:
         before = [e for e in entries if e.get("kind") == "before" and e.get("id") == exec_id]
         if kinds != {"before", "after"} or before[0]["step_kind"] != "run":
             raise RefusedError("nothing_to_close")
+        if before[0].get("job_name") and job_exists(before[0]["job_name"]):
+            raise RefusedError("job_may_be_alive")  # R2-B5: never an inventory of a live job
+        after = [e for e in entries if e.get("kind") == "after" and e.get("id") == exec_id][0]
+        if sealed_record(phase, exec_id, "after.json", after["sealed_sha256"]).get("stop"):
+            raise RefusedError("stop_recorded")
     except RefusedError as exc:
         print(f"close: refused, {exc.args[0]}")
         return 3
@@ -924,67 +1139,64 @@ def _close(exec_id: str, drive: Path, log: Path, phase: Path) -> int:
         append(log, {"kind": "closed", "id": exec_id, "sealed_sha256": sha256(path)})
         print("close: sealed record completed")
         return 0
-    stop = []
-    try:
-        record = effective.effective(BUNDLE, phase, log, exec_id)
-    except effective.RecordError as exc:
-        print(f"close: refused, {exc.args[0]}")
-        return 3
-    data = (json.dumps(record, sort_keys=True, indent=1) + "\n").encode("utf-8")
-    eff = sealed / "effective.json"
-    if eff.is_file():
-        if eff.read_bytes() != data:
-            stop.append("effective_changed")
-    else:
-        write_new(eff, data)
     dest = drive / exec_id
-    sources = [(phase / exec_id, "run"), (sealed, "sealed")]
-    files = sorted(
-        (
-            (Path(d) / n, f"{tag}/{(Path(d) / n).relative_to(src).as_posix()}")
-            for src, tag in sources
-            if src.is_dir()
-            for d, _dirs, names in os.walk(src)
-            for n in names
-            if not n.endswith(".partial")
-        ),
-        key=lambda x: x[1],
-    )
-    total = sum(p.stat().st_size for p, _ in files)
-    manifest = "".join(f"{sha256(p)}  {name}\n" for p, name in files).encode("utf-8")
-    if free_bytes(drive) < total + len(manifest) + FREE_FLOOR:
-        stop.append("drive_full")
+    plan_path = sealed / "close-plan.json"
+    stop = []
+    if plan_path.is_file():
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        if plan["drive"] != str(dest):
+            print("close: refused, drive_differs")
+            return 3
+        record = plan["effective"]
     else:
-        for (src, _name), (want, target) in zip(
-            files, [(sha256(p), dest / name) for p, name in files], strict=True
-        ):
-            if target.is_file():
-                if sha256(target) != want:
-                    stop.append("drive_copy_mismatch")
+        try:
+            record = effective.effective(BUNDLE, phase, log, exec_id)
+        except effective.RecordError as exc:
+            print(f"close: refused, {exc.args[0]}")
+            return 3
+        plan = _close_plan(exec_id, dest, phase, record)
+        if plan["need_bytes"] > DISK_RESERVE or free_bytes(phase) < plan["local_bytes"]:
+            stop.append("disk_over_reservation")
+        if free_bytes(drive) < plan["copy_bytes"] + FREE_FLOOR:
+            stop.append("drive_full")
+        if not stop:
+            write_new(plan_path, _json_line(plan))
+    if not stop:
+        data = _record_bytes(record)
+        eff = sealed / "effective.json"
+        if not eff.is_file():
+            write_new(eff, data)
+        elif eff.read_bytes() != data:
+            stop.append("effective_changed")
+        for name, digest, _size in plan["files"]:
+            src = (phase / exec_id if name.startswith("run/") else sealed) / name.split("/", 1)[1]
+            target = dest / name
+            if not src.is_file() or sha256(src) != digest:
+                stop.append("source_changed")
                 continue
-            target.parent.mkdir(parents=True, exist_ok=True)
-            write_new(target, src.read_bytes())
-            if sha256(target) != want:
+            if not target.is_file():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                write_new(target, src.read_bytes())
+            if sha256(target) != digest:
                 stop.append("drive_copy_mismatch")
+        manifest = "".join(f"{d}  {n}\n" for n, d, _s in plan["files"]).encode("utf-8")
         sums = dest / "SHA256SUMS"
-        if sums.is_file():
-            if sums.read_bytes() != manifest:
-                stop.append("drive_copy_mismatch")
-        else:
+        if not sums.is_file():
             write_new(sums, manifest)
-    # B2: the reservation holds to the last write: the run's folder, its sealed records, the
-    # Drive copy and its manifest, and the log lines (RECORDS_BOUND)
-    used = folder_bytes(phase / exec_id) + folder_bytes(sealed) + total + len(manifest)
-    used += RECORDS_BOUND
+        if sums.read_bytes() != manifest:
+            stop.append("drive_copy_mismatch")
+    used = folder_bytes(phase / exec_id) + folder_bytes(sealed) + RECORDS_BOUND
+    used += folder_bytes(dest) if dest.is_dir() else 0
     if used > DISK_RESERVE:
         stop.append("disk_over_reservation")
     close_record = {
         "kind": "close",
         "id": exec_id,
         "effective": record,
-        "effective_sha256": sha256(eff),
-        "drive_manifest_sha256": None if "drive_full" in stop else sha256(dest / "SHA256SUMS"),
-        "bytes": used,
+        "effective_sha256": hashlib.sha256(_record_bytes(record)).hexdigest(),
+        "drive_manifest_sha256": None if stop else sha256(dest / "SHA256SUMS"),
+        "planned_bytes": plan["need_bytes"],
+        "bytes": max(used, plan["need_bytes"]),
         "stop": sorted(set(stop)),
         "machine_time": datetime.now(UTC).isoformat(timespec="seconds"),
     }
@@ -994,6 +1206,43 @@ def _close(exec_id: str, drive: Path, log: Path, phase: Path) -> int:
     return 4 if close_record["stop"] else 0
 
 
+def _record_bytes(record: dict) -> bytes:
+    return (json.dumps(record, sort_keys=True, indent=1) + "\n").encode("utf-8")
+
+
+def _close_plan(exec_id: str, dest: Path, phase: Path, record: dict) -> dict:
+    """Every byte the close will write, measured before the first: the effective outcome, the
+    plan itself, the copy of the run's folder and sealed records (the outcome included), the
+    manifest, the close record and its log line (R2-B3)."""
+    sealed = phase / "sealed" / exec_id
+    data = _record_bytes(record)
+    files = [
+        (f"{tag}/{(Path(d) / n).relative_to(src).as_posix()}", Path(d) / n)
+        for src, tag in ((phase / exec_id, "run"), (sealed, "sealed"))
+        if src.is_dir()
+        for d, _dirs, names in os.walk(src)
+        for n in names
+        if not n.endswith(".partial") and n != "close-plan.json"
+    ]
+    listed = sorted([n, sha256(p), p.stat().st_size] for n, p in files)
+    listed = sorted(
+        [*listed, ["sealed/effective.json", hashlib.sha256(data).hexdigest(), len(data)]]
+    )
+    manifest = sum(len(f"{d}  {n}\n".encode()) for n, d, _s in listed)
+    copy = sum(size for _n, _d, size in listed) + manifest
+    close_bound = len(data) + 4096
+    plan = {"drive": str(dest), "files": listed, "effective": record}
+    plan_bytes = len(_json_line(plan)) + 256  # its own size fields included
+    local = len(data) + plan_bytes + close_bound
+    on_disk = folder_bytes(phase / exec_id) + folder_bytes(sealed)
+    plan.update(
+        copy_bytes=copy,
+        local_bytes=local,
+        need_bytes=on_disk + local + copy + RECORDS_BOUND,
+    )
+    return plan
+
+
 # ------------------------------------------------------------------ a lost launcher (B3)
 
 
@@ -1001,10 +1250,11 @@ def recorded_pids(folder: Path) -> list[int]:
     """The process IDs the execution's folder records (``started.json``; ``job.pid`` of the
     launcher before block IF)."""
     pids = []
-    try:
-        pids.append(int(json.loads((folder / "started.json").read_text(encoding="utf-8"))["pid"]))
-    except (OSError, ValueError, KeyError, TypeError):
-        pass
+    for name in ("started.json", "resuming.json"):  # R2-B4: the intent names the process too
+        try:
+            pids.append(int(json.loads((folder / name).read_text(encoding="utf-8"))["pid"]))
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
     try:
         pids.append(int((folder / "job.pid").read_text(encoding="ascii").strip()))
     except (OSError, ValueError):
@@ -1074,32 +1324,52 @@ def _recover(exec_id: str, log: Path, phase: Path) -> int:
         print("recover: refused, sealed_record_invalid")
         return 3
     folder = phase / exec_id
-    started = (folder / "started.json").is_file()
+    stop = []
+    try:
+        record = json.loads((folder / "guard.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        record = None
+    if (folder / "pending.json").is_file():  # R2-B5: the job was left running; now it is gone
+        cause, started = "not_gone", True
+        stop.append("not_gone")
+    elif not (folder / "resuming.json").is_file():
+        # R2-B4: the intent is written before any resume, so without it nothing was resumed
+        cause, started = "launcher_lost_unstarted", False
+    elif record is not None and record.get("resumed") is False:
+        cause, started = "launcher_lost_unstarted", False
+    else:
+        cause, started = "launcher_lost", True
+    if started and record is None:
+        stop.append("accounting_missing")  # R2-B4: the job's written bytes are unknown
     size = (folder_bytes(folder) if folder.is_dir() else 0) + RECORDS_BOUND
     if before["step_kind"] == "run":
         size += folder_bytes(folder) if folder.is_dir() else 0
+    written = int((record or {}).get("write_bytes") or 0)
+    if max(size, written) > int(before["reserve_bytes"]):
+        stop.append("disk_over_reservation")
     after = {
         "kind": "after",
         "id": exec_id,
         "started": started,
         "start_error": None,
         "exit_code": None,
-        "cause": "launcher_lost" if started else "launcher_lost_unstarted",
+        "cause": cause,
         "recovered": True,
         "counted_wall_s": float(before["limit_s"]),
-        "job_user_s": None,
-        "job_kernel_s": None,
-        "job_processes": None,
+        "job_user_s": None if record is None else record.get("user_s"),
+        "job_kernel_s": None if record is None else record.get("kernel_s"),
+        "job_processes": None if record is None else record.get("total_processes"),
         "peak_job_memory": None,
-        "job_write_bytes": None,
+        "job_write_bytes": None if record is None else written,
+        "guard_termination_s": None if record is None else record.get("termination_s"),
         "folder_bytes": max(size, int(before["reserve_bytes"])),
         "files_sha256": folder_files(folder) if folder.is_dir() else {},
         "copies": {},
-        "stop": ["disk_over_reservation"] if size > int(before["reserve_bytes"]) else [],
+        "stop": sorted(set(stop)),
         "machine_time": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     record_after(log, phase, before["step_kind"], after)
-    print(f"recover: counted, {after['cause']}")
+    print(f"recover: counted, {cause}" + (", STOP" if after["stop"] else ""))
     return 0
 
 
@@ -1108,8 +1378,8 @@ def _recover(exec_id: str, log: Path, phase: Path) -> int:
 
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
-    if len(args) == 4 and args[0] == "--guard":
-        return guard(args[1], float(args[2]), int(args[3]))
+    if len(args) == 6 and args[0] == "--guard":
+        return guard(args[1], float(args[2]), int(args[3]), Path(args[4]), float(args[5]))
     if len(args) == 2 and args[0] == "--recover":
         return recover(args[1])
     if len(args) == 4 and args[0] == "--close" and args[2] == "--drive":
@@ -1128,7 +1398,7 @@ def main(argv=None) -> int:
     if any(k not in known for k, _v in pairs):
         print("usage: unknown option")
         return 2
-    inputs = [Path(v) for k, v in pairs if k == "--input"]
+    inputs = [Path(v) if Path(v).is_absolute() else ROOT / v for k, v in pairs if k == "--input"]
     copies = []
     for k, v in pairs:
         if k == "--copy":

@@ -170,12 +170,15 @@ WINDOWS = pytest.mark.skipif(os.name != "nt", reason="the launcher uses a Window
 
 
 @pytest.fixture
-def launch(monkeypatch):
+def launch(monkeypatch, tmp_path_factory):
     monkeypatch.setattr(sys, "path", list(sys.path))
     monkeypatch.setattr(sys, "dont_write_bytecode", True)
     monkeypatch.delitem(sys.modules, "launch", raising=False)
     monkeypatch.syspath_prepend(str(BUNDLE))
     mod = importlib.import_module("launch")
+    lock = tmp_path_factory.mktemp("lock") / "claim.lock.json"
+    lock.write_text('{"synthetic": "lock"}\n', encoding="utf-8")
+    monkeypatch.setattr(mod, "LOCK_FILE", lock, raising=False)  # a run needs a locked claim
     yield mod
     sys.modules.pop("launch", None)
 
@@ -625,34 +628,479 @@ def test_b7_r3_3_both_states_through_the_launch_records(launch, cmp, tmp_path):
     log, phase, drive = tmp_path / "run-log.jsonl", tmp_path / "phase", tmp_path / "drive"
     eff = cmp["effective"]
     assert eff.effective(BUNDLE, phase, log, "run-1")["outcome"] == "not_run"
-    assert _run(launch, tmp_path, "run-1", "import time; time.sleep(30)", step="run",
-                limit_s=10, kill_s=1) == 1  # fmt: skip
+    code = _sleep_until(tmp_path / "go")  # the rerun runs the same command (R2-B7)
+    assert _run(launch, tmp_path, "run-1", code, step="run", limit_s=10, kill_s=1) == 1
     assert launch.close("run-1", drive, log=log, phase=phase) == 0
+    (tmp_path / "go").write_text("", encoding="ascii")
     record = eff.effective(BUNDLE, phase, log, "run-1")
     assert record["cause"] == "wall_limit" and record["outcome"] == "INCONCLUSIVE"
     assert record["rerun_eligible"] and not record["output_emitted"]
     sums = (drive / "run-1" / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
     assert sums and all((drive / "run-1" / x.split("  ", 1)[1]).is_file() for x in sums)
-    assert _run(launch, tmp_path, "run-2", "pass", step="run", limit_s=1) == 3  # no --prior
-    assert _run(launch, tmp_path, "run-2", "pass", step="run", limit_s=1, prior="run-1") == 0
+    assert _run(launch, tmp_path, "run-2", code, step="run", limit_s=5) == 3  # no --prior
+    assert _run(launch, tmp_path, "run-2", code, step="run", limit_s=5, prior="run-1") == 0
     before = [e for e in _log(tmp_path) if e.get("id") == "run-2" and e["kind"] == "before"][0]
     lines = log.read_bytes().split(b"\n")
     after_line = [x for x in lines if b'"after"' in x and b'"run-1"' in x][0] + b"\n"
     assert before["prior"]["after_line_sha256"] == hashlib.sha256(after_line).hexdigest()
-    assert _run(launch, tmp_path, "run-3", "pass", step="run", limit_s=1, prior="run-2") == 3
+    assert _run(launch, tmp_path, "run-3", code, step="run", limit_s=5, prior="run-2") == 3
+
+
+def _sleep_until(marker: Path) -> str:
+    return f"import os, time\nwhile not os.path.exists({str(marker)!r}):\n    time.sleep(0.1)\n"
 
 
 @WINDOWS
-def test_b7_a_failed_start_of_a_run_is_not_run(launch, cmp, tmp_path):
+def test_r2_b7_a_rerun_must_match_the_first_attempts_lock_inputs_and_command(
+    launch, tmp_path, monkeypatch, capsys
+):
+    """R2-B7: a valid trigger is not enough; a rerun with another command, another input or
+    another lock is refused before anything is appended, and the same one is admitted."""
+    log, phase, drive = tmp_path / "run-log.jsonl", tmp_path / "phase", tmp_path / "drive"
+    code = _sleep_until(tmp_path / "go")
+    data = tmp_path / "data.bin"
+    data.write_bytes(b"input")
+    assert _run(launch, tmp_path, "run-1", code, step="run", inputs=[data], limit_s=10,
+                kill_s=1) == 1  # fmt: skip
+    assert launch.close("run-1", drive, log=log, phase=phase) == 0
+    (tmp_path / "go").write_text("", encoding="ascii")
+    kept = log.read_bytes()
+    capsys.readouterr()
+    other = code + "pass\n"
+    assert _run(launch, tmp_path, "run-2", other, step="run", inputs=[data], limit_s=5,
+                prior="run-1") == 3  # fmt: skip
+    assert "rerun_differs_command" in capsys.readouterr().out
+    data.write_bytes(b"changed")
+    assert _run(launch, tmp_path, "run-2", code, step="run", inputs=[data], limit_s=5,
+                prior="run-1") == 3  # fmt: skip
+    assert "rerun_differs_inputs" in capsys.readouterr().out
+    data.write_bytes(b"input")
+    launch.LOCK_FILE.write_text('{"synthetic": "another lock"}\n', encoding="utf-8")
+    assert _run(launch, tmp_path, "run-2", code, step="run", inputs=[data], limit_s=5,
+                prior="run-1") == 3  # fmt: skip
+    assert "rerun_differs_lock_sha256" in capsys.readouterr().out
+    assert log.read_bytes() == kept and not (phase / "run-2" / "tmp").exists()
+    launch.LOCK_FILE.write_text('{"synthetic": "lock"}\n', encoding="utf-8")
+    assert _run(launch, tmp_path, "run-2", code, step="run", inputs=[data], limit_s=5,
+                prior="run-1") == 0  # fmt: skip
+
+
+def test_r2_b7_a_run_needs_the_lock(launch, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(launch, "LOCK_FILE", tmp_path / "absent.lock.json")
+    assert _run(launch, tmp_path, "run-1", "pass", step="run", limit_s=1) == 3
+    assert "not_locked" in capsys.readouterr().out
+    assert not (tmp_path / "run-log.jsonl").exists()
+
+
+@WINDOWS
+def test_b7_a_failed_start_of_a_run_is_not_run(launch, cmp, tmp_path, monkeypatch):
     log, phase = tmp_path / "run-log.jsonl", tmp_path / "phase"
-    code = launch.launch(
-        "run", "run-1", "q", [], [], log=log, phase=phase, cmd=[str(tmp_path / "absent.exe")],
-        limit_s=1, cpu=_first_cpu(),
-    )  # fmt: skip
-    assert code == 1 and launch.close("run-1", tmp_path / "drive", log=log, phase=phase) == 0
+    method = "create" if hasattr(launch.Job, "create") else "start"
+    real = getattr(launch.Job, method)
+
+    def fail_once(self, *a, **k):
+        monkeypatch.setattr(launch.Job, method, real)
+        raise OSError("CreateProcess")
+
+    monkeypatch.setattr(launch.Job, method, fail_once)
+    assert _run(launch, tmp_path, "run-1", "pass", step="run", limit_s=1) == 1
+    assert launch.close("run-1", tmp_path / "drive", log=log, phase=phase) == 0
     record = cmp["effective"].effective(BUNDLE, phase, log, "run-1")
     assert record["outcome"] == "not_run" and not record["rerun_eligible"]
     assert _run(launch, tmp_path, "run-2", "pass", step="run", limit_s=1, prior="run-1") == 0
+
+
+def _marker_code(marker: Path) -> str:
+    return f"open({str(marker)!r}, 'w').close()"
+
+
+@WINDOWS
+def test_r2_b1_a_guard_past_its_ready_window_never_resumes(launch, tmp_path, monkeypatch):
+    """R2-B1: only the guard resumes the job, and only within its ready window; a process ID that
+    arrives later is never resumed, so no job runs without its guard."""
+    monkeypatch.setattr(launch, "READY_S", 2, raising=False)
+    assert hasattr(launch, "Guard"), "the launcher resumes the job itself, not the guard"
+    real = launch.Guard.resume
+
+    def late(self, pid):
+        time.sleep(3)
+        return real(self, pid)
+
+    monkeypatch.setattr(launch.Guard, "resume", late)
+    marker = tmp_path / "ran"
+    assert _run(launch, tmp_path, "check-1", _marker_code(marker), limit_s=5) == 1
+    after = _log(tmp_path)[-1]
+    assert after["cause"] == "start_failed" and after["started"] is False
+    assert after["start_error"] == "not_resumed" and not marker.exists()
+    record = json.loads((tmp_path / "phase" / "check-1" / "guard.json").read_text("utf-8"))
+    assert record["resumed"] is False and record["active"] == 0
+
+
+def _fake_guard(launch, monkeypatch, code: str) -> None:
+    """The guard replaced by a process that prints ``ready`` and then runs ``code``; the launcher
+    is driven through its own ``launch`` (R2-B10)."""
+    real = subprocess.Popen
+
+    def popen(args, *a, **k):
+        if "--guard" in list(args):
+            args = [sys.executable, "-I", "-B", "-c", "print('ready', flush=True)\n" + code]
+        return real(args, *a, **k)
+
+    monkeypatch.setattr(launch.subprocess, "Popen", popen)
+
+
+@WINDOWS
+def test_r2_b1_a_guard_lost_before_the_resume_means_nothing_runs(launch, tmp_path, monkeypatch):
+    """R2-B1: a guard that is gone after saying ``ready``: the job must never run unguarded."""
+    _fake_guard(launch, monkeypatch, "")
+    marker = tmp_path / "ran"
+    code = _run(launch, tmp_path, "check-1", _marker_code(marker), limit_s=5)
+    assert not marker.exists(), "the job ran with no guard"
+    after = _log(tmp_path)[-1]
+    assert code in (1, 4) and after["cause"] in ("start_failed", "start_unconfirmed"), after
+
+
+@WINDOWS
+def test_r2_b1_an_unanswered_resume_is_a_start_and_a_stop(launch, tmp_path, monkeypatch, cmp):
+    """R2-B1: a guard that took the process ID and is gone without an answer may have resumed the
+    job: never ``not_run``, never eligible for the rerun, and a stop."""
+    _fake_guard(launch, monkeypatch, "import sys\nsys.stdin.readline()\n")
+    log, phase = tmp_path / "run-log.jsonl", tmp_path / "phase"
+    assert _run(launch, tmp_path, "run-1", "pass", step="run", limit_s=5) == 4
+    after = json.loads((phase / "sealed" / "run-1" / "after.json").read_text(encoding="utf-8"))
+    assert after["cause"] == "start_unconfirmed" and after["started"] is None
+    assert "start_unconfirmed" in after["stop"]
+    record = cmp["effective"].effective(BUNDLE, phase, log, "run-1")
+    assert record["outcome"] == "INCONCLUSIVE" and not record["rerun_eligible"]
+
+
+@WINDOWS
+def test_r2_b1_the_guard_says_terminated_only_with_no_process_left(
+    launch, tmp_path, monkeypatch, capsys
+):
+    """R2-B1: a job the guard cannot empty within ``TERMINATION_S`` is ``not_gone``, never
+    ``terminated``; the record says whether the system accepted a termination call."""
+    import inspect
+
+    name = f"refute-test-{os.getpid()}-{time.monotonic_ns()}"
+    job = launch.Job(name, 30, cpu=_first_cpu())
+    cmd = [sys.executable, "-I", "-B", "-c", "import time; time.sleep(30)"]
+    if hasattr(job, "create"):
+        proc = job.create(cmd, tmp_path, os.environ.copy())
+    else:  # an earlier revision: the launcher resumes the process itself
+        out = open(tmp_path / "o.txt", "wb")  # noqa: SIM115
+        proc = job.start(cmd, tmp_path, os.environ.copy(), out, out)
+    real = launch.accounting_of
+    monkeypatch.setattr(launch, "accounting_of", lambda h: {**real(h), "active": 1})
+    params = inspect.signature(launch.guard).parameters
+    extra = (tmp_path, 2) if "folder" in params else ()
+    monkeypatch.setattr(launch, "TERMINATION_S", 0.5)
+    monkeypatch.setattr(
+        launch, "_stdin_line", lambda _t: f"{proc.pid}\n".encode("ascii"), raising=False
+    )
+    try:
+        launch.guard(name, 0.2, os.getpid(), *extra)
+    finally:
+        job.terminate()
+        proc.wait(timeout=30)
+        for stream in (proc.stdout, proc.stderr):
+            if stream is not None:
+                stream.close()
+        job.close()
+    last = capsys.readouterr().out.strip().splitlines()[-1]
+    assert last.startswith("done "), f"the guard reported {last!r} with a process left"
+    record = json.loads(last[5:])
+    assert record["resumed"] is True and record["outcome"] == "not_gone"
+    assert record["terminate_accepted"] is True
+
+
+def _before(launch, log, exec_id, kind="check"):
+    launch.append(log, {
+        "kind": "before", "id": exec_id, "step_kind": kind, "limit_s": 300,
+        "reserve_bytes": launch.DISK_RESERVE,
+    })  # fmt: skip
+
+
+def _dead_pid() -> int:
+    proc = subprocess.Popen([sys.executable, "-I", "-B", "-c", "pass"])
+    proc.wait()
+    return proc.pid
+
+
+def test_r2_b4_recovery_reads_the_intent_and_the_guards_accounting(launch, tmp_path):
+    """R2-B4: no intent on disk, nothing was resumed (``launcher_lost_unstarted``); an intent with
+    the guard's record keeps the job's written bytes; an intent without it is a stop."""
+    log, phase = tmp_path / "run-log.jsonl", tmp_path / "phase"
+    for exec_id in ("check-1", "check-2", "check-3"):
+        _before(launch, log, exec_id)
+        (phase / exec_id).mkdir(parents=True)
+    intent = json.dumps({"pid": _dead_pid(), "job_name": "absent"})
+    for exec_id in ("check-2", "check-3"):
+        (phase / exec_id / "resuming.json").write_text(intent, encoding="utf-8")
+    guard = {"resumed": True, "write_bytes": 123, "user_s": 0.1, "kernel_s": 0.1}
+    (phase / "check-3" / "guard.json").write_text(json.dumps(guard), encoding="utf-8")
+    afters = {}
+    for exec_id in ("check-1", "check-2", "check-3"):
+        assert launch.recover(exec_id, log=log, phase=phase) == 0
+        afters[exec_id] = _log(tmp_path)[-1]
+    assert afters["check-1"]["cause"] == "launcher_lost_unstarted"
+    assert afters["check-1"]["started"] is False and not afters["check-1"]["stop"]
+    assert afters["check-2"]["cause"] == "launcher_lost"
+    assert afters["check-2"]["stop"] == ["accounting_missing"]
+    assert afters["check-2"]["job_write_bytes"] is None
+    assert afters["check-3"]["cause"] == "launcher_lost" and not afters["check-3"]["stop"]
+    assert afters["check-3"]["job_write_bytes"] == 123
+
+
+def test_r2_b4_written_bytes_past_the_reservation_found_at_recovery_are_a_stop(launch, tmp_path):
+    log, phase = tmp_path / "run-log.jsonl", tmp_path / "phase"
+    _before(launch, log, "check-1")
+    (phase / "check-1").mkdir(parents=True)
+    intent = json.dumps({"pid": _dead_pid(), "job_name": "absent"})
+    (phase / "check-1" / "resuming.json").write_text(intent, encoding="utf-8")
+    guard = {"resumed": True, "write_bytes": launch.DISK_RESERVE + 1}
+    (phase / "check-1" / "guard.json").write_text(json.dumps(guard), encoding="utf-8")
+    assert launch.recover("check-1", log=log, phase=phase) == 0
+    assert "disk_over_reservation" in _log(tmp_path)[-1]["stop"]
+
+
+@WINDOWS
+def test_r2_b5_a_job_left_running_is_pending_never_closed(launch, tmp_path, monkeypatch):
+    """R2-B5: if processes of the job are left, the launcher writes no inventory and no
+    after-entry; nothing can close the run; once the job is gone, recovery records a stop."""
+    log, phase, drive = tmp_path / "run-log.jsonl", tmp_path / "phase", tmp_path / "drive"
+    monkeypatch.setattr(launch, "wait_gone", lambda *a, **k: (False, 1.0))
+    code = launch.launch(
+        "run", "run-1", "q", [], [], log=log, phase=phase,
+        cmd=[sys.executable, "-I", "-B", "-c", "import time; time.sleep(60)"],
+        limit_s=4, cpu=_first_cpu(),
+    )  # fmt: skip
+    assert code == 4 and (phase / "run-1" / "pending.json").is_file()
+    assert [e["kind"] for e in _log(tmp_path)] == ["before"]
+    assert launch.close("run-1", drive, log=log, phase=phase) == 3
+    name = _log(tmp_path)[0]["job_name"]
+    for _ in range(300):  # the guard ends the job at its deadline, then closes its handle
+        if not launch.job_exists(name):
+            break
+        time.sleep(0.1)
+    assert launch.recover("run-1", log=log, phase=phase) == 0
+    after = json.loads((phase / "sealed" / "run-1" / "after.json").read_text(encoding="utf-8"))
+    assert after["cause"] == "not_gone" and "not_gone" in after["stop"]
+    assert launch.close("run-1", drive, log=log, phase=phase) == 3  # a stop is never closed
+    assert not drive.exists()
+
+
+def test_r2_b6_a_unc_path_is_refused_from_its_text_with_no_probe(launch, monkeypatch):
+    """R2-B6: a UNC path is refused before any call that could reach the server."""
+    probes = []
+
+    def probe(real, answer):
+        def wrapped(p, *a, **k):
+            if "server" in str(p):  # recorded, and never sent to the network
+                probes.append(str(p))
+                return answer(p)
+            return real(p, *a, **k)
+
+        return wrapped
+
+    def missing(p):
+        raise FileNotFoundError(str(p))
+
+    monkeypatch.setattr(os, "lstat", probe(os.lstat, missing))
+    monkeypatch.setattr(os, "stat", probe(os.stat, missing))
+    monkeypatch.setattr(Path, "exists", probe(Path.exists, lambda p: True))
+    monkeypatch.setattr(Path, "is_dir", probe(Path.is_dir, lambda p: True))
+    monkeypatch.setattr(Path, "resolve", probe(Path.resolve, lambda p: p))
+    unc = "\\\\server\\share\\repo"
+    assert launch.entry_paths(["--repo", unc]) is None
+    assert launch.entry_paths(["--pdf", "//server/share/p.pdf"]) is None
+    assert not launch.is_local(Path(unc))
+    with pytest.raises(launch.RefusedError):
+        launch.check_repo(Path(unc))
+    assert probes == []
+
+
+@WINDOWS
+def test_r2_b6_a_junction_in_the_object_store_is_refused(launch, tmp_path):
+    """R2-B6: ``objects/pack`` (or any folder under ``objects``) redirected elsewhere."""
+    import _winapi
+
+    repo = tmp_path / "repo.git"
+    (repo / "objects" / "info").mkdir(parents=True)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    _winapi.CreateJunction(str(elsewhere), str(repo / "objects" / "pack"))
+    with pytest.raises(launch.RefusedError, match="object_path_not_local"):
+        launch.check_repo(repo)
+    assert _run(launch, tmp_path, "check-1", "pass", repos=[repo], limit_s=2) == 3
+    assert not (tmp_path / "run-log.jsonl").exists()
+    link = tmp_path / "link"
+    _winapi.CreateJunction(str(repo), str(link))
+    assert not launch.is_local(link) and not launch.is_local(link / "objects")
+
+
+def test_r2_b3_a_before_entry_past_its_allowance_is_never_written(launch, tmp_path, monkeypatch):
+    monkeypatch.setattr(launch, "BEFORE_BOUND", 100, raising=False)
+    assert _run(launch, tmp_path, "check-1", "pass", limit_s=1) == 3
+    assert not (tmp_path / "run-log.jsonl").exists()
+
+
+@WINDOWS
+def test_r2_b3_an_after_entry_past_its_allowance_keeps_a_digest_and_stops(
+    launch, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(launch, "AFTER_BOUND", 1500, raising=False)
+    code = "\n".join(f"open('f{i:03d}.txt', 'w').close()" for i in range(60))
+    assert _run(launch, tmp_path, "check-1", code, limit_s=5) == 4
+    line = (tmp_path / "run-log.jsonl").read_bytes().split(b"\n")[-2]
+    after = json.loads(line)
+    assert "records_over_allowance" in after["stop"]
+    assert set(after["files_sha256"]) == {"omitted_count", "sha256"}
+    assert after["files_sha256"]["omitted_count"] >= 60
+
+
+@WINDOWS
+def test_r2_b3_the_close_is_planned_first_and_a_retry_keeps_its_drive(
+    launch, tmp_path, monkeypatch
+):
+    """R2-B3: the close's plan is sealed before any write; a close cut short is completed by the
+    next one only into the same Drive folder; past the reservation nothing is copied."""
+    log, phase = tmp_path / "run-log.jsonl", tmp_path / "phase"
+    drive, other = tmp_path / "drive", tmp_path / "other"
+    assert _run(launch, tmp_path, "run-1", "open('x.txt', 'w').write('x')", step="run",
+                limit_s=5) == 0  # fmt: skip
+    real = launch.write_new
+
+    def crash(path, data):
+        if drive in Path(path).parents:
+            raise OSError("cut short")
+        return real(path, data)
+
+    monkeypatch.setattr(launch, "write_new", crash)
+    with pytest.raises(OSError):
+        launch.close("run-1", drive, log=log, phase=phase)
+    monkeypatch.setattr(launch, "write_new", real)
+    assert (phase / "sealed" / "run-1" / "close-plan.json").is_file()
+    assert launch.close("run-1", other, log=log, phase=phase) == 3
+    assert not other.exists()
+    assert launch.close("run-1", drive, log=log, phase=phase) == 0
+    plan = json.loads((phase / "sealed" / "run-1" / "close-plan.json").read_text("utf-8"))
+    sums = (drive / "run-1" / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+    assert [x.split("  ", 1)[1] for x in sums] == [n for n, _d, _s in plan["files"]]
+
+
+@WINDOWS
+def test_r2_b3_a_close_past_the_reservation_copies_nothing(launch, tmp_path, monkeypatch):
+    log, phase, drive = tmp_path / "run-log.jsonl", tmp_path / "phase", tmp_path / "drive"
+    assert _run(launch, tmp_path, "run-1", "pass", step="run", limit_s=5) == 0
+    monkeypatch.setattr(launch, "DISK_RESERVE", launch.RECORDS_BOUND + 10)
+    assert launch.close("run-1", drive, log=log, phase=phase) == 4
+    assert not drive.exists()
+    assert not (phase / "sealed" / "run-1" / "close-plan.json").exists()
+    close = json.loads((phase / "sealed" / "run-1" / "close.json").read_text(encoding="utf-8"))
+    assert "disk_over_reservation" in close["stop"]
+
+
+# R2-B10: the cases below drive each revision through its own supported entry points (the
+# launcher's ``launch`` and ``main``, ``effective``'s own signature), with the same behavioral
+# fixture, so an earlier revision fails by reaching the wrong outcome, never on an absent helper.
+
+
+def _effective_outcomes(cmp, config, phase, log, exec_id, cause, statements=(True, False)):
+    """Every outcome the revision's ``effective`` gives for the run: from the launcher's records
+    alone, or (an earlier revision) for each of the operator's ``statements`` that it was
+    launched."""
+    eff = cmp["effective"]
+    if hasattr(eff, "launch_record"):
+        return [eff.effective(config, phase, log, exec_id)]
+    return [eff.effective(config, phase / exec_id, said, cause) for said in statements]
+
+
+@WINDOWS
+def test_r2_b10_r3_3_a_launched_run_is_never_not_run_whatever_is_stated(launch, cmp, tmp_path):
+    """R3-3, B7: a run that started and ended at its limit is ``INCONCLUSIVE`` and the next start
+    needs it as its trigger; no statement can make it ``not_run``."""
+    log, phase = tmp_path / "run-log.jsonl", tmp_path / "phase"
+    code = _sleep_until(tmp_path / "go")
+    assert _run(launch, tmp_path, "run-1", code, step="run", limit_s=10, kill_s=1) == 1
+    records = _effective_outcomes(cmp, BUNDLE, phase, log, "run-1", "wall_limit")
+    assert {r["outcome"] for r in records} == {"INCONCLUSIVE"}, records
+    assert _run(launch, tmp_path, "run-2", code, step="run", limit_s=2, kill_s=1) == 3
+
+
+def test_r2_b10_b4_main_checks_the_repository_the_entry_point_is_given(
+    launch, tmp_path, monkeypatch
+):
+    """B4: through ``main``, a repository named only in the entry point's arguments (no
+    ``--input``) is checked; one with an alternate object store is refused and nothing runs."""
+    import functools
+
+    repo, other = tmp_path / "repo.git", tmp_path / "other"
+    (repo / "objects" / "info").mkdir(parents=True)
+    other.mkdir()
+    (repo / "objects" / "info" / "alternates").write_text(str(other) + "\n", encoding="utf-8")
+    log, phase, marker = tmp_path / "run-log.jsonl", tmp_path / "phase", tmp_path / "ran"
+    real_log = launch.RUN_LOG
+    kept = real_log.read_bytes() if real_log.exists() else None
+    bound = functools.partial(
+        launch.launch, log=log, phase=phase, limit_s=5, cpu=_first_cpu(),
+        cmd=[sys.executable, "-I", "-B", "-c", _marker_code(marker)],
+    )  # fmt: skip
+    monkeypatch.setattr(launch, "launch", bound)
+    base = ["--step", "inputs-check", "--id", "check-1", "--question", "q", "--"]
+    code = launch.main([*base, "--repo", str(repo)])
+    assert not marker.exists() and not log.exists() and code != 0, code
+    assert (real_log.read_bytes() if real_log.exists() else None) == kept
+
+
+@WINDOWS
+def test_r2_b10_b5_outputs_rewritten_after_the_job_leave_criterion_3_unmet(launch, cmp, tmp_path):
+    """B5: the comparator runs under the launcher; its outputs and provenance are then rewritten
+    consistently; criterion 3 must be unmet (it was met before the rewrite)."""
+    config, repo, _work = _compare_case(tmp_path)
+    log, phase = tmp_path / "run-log.jsonl", tmp_path / "phase"
+    cmd = [sys.executable, "-I", "-B", str(BUNDLE / "compare" / "run_c1.py")]
+    cmd += ["--config", str(config), "--repo", str(repo)]
+    code = launch.launch(
+        "run", "run-1", "q", [], [], log=log, phase=phase, cmd=cmd, limit_s=120,
+        cpu=_first_cpu(),
+    )  # fmt: skip
+    assert code == 0
+    records = _effective_outcomes(cmp, config, phase, log, "run-1", "exited", (True,))
+    assert all(r["criterion_3_met"] for r in records), records  # the control
+    results = phase / "run-1" / "results"
+    c1 = results / "c1.json"
+    c1.write_bytes(c1.read_bytes() + b"\n")
+    path = results / "provenance.json"
+    prov = json.loads(path.read_text(encoding="utf-8"))
+    prov["outputs"]["c1.json"] = hashlib.sha256(c1.read_bytes()).hexdigest()
+    path.write_bytes((json.dumps(prov, sort_keys=True, indent=1) + "\n").encode("utf-8"))
+    records = _effective_outcomes(cmp, config, phase, log, "run-1", "exited", (True,))
+    assert not any(r["criterion_3_met"] for r in records), records
+    assert {r["outcome"] for r in records} == {"INCONCLUSIVE"}
+
+
+def test_r2_b10_r3_5_a_start_whose_reservation_passes_the_disk_cap_is_refused(launch, tmp_path):
+    """R3-5 (the pair of ``round-3/test_before_r3_5.py``): the disk used is 10 MB under the stop
+    point, here the cap itself; a start that reserves 50 MB is refused; at 50 MB under, admitted."""
+    log = tmp_path / "run-log.jsonl"
+    for exec_id, used in (("check-1", launch.CAPS["disk_bytes"] - 10**7),):
+        _before(launch, log, exec_id)
+        launch.append(log, {
+            "kind": "after", "id": exec_id, "folder_bytes": used, "counted_wall_s": 1.0,
+            "job_user_s": 0.0, "job_kernel_s": 0.0, "stop": [],
+        })  # fmt: skip
+    assert _run(launch, tmp_path, "check-2", "pass", limit_s=1) == 3
+    assert len(_log(tmp_path)) == 2
+    control = tmp_path / "control"
+    control.mkdir()
+    _before(launch, control / "run-log.jsonl", "check-1")
+    launch.append(control / "run-log.jsonl", {
+        "kind": "after", "id": "check-1", "counted_wall_s": 1.0, "job_user_s": 0.0,
+        "job_kernel_s": 0.0, "stop": [],
+        "folder_bytes": launch.CAPS["disk_bytes"] - launch.DISK_RESERVE,
+    })  # fmt: skip
+    assert _run(launch, control, "check-2", "pass", limit_s=1) == 0
 
 
 def test_b7_effective_takes_no_operator_flags(cmp, tmp_path):
@@ -1268,14 +1716,67 @@ def test_decision_1a_the_entry_points_write_only_named_files(launch):
             ):
                 continue  # str.replace: not a file operation
             if name in writers or write_open:
-                seen.setdefault(rel, []).append(name)
+                # R2-B2: the destination expression of each write, not only its kind
+                if name == "open":
+                    dest = ast.unparse(node.args[0])
+                elif isinstance(f, ast.Attribute) and getattr(f.value, "id", "") == "os":
+                    dest = ", ".join(ast.unparse(a) for a in node.args)
+                else:
+                    dest = ast.unparse(f.value)
+                seen.setdefault(rel, []).append((name, dest))
     assert {k: sorted(v) for k, v in seen.items()} == {
-        "inputs.py": ["write_text"],
-        "revalidation/revalidate.py": ["write_bytes", "write_text"],
-        "revalidation/pdf_pages.py": ["open"],
-        "revalidation/check_rows.py": ["open"],
-        "compare/run_c1.py": ["mkdir", "replace", "write_text"],
+        "inputs.py": [("write_bytes", "Path('inputs.json')")],
+        "revalidation/revalidate.py": [
+            ("write_bytes", "script"),
+            ("write_text", "work / 'revalidate.json'"),
+        ],
+        "revalidation/pdf_pages.py": [("open", "sys.argv[2]")],
+        "revalidation/check_rows.py": [("open", "argv[3]")],
+        "compare/run_c1.py": [
+            ("mkdir", "partial"),
+            ("replace", "partial, results"),
+            ("write_bytes", "results / name"),
+        ],
     }
+
+
+def test_r2_b2_the_bounds_of_the_steps_still_to_run_fit_the_reservation(launch, cmp, tmp_path):
+    """R2-B2: a numeric bound for every file the inputs check and the run write (revalidation is
+    finished), the launcher's own files included; the run's bound counted twice for its Drive copy
+    at close; the sum fits the reservation (lock-spec, section 7)."""
+    inputs_mod = importlib.import_module("inputs")  # the bundle is on the path (cmp)
+    caps = {
+        "the job's streams": getattr(launch, "STREAM_CAP", None),
+        "inputs.json": getattr(inputs_mod, "OUTPUT_CAP", None),
+        "each output of the run": getattr(cmp["run_c1"], "OUTPUT_CAP", None),
+    }
+    assert None not in caps.values(), f"no bound: {[k for k, v in caps.items() if v is None]}"
+    streams = 2 * caps["the job's streams"]
+    bounds = {
+        "inputs-check": caps["inputs.json"] + streams + launch.RECORDS_BOUND,
+        "run": 4 * caps["each output of the run"] + streams + launch.RECORDS_BOUND,
+    }
+    assert bounds["inputs-check"] <= launch.DISK_RESERVE
+    close = 2 * bounds["run"] + 3 * launch.RECORDS_BOUND  # copy, effective, plan, close record
+    assert close <= launch.DISK_RESERVE, (bounds, close)
+
+
+@WINDOWS
+def test_r2_b2_a_stream_is_kept_to_its_cap(launch, tmp_path, monkeypatch):
+    monkeypatch.setattr(launch, "STREAM_CAP", 1000, raising=False)
+    code = "import sys; sys.stdout.write('x' * 5000); sys.stdout.flush()"
+    assert _run(launch, tmp_path, "check-1", code, limit_s=5) == 0
+    assert (tmp_path / "phase" / "check-1" / "stdout.txt").stat().st_size == 1000
+    assert _log(tmp_path)[-1]["streams_dropped"]["stdout.txt"] == 4000
+
+
+def test_r2_b2_an_output_past_its_bound_is_never_written(cmp, tmp_path, monkeypatch):
+    run_c1 = cmp["run_c1"]
+    monkeypatch.setattr(run_c1, "OUTPUT_CAP", 10, raising=False)
+    with pytest.raises(Exception) as info:  # noqa: PT011
+        run_c1.write(tmp_path, "c1.json", {"rows": list(range(100))})
+    assert type(info.value).__name__ == "OutputTooLargeError"
+    assert not (tmp_path / "c1.json").exists()
 
 
 def test_a_relative_entry_path_is_refused_before_any_entry(launch, tmp_path, monkeypatch):

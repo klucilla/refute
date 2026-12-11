@@ -38,6 +38,11 @@ import verdict  # noqa: E402
 HEX64 = frozenset("0123456789abcdef")
 OUTPUTS = ("c1.json", "integrity.json", "verdicts.json")
 SUMS = "SHA256SUMS"
+OUTPUT_CAP = 4 << 20  # R2-B2: each output file is at most this many bytes, or it is not written
+
+
+class OutputTooLargeError(Exception):
+    """An output past ``OUTPUT_CAP``: nothing of it is written (lock-spec, section 7)."""
 
 
 def sha256(data: bytes) -> str:
@@ -128,9 +133,10 @@ class Source:
 
 
 def write(results: Path, name: str, data) -> None:
-    (results / name).write_text(
-        json.dumps(data, sort_keys=True, indent=1) + "\n", encoding="utf-8", newline="\n"
-    )
+    text = (json.dumps(data, sort_keys=True, indent=1) + "\n").encode("utf-8")
+    if len(text) > OUTPUT_CAP:
+        raise OutputTooLargeError(name)
+    (results / name).write_bytes(text)
 
 
 def compare(config: Path, repo: Path, partial: Path) -> None:
@@ -203,7 +209,11 @@ def main(argv=None) -> int:
         print("compare: refused, results exist")  # an earlier output is never overwritten
         return 3
     partial.mkdir()
-    compare(Path(opts["--config"]), Path(opts["--repo"]), partial)
+    try:
+        compare(Path(opts["--config"]), Path(opts["--repo"]), partial)
+    except OutputTooLargeError:
+        print("compare: an output passes its bound; results not completed")
+        return 3
     os.replace(partial, results)  # the last act: results/ appears only complete
     print("compare: done")
     return 0

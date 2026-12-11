@@ -32,6 +32,7 @@ SHA40 = re.compile(r"[0-9a-f]{40}\Z")
 # a tree entry name that cannot be written as itself on Windows or that escapes the folder
 BAD_CHARS = re.compile(r'[\x00-\x1f<>:"/\\|?*]')
 RESERVED = re.compile(r"(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?\Z", re.I)
+OUTPUT_CAP = 1 << 20  # R2-B2: inputs.json is at most this many bytes, or it is not written
 GIT_ARGS = ["-c", "core.preloadIndex=false", "-c", "protocol.allow=never"]
 GIT_ENV = {
     "GIT_TERMINAL_PROMPT": "0",
@@ -237,9 +238,11 @@ def main(argv=None) -> int:
         fixed = json.loads(Path(opts["--fixed"]).read_text(encoding="utf-8")).get("c1_inputs")
         record["matches_fixed"] = fixed == record.get("c1_inputs")
         record["pass"] = record["pass"] and record["matches_fixed"]
-    Path("inputs.json").write_text(
-        json.dumps(record, sort_keys=True, indent=1) + "\n", encoding="utf-8", newline="\n"
-    )
+    text = (json.dumps(record, sort_keys=True, indent=1) + "\n").encode("utf-8")
+    if len(text) > OUTPUT_CAP:  # R2-B2: never written past its bound
+        print("inputs check: the record passes its bound; FAIL")
+        return 1
+    Path("inputs.json").write_bytes(text)
     print("inputs check: " + ("PASS" if record["pass"] else "FAIL"))
     return 0 if record["pass"] else 1
 

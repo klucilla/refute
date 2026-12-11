@@ -47,9 +47,12 @@
   the lock file's `git_commit` and the lock commit's parent both equal V, and `git_dirty` is false.
   The lock commit adds only `claim.lock.json` and `LOCK_HISTORY.md`. It is pushed; the **receipt**
   (B10 of round 1) records the pushed lock SHA (`git rev-parse origin/main` after the push, equal to
-  the local one) and its parent, V. Then the check of section 8; then **(b2)**, the run (section 5),
-  under its own approval, which names the receipt and requires the three checks of section 8 to pass
-  in between.
+  the local one) and its parent, V. Then the check of section 8; then **(b2)**, the run (section 5).
+- **Stop (b)** is one #218 comment with its approvals stated separately (charter, section 9 (b)). It
+  names V. Its approval of (b2) is conditional (R2-B9): it holds only once the receipt is recorded
+  after (b1), its pushed lock SHA equal to the local lock commit and its parent equal to V, and every
+  check of section 8 has passed. A missing or different receipt, or a failed check, returns the work
+  to the maintainer.
 - **V** is the exact commit of `main` that the freeze review verified: S, or the commit its one fix
   round verified; never a later one.
 - **Nothing early:** no comparator run on the author's files before (b2); the comparator is exercised
@@ -149,19 +152,26 @@
 - **B6, a buffer not fixed** (round 1): a file whose SHA-256 differs from `inputs.json` is refused at
   that check: its bytes never reach C1, the row that reads it errors (`input_not_fixed`, no value),
   and the run records `input_not_fixed` (Refute's side, `INCONCLUSIVE`, no defect counted).
-- **The close** (B2, B7): after the run, `launch.py --close run-1 --drive <Drive folder>`, under the
-  same lock of the phase: it computes the effective outcome (`compare/effective.py`), seals it as
-  `.cache/v0524/sealed/run-1/effective.json`, copies the run's folder and sealed records to the Drive
-  with a SHA-256 manifest, checks the copy, seals `close.json` and appends its hash. A close cut short
-  is completed by the next `--close`; a record or copy already written is checked, never rewritten.
-  No start, check or rerun is admitted before the close.
+- **The close** (B2, B7, R2-B3): after the run, `launch.py --close run-1 --drive <Drive folder>`,
+  under the same lock of the phase, refused while the job's name still opens (R2-B5) or a stop is on
+  record. It first computes the effective outcome (`compare/effective.py`) and the close's plan: the
+  Drive folder and the SHA-256 and size of every file it will copy, with every byte it will write
+  (the outcome, the plan, the copy, its manifest and the close record) measured against the
+  reservation and the destination's free space before the first write; past either, nothing is
+  copied and the close is a stop. The plan is sealed as `sealed/run-1/close-plan.json`; then it seals
+  `effective.json`, copies the run's folder and sealed records to the Drive with a SHA-256 manifest,
+  checks each copy against the plan, seals `close.json` and appends its hash. A close cut short is
+  completed by the next `--close` with the same plan: another Drive folder is refused
+  (`drive_differs`), a source that differs from the plan is a stop, and a record or copy already
+  written is checked, never rewritten. No start, check or rerun is admitted before the close.
 - **The effective outcome** (`compare/effective.py`; verification, not an execution). No operator
   flag enters it (B7): it reads the run log (whole) and the run's sealed after-entry, checked against
   the hash the log holds.
-  - **not run** (R3-3): no before-entry (a refused start, exit code 3), or a process never resumed
-    (`started: false`, cause `start_failed`): `not_run`; the next start is allowed under the same
-    approval (it is still counted against the cap of 2 runs, as every attempt is). `INCONCLUSIVE` is
-    only for a run that started.
+  - **not run** (R3-3): no before-entry (a refused start, exit code 3), or a process known never to
+    have been resumed (`started: false`: `start_failed`, `launcher_lost_unstarted`): `not_run`; the
+    next start is allowed under the same approval (it is still counted against the cap of 2 runs, as
+    every attempt is). A start that may have resumed (`start_unconfirmed`, `started` unknown) is a
+    start, and a stop. `INCONCLUSIVE` is only for a run that started.
   - **criterion 3** (R3-1, B5): `results/` holds exactly the four files; each one's SHA-256 is the one
     `provenance.json` gives and the one the sealed after-entry recorded when the job ended, re-verified
     on disk; `c1.json` holds exactly the 54 fixed IDs, once each, with a status; the provenance names
@@ -177,9 +187,11 @@
     output (no file under `results/` or `results.partial/`, on disk or in the sealed record) for a
     Refute-side cause the launcher established from its own evidence (section 7): `wall_limit`,
     `guard_limit`, `os_time_limit`, `launcher_lost` or `disk_full`. It needs its own approval (b3);
-    it uses the same lock, bundle and inputs, the id `run-2` and `--prior run-1`: the launcher refuses
-    it unless run-1 is closed and eligible, and its public before-entry carries the SHA-256 of run-1's
-    after-entry line and closed line in the log, the trigger sealed in run-1's records.
+    it uses the same lock, bundle, inputs and command, the id `run-2` and `--prior run-1`: the launcher
+    refuses it unless run-1 is closed and eligible, and unless its before-entry's lock SHA-256
+    (`claim.lock.json`, which a run requires), bundle SHA-256s, inputs and command equal run-1's
+    (`rerun_differs_*`, nothing appended; R2-B7); its public before-entry carries the SHA-256 of
+    run-1's after-entry line and closed line in the log, the trigger sealed in run-1's records.
 
 ## 6. Disposition (`compare/verdict.py`, v0.5.23's table)
 | Condition, in this order | C1 |
@@ -202,7 +214,10 @@ and `sig:k` (half-up on the decimal value, after the scale), `range:lo:hi` (incl
   `--pages-sha256`, 64 lower-case hexadecimal digits (check-3).
 - **The job:** a named Windows Job Object with `KILL_ON_JOB_CLOSE` and no breakaway flag, `JOB_TIME`
   (user time), `JOB_MEMORY` (1 GiB) and `AFFINITY` (CPU 8); the process is created suspended at
-  BelowNormal, assigned, then resumed, and `started.json` (its PID) is written once it is resumed.
+  BelowNormal and assigned; the launcher writes its intent (`resuming.json`, the PID) and sends the
+  PID to the guard, which alone resumes it (R2-B1, R2-B4); `started.json` is written once the guard
+  says it resumed it. The job's two output streams are kept to 1 MiB each (the rest counted, not
+  kept; R2-B2).
   Its environment has no inherited `GIT_*` variable (B4), `TEMP`/`TMP` in its folder, every proxy
   variable on `http://127.0.0.1:9`, git with `protocol.allow=never` and `GIT_NO_LAZY_FETCH=1`.
 - **One launcher at a time** (B3): an exclusive lock on `.cache/v0524/launcher.lock`, which the
@@ -220,11 +235,21 @@ and `sig:k` (half-up on the decimal value, after the scale), `range:lo:hi` (incl
   reserves the step's full time, 300 s or 900 s. Three cutoffs end the job: the launcher's wall-clock
   kill and the system's `JOB_TIME` limit at the reservation less 60 s (240 s or 840 s), and a
   **guard**, a second process (`launch.py --guard`, BelowNormal) started before the job with its own
-  handle to it, at the reservation less 30 s (270 s or 870 s), whatever the launcher does; it ends
-  the job at once if the launcher's process ends, and it is never ready (so the job never resumes)
-  without both handles. On one CPU the job's user plus kernel time is at most its wall time, which is
-  at most the guard's deadline plus its termination; the guard measures that termination and the
-  after-entry records it (`guard_termination_s`); 30 s are reserved for it. The execution is counted
+  handles to it and to the launcher, at the reservation less 30 s (270 s or 870 s) from the resume,
+  whatever the launcher does; it ends the job at once if the launcher's process ends. **Only the
+  guard resumes the job** (R2-B1): it resumes the process whose PID it is sent only within 60 s of
+  being ready and only if that process is in the job; a guard that is gone, or past that window,
+  resumes nothing, so no job runs unguarded. A start whose answer never comes is `start_unconfirmed`
+  (a start, and a stop). The guard reports `terminated` only after a termination call the system
+  accepted and with no process of the job left; it keeps ending the job for at most 30 s
+  (`TERMINATION_S`), and a job still not empty is `not_gone`, a stop. On one CPU the job's user plus
+  kernel time is at most its wall time, which is at most the guard's deadline plus its termination;
+  the guard measures that termination and the after-entry records it (`guard_termination_s`); 30 s
+  are reserved for it, and by construction no termination past them is counted as an end: it is a
+  stop. Observed: 20 synthetic trials of a 4-process job in a kernel-heavy loop, each ended by the
+  guard, took at most 0.016 s (`round-3/termination-trials.json`, `termination_trials.py`). The guard
+  writes `guard.json`, whole: whether it resumed the job, how the job ended, the termination time and
+  the job's accounting, written bytes included. The execution is counted
   at the largest of the reservation, the wall time and the job's user plus kernel time; either
   measure past the reservation is a stop. The system's limit ends a job with `ERROR_NOT_ENOUGH_QUOTA`
   (documented) or `STATUS_QUOTA_EXCEEDED` (`0xC0000044`, observed here). Tests: the wall kill; the
@@ -239,28 +264,47 @@ and `sig:k` (half-up on the decimal value, after the scale), `range:lo:hi` (incl
   the bytes the job wrote as the system counts them (`job_write_bytes`, the job's I/O write transfer
   count, temporary files included). Any excess is a stop. A copy is refused by its size, before it is
   written, if it would pass the reservation or the free space of its destination drive; the Drive
-  copy likewise. The entry points write only named files of bounded size (a static test). Tests: a
+  copy likewise. A before-entry longer than 32 KiB is refused before it is appended; an after-entry
+  that would pass its allowance keeps a digest and count of its inventory instead, and is a stop
+  (R2-B3). **The bounds** (R2-B2): the entry points write only named files, each destination checked
+  by a static test (`Path('inputs.json')`, `results / name`, `partial`, `os.replace(partial,
+  results)`, and for the finished revalidation `script`, `work / 'revalidate.json'`, `sys.argv[2]`,
+  `argv[3]`); `inputs.json` is at most 1 MiB and each of the run's four outputs at most 4 MiB, or it
+  is not written (the run is then incomplete); the job's two streams at most 1 MiB each; the log
+  lines 64 KiB. So the inputs check writes at most 3.1 MiB and the run at most 18.1 MiB, twice that
+  with its Drive copy at the close, within the 50 MB reservation (a test sums them). Tests: a
   transient file written and deleted past the reservation (a stop, before the fix undetected); a copy
-  refused before it is written (before the fix, written).
+  refused before it is written (before the fix, written); a stream kept to its cap; an output past its
+  bound never written.
 - **Causes** (B7), each from evidence the launcher holds: `exited`; `wall_limit` (it ended the job,
   exit code 97); `guard_limit` (the guard reports it ended the job, exit code 98); `os_time_limit`
   (the system's code above, with the user time at the limit); `disk_full` (a non-zero exit, the
   job's last error line `No space left on device` and the drive below 1 MiB free); `start_failed`
-  (the process was never resumed: nothing ran); `not_gone` (a stop). Tests: a failed start; a
-  failure on a full-looking drive without that line is `exited`.
+  (the process was never resumed: nothing ran); `start_unconfirmed` (a stop); `not_gone` (a stop).
+  **Processes left** (R2-B5): if the launcher or the guard finds a process of the job left, the
+  launcher writes `pending.json` and no inventory and no after-entry, and exits with 4; nothing can be
+  closed; once the job's name no longer opens, `--recover` records `not_gone` as a stop. Tests: a
+  failed start; a failure on a full-looking drive without that line is `exited`.
 - **A lost launcher** (killed, or the machine restarted) leaves a before-entry with no after-entry,
   which refuses every start. `launch.py --recover ID`, under the lock, appends its after-entry once
   the job's name no longer opens (every handle closed, the guard's included, so no process is left)
   and no recorded PID is alive: a run's sealed record already written whole is completed by its hash
-  (B3); otherwise `launcher_lost` (or `launcher_lost_unstarted` if it never resumed), counted at the
-  full time and disk reservation. It starts nothing. Tests: the killed launcher takes its job;
+  (B3); otherwise, with no intent on disk, nothing was resumed: `launcher_lost_unstarted`; with the
+  intent, `launcher_lost`, with the job's accounting from `guard.json` (its written bytes checked
+  against the reservation), or, without it, the stop `accounting_missing` (R2-B4); counted at the full
+  time and disk reservation. It starts nothing. Tests: the killed launcher takes its job;
   recovery refused while the process lives; a sealed record completed, never rewritten; a partial file
   left behind.
 - **The caps** (charter, section 6): 6 checks, 2 runs, 3600 CPU-seconds (6 × 300 + 2 × 900), 1 GB of
   disk; 0 bytes downloaded (no network path). Verification is not an execution: the tests, the
   bundle check, `refute verify`, `effective.py`.
+- **Paths** (R2-B6): a path is local only if it is absolute, not a UNC or device path (refused from
+  its text, before any call that could reach a server), on a drive whose type, read from its letter,
+  is fixed, with no symbolic link, junction or mount point on the way (each folder checked with
+  `lstat` from the root down); a repository's object store has none anywhere under `objects/`
+  (`pack/` and `info/` included). The entry point's paths are checked so before they are probed.
 - **Disclosure:** `check-1`, `check-2` and `check-3` ran under the launcher before these fixes (B1 to
-  B7); their after-entries have no guard or written-byte count. Each used under 1 s of wall time and
+  B7, R2-B1 to R2-B7); their after-entries have no guard or written-byte count. Each used under 1 s of wall time and
   under 110 KB in its folder, and each is counted at its full 300 s and 50 MB.
 
 ## 8. The check between (b1) and (b2)
@@ -276,8 +320,9 @@ All after the lock commit is pushed, before the run (B10):
   R/calibration/v0.5.24/inputs.json` (absolute, as every entry-point path) gives `PASS` (every check
   of section 4, and `c1_inputs` equal to the fixed one).
 
-A `FAIL` of any, or a missing receipt, is a stop: no run. The approval of (b2) is separate and names
-the receipt.
+A `FAIL` of any, or a missing or different receipt, is a stop: no run. The receipt is recorded and
+verified after (b1) and before (b2) runs; (b2)'s conditional approval in stop (b) names V and these
+checks (section 2).
 
 ## 9. Tests (`tests/test_v0524_c1.py`, synthetic, no network)
 - **Before the fix** (charter, section 3, rows T): `v0.5.24-lock-spec-review/before-0c3dadea/` asserts
@@ -309,6 +354,16 @@ the receipt.
   `run_c1.py` of `966c0155` (before) and of the fix: JUnit, 87 tests, 20 failed before (each for
   the defect it targets), 67 passed; 87 of 87 after. The per-case outcomes and the revisions tested
   are in `v0.5.24-lock-spec-review/round-2/`.
+- **Before and after, round 3** (R2-B1 to R2-B7, R2-B10): the new tests against the four files of
+  `e3f63d7d` (`launch.py`, `effective.py`, `run_c1.py`, `inputs.py`): JUnit, 109 tests, 19 failed,
+  each a new test failing by assertion for the defect it targets; 109 of 109 after. The round-2
+  baselines that failed on an absent helper or a changed signature are re-driven through each
+  revision's own entry points (`launch`, `main`, `effective`'s own signature) with the same fixture:
+  against `966c0155` they fail by reaching the wrong outcome (a launched run made `not_run` by a
+  statement; a repository named only in the entry point's arguments not checked; outputs rewritten
+  after the job leaving criterion 3 met). The R3-5 pair is re-driven against v0.5.23's `budget.py`
+  with the disk 10 MB under each revision's stop point (`round-3/test_before_r3_5.py`: the start
+  admitted, its control refused). Per-case messages: `v0.5.24-lock-spec-review/round-3/`.
 - **Bundle:** the claim regenerated byte for byte; this file's copy; the manifest equal to v0.5.22's;
   no bytecode and none of the removed files; the disclosure against OPEN-V0524; `check_bundle.py`.
 
@@ -361,7 +416,9 @@ the receipt.
   under the advance rule.
 - **The dependency gate** (OPEN-V0524, item 3; B9): `filelock` 4.2.4 → 4.3.2 is `950b08ce`; its
   branch's tip `6576f16d` (a test fix on top) passed `scripts/ci_evidence.py 6576f16d --level full`
-  (run 48654575825, `workflow_dispatch`, created 2026-12-10T21:43:36Z, 32 jobs, all success) before
-  `main` was fast-forwarded to it (its `push` run 48664556070, created 22:39:14Z). The dispatch run on
-  `950b08ce` alone (48641683061) failed on the platform-dependent test that `6576f16d` fixes. Record:
-  `v0.5.24-lock-spec-review/round-2/ci-evidence-6576f16d.txt`.
+  (run 48654575825, `workflow_dispatch`, created 2026-12-10T21:43:36Z, 32 test jobs, all success),
+  and that run **completed** (its last job at 22:38:33Z) before `main` was fast-forwarded to it (its
+  `push` run 48664556070, created 22:39:14Z, 41 s later; R2-B8). The dispatch run on `950b08ce` alone
+  (48641683061) failed on the platform-dependent test that `6576f16d` fixes. Records:
+  `v0.5.24-lock-spec-review/round-2/ci-evidence-6576f16d.txt` and `round-3/ci-order-6576f16d.json`
+  (read from the GitHub API on 2026-12-10).

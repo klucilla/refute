@@ -1,0 +1,25 @@
+{
+ "dispatch_job_conclusions": {
+  "skipped": 1,
+  "success": 34
+ },
+ "dispatch_jobs_last_completed_at": "2026-12-10T22:38:33Z",
+ "dispatch_run": {
+  "conclusion": "success",
+  "created_at": "2026-12-10T21:43:36Z",
+  "event": "workflow_dispatch",
+  "head_sha": "6576f16d49d1c712ea33288671ed90b9eac127a1",
+  "id": 48654575825,
+  "status": "completed",
+  "updated_at": "2026-12-10T22:38:33Z"
+ },
+ "order": "the exact-SHA full run completed (last job 2026-12-10T22:38:33Z) before main's push run for the same commit was created (22:39:14Z)",
+ "push_run": {
+  "created_at": "2026-12-10T22:39:14Z",
+  "event": "push",
+  "head_sha": "6576f16d49d1c712ea33288671ed90b9eac127a1",
+  "id": 48664556070
+ },
+ "read_at": "2026-12-10",
+ "source": "GitHub REST API, repos/klucilla/refute/actions/runs/{id} and .../jobs"
+}

@@ -74,6 +74,29 @@ Per-case JUnit outcomes: [round-2/junit-outcomes.md](round-2/junit-outcomes.md).
 | B11 | before and after on the same test file; both R3-3 states through the launch records (§9) | 87 tests: 20 failed before, 87 of 87 after |
 | B12 | OPEN-V0524 item 1 controls; hash-only approvals; criterion 2 unmet, 3 to 5 `not run`; the close is the maintainer's (§10, header) | records |
 
+### Round 2 (same thread, delta `72e6b547..e3f63d7d`)
+Prompt and answer: [r2-prompt.md](r2-prompt.md), [r2-answer.md](r2-answer.md). Verdict
+`NOT APPROVABLE`, ten blocking findings (R2-B1 to R2-B10) and three non-blocking (R2-N1 to R2-N3,
+confirmations).
+
+### Fixes before round 3 (block IF)
+Per-case JUnit outcomes: [round-3/junit-outcomes.md](round-3/junit-outcomes.md). Before: the round-3
+tests against the four files of `e3f63d7d`, 109 tests, 19 failed (each new test, by assertion);
+after: 109 of 109.
+
+| Finding | Fix (lock-spec section) | Evidence |
+|---|---|---|
+| R2-B1 | only the guard resumes the job, within 60 s of being ready; `terminated` only after an accepted call with no process left, else `not_gone` (a stop) after at most 30 s; an unanswered resume is `start_unconfirmed` (a start, a stop) (§7) | four tests fail before, pass after; 20 synthetic termination trials, at most 0.016 s ([round-3/termination-trials.json](round-3/termination-trials.json)) |
+| R2-B2 | the job's streams kept to 1 MiB each; `inputs.json` at most 1 MiB, each run output at most 4 MiB, else not written; the static test checks each write's destination; the bounds summed against the reservation (§7) | four tests fail before, pass after |
+| R2-B3 | a before-entry checked before it is appended; an oversized after-entry keeps a digest and stops; the close's plan (Drive folder, inventory, every byte) measured and sealed before any write; a retry keeps the plan (§5, §7) | four tests fail before, pass after |
+| R2-B4 | the intent (`resuming.json`) written before the guard may resume; recovery without it is `launcher_lost_unstarted`, with it reads `guard.json` (written bytes checked) or stops on `accounting_missing` (§7) | two tests fail before, pass after |
+| R2-B5 | processes left: `pending.json`, no inventory, no after-entry; the close refused while the job's name opens; recovery records `not_gone` as a stop (§5, §7) | one test fails before, passes after |
+| R2-B6 | UNC and device paths refused from their text; drive type from the letter; no reparse point on the way or under `objects/`; entry paths checked before they are probed (§7) | two tests fail before, pass after |
+| R2-B7 | a run needs `claim.lock.json`; the rerun's lock SHA-256, bundle, inputs and command must equal the first attempt's (§5) | two tests fail before, pass after |
+| R2-B8 | the dispatch run on `6576f16d` completed (22:38:33Z) before the push run (22:39:14Z) (§10) | [round-3/ci-order-6576f16d.json](round-3/ci-order-6576f16d.json) |
+| R2-B9 | stop (b) is one comment; (b2)'s approval is conditional on the receipt and the §8 checks (§2, §8) | records |
+| R2-B10 | the round-2 baselines re-driven through each revision's own entry points with the same fixture; the R3-5 pair with the disk 10 MB under each revision's stop point (§9) | against `966c0155`, three cases fail by the wrong outcome; v0.5.23's R3-5 start admitted, its control refused |
+
 ### The pack's review (separate conversation, one round)
 [pack-review/r1-prompt.md](pack-review/r1-prompt.md), [pack-review/r1-answer.md](pack-review/r1-answer.md):
 `NOT APPROVABLE`, B1 to B3 and N1, N2, all fixed in the current `replicate-pack.diff`, with the
