@@ -377,3 +377,4 @@ A04,tests/test_v0525_pages.py,test_a04_the_matching_uses_the_manifest_it_hashed,
 A04,tests/test_v0525_pages.py,test_a04_the_page_check_records_every_input_it_read,ffc9f462,failure,passed,assert None == 'c0a580844560e273c995acc703707a64b9c17935bff38c5719c92e1641c156f8'
 other,tests/test_v0525_pages.py,test_encoding_differences_and_two_byte_fonts,ffc9f462,passed,passed,
 other,tests/test_v0525_pages.py,test_structure_it_does_not_follow_is_an_error,ffc9f462,passed,passed,
+HN-1,tests/test_v0525_c1.py,test_hn1_a_log_that_cannot_be_written_comes_before_any_input_is_read,38aadf2d,failure,passed,AssertionError: assert 'an input was read' not in 'an input was read\n'

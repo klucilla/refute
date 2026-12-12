@@ -9,7 +9,7 @@ records: one compares the manifest with E1's recorded table, and one reads the f
 ## Controls, before and after
 ### The findings A04 and A05
 The same two test files, run against the tools of `ffc9f462ff3172358a1b1074817e76d0c21f1f17` (before) and against the corrected ones (after: the
-commit that adds `round-review-hn/`, named in the report's commit list and in the approval request). Counts
+last commit of this block that changes them, the one that corrects this line). Counts
 from JUnit; each case, with the message of its failure before, is in [controls.csv](controls.csv).
 
 | Finding | Cases | Before: failed | Before: passed | After: failed | After: passed |
@@ -29,12 +29,12 @@ from JUnit; each case, with the message of its failure before, is in [controls.c
 
 | Finding | Cases | Before: failed | Before: passed | After: failed | After: passed |
 |---|---|---|---|---|---|
-| HN-1 | 1 | 1 | 0 | 0 | 1 |
+| HN-1 | 2 | 2 | 0 | 0 | 2 |
 | HN-2 | 6 | 6 | 0 | 0 | 6 |
 | HN-3 | 9 | 9 | 0 | 0 | 9 |
 | HN-4 | 2 | 2 | 0 | 0 | 2 |
 | HN-5 | 1 | 1 | 0 | 0 | 1 |
-| all | 19 | 19 | 0 | 0 | 19 |
+| all | 20 | 20 | 0 | 0 | 20 |
 
 Three of the six HN-2 cases show the matching inputs of each execution, which the entries did not hold before. One of them takes E3b through the
 recorder whole, on synthetic pages of the 54 rows.

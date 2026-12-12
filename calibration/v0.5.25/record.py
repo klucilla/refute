@@ -20,7 +20,8 @@ The before-entry holds the SHA-256 of the bundle and of what the execution reads
 with the parts it is made of, and the admission: the CPU time used so far and what is left. A
 failure to read an input or to measure an output is an entry too, with ``interrupted`` set: the
 execution counts, and no later one may start. What may fail and reads no input comes before the
-first reading, so that an execution with no entry has read nothing.
+first reading, and so does opening the log to write. Only a write to it that fails after that, or a
+stop from outside, can leave a reading with no entry.
 
 Each execution's own record gives the SHA-256 of the bytes it used. The after-entry holds them
 (``inputs_used_sha256``), and an input that is not the one of the before-entry is named and sets
@@ -325,7 +326,9 @@ def run(which: str, main: Path, approval: str, bundle: Path = HERE) -> int:
     folder = bundle / "tmp"
     folder.mkdir()
     env, state = child_environment(folder), job.state()
-    interrupted, read = None, {}  # from here on, whatever fails is in the log
+    with open(log, "ab"):  # it can be written to
+        pass
+    interrupted, read = None, {}  # from here on, a failure is in the log
     parts: dict[str, int | None] = {"outputs_and_temporary_files": FOLDER_BYTES}
     for part, place in (("phase_folder_now", PHASE_FOLDER), ("fixed_inputs", FIXED_INPUTS)):
         try:

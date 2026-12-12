@@ -1300,6 +1300,19 @@ def test_hn1_a_failed_preparation_comes_before_any_input_is_read(mods, tmp_path)
     assert "an input was read" not in ran.stdout
 
 
+@windows
+def test_hn1_a_log_that_cannot_be_written_comes_before_any_input_is_read(mods, tmp_path):
+    patch = (
+        "import os; os.chmod(Path(sys.argv[3]) / record.LOG, 0o444)\n"
+        "def read_inputs(*a): print('an input was read')\n"
+        "record.read_inputs = read_inputs"
+    )
+    ran, entries, _, _ = recorded(mods, tmp_path, "E2", patch=patch)
+    (tmp_path / "main" / mods["record"].LOG).chmod(0o666)
+    assert ran.returncode == 1 and "PermissionError" in ran.stderr and entries == []
+    assert "an input was read" not in ran.stdout
+
+
 CHANGED = """
 whole = record.read_inputs
 def read_inputs(*given):
