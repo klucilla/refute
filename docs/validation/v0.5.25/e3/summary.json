@@ -1,0 +1,25 @@
+{
+ "complete": true,
+ "error": null,
+ "matched": 53,
+ "pages": [
+  1,
+  2,
+  3,
+  6,
+  7
+ ],
+ "rows": 54,
+ "rows_csv_sha256": "822b0b1633056321a9a52690c27804f47d0d909709f342831ec8acfad422fc35",
+ "transcription_notes": {
+  "1": {},
+  "2": {},
+  "3": {},
+  "6": {},
+  "7": {}
+ },
+ "transcription_sha256": "d164281ff6f05ca1de898625b52bd30537b2ddabe087605be6478c3bb2ecede5",
+ "unresolved": [
+  "C1-33"
+ ]
+}

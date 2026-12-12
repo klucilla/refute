@@ -1,0 +1,4 @@
+{"event": "inputs_verified", "machine_time": "2026-12-12T07:27:34.710+00:00", "manifest_sha256": "4605d04e29666a64b5d5251c6503c331f6340997a5bc781b43c42a9f41be298e", "pdf_sha256": "cd8457178bd7e6fc05220e70a590d826c42a20414163771785a53bab71eef8c5"}
+{"bytes": 1265282, "event": "transcription_fixed", "file": "transcription.jsonl", "machine_time": "2026-12-12T07:27:35.239+00:00", "notes": {"1": {}, "2": {}, "3": {}, "6": {}, "7": {}}, "sha256": "d164281ff6f05ca1de898625b52bd30537b2ddabe087605be6478c3bb2ecede5"}
+{"event": "matching_started", "machine_time": "2026-12-12T07:27:35.269+00:00", "transcription_sha256": "d164281ff6f05ca1de898625b52bd30537b2ddabe087605be6478c3bb2ecede5"}
+{"event": "matching_finished", "machine_time": "2026-12-12T07:27:35.756+00:00", "matched": 53, "unresolved": ["C1-33"]}
