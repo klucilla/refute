@@ -3,3 +3,15 @@
 Append-only (Process diet 2, item 5): each entry is dated and gives the source commit, the
 correction and its impact. Working exploratory reports are corrected in place with an entry here;
 approved, published, locked or hashed records get a separate dated correction file instead.
+
+## 2026-12-12: the E1 record
+- Source commit: `3de83af36d68490354c66434a368d905ce00fbf8` (`e1/README.md`).
+- Correction: the known defects of the audit (HL-1, HL-2) and the limits labels are added; the E1 table and summary are not touched.
+- Impact: no row of E1 changes. Three rows (C1-08, C1-22, C1-29) wait for a decision on their comparison.
+
+## 2026-12-12: the E2 and E3 records and the reading sheet
+- Source commit: `76e239b31fbb4ef3a2cc6a47fe0d16062d9392e8` (`e2/README.md`, `e3/README.md`, `reading-sheet.md`).
+- Correction: the limits labels; E3's known defects (HL-3, HL-4) and what a second attempt needs (HL-6); in the sheet, C1-14,
+  C1-22 and C1-34 join table (b), the source lines of `s1` to `s9` are given, and C1-20 says what the author expects, not what
+  the file holds (HL-7).
+- Impact: no recorded outcome changes.

@@ -32,3 +32,17 @@ SHA-256 goes from `c3b4a925793d7160de15ce38707ad049acae32c442ba46138633434cf5e7a
 - **C1-49:** the two printed signed bounds, 0.04 and 0.39, both included, which is the author's comparison. The printed
   0.17 is not compared.
 - In 20 rows the printed token's precision stands in place of a tolerance of the author's (`author_check_differs`).
+
+## Known defects of the audit (round review, 2026-12-12; [findings](../../../backlog/v0.5.25-round-review-findings.md))
+The table stays as it came out. (1) The author's comparison of two numbers allows 1e-12 even at tolerance 0; `exact`
+does not, and the table does not say so. In C1-08, C1-22 and C1-29 the predicate comes from step 2, which asks for the
+author's comparison as it is. (2) The tool takes a tuple for a list, and would propose a new expression, not `unresolved`,
+for a check replaced by another one with the same expected value. The table quotes every expression of the script, and
+none is a tuple; the script is bound by its git blob.
+
+## Limits carried (charter, section 2)
+- v0.5.22: 'closed with declared limits (lock not reached: freeze review NOT APPROVABLE with 5 blocking findings, LOCKPREP-V0522, item 2; gate REFUTED: criteria 1, 2, 3 and 5 not met, criteria 4 and 6 met; no verdict for C1 to C3; census exploratory: 362 of 715 matched Gaia DR4 vari_planetary_transit sources with a SPOC 2-minute light curve; findings tracked in docs/backlog/v0.5.22-freeze-review-findings.md)'
+- v0.5.23: 'closed with declared limits (lock not reached: lock-spec budget spent, 3 rounds NOT APPROVABLE, 7/7/6 blocking; gate REFUTED: criterion 1 UNVERIFIABLE (C1-33 exponent sign), criteria 2 to 5 not met; revalidation 54 of 54 unchanged; no verdict for C1; findings tracked in docs/backlog/v0.5.23-lock-spec-findings.md)'
+- v0.5.24: 'closed with declared limits (lock not reached: lock-spec budget spent, 3 rounds NOT APPROVABLE, 12/10/8 blocking; gate REFUTED: criterion 1 UNVERIFIABLE (page match across a line break, G-2), criteria 2 to 5 not met (2: lock not reached; 3 to 5: not run); revalidation 54 of 54 unchanged (check-3); no verdict for C1; findings tracked in docs/backlog/v0.5.24-lock-spec-findings.md)'
+- "the author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's".
+  This is not a blind confirmation.
