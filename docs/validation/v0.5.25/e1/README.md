@@ -38,7 +38,8 @@ The table stays as it came out. (1) The author's comparison of two numbers allow
 does not, and the table does not say so. In C1-08, C1-22 and C1-29 the predicate comes from step 2, which asks for the
 author's comparison as it is. (2) The tool takes a tuple for a list, and would propose a new expression, not `unresolved`,
 for a check replaced by another one with the same expected value. The table quotes every expression of the script, and
-none is a tuple; the script is bound by its git blob.
+none is a tuple; the script is bound by its git blob. C1-08 is the only row whose expression differed from the manifest's
+(`expression_equal`), and its reason is in the table above.
 
 ## Limits carried (charter, section 2)
 - v0.5.22: 'closed with declared limits (lock not reached: freeze review NOT APPROVABLE with 5 blocking findings, LOCKPREP-V0522, item 2; gate REFUTED: criteria 1, 2, 3 and 5 not met, criteria 4 and 6 met; no verdict for C1 to C3; census exploratory: 362 of 715 matched Gaia DR4 vari_planetary_transit sources with a SPOC 2-minute light curve; findings tracked in docs/backlog/v0.5.22-freeze-review-findings.md)'
