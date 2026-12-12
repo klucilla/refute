@@ -7,7 +7,8 @@ reads the cached repository ``R`` and the cached preprint ``F`` and writes only 
 its working folder: the pinned commit, every tree and every regular-file blob present with its
 SHA-1 recomputed here (a blob is hashed, never written or parsed); every name writable as itself
 with no case collision; a ``SHA256SUMS`` blob; the author's script at its pinned path and blob; the
-preprint's size, MD5 and SHA-256; and the manifest's SHA-256. It also records ``c1_inputs``, the
+preprint's size, MD5 and SHA-256; and the manifest's SHA-256. The pins, the manifest and the
+preprint are read once each, and the SHA-256 of the bytes used is recorded. So is ``c1_inputs``, the
 SHA-256 of ``SHA256SUMS`` and of every file the manifest's expressions name (``compare/c1.py``,
 ``files_named``, from their syntax alone; nothing is evaluated). Nothing printed or written holds a
 value of the author's files.
@@ -171,8 +172,9 @@ def check(pins: dict, repo: Path, pdf: Path, manifest: Path) -> dict:
     except (InputError, OSError) as exc:
         record["error"] = exc.args[0] if isinstance(exc, InputError) else type(exc).__name__
         return record | {"pass": False}
-    rows = manifest.read_bytes() if manifest.is_file() else None  # once: named from, and hashed
+    rows = None
     try:
+        rows = manifest.read_bytes() if manifest.is_file() else None  # named from, and hashed
         entries, problems = scan_tree(objs, pins["author_commit"])
         by_path = {rel: (mode, oid) for mode, rel, oid in entries}
         script = by_path.get(pins["check_script"]["path"])
@@ -214,10 +216,11 @@ def check(pins: dict, repo: Path, pdf: Path, manifest: Path) -> dict:
         record["error"] = exc.args[0] if isinstance(exc, InputError) else type(exc).__name__
     finally:
         objs.close()
-    record["pdf_ok"] = pdf.is_file() and matches(pdf.read_bytes(), pins["preprint"])
-    record["manifest_ok"] = (
-        rows is not None and hashlib.sha256(rows).hexdigest() == pins["c1_manifest"]["sha256"]
-    )
+    preprint = pdf.read_bytes() if pdf.is_file() else None
+    record["pdf_ok"] = preprint is not None and matches(preprint, pins["preprint"])
+    for name, data in (("pdf_sha256", preprint), ("manifest_sha256", rows)):
+        record[name] = None if data is None else hashlib.sha256(data).hexdigest()
+    record["manifest_ok"] = record["manifest_sha256"] == pins["c1_manifest"]["sha256"]
     record["pass"] = record["tree_ok"] and record["pdf_ok"] and record["manifest_ok"]
     return record
 
@@ -249,8 +252,10 @@ def main(argv=None) -> int:
     if opts is None:
         print("usage: inputs.py --pins PINS --repo GITDIR --pdf FILE --manifest CSV")
         return 2
-    pins = json.loads(Path(opts["--pins"]).read_text(encoding="utf-8"))
+    pins_bytes = Path(opts["--pins"]).read_bytes()
+    pins = json.loads(pins_bytes)
     record = check(pins, Path(opts["--repo"]), Path(opts["--pdf"]), Path(opts["--manifest"]))
+    record["pins_sha256"] = hashlib.sha256(pins_bytes).hexdigest()
     text = (json.dumps(record, sort_keys=True, indent=1) + "\n").encode("utf-8")
     if len(text) > OUTPUT_CAP:  # never written past its bound
         print("inputs check: the record passes its bound; FAIL")

@@ -1,0 +1,77 @@
+{
+ "what": "synthetic script and synthetic pages of tests/test_v0525_c1.py and tests/test_v0525_pages.py, through the tools of each commit",
+ "before": "ffc9f462ff3172358a1b1074817e76d0c21f1f17",
+ "after": "the commit that adds this file",
+ "sha256": {
+  "table.csv": {
+   "before": "c4e530db963af27cea8411ab127e071305e921c5839aa89a5aaf5170f964c3f4",
+   "after": "c4e530db963af27cea8411ab127e071305e921c5839aa89a5aaf5170f964c3f4"
+  },
+  "rows.csv": {
+   "before": "9cac080d177d4c5de40dd87ac2624d00975da633a6d58a7bd882224f27128d2c",
+   "after": "9cac080d177d4c5de40dd87ac2624d00975da633a6d58a7bd882224f27128d2c"
+  },
+  "transcription.jsonl": {
+   "before": "8724ccc980d167e4b73a561957f9f27179b96d7107a171d4727976e49c445586",
+   "after": "8724ccc980d167e4b73a561957f9f27179b96d7107a171d4727976e49c445586"
+  }
+ },
+ "same_input_record_apart_from_the_new_fields": true,
+ "new_fields": {
+  "audit": [
+   "tokens_sha256"
+  ],
+  "page check": [
+   "manifest_sha256",
+   "pdf_sha256",
+   "pins_sha256",
+   "tokens_sha256"
+  ],
+  "input check": [
+   "manifest_sha256",
+   "pdf_sha256"
+  ]
+ },
+ "other_fields_that_differ": [],
+ "folders_listed_names_and_sizes_only_files_and_bytes": {
+  ".cache/v0522/inputs": {
+   "record.files_under": [
+    1040,
+    193147422
+   ],
+   "os.walk": [
+    1040,
+    193147422
+   ]
+  },
+  ".cache/v0525": {
+   "record.files_under": [
+    4,
+    1278947
+   ],
+   "os.walk": [
+    4,
+    1278947
+   ]
+  },
+  "a clone of this repository": {
+   "record.files_under": [
+    7961,
+    562858286
+   ],
+   "os.walk": [
+    7961,
+    562858286
+   ]
+  }
+ },
+ "run_log": {
+  "states": {
+   "E1": "known",
+   "E2": "known",
+   "E3": "known"
+  },
+  "cpu_seconds": 5.546,
+  "refusal_of_E1b": null
+ }
+}

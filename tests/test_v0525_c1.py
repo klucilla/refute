@@ -8,7 +8,8 @@ The audit tested is ``audit_b/audit_checks.py``, the one of the second attempt. 
 first attempt's record. The controls ``test_hl*`` are those of the round review's findings HL-1 to
 HL-6 (``docs/backlog/v0.5.25-round-review-findings.md``), and ``test_hm*`` those of the next round's
 review (``docs/validation/v0.5.25/tools-hm/``). The ``test_a04*`` and ``test_a05*`` are those of the
-external audit of 2026-12-12 (``docs/validation/v0.5.25/tools-hn/``). Some failed before the
+external audit of 2026-12-12, and ``test_hn*`` those of that block's own review
+(``docs/validation/v0.5.25/tools-hn/``). Some failed before the
 corrections, and the others show what had to stay: the two folders say which is which. One compares
 the manifest with E1's recorded table, and one reads the first attempt's entries of the run log.
 """
@@ -757,7 +758,8 @@ def executed(which, **other):
     """The two entries of an execution that completed, with everything the recorder measured."""
     after = {"id": which, "kind": "after", "exit_code": 0, "interrupted": None, "folder_bytes": 10}
     after |= {"process_tree_cpu_seconds": 2.0, "disk": {"phase_folder_bytes": 10}}
-    return [{"id": which, "kind": "before"}, after | other]
+    parts = {"outputs_and_temporary_files": 1, "phase_folder_now": 1, "fixed_inputs": 1}
+    return [{"id": which, "kind": "before", "disk": {"made_of_bytes": parts}}, after | other]
 
 
 def first_attempt(**other):
@@ -803,10 +805,14 @@ sys.exit(record.run(sys.argv[2], Path(sys.argv[3]), *more))
 """
 
 
-def recorded(mods, tmp_path, which, later=False, no_pdf=False, patch=""):
-    """One execution of the recorder, as a program, in a clone of a synthetic checkout."""
+def recorded(mods, tmp_path, which, later=False, no_pdf=False, patch="", pages=None):
+    """One execution of the recorder, as a program, in a clone of a synthetic checkout. ``pages``:
+    the preprint, the manifest, the marked forms and their pins, for the page check."""
     name = next(x for x in mods["record"].EXECUTIONS if x.startswith(which))
     pins, repo, pdf, manifest, specs = program_case(mods, tmp_path)
+    if pages:
+        pdf, manifest, specs = pages[:3]
+        pins |= pages[3]
     main, bundle = tmp_path / "main", tmp_path / "main" / "calibration" / "v0.5.25"
     for path in sorted(BUNDLE.rglob("*")):
         if path.is_file() and "__pycache__" not in path.parts:
@@ -1276,3 +1282,148 @@ def test_a04_the_recorder_lists_the_files_of_the_manifest_it_hashed(mods, tmp_pa
     assert before["bundle_sha256"]["c1_manifest.csv"] == digest
     given = {k.rpartition(" ")[2] for k in before["inputs_sha256"]}
     assert {f"selection/out/s{n}_summary.json" for n in (2, 3)} <= given
+
+
+# ------------------------------------------------- the round review of block HN, findings 1 to 5
+
+
+@windows
+def test_hn1_a_failed_preparation_comes_before_any_input_is_read(mods, tmp_path):
+    """An empty ``tmp`` is invisible to git, so the clone is clean, and it cannot be made again."""
+    patch = (
+        "(Path(sys.argv[1]) / 'tmp').mkdir()\n"
+        "def read_inputs(*a): print('an input was read')\n"
+        "record.read_inputs = read_inputs"
+    )
+    ran, entries, _, _ = recorded(mods, tmp_path, "E2", patch=patch)
+    assert ran.returncode == 1 and "FileExistsError" in ran.stderr and entries == []
+    assert "an input was read" not in ran.stdout
+
+
+CHANGED = """
+whole = record.read_inputs
+def read_inputs(*given):
+    path = Path(sys.argv[1]) / NAME
+    path.write_bytes(path.read_bytes().replace(b"\\n", b"\\r\\n"))
+    return whole(*given)
+record.read_inputs = read_inputs
+"""
+
+
+@windows
+@pytest.mark.parametrize(
+    "which, name", [("E1", "revalidation/tokens.csv"), ("E1", "pins.json"), ("E2", "pins.json")]
+)
+def test_hn2_an_input_that_is_not_the_recorded_one_is_a_stop(mods, tmp_path, which, name):
+    """The same content with other line ends: the execution itself passes with it."""
+    patch = CHANGED.replace("NAME", repr(name))
+    if name == "pins.json":  # written on one line by the test: a blank at its end
+        patch = patch.replace('.replace(b"\\n", b"\\r\\n")', ' + b" "')
+    ran, (before, after), folder, _ = recorded(mods, tmp_path, which, patch=patch)
+    used = hashlib.sha256((folder / name).read_bytes()).hexdigest()
+    assert after["exit_code"] == 0 and before["bundle_sha256"][name] != used
+    assert after.get("inputs_not_as_recorded") == [name]
+    assert after["inputs_used_sha256"][name] == used
+    assert after["interrupted"] and ran.returncode == 1
+
+
+@windows
+@pytest.mark.parametrize("which, number", [("E1", 4), ("E2", 6)])
+def test_hn2_the_inputs_used_are_those_recorded(mods, tmp_path, which, number):
+    ran, (before, after), _, _ = recorded(mods, tmp_path, which)
+    given, used = before["bundle_sha256"] | before["inputs_sha256"], after["inputs_used_sha256"]
+    assert len(used) >= number and {k: given[k] for k in used} == used
+    assert after["inputs_not_as_recorded"] == [] and ran.returncode == 0, after
+
+
+@pytest.mark.parametrize(
+    "part", ["outputs_and_temporary_files", "phase_folder_now", "fixed_inputs"]
+)
+@pytest.mark.parametrize("how", ["null", "absent", "no disk"])
+def test_hn3_a_disk_part_that_is_not_in_the_before_entry_is_a_stop(mods, part, how):
+    before, after = executed("E1b")
+    if how == "null":
+        before["disk"]["made_of_bytes"][part] = None
+    elif how == "absent":
+        del before["disk"]["made_of_bytes"][part]
+    else:
+        del before["disk"]
+    reason = mods["record"].refusal("E2b", [before, after])
+    assert reason is not None and "E1b" in reason and "unknown" in reason
+
+
+@windows
+def test_hn2_the_page_check_passes_through_the_recorder(mods, tmp_path, monkeypatch):
+    """The whole of E3b on synthetic pages of the 54 rows: its exit code, outputs and inputs."""
+    for name in ("pdf_pages", "page_check", "test_v0525_pages"):  # put back, or taken out, after
+        monkeypatch.setitem(sys.modules, name, None)
+        del sys.modules[name]
+    made = importlib.import_module("test_v0525_pages")
+
+    case = tmp_path / "pages"
+    case.mkdir()
+    made.the_54_rows(case, {"page_check": importlib.import_module("page_check")}, 61)
+    specs = tmp_path / "specs.csv"
+    specs.write_bytes((BUNDLE / "revalidation" / "tokens.csv").read_bytes())
+    pins = json.loads((case / "pins.json").read_text(encoding="utf-8"))
+    given = (case / "p.pdf", case / "m.csv", specs, pins)
+    ran, (before, after), folder, _ = recorded(mods, tmp_path, "E3", pages=given)
+    assert ran.returncode == 0 and after["exit_code"] == 0, (ran.stderr, after)
+    assert after["consumption"] == "known" and after["interrupted"] is None
+    assert sorted(after["outputs_sha256"]) == sorted(
+        p.relative_to(folder).as_posix() for p in (folder / "e3").iterdir()
+    )
+    known = before["bundle_sha256"] | before["inputs_sha256"]
+    used = after.get("inputs_used_sha256", {})
+    assert len(used) == 4 and {k: known[k] for k in used} == used
+
+
+GONE = """
+whole = record.output_files
+def output_files(made):
+    made.unlink()
+    return whole(made)
+record.output_files = output_files
+"""
+
+
+@windows
+def test_hn4_an_output_that_is_not_there_after_exit_code_0_is_a_stop(mods, tmp_path):
+    ran, (before, after), _, _ = recorded(mods, tmp_path, "E2", patch=GONE)
+    assert after["exit_code"] == 0 and after["outputs_sha256"] == {}
+    assert after["not_measured"] and after["consumption"] == "unknown" and ran.returncode == 1
+    assert after["inputs_not_as_recorded"] == []  # nothing is known about them
+    assert "pins.json: its record does not say" in after["not_measured"]
+    assert mods["record"].refusal("E3b", [*executed("E1b"), before, after])
+
+
+GROWS = """
+whole, done = record.files_under, []
+def files_under(path):
+    found = whole(path)
+    if path.name == "inputs.json" and not done:
+        done.append(1)
+        with open(path, "ab") as f:
+            f.write(b"   ")
+    return found
+record.files_under = files_under
+"""
+
+
+@windows
+def test_hn4_the_size_and_the_digest_are_of_the_same_bytes(mods, tmp_path):
+    _, (_, after), folder, _ = recorded(mods, tmp_path, "E2", patch=GROWS)
+    data = (folder / "inputs.json").read_bytes()
+    assert data.endswith(b"   ")
+    assert after["outputs_sha256"]["inputs.json"] == hashlib.sha256(data).hexdigest()
+    assert after["outputs_bytes"]["inputs.json"] == len(data)
+
+
+def test_hn5_a_manifest_that_cannot_be_read_is_an_error_of_the_record(mods, tmp_path):
+    class Unreadable(type(Path())):
+        def read_bytes(self):
+            raise PermissionError("synthetic")
+
+    pins, repo, pdf, manifest, _ = program_case(mods, tmp_path)
+    record = mods["inputs"].check(pins, repo, pdf, Unreadable(manifest))
+    assert record["error"] == "PermissionError" and not record["pass"]

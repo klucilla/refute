@@ -19,7 +19,12 @@ anything is read. Windows only.
 The before-entry holds the SHA-256 of the bundle and of what the execution reads, the disk bound
 with the parts it is made of, and the admission: the CPU time used so far and what is left. A
 failure to read an input or to measure an output is an entry too, with ``interrupted`` set: the
-execution counts, and no later one may start.
+execution counts, and no later one may start. What may fail and reads no input comes before the
+first reading, so that an execution with no entry has read nothing.
+
+Each execution's own record gives the SHA-256 of the bytes it used. The after-entry holds them
+(``inputs_used_sha256``), and an input that is not the one of the before-entry is named and sets
+``interrupted`` (conditions, C-36).
 
 What an execution used is ``known``, ``unknown`` or ``interrupted`` (``consumption``). Only a known
 use is added up: an absent or null number is never zero, a folder that cannot be read whole has no
@@ -74,6 +79,24 @@ EXECUTIONS = {
         "e3",
     ),
 }
+REQUIRED = {  # what each one has written when its exit code is 0; the last is its own record
+    "E1b": ["e1/table.csv", "e1/summary.json"],
+    "E2b": ["inputs.json"],
+    "E3b": ["e3/events.jsonl", "e3/transcription.jsonl", "e3/rows.csv", "e3/summary.json"],
+}
+USED = {  # the fields of that record, and the before-entry's name of the same input
+    "pins_sha256": "pins.json",
+    "manifest_sha256": "c1_manifest.csv",
+    "tokens_sha256": "revalidation/tokens.csv",
+    "script_sha256": f"{REPO} check_paper_numbers.py",
+    "pdf_sha256": PDF,
+}
+FIELDS = {
+    "E1b": ["pins_sha256", "manifest_sha256", "tokens_sha256", "script_sha256"],
+    "E2b": ["pins_sha256", "manifest_sha256", "pdf_sha256"],
+    "E3b": ["pins_sha256", "manifest_sha256", "tokens_sha256", "pdf_sha256"],
+}
+DISK_PARTS = ("outputs_and_temporary_files", "phase_folder_now", "fixed_inputs")
 GIT_ENV = {
     "GIT_NO_LAZY_FETCH": "1",
     "GIT_CONFIG_COUNT": "1",
@@ -139,8 +162,8 @@ def measured(value) -> bool:
 
 def consumption(past: list[dict]) -> dict[str, str]:
     """What the log establishes about the use of each execution in it, the first attempt's included:
-    ``known``, ``unknown`` (a number is missing, or the entries are not one pair) or
-    ``interrupted`` (it did not reach its end, or has no after-entry)."""
+    ``known``, ``unknown`` (a number or an output is missing, or the entries are not one pair) or
+    ``interrupted`` (it has no after-entry, or ``interrupted`` says why it does not count)."""
     pairs: dict[str, list[dict]] = {}
     for entry in past:
         if entry.get("kind") in ("before", "after"):
@@ -156,9 +179,11 @@ def state_of(which: str, mine: list[dict]) -> str:
         return "unknown"
     after = mine[1]
     numbers = [after.get("process_tree_cpu_seconds"), after.get("folder_bytes")]
-    if which in EXECUTIONS:  # the first attempt's recorder did not measure the phase's folder
+    if which in EXECUTIONS:  # the first attempt's recorder did not measure these
+        parts = (mine[0].get("disk") or {}).get("made_of_bytes") or {}
+        numbers += [parts.get(name) for name in DISK_PARTS]
         numbers.append((after.get("disk") or {}).get("phase_folder_bytes"))
-    if not all(map(measured, numbers)):
+    if after.get("not_measured") or not all(map(measured, numbers)):
         return "unknown"
     return "interrupted" if any(e.get("interrupted") for e in mine) else "known"
 
@@ -255,13 +280,21 @@ def files_under(path: Path) -> dict[str, int]:
     }
 
 
-def output_files(made: Path) -> dict[str, int]:
-    """The files of the execution's output; none if it made no output."""
+def output_files(made: Path) -> dict[str, bytes]:
+    """The files of the execution's output, read once; none if it made no output."""
     try:
         os.lstat(made)
     except FileNotFoundError:
         return {}
-    return files_under(made)
+    return {name: (made.parent / name).read_bytes() for name in files_under(made)}
+
+
+def inputs_used(which: str, outputs: dict[str, bytes]) -> dict[str, str | None]:
+    """From the execution's own record, the SHA-256 of each input it used, by the name that the
+    input has in the before-entry. ``None``: the record does not say."""
+    record = json.loads(outputs.get(REQUIRED[which][-1], b"{}"))
+    used = {USED[field]: record.get(field) for field in FIELDS[which]}
+    return used | {f"{REPO} {name}": x for name, x in (record.get("c1_inputs") or {}).items()}
 
 
 def run(which: str, main: Path, approval: str, bundle: Path = HERE) -> int:
@@ -287,8 +320,12 @@ def run(which: str, main: Path, approval: str, bundle: Path = HERE) -> int:
     files = {name: (bundle / name).read_bytes() for name in sorted(filter(None, tracked))}
     hashes = {name: sha(data) for name, data in files.items()}
     pins = json.loads(files["pins.json"])
-    failed = (OSError, ValueError, subprocess.CalledProcessError)
-    interrupted, read = None, {}
+    author, where = pins["author_commit"], top.relative_to(main).as_posix()
+    version = git(top, "--version").decode().strip()
+    folder = bundle / "tmp"
+    folder.mkdir()
+    env, state = child_environment(folder), job.state()
+    interrupted, read = None, {}  # from here on, whatever fails is in the log
     parts: dict[str, int | None] = {"outputs_and_temporary_files": FOLDER_BYTES}
     for part, place in (("phase_folder_now", PHASE_FOLDER), ("fixed_inputs", FIXED_INPUTS)):
         try:
@@ -299,12 +336,9 @@ def run(which: str, main: Path, approval: str, bundle: Path = HERE) -> int:
     disk = None if None in parts.values() else sum(parts.values())
     try:
         read_inputs(which, main, files, pins, read)
-    except failed as exc:
+    except Exception as exc:
         interrupted = interrupted or f"reading the inputs: {type(exc).__name__}"
     used = cpu_used(past)  # known: ``refusal`` stops at anything else
-    folder = bundle / "tmp"
-    folder.mkdir()
-    env = child_environment(folder)
     before = {
         "id": which,
         "kind": "before",
@@ -314,16 +348,16 @@ def run(which: str, main: Path, approval: str, bundle: Path = HERE) -> int:
         "commit": commit,
         "command": [".venv/Scripts/python.exe", "-I", "-B", *shown],
         "arguments": args,
-        "working_folder": f"{top.relative_to(main).as_posix()}/calibration/v0.5.25",
+        "working_folder": f"{where}/calibration/v0.5.25",
         "bundle_sha256": hashes,
         "inputs_sha256": read,
         "interrupted": interrupted,
-        "author_commit": pins["author_commit"],
+        "author_commit": author,
         "python": platform.python_version(),
-        "git": git(top, "--version").decode().strip(),
+        "git": version,
         "environment_names": sorted(env),
         "measured_by": "a job object with no limit, the recorder included",
-        **job.state(),
+        **state,
         "admission": {
             "earlier_executions": consumption(past),
             "cpu_seconds_used": round(used, 3),
@@ -379,21 +413,30 @@ def run(which: str, main: Path, approval: str, bundle: Path = HERE) -> int:
         """What ``how`` gives, or ``None`` with the reason in ``not_measured``: never a part."""
         try:
             return how()
-        except OSError as exc:
+        except (OSError, ValueError, AttributeError) as exc:  # or a record of another shape
             missing.append(f"{what}: {type(exc).__name__}")
             return None
 
     made = bundle / output
-    sizes = measure("the outputs", lambda: output_files(made))
-    hashed = sizes and measure(
-        "the outputs' SHA-256", lambda: {n: sha((made.parent / n).read_bytes()) for n in sizes}
-    )
+    outputs = measure("the outputs", lambda: output_files(made))
+    sizes = None if outputs is None else {n: len(data) for n, data in outputs.items()}
+    hashed = None if outputs is None else {n: sha(data) for n, data in outputs.items()}
+    absent = [n for n in REQUIRED[which] if outputs is not None and n not in outputs]
+    if code == 0:
+        missing += [f"{n}: not there after exit code 0" for n in absent]
+    used = measure("the execution's own record", lambda: inputs_used(which, outputs or {}))
+    given = hashes | read
+    other = [n for n, x in (used or {}).items() if x is not None and x != given.get(n)]
+    if code == 0 and outputs is not None:
+        missing += [f"{n}: its record does not say" for n, x in (used or {}).items() if x is None]
     temporary = measure("the temporary files", lambda: folder_bytes(folder))
     total = None if None in (sizes, temporary) else sum(sizes.values()) + temporary
     phase = measure("the phase folder", lambda: folder_bytes(main / PHASE_FOLDER))
     cpu = measure("the CPU time", lambda: round(job.cpu_seconds(), 3))  # last: it counts the rest
     if missing:
         interrupted = interrupted or f"measuring {missing[0]}"
+    if other:
+        interrupted = interrupted or "an input used is not the one recorded before the start"
     over = [n for n, size in (sizes or {}).items() if size > OUTPUT_BYTES]
     over += ["folder"] if total is not None and total > FOLDER_BYTES else []
     over += ["time"] if interrupted == "time" else []
@@ -410,6 +453,8 @@ def run(which: str, main: Path, approval: str, bundle: Path = HERE) -> int:
         "stderr_last_line": err.decode("utf-8", "replace").strip().rsplit("\n", 1)[-1][:200],
         "outputs_sha256": hashed,
         "outputs_bytes": sizes,
+        "inputs_used_sha256": used,
+        "inputs_not_as_recorded": sorted(other),
         "folder_bytes": total,
         "over_a_declared_limit": over,  # of what was measured; the rest is in not_measured
         "not_measured": missing,
