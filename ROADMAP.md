@@ -91,8 +91,45 @@ how later work is done.
 
 ## Current phase
 
-**No phase is open.** v0.5.24 closed on 2026-12-11 (record below). The next phase opens only when the
-maintainer approves its charter.
+**v0.5.25 Replicate C1 only, local offline, verdict first: the printed numbers of the TYC 7188-1606-1
+search.** Open since 2026-12-12T04:59:43Z, the timestamp of the maintainer's approval
+([#218, comment 7644914696](https://github.com/klucilla/refute/issues/218#issuecomment-7644914696),
+OPEN-V0525, stored byte for byte in
+[open-v0525-body.md](docs/validation/v0.5.25/open-v0525-body.md)), which cites the charter's commit
+`3c5cc1c71c90dcdacd266a1348968f2a44180013`.
+- **Change of approach** (OPEN-V0525, item 1; advance rule): after v0.5.22, v0.5.23 and v0.5.24, whose
+  records are below, a local, offline execution without a launcher, with limits declared and recorded,
+  and the printed numbers and the author's checks settled before any execution machinery.
+- **Charter:** [docs/plans/v0.5.25-charter-r2.md](docs/plans/v0.5.25-charter-r2.md), SHA-256
+  `4839735eeab63b97f629ec32ec67de7713fb5df0407e7a24df1e08a95eca454e`, 150 lines (OPEN-V0525, item 2).
+  The first version, `docs/plans/v0.5.25-charter.md`, is not approved. The approved text's header still
+  reads "Draft, not approved; the phase is not open"; this section records the approval, and the
+  approved blob is not edited.
+- **Conditions:** [docs/plans/v0.5.25-conditions-r2.md](docs/plans/v0.5.25-conditions-r2.md), SHA-256
+  `d002f0a2bdca9a16d18d0382b96074fecfe40d72848ae73f4487d176cf2a92f8`: 36 conditions, which the freeze
+  review checks (item 3).
+- **Item 0, the authority:** a C1 paper verdict in this phase only, as a direct replication on the
+  published files at the pin `5c1808b2979a8e8eb5b6e98c7fa8295d675609e2`, already read in v0.5.22's block
+  GA; no rule changed, and not a blind confirmation. Every verdict and report carries the three phases'
+  limits labels below, literally, and the disclosure "the author's files were read before the lock
+  (v0.5.22, block GA); the checks and printed values are the author's".
+- **Named executions** (item 4), each once, in order: E1 (the static audit of the author's 54 checks),
+  E2 (the input check), E3 (the page check) and, after the lock, E4 (the input check at the lock commit).
+- **The maintainer's readings** (item 5): the 54 rows on the rendered PDF, and the author's `check`
+  definition with the non-literal transformations; the lock stays stopped until both are recorded.
+- **Other choices** (items 6 to 9): 30 days of reply from the recorded sending if not `REPRODUCED`,
+  extended once by up to 14 days; C-13 as OPEN-V0524, item 4; Codex as adviser only in doubt, with one
+  Fable subagent per doubt and at most 2 doubts per block; inputs from the cache only; the embargo; the
+  notice and the e-mail by the maintainer.
+- **Caps** (item 10), recorded, not enforced by code: 4 agent blocks; E1 to E4 and 1 run; 0.5 CPU-h,
+  0.1 GB of downloads (0 planned), 2 GB of peak disk (raised there from the charter's 1 GB); per
+  execution, 10 minutes, a 100 MB folder and 4 MiB per output.
+- **Stops** (charter, section 10; item 11): the `replicate` pack in `src/` and `pyproject.toml`; the
+  lock (b1); the run (b2); any rerun; any dependency change; the notice, the e-mail, the report, the
+  gate record and any other public text.
+- **Time box:** seven calendar days, to 2026-12-19T04:59:43Z; it shortens no reply period.
+- **Run log:** [docs/validation/v0.5.25/run-log.jsonl](docs/validation/v0.5.25/run-log.jsonl); errata:
+  [docs/validation/v0.5.25/errata.md](docs/validation/v0.5.25/errata.md).
 
 **0.5.20:** an engineering release outside a phase; there was no phase v0.5.20
 ([docs/releases/v0.5.20-publication.md](docs/releases/v0.5.20-publication.md)).
