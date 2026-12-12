@@ -6,7 +6,9 @@ is a list of lines in a small notation: ``^{...}`` is a superscript (a smaller f
 12 points below the one before; ``At(text, drop, x)`` puts a line at another distance or place.
 
 The controls ``test_hl*`` are those of the round review's findings HL-1 to HL-6
-(``docs/backlog/v0.5.25-round-review-findings.md``): each failed on the tools of b668e276.
+(``docs/backlog/v0.5.25-round-review-findings.md``). Some failed before the corrections, and the
+others show what had to stay (``docs/validation/v0.5.25/tools-hm/``). The page of HL-6 has the
+proportions of the page around C1-33, and none of its text.
 """
 
 from __future__ import annotations

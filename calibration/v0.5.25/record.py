@@ -17,7 +17,12 @@ this recorder included, read from a Windows job object that sets no limit and is
 anything is read. Windows only.
 
 The before-entry holds the SHA-256 of the bundle and of what the execution reads, the disk bound
-with the parts it is made of, and the admission: the CPU time used so far and what is left.
+with the parts it is made of, and the admission: the CPU time used so far and what is left. A
+failure to read an input or to measure an output is an entry too, with ``interrupted`` set: the
+execution counts, and no later one may start.
+
+Two things are the operator's to check, and the log shows them: that the clone is at the commit the
+approval cites, and that the parts of the disk bound fit it (``within_bound``).
 """
 
 from __future__ import annotations
@@ -40,6 +45,7 @@ if str(HERE) not in sys.path:
 import inputs  # noqa: E402
 
 PHASE_FOLDER = ".cache/v0525"  # every clone and copy of the phase
+FIXED_INPUTS = ".cache/v0522/inputs"
 LOG = "docs/validation/v0.5.25/run-log.jsonl"
 REPO = ".cache/v0522/inputs/repo"
 PDF = ".cache/v0522/inputs/pdf/tyc7188.pdf"
@@ -107,7 +113,8 @@ def refusal(which: str, past: list[dict]) -> str | None:
     done = {e["id"]: e for e in past if e.get("kind") == "after"}
     order = list(EXECUTIONS)
     for earlier in order[: order.index(which)]:
-        if done.get(earlier, {}).get("exit_code") != 0:
+        entry = done.get(earlier, {})
+        if entry.get("exit_code") != 0 or entry.get("interrupted"):
             return f"{earlier} has not completed with exit code 0"
     if cpu_used(past) + SECONDS > CPU_HOURS * 3600:
         return "the remaining CPU-h do not cover it"
@@ -116,28 +123,26 @@ def refusal(which: str, past: list[dict]) -> str | None:
 
 def cpu_used(past: list[dict]) -> float:
     """The CPU seconds of every execution in the log, the first attempt's included."""
-    return sum(e.get("process_tree_cpu_seconds", 0.0) for e in past if e.get("kind") == "after")
+    return sum(e.get("process_tree_cpu_seconds") or 0.0 for e in past if e.get("kind") == "after")
 
 
 def folder_bytes(path: Path) -> int:
     return sum(files_under(path).values())
 
 
-def inputs_of(which: str, main: Path, bundle: Path, pins: dict) -> dict[str, str | None]:
-    """The SHA-256 of the preprint, of the author's script and, for E2b, of ``SHA256SUMS`` and the
-    files the manifest's expressions name. ``None``: not in the commit, which is E2b's to say."""
+def read_inputs(which: str, main: Path, bundle: Path, pins: dict, out: dict) -> None:
+    """Into ``out``, as each one is read: the SHA-256 of the author's script, of the preprint and,
+    for E2b, of ``SHA256SUMS`` and the files the manifest's expressions name. ``None``: not in the
+    commit, which is E2b's to say."""
     names = [pins["check_script"]["path"]]
     if which == "E2b":
         names += ["SHA256SUMS", *inputs.c1_files(bundle / "c1_manifest.csv")]
-    out: dict[str, str | None] = {PDF: sha((main / PDF).read_bytes())}
     for name in sorted(set(names)):
-        try:
-            blob = git(main / REPO, "cat-file", "blob", f"{pins['author_commit']}:{name}")
-        except subprocess.CalledProcessError:
-            out[f"{REPO} {name}"] = None
-        else:
-            out[f"{REPO} {name}"] = sha(blob)
-    return out
+        commit = pins["author_commit"]
+        there = git(main / REPO, "ls-tree", "-z", "--full-tree", commit, "--", name)
+        blob = git(main / REPO, "cat-file", "blob", f"{commit}:{name}") if there else None
+        out[f"{REPO} {name}"] = None if blob is None else sha(blob)
+    out[PDF] = sha((main / PDF).read_bytes())
 
 
 class Job:
@@ -200,7 +205,7 @@ def files_under(path: Path) -> dict[str, int]:
 
 
 def run(which: str, main: Path, approval: str, bundle: Path = HERE) -> int:
-    earlier = time.process_time()  # the start of Python; the job object counts it too
+    earlier, began = time.process_time(), time.monotonic()  # the job object counts this too
     job = Job()
     log = main / LOG
     past = entries(log)
@@ -221,10 +226,14 @@ def run(which: str, main: Path, approval: str, bundle: Path = HERE) -> int:
     pins = json.loads((bundle / "pins.json").read_text(encoding="utf-8"))
     tracked = git(bundle, "ls-files", "-z", ".").decode().split("\0")
     hashes = {name: sha((bundle / name).read_bytes()) for name in sorted(filter(None, tracked))}
-    parts = {
-        "phase_folder_now": folder_bytes(main / PHASE_FOLDER),  # this clone with its history
-        "outputs_and_temporary_files": FOLDER_BYTES,
-    }
+    failed = (OSError, ValueError, subprocess.CalledProcessError)
+    interrupted, read, parts = None, {}, {"outputs_and_temporary_files": FOLDER_BYTES}
+    try:
+        parts["phase_folder_now"] = folder_bytes(main / PHASE_FOLDER)  # this clone, its history
+        parts["fixed_inputs"] = folder_bytes(main / FIXED_INPUTS)
+        read_inputs(which, main, bundle, pins, read)
+    except failed as exc:
+        interrupted = f"reading the inputs: {type(exc).__name__}"
     used = cpu_used(past)
     folder = bundle / "tmp"
     folder.mkdir()
@@ -239,10 +248,11 @@ def run(which: str, main: Path, approval: str, bundle: Path = HERE) -> int:
             "machine_time": now(),
             "commit": commit,
             "command": [".venv/Scripts/python.exe", "-I", "-B", *shown],
-            "command_note": "the two .cache paths were given in full, under the working checkout",
+            "arguments": args,
             "working_folder": f"{top.relative_to(main).as_posix()}/calibration/v0.5.25",
             "bundle_sha256": hashes,
-            "inputs_sha256": inputs_of(which, main, bundle, pins),
+            "inputs_sha256": read,
+            "interrupted": interrupted,
             "author_commit": pins["author_commit"],
             "python": platform.python_version(),
             "git": git(top, "--version").decode().strip(),
@@ -258,6 +268,7 @@ def run(which: str, main: Path, approval: str, bundle: Path = HERE) -> int:
             "disk": {
                 "made_of_bytes": parts,
                 "sum_bytes": sum(parts.values()),
+                "within_bound": len(parts) == 3 and sum(parts.values()) <= PEAK_DISK_BOUND,
                 "bound_bytes": PEAK_DISK_BOUND,
                 "cap_bytes": PEAK_DISK_CAP,
             },
@@ -272,8 +283,10 @@ def run(which: str, main: Path, approval: str, bundle: Path = HERE) -> int:
             "manifest_expressions_evaluated": False,
         },
     )
-    started, interrupted = time.monotonic(), None
+    started, code, out, err = time.monotonic(), None, b"", b""
     try:
+        if interrupted:
+            raise InterruptedError
         with subprocess.Popen(
             [sys.executable, "-I", "-B", *args],
             cwd=bundle,
@@ -289,14 +302,26 @@ def run(which: str, main: Path, approval: str, bundle: Path = HERE) -> int:
                 out, err = child.communicate()
                 interrupted = "time"
         code = child.returncode
+    except InterruptedError:
+        pass  # nothing was started: the inputs could not be read
     except OSError as exc:
-        code, out, err, interrupted = None, b"", b"", type(exc).__name__
+        interrupted = type(exc).__name__
     elapsed = time.monotonic() - started
-    made = bundle / output
-    sizes = files_under(made) if made.exists() else {}
-    left = files_under(folder)
+    made, sizes, hashed, total, phase = bundle / output, {}, {}, None, None
+    try:
+        sizes = files_under(made) if made.exists() else {}
+        total = sum(sizes.values()) + folder_bytes(folder)
+        hashed = {n: sha((made.parent / n).read_bytes()) for n in sizes}
+        phase = folder_bytes(main / PHASE_FOLDER)
+    except OSError as exc:
+        interrupted = interrupted or f"measuring the outputs: {type(exc).__name__}"
     over = [n for n, size in sizes.items() if size > OUTPUT_BYTES]
-    base = made.parent
+    over += ["folder"] if total is not None and total > FOLDER_BYTES else []
+    over += ["time"] if interrupted == "time" else []
+    try:
+        cpu = round(job.cpu_seconds(), 3)  # last, so that the measuring is in it
+    except OSError:
+        cpu, interrupted = None, interrupted or "measuring the CPU time"
     append(
         log,
         {
@@ -310,20 +335,21 @@ def run(which: str, main: Path, approval: str, bundle: Path = HERE) -> int:
             "stdout": out.decode("utf-8", "replace").strip()[:500],
             "stderr_bytes": len(err),
             "stderr_last_line": err.decode("utf-8", "replace").strip().rsplit("\n", 1)[-1][:200],
-            "outputs_sha256": {n: sha((base / n).read_bytes()) for n in sizes},
+            "outputs_sha256": hashed,
             "outputs_bytes": sizes,
-            "folder_bytes": sum(sizes.values()) + sum(left.values()),
-            "over_a_declared_limit": over + (["folder"] if sum(sizes.values()) > 10**8 else []),
+            "folder_bytes": total,
+            "over_a_declared_limit": over,
             "wall_seconds": round(elapsed, 3),
-            "process_tree_cpu_seconds": round(job.cpu_seconds(), 3),
+            "wall_seconds_with_the_recorder": round(time.monotonic() - began, 3),
+            "process_tree_cpu_seconds": cpu,
             "cpu_seconds_before_the_job_object": round(earlier, 3),
-            "disk": {"phase_folder_bytes": folder_bytes(main / PHASE_FOLDER)},
+            "disk": {"phase_folder_bytes": phase},
             "downloads_bytes": 0,
             **job.state(),
         },
     )
-    print(f"{which}: exit code {code}")
-    return 0 if code == 0 else 1
+    print(f"{which}: exit code {code}, interrupted {interrupted}")
+    return 0 if code == 0 and not interrupted else 1
 
 
 def pushed(main: Path, commit: str) -> bool:

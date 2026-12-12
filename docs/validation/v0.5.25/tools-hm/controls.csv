@@ -1,315 +1,323 @@
-finding,file,case,before,after
-other,tests/test_v0525_c1.py,test_values_come_from_the_named_file_field_and_index,passed,passed
-other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[J('f.json', 'c')-missing_key]",passed,passed
-other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[J('f.json', 'a', 5)-missing_key]",passed,passed
-other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[J('f.json', 'a', 'b')-bad_path]",passed,passed
-other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[J('g.json', 'a')-input_missing]",passed,passed
-other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[J('../f.json', 'a')-bad_file_name]",passed,passed
-other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[J('f.json', 't') + 1-not_a_number]",passed,passed
-other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[J('f.json', 's') + 1-not_a_number]",passed,passed
-other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[-J('f.json', 't')-not_a_number]",passed,passed
-other,tests/test_v0525_c1.py,test_malformed_or_missing_values_are_errors[1 / 0-evaluation],passed,passed
-other,tests/test_v0525_c1.py,test_malformed_or_missing_values_are_errors[2 ** 99-exponent],passed,passed
-other,tests/test_v0525_c1.py,test_malformed_or_missing_values_are_errors[1e200 * 1e200 * 1-not_finite],passed,passed
-other,tests/test_v0525_c1.py,test_malformed_or_missing_values_are_errors[True-bad_constant],passed,passed
-other,tests/test_v0525_c1.py,test_malformed_or_missing_values_are_errors[open('x')-function],passed,passed
-other,tests/test_v0525_c1.py,test_malformed_or_missing_values_are_errors[[x for x in [1]]-node],passed,passed
-other,tests/test_v0525_c1.py,test_malformed_or_missing_values_are_errors[1 +-syntax],passed,passed
-other,tests/test_v0525_c1.py,test_duplicate_fields_and_non_finite_values_are_refused,passed,passed
-other,tests/test_v0525_c1.py,test_aggregations_at_their_bounds,passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[5-exact-5-1-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[5.0-exact-5-1-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[5.0000001-exact-5-1-False],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[True-exact-1-1-False],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[5-exact-5-1-False],passed,passed
-other,tests/test_v0525_c1.py,"test_the_predicates[false-exact-""false""-1-True]",passed,passed
-other,tests/test_v0525_c1.py,"test_the_predicates[False-exact-""false""-1-False]",passed,passed
-other,tests/test_v0525_c1.py,"test_the_predicates[found7-exact-[209, 33]-1-True]",passed,passed
-other,tests/test_v0525_c1.py,"test_the_predicates[found8-exact-[209, 33]-1-False]",passed,passed
-other,tests/test_v0525_c1.py,"test_the_predicates[found9-exact-[209, 33]-1-False]",passed,passed
-other,tests/test_v0525_c1.py,"test_the_predicates[found10-exact-[1, 33]-1-False]",passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[0.25-round:1-0.3-1-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[-0.25-round:1--0.3-1-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[0.25-round:1-0.2-1-False],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[0.24999999-round:1-0.2-1-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[2.5-round:0-3-1-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[-2.5-round:0--3-1-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[1.005-round:2-1.01-1-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[0.9965-round:1-99.7-100-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[0.99649-round:1-99.6-100-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[0.9955-round:1-99.6-100-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[0.99549-round:1-99.6-100-False],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[8.4e-05-sig:1-8e-05-1-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[8.5e-05-sig:1-8e-05-1-False],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[7.5e-05-sig:1-8e-05-1-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[-8.4e-05-sig:1-8e-05-1-False],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[9.96-sig:2-10-1-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[99.5-sig:2-100-1-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[9.94-sig:2-9.9-1-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[0-sig:2-0-1-True],passed,passed
-other,tests/test_v0525_c1.py,"test_the_predicates[0.04-range:0.04:0.39-[0.04, 0.39]-1-True]",passed,passed
-other,tests/test_v0525_c1.py,"test_the_predicates[0.39-range:0.04:0.39-[0.04, 0.39]-1-True]",passed,passed
-other,tests/test_v0525_c1.py,"test_the_predicates[0.0399999-range:0.04:0.39-[0.04, 0.39]-1-False]",passed,passed
-other,tests/test_v0525_c1.py,"test_the_predicates[0.3900001-range:0.04:0.39-[0.04, 0.39]-1-False]",passed,passed
-other,tests/test_v0525_c1.py,"test_the_predicates[-0.04-range:-0.04:0.39-[-0.04, 0.39]-1-True]",passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[741-rel:0.05-780-1-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[819-rel:0.05-780-1-True],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[740.9-rel:0.05-780-1-False],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[819.1-rel:0.05-780-1-False],passed,passed
-other,tests/test_v0525_c1.py,test_the_predicates[-780-rel:0.05-780-1-False],passed,passed
-other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[nan-round:1-1-1],passed,passed
-other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[inf-rel:0.05-1-1],passed,passed
-other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[nan-exact-1-1],passed,passed
-other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[True-round:0-1-1],passed,passed
-other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[1-sig:1-1-1],passed,passed
-other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[found5-round:0-1-1],passed,passed
-other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[1-exact-1-100],passed,passed
-other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[1-rel:0.05-1-100],passed,passed
-other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[1-near:1-1-1],passed,passed
-other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[1-exact-NaN-1],passed,passed
-other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[1-exact-one-1],passed,passed
-other,tests/test_v0525_c1.py,test_every_row_is_resolved_and_classed,failure,passed
-other,tests/test_v0525_c1.py,test_a_row_that_differs_from_the_rule_is_named[4-changes0-printed_value],failure,passed
-other,tests/test_v0525_c1.py,"test_a_row_that_differs_from_the_rule_is_named[5-changes1-scale, predicate]",passed,passed
-other,tests/test_v0525_c1.py,test_a_row_that_differs_from_the_rule_is_named[8-changes2-predicate],passed,passed
-other,tests/test_v0525_c1.py,test_a_row_that_differs_from_the_rule_is_named[9-changes3-predicate],passed,passed
-other,tests/test_v0525_c1.py,test_a_row_that_differs_from_the_rule_is_named[7-changes4-predicate],passed,passed
-other,tests/test_v0525_c1.py,test_a_row_that_differs_from_the_rule_is_named[0-changes5-printed_value],passed,passed
-other,tests/test_v0525_c1.py,test_a_row_that_differs_from_the_rule_is_named[11-changes6-predicate],passed,passed
-HL-1,tests/test_v0525_c1.py,test_hl1_the_authors_zero_tolerance_is_kept_where_the_rule_takes_the_authors_check,failure,passed
-HL-1,tests/test_v0525_c1.py,test_hl1_a_count_records_what_the_authors_comparison_allows,failure,passed
-HL-1,tests/test_v0525_c1.py,test_hl1_the_two_predicates_at_the_boundary,passed,passed
-HL-1,tests/test_v0525_c1.py,test_hl1_the_manifest_changes_in_three_predicates_only,failure,passed
-HL-2,tests/test_v0525_c1.py,test_hl2_a_tuple_is_not_a_list,failure,passed
-HL-2,tests/test_v0525_c1.py,"test_hl2_a_check_replaced_by_another_one_is_unresolved[check(""pairs"", 252, s3[""pairs""])-check(""pairs"", 252, s3[""x""])-rows0]",failure,passed
-HL-2,tests/test_v0525_c1.py,"test_hl2_a_check_replaced_by_another_one_is_unresolved[253, s3[""plan""][""pairs""])-253, s3[""pairs""] + 1)-rows1]",failure,passed
-HL-2,tests/test_v0525_c1.py,"test_hl2_a_check_replaced_by_another_one_is_unresolved[check(""records"", 2333, s2[""records""])-check(""records"", 2333, 2333)-rows2]",failure,passed
-HL-2,tests/test_v0525_c1.py,"test_hl2_a_check_replaced_by_another_one_is_unresolved[s3[""expected""], 0.05)-s3[""other""], 0.05)-rows3]",failure,passed
-HL-2,tests/test_v0525_c1.py,test_hl2_a_check_replaced_by_another_one_is_unresolved[<= 0.39)-<= 0.39)  # the same-rows4],passed,passed
-HL-2,tests/test_v0525_c1.py,test_hl2_a_check_replaced_by_another_one_is_unresolved[math.hypot(-1.5-math.hypot(-1.4-rows5],failure,passed
-HL-2,tests/test_v0525_c1.py,"test_hl2_a_row_with_another_expression_is_unresolved[4-J('s3_summary.json', 'pairs') + 1]",failure,passed
-HL-2,tests/test_v0525_c1.py,"test_hl2_a_row_with_another_expression_is_unresolved[0-J('s2_summary.json', 'record')]",failure,passed
-HL-2,tests/test_v0525_c1.py,"test_hl2_a_row_with_another_expression_is_unresolved[13-distinct_ge(ROWS(), 'system', 'n_bodies', 4)]",failure,passed
-HL-2,tests/test_v0525_c1.py,test_hl2_a_row_with_another_expression_is_unresolved[10-sqrt((1.5*(1000/17.5))**3/0.8)],failure,passed
-other,tests/test_v0525_c1.py,test_an_integer_is_a_count_or_a_rounded_value_as_the_author_compares_it,passed,passed
-other,tests/test_v0525_c1.py,test_missing_duplicate_and_substituted_checks,passed,passed
-other,tests/test_v0525_c1.py,test_a_construct_that_is_not_static_is_unresolved[below = sum-under = sum],passed,passed
-other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[s3[""expected""], 0.05)-s3[str(""expected"")], 0.05)]",passed,passed
-other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[s3[""expected""], 0.05)-s3[""expected""], dist)]",passed,passed
-other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[s3[""expected""], 0.05)-max(1, 2), 0.05)]",passed,passed
-other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[s3[""expected""], 0.05)-math.log(2), 0.05)]",passed,passed
-other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[s3[""expected""], 0.05)-s3[""expected""] if dist else 1, 0.05)]",passed,passed
-other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[s3[""expected""], 0.05)-s3[""expected""], tol=0.05)]",passed,passed
-other,tests/test_v0525_c1.py,test_a_construct_that_is_not_static_is_unresolved[int(k) < 4-int(k) <= 4],passed,passed
-other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[if int(r[""n_bodies""]) >= 5-if r[""n_bodies""] >= ""5""]",passed,passed
-other,tests/test_v0525_c1.py,test_a_construct_that_is_not_static_is_unresolved[return math.sqrt-sep = sep + 1\n    return math.sqrt],passed,passed
-other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[def period(sep, mass):-def period(sep, mass=1.0):]",passed,passed
-other,tests/test_v0525_c1.py,test_a_construct_that_is_not_static_is_unresolved[dist = 1000 / PLX-dist = 1000 / PLX\ndist = 1000 / PLX],passed,passed
-other,tests/test_v0525_c1.py,"test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[def check(label, paper, found, tol=0.0):\n    pass\n]",passed,passed
-other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[load = dict\n],passed,passed
-other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[len = abs\n],passed,passed
-other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[if SEP:\n    SEP = 1.0\n],passed,passed
-other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[for i in range(3):\n    pass\n],passed,passed
-other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[SEP += 1\n],passed,passed
-other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[import numpy as math\n],passed,passed
-other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[again = check\n],passed,passed
-other,tests/test_v0525_c1.py,"test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[check('x', 1, 1) or None\n]",passed,passed
-other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[s2['records'] = 1\n],passed,passed
-other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[s2.update(records=1)\n],passed,passed
-other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[other = s2.pop('records')\n],passed,passed
-other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[print(s2.pop('records'))\n],passed,passed
-other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[print(dist := 2)\n],passed,passed
-other,tests/test_v0525_c1.py,test_another_definition_than_the_one_read_resolves_no_row[<= tol * abs(paper) + 1e-12-<= tol * abs(paper) + 1e-3],passed,passed
-other,tests/test_v0525_c1.py,test_another_definition_than_the_one_read_resolves_no_row[ok = paper == found-ok = True],passed,passed
-other,tests/test_v0525_c1.py,"test_another_definition_than_the_one_read_resolves_no_row[(""4"", ""5"", ""6"", ""7"")-(""7"", ""6"", ""5"", ""4"")]",passed,passed
-other,tests/test_v0525_c1.py,"test_another_definition_than_the_one_read_resolves_no_row[""selection/out/"" + name-""other/"" + name]",passed,passed
-other,tests/test_v0525_c1.py,"test_another_definition_than_the_one_read_resolves_no_row[open(""candidates_final.csv""-open(""candidates.csv""]",passed,passed
-other,tests/test_v0525_c1.py,test_tokens_that_are_not_the_authors_value_are_unresolved[0-there are [2334] records],passed,passed
-other,tests/test_v0525_c1.py,"test_tokens_that_are_not_the_authors_value_are_unresolved[1-[209] with four, [33] with five, [one] with six and [two] with seven]",passed,passed
-other,tests/test_v0525_c1.py,test_tokens_that_are_not_the_authors_value_are_unresolved[4-kept [two] more pair],passed,passed
-other,tests/test_v0525_c1.py,test_tokens_that_are_not_the_authors_value_are_unresolved[5-keeps [99.5%] of these],passed,passed
-other,tests/test_v0525_c1.py,test_tokens_that_are_not_the_authors_value_are_unresolved[6-it [meets] the rule],passed,passed
-other,tests/test_v0525_c1.py,test_tokens_that_are_not_the_authors_value_are_unresolved[9-the number is [8 \xd7 10^5]],passed,passed
-other,tests/test_v0525_c1.py,test_tokens_that_are_not_the_authors_value_are_unresolved[11-([0.04] to [0.38] over],passed,passed
-other,tests/test_v0525_c1.py,test_tokens_that_are_not_the_authors_value_are_unresolved[12-[few] is lost],passed,passed
-other,tests/test_v0525_c1.py,test_nothing_of_the_script_runs,passed,passed
-other,tests/test_v0525_c1.py,test_the_audit_reads_only_the_pinned_script,failure,passed
-other,tests/test_v0525_c1.py,test_the_audit_program_never_overwrites,passed,passed
-HL-1,tests/test_v0525_c1.py,test_hl1_an_audit_that_asks_for_another_manifest_does_not_pass[more0-0],passed,passed
-HL-1,tests/test_v0525_c1.py,test_hl1_an_audit_that_asks_for_another_manifest_does_not_pass[more1-1],failure,passed
-HL-1,tests/test_v0525_c1.py,test_hl1_an_audit_that_asks_for_another_manifest_does_not_pass[more2-1],passed,passed
-other,tests/test_v0525_c1.py,test_the_input_check_passes_and_fails_closed,passed,passed
-other,tests/test_v0525_c1.py,test_places_that_are_not_local_are_refused,passed,passed
-other,tests/test_v0525_c1.py,test_each_execution_of_the_attempt_runs_once_and_in_order,failure,passed
-other,tests/test_v0525_c1.py,test_the_commands_are_the_conditions,passed,passed
-HL-5,tests/test_v0525_c1.py,test_hl5_the_entries_hold_the_inputs_the_disk_and_the_admission,failure,passed
-HL-5,tests/test_v0525_c1.py,test_hl5_the_cpu_time_of_the_first_steps_is_counted,failure,passed
-HL-5,tests/test_v0525_c1.py,test_hl5_each_execution_records_what_it_reads,failure,passed
-other,tests/test_v0525_c1.py,test_a_later_commit_on_main_does_not_stop_the_approved_one,failure,passed
-other,tests/test_v0525_c1.py,test_the_recorder_measures_its_process_tree,passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_matches[lines0],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_matches[lines1],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_matches[lines2],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_matches[lines3],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_matches[lines4],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_matches[lines5],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_matches[lines6],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines0],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines1],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines2],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines3],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines4],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines5],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines6],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines7],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines8],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines9],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines10],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines11],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines12],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines13],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines14],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines15],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines16],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines17],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines18],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines19],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines20],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines21],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines22],passed,passed
-other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines23],passed,passed
-other,tests/test_v0525_pages.py,test_c1_43[5 \xd7 10^{35} J-True],passed,passed
-other,tests/test_v0525_pages.py,test_c1_43[5\xd710^{35}~J-True],passed,passed
-other,tests/test_v0525_pages.py,test_c1_43[5 \xd7 10^{\u221235} J-False],passed,passed
-other,tests/test_v0525_pages.py,test_c1_43[5 \xd7 10^{3} J-False],passed,passed
-other,tests/test_v0525_pages.py,test_c1_43[5 \xd7 10^{350} J-False],passed,passed
-other,tests/test_v0525_pages.py,test_c1_43[\u22125 \xd7 10^{35} J-False],passed,passed
-other,tests/test_v0525_pages.py,test_c1_43[5.0 \xd7 10^{35} J-False],passed,passed
-other,tests/test_v0525_pages.py,test_c1_43[50 \xd7 10^{35} J-False],passed,passed
-other,tests/test_v0525_pages.py,test_c1_43[5 \xd7 10^{36} J-False],passed,passed
-other,tests/test_v0525_pages.py,test_c1_43[5 \xd7 1035 J-False],passed,passed
-other,tests/test_v0525_pages.py,test_c1_43_over_a_line_end,passed,passed
-other,tests/test_v0525_pages.py,test_percentages[lines0-True],passed,passed
-other,tests/test_v0525_pages.py,test_percentages[lines1-False],passed,passed
-other,tests/test_v0525_pages.py,test_percentages[lines2-False],passed,passed
-other,tests/test_v0525_pages.py,test_percentages[lines3-False],passed,passed
-other,tests/test_v0525_pages.py,test_percentages[lines4-False],passed,passed
-other,tests/test_v0525_pages.py,test_percentages[lines5-False],passed,passed
-other,tests/test_v0525_pages.py,test_percentages[lines6-False],passed,passed
-other,tests/test_v0525_pages.py,test_percentages[lines7-False],passed,passed
-other,tests/test_v0525_pages.py,test_percentages[lines8-True],passed,passed
-other,tests/test_v0525_pages.py,test_percentages[lines9-False],passed,passed
-other,tests/test_v0525_pages.py,test_a_percentage_needs_its_scale,passed,passed
-other,tests/test_v0525_pages.py,test_signed_range_bounds[lines0-True],passed,passed
-other,tests/test_v0525_pages.py,test_signed_range_bounds[lines1-True],passed,passed
-other,tests/test_v0525_pages.py,test_signed_range_bounds[lines2-False],passed,passed
-other,tests/test_v0525_pages.py,test_signed_range_bounds[lines3-False],passed,passed
-other,tests/test_v0525_pages.py,test_signed_range_bounds[lines4-False],passed,passed
-other,tests/test_v0525_pages.py,test_signed_range_bounds[lines5-False],passed,passed
-other,tests/test_v0525_pages.py,test_signed_range_bounds[lines6-False],passed,passed
-other,tests/test_v0525_pages.py,test_signed_range_bounds[lines7-False],passed,passed
-other,tests/test_v0525_pages.py,test_signed_range_bounds[lines8-False],passed,passed
-other,tests/test_v0525_pages.py,test_signed_range_bounds[lines9-False],passed,passed
-other,tests/test_v0525_pages.py,test_grouped_integers[lines0-True],passed,passed
-other,tests/test_v0525_pages.py,test_grouped_integers[lines1-True],passed,passed
-other,tests/test_v0525_pages.py,test_grouped_integers[lines2-False],passed,passed
-other,tests/test_v0525_pages.py,test_grouped_integers[lines3-False],passed,passed
-other,tests/test_v0525_pages.py,test_grouped_integers[lines4-False],passed,passed
-other,tests/test_v0525_pages.py,test_grouped_integers[lines5-False],passed,passed
-other,tests/test_v0525_pages.py,test_grouped_integers[lines6-False],passed,passed
-other,tests/test_v0525_pages.py,test_grouped_integers[lines7-False],passed,passed
-other,tests/test_v0525_pages.py,test_grouped_integers[lines8-False],passed,passed
-other,tests/test_v0525_pages.py,test_grouped_integers[lines9-False],passed,passed
-other,tests/test_v0525_pages.py,test_grouped_integers[lines10-False],passed,passed
-other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines0-True],passed,passed
-other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines1-True],passed,passed
-other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines2-False],passed,passed
-other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines3-False],passed,passed
-other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines4-False],passed,passed
-other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines5-False],passed,passed
-other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines6-False],passed,passed
-other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines7-False],passed,passed
-other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines8-False],passed,passed
-other,tests/test_v0525_pages.py,test_unrelated_hyphens[lines0-True],passed,passed
-other,tests/test_v0525_pages.py,test_unrelated_hyphens[lines1-True],passed,passed
-other,tests/test_v0525_pages.py,test_unrelated_hyphens[lines2-True],passed,passed
-other,tests/test_v0525_pages.py,test_unrelated_hyphens[lines3-False],passed,passed
-other,tests/test_v0525_pages.py,test_unrelated_hyphens[lines4-False],passed,passed
-other,tests/test_v0525_pages.py,test_unrelated_hyphens[lines5-False],passed,passed
-other,tests/test_v0525_pages.py,test_an_excerpt_must_stand_at_one_place,passed,passed
-other,tests/test_v0525_pages.py,test_the_text_before_tells_two_places_apart,passed,passed
-other,tests/test_v0525_pages.py,test_lines_out_of_reading_order_are_unresolved,passed,passed
-other,tests/test_v0525_pages.py,test_an_unknown_glyph_is_unresolved,passed,passed
-other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[3.9-3.9-round:1-True],passed,passed
-other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[3.9-3.9-round:2-False],passed,passed
-other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[3.9-3.9-exact-False],passed,passed
-other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[3.9-3.90-round:1-True],passed,passed
-other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[3.9-3.8-round:1-False],passed,passed
-other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[135-135-sig:3-True],passed,passed
-other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[135-135-sig:2-False],passed,passed
-other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[780-780-sig:2-False],passed,passed
-other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[780-780-rel:0.05-True],passed,passed
-other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[780-780-exact-True],passed,passed
-other,tests/test_v0525_pages.py,test_a_relation_takes_the_other_rows_matched_value,passed,passed
-other,tests/test_v0525_pages.py,test_a_mark_must_hold_one_token,passed,passed
-HL-1,tests/test_v0525_pages.py,test_hl1_a_relation_under_the_authors_comparison_matches,failure,passed
-HL-3,tests/test_v0525_pages.py,"test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[\u2212-,]",failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[\u2212-;],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[\u2212-:],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[\u2212-.],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[\u2212-)],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[\u2212-\u2032\u2032],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[\u2212-\u25e6],failure,passed
-HL-3,tests/test_v0525_pages.py,"test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[--,]",failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[--;],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[--:],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[--.],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[--)],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[--\u2032\u2032],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[--\u25e6],failure,passed
-HL-3,tests/test_v0525_pages.py,"test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[+-,]",failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[+-;],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[+-:],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[+-.],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[+-)],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[+-\u2032\u2032],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[+-\u25e6],failure,passed
-HL-3,tests/test_v0525_pages.py,"test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[A,135 yr for D around C-True]",passed,passed
-HL-3,tests/test_v0525_pages.py,"test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[A, 135 yr for D around C-True]",passed,passed
-HL-3,tests/test_v0525_pages.py,"test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[A, \u2212135 yr for D around C-False]",passed,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[A (\u2212135 yr for D around C-False],passed,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[5\u2212135 yr for D around C-False],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[A\u2013135 yr for D around C-False],failure,passed
-HL-3,tests/test_v0525_pages.py,"test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[A,\u2013135 yr for D around C-False]",failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[from 13\u2013135 yr for D around C-True],passed,passed
-HL-3,tests/test_v0525_pages.py,"test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[A,\u2212-False]",passed,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_the_rows_whose_excerpt_starts_at_the_number[-True],passed,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_the_rows_whose_excerpt_starts_at_the_number[\u2212-False],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_the_rows_whose_excerpt_starts_at_the_number[--False],failure,passed
-HL-3,tests/test_v0525_pages.py,test_hl3_the_rows_whose_excerpt_starts_at_the_number[+-False],failure,passed
-HL-4,tests/test_v0525_pages.py,test_hl4_an_exponent_that_goes_on_in_a_distant_line_is_unresolved,failure,passed
-HL-4,tests/test_v0525_pages.py,test_hl4_the_evidence_shows_every_line_of_the_number,failure,passed
-HL-6,tests/test_v0525_pages.py,test_hl6_a_numbered_title_after_the_full_stop,failure,passed
-HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how0],passed,passed
-HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how1],passed,passed
-HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how2],passed,passed
-HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how3],passed,passed
-HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how4],passed,passed
-HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how5],passed,passed
-HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how6],passed,passed
-HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how7],passed,passed
-HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how8],passed,passed
-HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how9],passed,passed
-HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how10],passed,passed
-HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how11],passed,passed
-HL-6,tests/test_v0525_pages.py,test_hl6_only_a_complete_exponent_is_closed_by_the_title,failure,passed
-HL-6,tests/test_v0525_pages.py,test_hl6_the_other_doubts_at_a_line_end_stay,passed,passed
-other,tests/test_v0525_pages.py,test_the_marked_forms_are_the_manifests_printed_forms,passed,passed
-other,tests/test_v0525_pages.py,test_the_54_rows_on_synthetic_pages[38],passed,passed
-other,tests/test_v0525_pages.py,test_the_54_rows_on_synthetic_pages[47],passed,passed
-other,tests/test_v0525_pages.py,test_the_54_rows_on_synthetic_pages[61],passed,passed
-other,tests/test_v0525_pages.py,test_the_54_rows_on_synthetic_pages[83],passed,passed
-other,tests/test_v0525_pages.py,test_the_transcription_is_fixed_before_the_matching,passed,passed
-other,tests/test_v0525_pages.py,test_another_pdf_or_manifest_stops_the_check,passed,passed
-other,tests/test_v0525_pages.py,test_encoding_differences_and_two_byte_fonts,passed,passed
-other,tests/test_v0525_pages.py,test_structure_it_does_not_follow_is_an_error,passed,passed
+finding,file,case,before_commit,before,after,failure_before
+other,tests/test_v0525_c1.py,test_values_come_from_the_named_file_field_and_index,b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[J('f.json', 'c')-missing_key]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[J('f.json', 'a', 5)-missing_key]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[J('f.json', 'a', 'b')-bad_path]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[J('g.json', 'a')-input_missing]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[J('../f.json', 'a')-bad_file_name]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[J('f.json', 't') + 1-not_a_number]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[J('f.json', 's') + 1-not_a_number]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_malformed_or_missing_values_are_errors[-J('f.json', 't')-not_a_number]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_malformed_or_missing_values_are_errors[1 / 0-evaluation],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_malformed_or_missing_values_are_errors[2 ** 99-exponent],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_malformed_or_missing_values_are_errors[1e200 * 1e200 * 1-not_finite],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_malformed_or_missing_values_are_errors[True-bad_constant],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_malformed_or_missing_values_are_errors[open('x')-function],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_malformed_or_missing_values_are_errors[[x for x in [1]]-node],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_malformed_or_missing_values_are_errors[1 +-syntax],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_duplicate_fields_and_non_finite_values_are_refused,b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_aggregations_at_their_bounds,b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[5-exact-5-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[5.0-exact-5-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[5.0000001-exact-5-1-False],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[True-exact-1-1-False],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[5-exact-5-1-False],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_the_predicates[false-exact-""false""-1-True]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_the_predicates[False-exact-""false""-1-False]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_the_predicates[found7-exact-[209, 33]-1-True]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_the_predicates[found8-exact-[209, 33]-1-False]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_the_predicates[found9-exact-[209, 33]-1-False]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_the_predicates[found10-exact-[1, 33]-1-False]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[0.25-round:1-0.3-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[-0.25-round:1--0.3-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[0.25-round:1-0.2-1-False],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[0.24999999-round:1-0.2-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[2.5-round:0-3-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[-2.5-round:0--3-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[1.005-round:2-1.01-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[0.9965-round:1-99.7-100-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[0.99649-round:1-99.6-100-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[0.9955-round:1-99.6-100-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[0.99549-round:1-99.6-100-False],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[8.4e-05-sig:1-8e-05-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[8.5e-05-sig:1-8e-05-1-False],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[7.5e-05-sig:1-8e-05-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[-8.4e-05-sig:1-8e-05-1-False],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[9.96-sig:2-10-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[99.5-sig:2-100-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[9.94-sig:2-9.9-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[0-sig:2-0-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_the_predicates[0.04-range:0.04:0.39-[0.04, 0.39]-1-True]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_the_predicates[0.39-range:0.04:0.39-[0.04, 0.39]-1-True]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_the_predicates[0.0399999-range:0.04:0.39-[0.04, 0.39]-1-False]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_the_predicates[0.3900001-range:0.04:0.39-[0.04, 0.39]-1-False]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_the_predicates[-0.04-range:-0.04:0.39-[-0.04, 0.39]-1-True]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[741-rel:0.05-780-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[819-rel:0.05-780-1-True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[740.9-rel:0.05-780-1-False],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[819.1-rel:0.05-780-1-False],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_predicates[-780-rel:0.05-780-1-False],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[nan-round:1-1-1],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[inf-rel:0.05-1-1],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[nan-exact-1-1],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[True-round:0-1-1],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[1-sig:1-1-1],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[found5-round:0-1-1],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[1-exact-1-100],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[1-rel:0.05-1-100],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[1-near:1-1-1],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[1-exact-NaN-1],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_predicate_that_cannot_be_applied_is_an_error[1-exact-one-1],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_every_row_is_resolved_and_classed,b668e276,failure,passed,assert False
+other,tests/test_v0525_c1.py,test_a_row_that_differs_from_the_rule_is_named[4-changes0-printed_value],b668e276,failure,passed,AssertionError: assert ('justified translation' != 'unresolved' and False)
+other,tests/test_v0525_c1.py,"test_a_row_that_differs_from_the_rule_is_named[5-changes1-scale, predicate]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_row_that_differs_from_the_rule_is_named[8-changes2-predicate],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_row_that_differs_from_the_rule_is_named[9-changes3-predicate],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_row_that_differs_from_the_rule_is_named[7-changes4-predicate],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_row_that_differs_from_the_rule_is_named[0-changes5-printed_value],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_row_that_differs_from_the_rule_is_named[11-changes6-predicate],b668e276,passed,passed,
+HL-1,tests/test_v0525_c1.py,test_hl1_the_authors_zero_tolerance_is_kept_where_the_rule_takes_the_authors_check,b668e276,failure,passed,AssertionError: R04
+HL-1,tests/test_v0525_c1.py,test_hl1_a_count_records_what_the_authors_comparison_allows,b668e276,failure,passed,"AssertionError: assert set() == {'R00', 'R03'... 'R13', 'R14'}"
+HL-1,tests/test_v0525_c1.py,test_hl1_the_two_predicates_at_the_boundary,b668e276,passed,passed,
+HL-1,tests/test_v0525_c1.py,test_hl1_the_manifest_changes_in_three_predicates_only,b668e276,failure,passed,"AssertionError: assert {} == {'C1-08': ('2...', 'rel:0.0')}"
+HL-2,tests/test_v0525_c1.py,test_hl2_a_tuple_is_not_a_list,b668e276,failure,passed,AssertionError: assert ([] == ['R02']
+HL-2,tests/test_v0525_c1.py,"test_hl2_a_check_replaced_by_another_one_is_unresolved[check(""pairs"", 252, s3[""pairs""])-check(""pairs"", 252, s3[""x""])-rows0]",b668e276,failure,passed,"AssertionError: assert [] == ['R03', 'R04']"
+HL-2,tests/test_v0525_c1.py,"test_hl2_a_check_replaced_by_another_one_is_unresolved[253, s3[""plan""][""pairs""])-253, s3[""pairs""] + 1)-rows1]",b668e276,failure,passed,AssertionError: assert [] == ['R04']
+HL-2,tests/test_v0525_c1.py,"test_hl2_a_check_replaced_by_another_one_is_unresolved[check(""records"", 2333, s2[""records""])-check(""records"", 2333, 2333)-rows2]",b668e276,failure,passed,AssertionError: assert [] == ['R00']
+HL-2,tests/test_v0525_c1.py,"test_hl2_a_check_replaced_by_another_one_is_unresolved[s3[""expected""], 0.05)-s3[""other""], 0.05)-rows3]",b668e276,failure,passed,AssertionError: assert [] == ['R09']
+HL-2,tests/test_v0525_c1.py,test_hl2_a_check_replaced_by_another_one_is_unresolved[<= 0.39)-<= 0.39)  # the same-rows4],b668e276,passed,passed,
+HL-2,tests/test_v0525_c1.py,test_hl2_a_check_replaced_by_another_one_is_unresolved[math.hypot(-1.5-math.hypot(-1.4-rows5],b668e276,failure,passed,AssertionError: assert [] == ['R11']
+HL-2,tests/test_v0525_c1.py,"test_hl2_a_row_with_another_expression_is_unresolved[4-J('s3_summary.json', 'pairs') + 1]",b668e276,failure,passed,AssertionError: assert [] == ['R04']
+HL-2,tests/test_v0525_c1.py,"test_hl2_a_row_with_another_expression_is_unresolved[0-J('s2_summary.json', 'record')]",b668e276,failure,passed,AssertionError: assert [] == ['R00']
+HL-2,tests/test_v0525_c1.py,"test_hl2_a_row_with_another_expression_is_unresolved[13-distinct_ge(ROWS(), 'system', 'n_bodies', 4)]",b668e276,failure,passed,AssertionError: assert [] == ['R13']
+HL-2,tests/test_v0525_c1.py,test_hl2_a_row_with_another_expression_is_unresolved[10-sqrt((1.5*(1000/17.5))**3/0.8)],b668e276,failure,passed,AssertionError: assert [] == ['R10']
+other,tests/test_v0525_c1.py,test_an_integer_is_a_count_or_a_rounded_value_as_the_author_compares_it,b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_missing_duplicate_and_substituted_checks,b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_construct_that_is_not_static_is_unresolved[below = sum-under = sum],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[s3[""expected""], 0.05)-s3[str(""expected"")], 0.05)]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[s3[""expected""], 0.05)-s3[""expected""], dist)]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[s3[""expected""], 0.05)-max(1, 2), 0.05)]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[s3[""expected""], 0.05)-math.log(2), 0.05)]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[s3[""expected""], 0.05)-s3[""expected""] if dist else 1, 0.05)]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[s3[""expected""], 0.05)-s3[""expected""], tol=0.05)]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_construct_that_is_not_static_is_unresolved[int(k) < 4-int(k) <= 4],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[if int(r[""n_bodies""]) >= 5-if r[""n_bodies""] >= ""5""]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_construct_that_is_not_static_is_unresolved[return math.sqrt-sep = sep + 1\n    return math.sqrt],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_a_construct_that_is_not_static_is_unresolved[def period(sep, mass):-def period(sep, mass=1.0):]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_construct_that_is_not_static_is_unresolved[dist = 1000 / PLX-dist = 1000 / PLX\ndist = 1000 / PLX],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[def check(label, paper, found, tol=0.0):\n    pass\n]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[load = dict\n],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[len = abs\n],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[if SEP:\n    SEP = 1.0\n],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[for i in range(3):\n    pass\n],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[SEP += 1\n],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[import numpy as math\n],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[again = check\n],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[check('x', 1, 1) or None\n]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[s2['records'] = 1\n],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[s2.update(records=1)\n],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[other = s2.pop('records')\n],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[print(s2.pop('records'))\n],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_a_script_whose_structure_is_not_the_one_read_resolves_no_row[print(dist := 2)\n],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_another_definition_than_the_one_read_resolves_no_row[<= tol * abs(paper) + 1e-12-<= tol * abs(paper) + 1e-3],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_another_definition_than_the_one_read_resolves_no_row[ok = paper == found-ok = True],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_another_definition_than_the_one_read_resolves_no_row[(""4"", ""5"", ""6"", ""7"")-(""7"", ""6"", ""5"", ""4"")]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_another_definition_than_the_one_read_resolves_no_row[""selection/out/"" + name-""other/"" + name]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_another_definition_than_the_one_read_resolves_no_row[open(""candidates_final.csv""-open(""candidates.csv""]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_tokens_that_are_not_the_authors_value_are_unresolved[0-there are [2334] records],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,"test_tokens_that_are_not_the_authors_value_are_unresolved[1-[209] with four, [33] with five, [one] with six and [two] with seven]",b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_tokens_that_are_not_the_authors_value_are_unresolved[4-kept [two] more pair],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_tokens_that_are_not_the_authors_value_are_unresolved[5-keeps [99.5%] of these],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_tokens_that_are_not_the_authors_value_are_unresolved[6-it [meets] the rule],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_tokens_that_are_not_the_authors_value_are_unresolved[9-the number is [8 \xd7 10^5]],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_tokens_that_are_not_the_authors_value_are_unresolved[11-([0.04] to [0.38] over],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_tokens_that_are_not_the_authors_value_are_unresolved[12-[few] is lost],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_nothing_of_the_script_runs,b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_audit_reads_only_the_pinned_script,b668e276,failure,passed,AssertionError: assert ({'R04': 'pred...: 'predicate'} == {}
+other,tests/test_v0525_c1.py,test_the_audit_program_never_overwrites,b668e276,passed,passed,
+HL-1,tests/test_v0525_c1.py,test_hl1_an_audit_that_asks_for_another_manifest_does_not_pass[more0-0],b668e276,passed,passed,
+HL-1,tests/test_v0525_c1.py,test_hl1_an_audit_that_asks_for_another_manifest_does_not_pass[more1-1],b668e276,failure,passed,AssertionError: assert 0 == 1
+HL-1,tests/test_v0525_c1.py,test_hl1_an_audit_that_asks_for_another_manifest_does_not_pass[more2-1],b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_the_input_check_passes_and_fails_closed,b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_places_that_are_not_local_are_refused,b668e276,passed,passed,
+other,tests/test_v0525_c1.py,test_each_execution_of_the_attempt_runs_once_and_in_order,b668e276,failure,passed,"AssertionError: assert ['E1', 'E2', 'E3'] == ['E1b', 'E2b', 'E3b']"
+other,tests/test_v0525_c1.py,test_the_commands_are_the_conditions,b668e276,passed,passed,
+HL-5,tests/test_v0525_c1.py,test_hl5_the_entries_hold_the_inputs_the_disk_and_the_admission,b668e276,failure,passed,"AssertionError: assert ({'SHA256SUMS': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'candidates_f"
+HL-5,tests/test_v0525_c1.py,test_hl5_the_cpu_time_of_the_first_steps_is_counted,b668e276,failure,passed,assert (None is not None)
+HL-5,tests/test_v0525_c1.py,test_hl5_each_execution_records_what_it_reads,b668e276,failure,passed,AssertionError: assert None == '12345'
+other,tests/test_v0525_c1.py,test_a_later_commit_on_main_does_not_stop_the_approved_one,b668e276,failure,passed,AssertionError: refused: the clone is not at the pushed commit
+other,tests/test_v0525_c1.py,test_the_recorder_measures_its_process_tree,b668e276,passed,passed,
+HM-1,tests/test_v0525_c1.py,test_hm1_an_execution_that_cannot_read_an_input_is_in_the_log,b9881e5d,failure,passed,AssertionError: Traceback (most recent call last):
+HM-1,tests/test_v0525_c1.py,test_hm1_an_input_that_is_not_in_the_commit_is_recorded_as_absent,b9881e5d,failure,passed,KeyError: 'interrupted'
+HM-2,tests/test_v0525_c1.py,test_hm2_the_disk_parts_hold_the_fixed_inputs_and_the_bound_is_compared,b9881e5d,failure,passed,AssertionError: assert None == 28678
+HM-2,tests/test_v0525_c1.py,test_hm2_a_sum_over_the_bound_is_shown_and_the_folder_counts_temporary_files,b9881e5d,failure,passed,KeyError: 'within_bound'
+HM-3,tests/test_v0525_c1.py,"test_hm3_a_measurement_that_fails_leaves_an_after_entry[\nwhole = record.files_under\ndef files_under(path):\n    if path.name == ""inputs.json"":\n        raise PermissionError\n    return whole(path)\nrecord.files_under = files_under\n-measuring the outputs: PermissionError]",b9881e5d,failure,passed,AssertionError: Traceback (most recent call last):
+HM-3,tests/test_v0525_c1.py,test_hm3_a_measurement_that_fails_leaves_an_after_entry[def f(self): raise OSError\nrecord.Job.cpu_seconds = f-measuring the CPU time],b9881e5d,failure,passed,AssertionError: Traceback (most recent call last):
+HM-3,tests/test_v0525_c1.py,test_hm3_the_job_object_comes_before_every_read,b9881e5d,passed,passed,
+HM-4,tests/test_v0525_c1.py,test_hm4_the_range_row_shows_the_authors_numeric_comparison,b9881e5d,failure,passed,AssertionError: assert 'equality (paper == found)' == 'abs(found - ...aper) + 1e-12'
+other,tests/test_v0525_pages.py,test_c1_33_matches[lines0],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_matches[lines1],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_matches[lines2],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_matches[lines3],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_matches[lines4],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_matches[lines5],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_matches[lines6],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines0],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines1],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines2],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines3],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines4],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines5],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines6],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines7],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines8],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines9],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines10],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines11],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines12],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines13],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines14],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines15],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines16],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines17],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines18],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines19],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines20],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines21],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines22],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_33_altered_is_unresolved[lines23],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_43[5 \xd7 10^{35} J-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_43[5\xd710^{35}~J-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_43[5 \xd7 10^{\u221235} J-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_43[5 \xd7 10^{3} J-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_43[5 \xd7 10^{350} J-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_43[\u22125 \xd7 10^{35} J-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_43[5.0 \xd7 10^{35} J-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_43[50 \xd7 10^{35} J-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_43[5 \xd7 10^{36} J-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_43[5 \xd7 1035 J-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_43_over_a_line_end,b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_percentages[lines0-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_percentages[lines1-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_percentages[lines2-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_percentages[lines3-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_percentages[lines4-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_percentages[lines5-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_percentages[lines6-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_percentages[lines7-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_percentages[lines8-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_percentages[lines9-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_a_percentage_needs_its_scale,b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_signed_range_bounds[lines0-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_signed_range_bounds[lines1-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_signed_range_bounds[lines2-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_signed_range_bounds[lines3-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_signed_range_bounds[lines4-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_signed_range_bounds[lines5-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_signed_range_bounds[lines6-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_signed_range_bounds[lines7-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_signed_range_bounds[lines8-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_signed_range_bounds[lines9-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_grouped_integers[lines0-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_grouped_integers[lines1-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_grouped_integers[lines2-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_grouped_integers[lines3-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_grouped_integers[lines4-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_grouped_integers[lines5-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_grouped_integers[lines6-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_grouped_integers[lines7-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_grouped_integers[lines8-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_grouped_integers[lines9-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_grouped_integers[lines10-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines0-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines1-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines2-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines3-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines4-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines5-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines6-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines7-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_c1_09_and_c1_10_repeated_words[lines8-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_unrelated_hyphens[lines0-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_unrelated_hyphens[lines1-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_unrelated_hyphens[lines2-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_unrelated_hyphens[lines3-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_unrelated_hyphens[lines4-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_unrelated_hyphens[lines5-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_an_excerpt_must_stand_at_one_place,b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_text_before_tells_two_places_apart,b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_lines_out_of_reading_order_are_unresolved,b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_an_unknown_glyph_is_unresolved,b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[3.9-3.9-round:1-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[3.9-3.9-round:2-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[3.9-3.9-exact-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[3.9-3.90-round:1-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[3.9-3.8-round:1-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[135-135-sig:3-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[135-135-sig:2-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[780-780-sig:2-False],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[780-780-rel:0.05-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_predicate_must_have_the_tokens_precision[780-780-exact-True],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_a_relation_takes_the_other_rows_matched_value,b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_a_mark_must_hold_one_token,b668e276,passed,passed,
+HL-1,tests/test_v0525_pages.py,test_hl1_a_relation_under_the_authors_comparison_matches,b668e276,failure,passed,"assert [('matched', ...the token's"")] == [('matched', ...matched', '')]"
+HL-3,tests/test_v0525_pages.py,"test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[\u2212-,]",b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[\u2212-;],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[\u2212-:],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[\u2212-.],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[\u2212-)],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[\u2212-\u2032\u2032],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[\u2212-\u25e6],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,"test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[--,]",b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[--;],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[--:],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[--.],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[--)],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[--\u2032\u2032],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[--\u25e6],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,"test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[+-,]",b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[+-;],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[+-:],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[+-.],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[+-)],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[+-\u2032\u2032],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved[+-\u25e6],b668e276,failure,passed,AssertionError: assert ('matched' == 'unresolved'
+HL-3,tests/test_v0525_pages.py,"test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[A,135 yr for D around C-True]",b668e276,passed,passed,
+HL-3,tests/test_v0525_pages.py,"test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[A, 135 yr for D around C-True]",b668e276,passed,passed,
+HL-3,tests/test_v0525_pages.py,"test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[A, \u2212135 yr for D around C-False]",b668e276,passed,passed,
+HL-3,tests/test_v0525_pages.py,test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[A (\u2212135 yr for D around C-False],b668e276,passed,passed,
+HL-3,tests/test_v0525_pages.py,test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[5\u2212135 yr for D around C-False],b668e276,failure,passed,AssertionError: assert True is False
+HL-3,tests/test_v0525_pages.py,test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[A\u2013135 yr for D around C-False],b668e276,failure,passed,AssertionError: assert True is False
+HL-3,tests/test_v0525_pages.py,"test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[A,\u2013135 yr for D around C-False]",b668e276,failure,passed,AssertionError: assert True is False
+HL-3,tests/test_v0525_pages.py,test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[from 13\u2013135 yr for D around C-True],b668e276,passed,passed,
+HL-3,tests/test_v0525_pages.py,"test_hl3_the_place_before_an_excerpt_that_starts_at_its_number[A,\u2212-False]",b668e276,passed,passed,
+HL-3,tests/test_v0525_pages.py,test_hl3_the_rows_whose_excerpt_starts_at_the_number[-True],b668e276,passed,passed,
+HL-3,tests/test_v0525_pages.py,test_hl3_the_rows_whose_excerpt_starts_at_the_number[\u2212-False],b668e276,failure,passed,AssertionError: assert True is False
+HL-3,tests/test_v0525_pages.py,test_hl3_the_rows_whose_excerpt_starts_at_the_number[--False],b668e276,failure,passed,AssertionError: assert True is False
+HL-3,tests/test_v0525_pages.py,test_hl3_the_rows_whose_excerpt_starts_at_the_number[+-False],b668e276,failure,passed,AssertionError: assert True is False
+HL-4,tests/test_v0525_pages.py,test_hl4_an_exponent_that_goes_on_in_a_distant_line_is_unresolved,b668e276,failure,passed,"AssertionError: assert ('matched', '') == ('unresolved'... on the page')"
+HL-4,tests/test_v0525_pages.py,test_hl4_the_evidence_shows_every_line_of_the_number,b668e276,failure,passed,AssertionError: assert False
+HL-6,tests/test_v0525_pages.py,test_hl6_a_numbered_title_after_the_full_stop,b668e276,failure,passed,"AssertionError: assert ('unresolved'...git after it') == ('matched', '')"
+HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how0],b668e276,passed,passed,
+HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how1],b668e276,passed,passed,
+HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how2],b668e276,passed,passed,
+HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how3],b668e276,passed,passed,
+HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how4],b668e276,passed,passed,
+HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how5],b668e276,passed,passed,
+HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how6],b668e276,passed,passed,
+HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how7],b668e276,passed,passed,
+HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how8],b668e276,passed,passed,
+HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how9],b668e276,passed,passed,
+HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how10],b668e276,passed,passed,
+HL-6,tests/test_v0525_pages.py,test_hl6_an_ambiguous_gap_stays_unresolved[how11],b668e276,passed,passed,
+HL-6,tests/test_v0525_pages.py,test_hl6_only_a_complete_exponent_is_closed_by_the_title,b668e276,failure,passed,AssertionError: assert False
+HL-6,tests/test_v0525_pages.py,test_hl6_the_other_doubts_at_a_line_end_stay,b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_marked_forms_are_the_manifests_printed_forms,b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_54_rows_on_synthetic_pages[38],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_54_rows_on_synthetic_pages[47],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_54_rows_on_synthetic_pages[61],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_54_rows_on_synthetic_pages[83],b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_the_transcription_is_fixed_before_the_matching,b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_another_pdf_or_manifest_stops_the_check,b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_encoding_differences_and_two_byte_fonts,b668e276,passed,passed,
+other,tests/test_v0525_pages.py,test_structure_it_does_not_follow_is_an_error,b668e276,passed,passed,

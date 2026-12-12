@@ -537,6 +537,10 @@ def rule(spec: dict, expected: ast.expr, tol: str, form: tuple, others: dict) ->
         if paper != "True" or not zero or len(bounds) != 2 or not inside:
             return out | {"reason": "the author's range is not the two printed bounds"}
         out["notes"].append("the author's True is the range itself, both ends included")
+        out["notes"].append(
+            "Python counts True and False as numbers, 0 or 1 apart, so the author's comparison of "
+            "them is equality"
+        )
         out["notes"].append(spec["basis"])
         return out | {"step": "1", "predicate": f"range:{bounds[0]}:{bounds[1]}", "value": bounds}
     if form[0] == "between":
@@ -638,7 +642,8 @@ def audit_row(out: dict, row: dict, spec: dict, call: ast.Call, form, values: di
     ours, theirs = manifest_form(row["expr"]), form[2] if form[0] == "between" else form
     ruled = rule(spec, call.args[1], tol, form, values)
     out["printed_tokens"], out["token_reading"] = ruled["tokens"], ruled["reading"]
-    of_numbers = not isinstance(literal(ast.unparse(call.args[1])), (list, str, type(None)))
+    paper = ast.unparse(call.args[1])  # True and False pass the author's test for a number
+    of_numbers = paper in ("True", "False") or isinstance(literal(paper), Decimal)
     out["author_comparison"] = (
         f"abs(found - paper) <= {tol} * abs(paper) + 1e-12"
         if of_numbers

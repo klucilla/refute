@@ -6,7 +6,9 @@ expression or value of the author's is used beyond the definitions the audit its
 
 The audit tested is ``audit_b/audit_checks.py``, the one of the second attempt. ``audit/`` is the
 first attempt's record. The controls ``test_hl*`` are those of the round review's findings HL-1 to
-HL-6 (``docs/backlog/v0.5.25-round-review-findings.md``): each failed on the tools of b668e276.
+HL-6 (``docs/backlog/v0.5.25-round-review-findings.md``), and ``test_hm*`` those of the next round's
+review. Some failed before the corrections, and the others show what had to stay: which is which is
+in ``docs/validation/v0.5.25/tools-hm/``. One compares the manifest with E1's recorded table.
 """
 
 from __future__ import annotations
@@ -782,12 +784,13 @@ sys.path.insert(0, sys.argv[1])
 import record
 from pathlib import Path
 record.MASK = 1
+exec(sys.argv[4])
 more = ["12345"] if record.run.__code__.co_varnames[2] == "approval" else []
 sys.exit(record.run(sys.argv[2], Path(sys.argv[3]), *more))
 """
 
 
-def recorded(mods, tmp_path, which, later=False):
+def recorded(mods, tmp_path, which, later=False, no_pdf=False, patch=""):
     """One execution of the recorder, as a program, in a clone of a synthetic checkout."""
     name = next(x for x in mods["record"].EXECUTIONS if x.startswith(which))
     pins, repo, pdf, manifest, specs = program_case(mods, tmp_path)
@@ -834,8 +837,10 @@ def recorded(mods, tmp_path, which, later=False):
     git("clone", "-q", "--no-local", str(main), str(clone))
     if later:
         commit()
+    if no_pdf:
+        (main / mods["record"].PDF).unlink()
     program = [sys.executable, "-I", "-B", "-c", CALL, str(clone / "calibration" / "v0.5.25")]
-    ran = subprocess.run([*program, name, str(main)], capture_output=True, text=True)
+    ran = subprocess.run([*program, name, str(main), patch], capture_output=True, text=True)
     entries = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()][len(past) :]
     return ran, entries, clone / "calibration" / "v0.5.25", tip
 
@@ -903,3 +908,92 @@ def test_the_recorder_measures_its_process_tree():
     )
     done = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True)
     assert done.stdout.split() == ["True", "0x1", "BelowNormal"], done.stderr
+
+
+# ------------------------------------------------- the round review of block HM, findings 1 to 4
+
+
+@windows
+def test_hm1_an_execution_that_cannot_read_an_input_is_in_the_log(mods, tmp_path):
+    ran, entries, folder, _ = recorded(mods, tmp_path, "E2", no_pdf=True)
+    assert [e["kind"] for e in entries] == ["before", "after"], ran.stderr
+    before, after = entries
+    assert len(before["inputs_sha256"]) > 2  # what was read before the failure
+    assert before["interrupted"] == after["interrupted"] == "reading the inputs: FileNotFoundError"
+    assert after["exit_code"] is None and ran.returncode == 1
+    assert after["process_tree_cpu_seconds"] > 0 and not (folder / "inputs.json").exists()
+    earlier = [{"id": "E1b", "kind": "after", "exit_code": 0}]
+    assert mods["record"].refusal("E2b", earlier + entries)  # it counts: no second start
+    assert mods["record"].refusal("E3b", earlier + entries)
+
+
+@windows
+def test_hm1_an_input_that_is_not_in_the_commit_is_recorded_as_absent(mods, tmp_path):
+    patch = "record.inputs.c1_files = lambda _: ['selection/out/absent.json']"
+    _, (before, after), _, _ = recorded(mods, tmp_path, "E2", patch=patch)
+    given = {k.rpartition(" ")[2]: v for k, v in before["inputs_sha256"].items()}
+    assert given["selection/out/absent.json"] is None and given["SHA256SUMS"]
+    assert before["interrupted"] is None and after["exit_code"] == 0
+
+
+@windows
+def test_hm2_the_disk_parts_hold_the_fixed_inputs_and_the_bound_is_compared(mods, tmp_path):
+    _, (before, _), folder, _ = recorded(mods, tmp_path, "E2")
+    disk, inputs = before["disk"], folder.parents[3] / "v0522" / "inputs"
+    real = sum(p.stat().st_size for p in inputs.rglob("*") if p.is_file())
+    assert disk["made_of_bytes"].get("fixed_inputs") == real > 0
+    assert disk["within_bound"] is True
+
+
+@windows
+def test_hm2_a_sum_over_the_bound_is_shown_and_the_folder_counts_temporary_files(mods, tmp_path):
+    patch = "record.PEAK_DISK_BOUND = 10; record.FOLDER_BYTES = 10"
+    _, (before, after), _, _ = recorded(mods, tmp_path, "E2", patch=patch)
+    assert before["disk"]["within_bound"] is False
+    assert after["exit_code"] == 0  # it is a measurement: nothing is stopped by it
+    assert after["over_a_declared_limit"] == ["folder"]
+
+
+BOOM = """
+whole = record.files_under
+def files_under(path):
+    if path.name == "inputs.json":
+        raise PermissionError
+    return whole(path)
+record.files_under = files_under
+"""
+
+
+@windows
+@pytest.mark.parametrize(
+    "patch, why",
+    [
+        (BOOM, "measuring the outputs: PermissionError"),
+        ("def f(self): raise OSError\nrecord.Job.cpu_seconds = f", "measuring the CPU time"),
+    ],
+)
+def test_hm3_a_measurement_that_fails_leaves_an_after_entry(mods, tmp_path, patch, why):
+    ran, entries, _, _ = recorded(mods, tmp_path, "E2", patch=patch)
+    assert [e["kind"] for e in entries] == ["before", "after"], ran.stderr
+    assert entries[1]["interrupted"] == why and ran.returncode == 1
+    earlier = [{"id": "E1b", "kind": "after", "exit_code": 0}]
+    assert mods["record"].refusal("E3b", earlier + entries)  # the exit code alone is not enough
+
+
+def test_hm3_the_job_object_comes_before_every_read(mods, tmp_path, monkeypatch):
+    record, seen = mods["record"], []
+    real = record.git
+    monkeypatch.setattr(record, "Job", lambda: seen.append("job"))
+    monkeypatch.setattr(record, "entries", lambda log: seen.append("log") or [])
+    monkeypatch.setattr(record, "git", lambda *a: seen.append("git") or real(*a))
+    more = ["1"] if record.run.__code__.co_varnames[2] == "approval" else []
+    assert record.run("E3b", tmp_path, *more) == 3  # refused: there is no E1b
+    assert seen[0] == "job" and {"log", "git"} <= set(seen)
+
+
+def test_hm4_the_range_row_shows_the_authors_numeric_comparison(mods):
+    table, _ = audited(mods, *case(mods))
+    row = table["R11"]
+    assert row["author_comparison"] == "abs(found - paper) <= 0.0 * abs(paper) + 1e-12"
+    assert "True and False" in row["transformations"] and row["author_check_differs"] == "no"
+    assert table["R06"]["author_comparison"] == "equality (paper == found)"

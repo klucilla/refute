@@ -20,6 +20,7 @@ downloads, and the author's script is never imported or run. It comes from `cali
 | `record.py` | runs one named execution once, between its two entries in the run log, and measures it |
 
 E1b, E2b and E3b are the second attempt of E1, E2 and E3. It needs the maintainer's approval in #218, which cites the commit.
+The operator checks, before each start, that the clone is at that commit: the recorder takes any commit that is on `origin/main`.
 The first attempt's scripts are those of the commits in the run log.
 
 ## Rules these files apply
