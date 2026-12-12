@@ -171,6 +171,7 @@ def check(pins: dict, repo: Path, pdf: Path, manifest: Path) -> dict:
     except (InputError, OSError) as exc:
         record["error"] = exc.args[0] if isinstance(exc, InputError) else type(exc).__name__
         return record | {"pass": False}
+    rows = manifest.read_bytes() if manifest.is_file() else None  # once: named from, and hashed
     try:
         entries, problems = scan_tree(objs, pins["author_commit"])
         by_path = {rel: (mode, oid) for mode, rel, oid in entries}
@@ -187,7 +188,7 @@ def check(pins: dict, repo: Path, pdf: Path, manifest: Path) -> dict:
             }
         )
         try:
-            wanted = set(c1_files(manifest)) | {"SHA256SUMS"}
+            wanted = set(c1_files(rows)) | {"SHA256SUMS"}
         except Exception:  # an unreadable manifest or an expression outside the closed language
             wanted = set()
             record["error"] = "manifest_expressions"
@@ -215,14 +216,13 @@ def check(pins: dict, repo: Path, pdf: Path, manifest: Path) -> dict:
         objs.close()
     record["pdf_ok"] = pdf.is_file() and matches(pdf.read_bytes(), pins["preprint"])
     record["manifest_ok"] = (
-        manifest.is_file()
-        and hashlib.sha256(manifest.read_bytes()).hexdigest() == pins["c1_manifest"]["sha256"]
+        rows is not None and hashlib.sha256(rows).hexdigest() == pins["c1_manifest"]["sha256"]
     )
     record["pass"] = record["tree_ok"] and record["pdf_ok"] and record["manifest_ok"]
     return record
 
 
-def c1_files(manifest: Path) -> list[str]:
+def c1_files(manifest: bytes) -> list[str]:
     """The files C1's expressions read, from their syntax alone (``compare/c1.py``)."""
     compare = str(Path(__file__).resolve().parent / "compare")
     if compare not in sys.path:

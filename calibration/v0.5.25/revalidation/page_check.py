@@ -4,7 +4,9 @@ C-08).
     python -I -B revalidation/page_check.py --pins pins.json --pdf F \
         --manifest c1_manifest.csv --out e3
 
-1. The PDF and the manifest must be the pinned bytes; nothing is read past a mismatch.
+1. The PDF and the manifest must be the pinned bytes; nothing is matched past a mismatch. They,
+   the pins and ``tokens.csv`` are read once each, and the SHA-256 recorded is that of the bytes
+   used (A04 of ``docs/backlog/audit-2026-12-12-findings.md``).
 2. The transcription of pages 1, 2, 3, 6 and 7 is written to ``transcription.jsonl`` and its
    SHA-256 is logged in ``events.jsonl``. The matching reads that file back, never the PDF.
 3. Each row's excerpt (``tokens.csv``, whose marked form without its marks is the manifest's
@@ -27,6 +29,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import io
 import json
 import re
 import sys
@@ -319,9 +322,8 @@ def page_heights(data: bytes) -> dict[int, float]:
     return out
 
 
-def read_csv(path: Path) -> list[dict]:
-    with open(path, encoding="utf-8", newline="") as f:
-        return list(csv.DictReader(f))
+def read_csv(data: bytes) -> list[dict]:
+    return list(csv.DictReader(io.StringIO(data.decode("utf-8"), newline="")))
 
 
 def now() -> str:
@@ -329,7 +331,7 @@ def now() -> str:
 
 
 def run(pins: dict, pdf: bytes, manifest_path: Path, specs_path: Path, out: Path) -> dict:
-    manifest_bytes = manifest_path.read_bytes()
+    manifest_bytes, specs_bytes = manifest_path.read_bytes(), specs_path.read_bytes()
     log: list[dict] = []
 
     def event(**kw):
@@ -343,11 +345,16 @@ def run(pins: dict, pdf: bytes, manifest_path: Path, specs_path: Path, out: Path
         return summary | {"error": "preprint_not_pinned"}
     if sha(manifest_bytes) != pins["c1_manifest"]["sha256"]:
         return summary | {"error": "manifest_not_pinned"}
-    manifest, specs = read_csv(manifest_path), read_csv(specs_path)
+    manifest, specs = read_csv(manifest_bytes), read_csv(specs_bytes)
     ids = [r["id"] for r in manifest]
     if ids != pins["c1_expected_ids"] or [s["id"] for s in specs] != ids:
         return summary | {"error": "row_ids"}
-    event(event="inputs_verified", pdf_sha256=sha(pdf), manifest_sha256=sha(manifest_bytes))
+    event(
+        event="inputs_verified",
+        pdf_sha256=sha(pdf),
+        manifest_sha256=sha(manifest_bytes),
+        tokens_sha256=sha(specs_bytes),
+    )
     try:
         text, notes = transcribe(pdf, PAGES)
         heights = page_heights(pdf)
@@ -371,10 +378,12 @@ def run(pins: dict, pdf: bytes, manifest_path: Path, specs_path: Path, out: Path
         return summary | {"error": "transcription_changed"}
     event(event="matching_started", transcription_sha256=sha(again))
     rows = match_rows(manifest, {s["id"]: s for s in specs}, read_transcription(again), heights)
-    with open(out / "rows.csv", "w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, FIELDS, lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
+    table = io.StringIO(newline="")
+    writer = csv.DictWriter(table, FIELDS, lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    rows_csv = table.getvalue().encode("utf-8")
+    (out / "rows.csv").write_bytes(rows_csv)
     bad = [r["id"] for r in rows if r["outcome"] != "matched"]
     summary |= {
         "complete": len(rows) == len(ids),
@@ -383,7 +392,7 @@ def run(pins: dict, pdf: bytes, manifest_path: Path, specs_path: Path, out: Path
         "unresolved": bad,
         "transcription_sha256": sha(text),
         "transcription_notes": notes,
-        "rows_csv_sha256": sha((out / "rows.csv").read_bytes()),
+        "rows_csv_sha256": sha(rows_csv),
     }
     event(event="matching_finished", matched=summary["matched"], unresolved=bad)
     return summary
@@ -398,9 +407,10 @@ def main(argv=None) -> int:
         return 2
     out = Path(opts["--out"])
     out.mkdir()  # a fresh folder: an earlier result is never overwritten
-    pins = json.loads(Path(opts["--pins"]).read_text(encoding="utf-8"))
-    pdf = Path(opts["--pdf"]).read_bytes()
+    pins_bytes, pdf = Path(opts["--pins"]).read_bytes(), Path(opts["--pdf"]).read_bytes()
+    pins = json.loads(pins_bytes)
     summary = run(pins, pdf, Path(opts["--manifest"]), HERE / "tokens.csv", out)
+    summary["pins_sha256"] = sha(pins_bytes)
     text = json.dumps(summary, sort_keys=True, indent=1) + "\n"
     (out / "summary.json").write_bytes(text.encode("utf-8"))
     print(

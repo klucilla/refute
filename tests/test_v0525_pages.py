@@ -8,7 +8,8 @@ is a list of lines in a small notation: ``^{...}`` is a superscript (a smaller f
 The controls ``test_hl*`` are those of the round review's findings HL-1 to HL-6
 (``docs/backlog/v0.5.25-round-review-findings.md``). Some failed before the corrections, and the
 others show what had to stay (``docs/validation/v0.5.25/tools-hm/``). The page of HL-6 has the
-proportions of the page around C1-33, and none of its text.
+proportions of the page around C1-33, and none of its text. The controls ``test_a04*`` are those of
+the external audit of 2026-12-12 (``docs/validation/v0.5.25/tools-hn/``).
 """
 
 from __future__ import annotations
@@ -741,6 +742,48 @@ def test_another_pdf_or_manifest_stops_the_check(tmp_path, mods):
     other = {**pins, "c1_manifest": {"sha256": "0" * 64}}
     assert run(other, data, tmp_path / "m.csv", specs, out)["error"] == "manifest_not_pinned"
     assert not list(out.iterdir())
+
+
+class Swapped(type(Path())):
+    """A path whose file is another one after its first whole reading."""
+
+    def read_bytes(self):
+        data = Path(self).read_bytes()
+        Path(self).write_bytes(self.later)
+        return data
+
+
+def test_a04_the_matching_uses_the_manifest_it_hashed(tmp_path, mods):
+    the_54_rows(tmp_path, mods, 61)
+    pins = json.loads((tmp_path / "pins.json").read_text(encoding="utf-8"))
+    pinned = (tmp_path / "m.csv").read_bytes()
+    given = Swapped(tmp_path / "m.csv")
+    lines = pinned.decode("utf-8").split("\n")
+    rows = list(csv.DictReader(lines))
+    for row in rows:
+        row["printed_value"] = "987654321"
+    with open(tmp_path / "other.csv", "w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    given.later = (tmp_path / "other.csv").read_bytes()
+    out, specs = tmp_path / "second", BUNDLE / "revalidation" / "tokens.csv"
+    out.mkdir()
+    got = mods["page_check"].run(pins, (tmp_path / "p.pdf").read_bytes(), given, specs, out)
+    assert (tmp_path / "m.csv").read_bytes() == given.later  # it changed after the first reading
+    assert got["complete"] and got["matched"] == 54 and got["unresolved"] == []
+
+
+def test_a04_the_page_check_records_every_input_it_read(tmp_path, mods):
+    the_54_rows(tmp_path, mods, 61)
+    out, specs = tmp_path / "e3", BUNDLE / "revalidation" / "tokens.csv"
+    events = [json.loads(x) for x in (out / "events.jsonl").read_text("utf-8").splitlines()]
+    summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    assert events[0].get("tokens_sha256") == hashlib.sha256(specs.read_bytes()).hexdigest()
+    digest = hashlib.sha256((tmp_path / "pins.json").read_bytes()).hexdigest()
+    assert summary.get("pins_sha256") == digest
+    rows = hashlib.sha256((out / "rows.csv").read_bytes()).hexdigest()
+    assert summary["rows_csv_sha256"] == rows
 
 
 # ----------------------------------------------------------------------------- the page reader

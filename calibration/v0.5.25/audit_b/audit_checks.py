@@ -29,6 +29,8 @@ It comes from ``audit/audit_checks.py``, the first attempt's, which stays as it 
   strings the author compares with ``==``, whatever the tolerance.
 - HL-2: a tuple is not a list; and an expression that is not the author's is ``unresolved`` instead
   of a correction, because nothing in the script explains it.
+- A04 (``docs/backlog/audit-2026-12-12-findings.md``): the pins, the manifest and ``tokens.csv``
+  are read once each, and the SHA-256 in ``summary.json`` is that of the bytes used.
 """
 
 from __future__ import annotations
@@ -36,6 +38,7 @@ from __future__ import annotations
 import ast
 import csv
 import hashlib
+import io
 import json
 import sys
 from decimal import Decimal, InvalidOperation
@@ -755,24 +758,29 @@ def read_script(pins: dict, repo: Path) -> bytes:
         objects.close()
 
 
-def read_csv(path: Path) -> list[dict]:
-    with open(path, encoding="utf-8", newline="") as f:
-        return list(csv.DictReader(f))
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def read_csv(data: bytes) -> list[dict]:
+    return list(csv.DictReader(io.StringIO(data.decode("utf-8"), newline="")))
 
 
 def run(pins: dict, repo: Path, manifest_path: Path, specs_path: Path, out: Path) -> dict:
-    digest = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
-    if digest != pins["c1_manifest"]["sha256"]:
+    manifest_bytes, specs_bytes = manifest_path.read_bytes(), specs_path.read_bytes()
+    if sha(manifest_bytes) != pins["c1_manifest"]["sha256"]:
         raise inputs.InputError("manifest_not_pinned")
-    manifest = read_csv(manifest_path)
+    manifest = read_csv(manifest_bytes)
     if [r["id"] for r in manifest] != pins["c1_expected_ids"]:
         raise inputs.InputError("row_ids")
     script = read_script(pins, repo)
-    rows, info = audit(script.decode("utf-8"), manifest, read_csv(specs_path))
-    with open(out / "table.csv", "w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, FIELDS, lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
+    rows, info = audit(script.decode("utf-8"), manifest, read_csv(specs_bytes))
+    text = io.StringIO(newline="")
+    writer = csv.DictWriter(text, FIELDS, lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    table = text.getvalue().encode("utf-8")
+    (out / "table.csv").write_bytes(table)
     classes: dict[str, int] = {}
     for r in rows:
         classes[r["class"]] = classes.get(r["class"], 0) + 1
@@ -788,10 +796,11 @@ def run(pins: dict, repo: Path, manifest_path: Path, specs_path: Path, out: Path
             how: [r["id"] for r in rows if r["author_check_differs"] == how]
             for how in ("precision", "1e-12")
         },
-        "script_sha256": hashlib.sha256(script).hexdigest(),
+        "script_sha256": sha(script),
         "script_blob": pins["check_script"]["blob"],
-        "manifest_sha256": digest,
-        "table_sha256": hashlib.sha256((out / "table.csv").read_bytes()).hexdigest(),
+        "manifest_sha256": sha(manifest_bytes),
+        "tokens_sha256": sha(specs_bytes),
+        "table_sha256": sha(table),
         **info,
     }
 
@@ -804,13 +813,15 @@ def main(argv=None) -> int:
         return 2
     out = Path(opts["--out"])
     out.mkdir()  # a fresh folder: an earlier result is never overwritten
-    pins = json.loads(Path(opts["--pins"]).read_text(encoding="utf-8"))
+    pins_bytes = Path(opts["--pins"]).read_bytes()
+    pins = json.loads(pins_bytes)
     specs = ROOT / "revalidation" / "tokens.csv"
     try:
         summary = run(pins, Path(opts["--repo"]), Path(opts["--manifest"]), specs, out)
     except (inputs.InputError, OSError, ValueError, SyntaxError) as exc:
         token = exc.args[0] if isinstance(exc, inputs.InputError) else type(exc).__name__
         summary = {"complete": False, "error": str(token)}
+    summary["pins_sha256"] = sha(pins_bytes)
     text = json.dumps(summary, sort_keys=True, indent=1, ensure_ascii=False) + "\n"
     (out / "summary.json").write_bytes(text.encode("utf-8"))
     bad, changes = (len(summary.get(k, [])) for k in ("unresolved", "manifest_changes"))

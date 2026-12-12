@@ -370,12 +370,13 @@ def _public_value(value):
     return None
 
 
-def files_named(manifest: Path) -> list[str]:
-    """The files the manifest's expressions read, from their syntax alone (nothing evaluated):
+def files_named(manifest: bytes) -> list[str]:
+    """The files the manifest's expressions read, from their syntax alone (nothing evaluated); the
+    bytes are the caller's, so that it can hash what is read here.
     ``J("name", ...)`` reads ``selection/out/name``, ``ROWS()`` reads ``candidates_final.csv``.
     A ``J`` whose first argument is not a constant file name is refused."""
     names: set[str] = set()
-    with open(manifest, encoding="utf-8", newline="") as f:
+    with io.StringIO(manifest.decode("utf-8"), newline="") as f:
         for row in csv.DictReader(f):
             check_syntax(row["expr"])
             for node in ast.walk(ast.parse(row["expr"], mode="eval")):

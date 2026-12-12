@@ -7,13 +7,16 @@ expression or value of the author's is used beyond the definitions the audit its
 The audit tested is ``audit_b/audit_checks.py``, the one of the second attempt. ``audit/`` is the
 first attempt's record. The controls ``test_hl*`` are those of the round review's findings HL-1 to
 HL-6 (``docs/backlog/v0.5.25-round-review-findings.md``), and ``test_hm*`` those of the next round's
-review. Some failed before the corrections, and the others show what had to stay: which is which is
-in ``docs/validation/v0.5.25/tools-hm/``. One compares the manifest with E1's recorded table.
+review (``docs/validation/v0.5.25/tools-hm/``). The ``test_a04*`` and ``test_a05*`` are those of the
+external audit of 2026-12-12 (``docs/validation/v0.5.25/tools-hn/``). Some failed before the
+corrections, and the others show what had to stay: the two folders say which is which. One compares
+the manifest with E1's recorded table, and one reads the first attempt's entries of the run log.
 """
 
 from __future__ import annotations
 
 import csv
+import glob
 import hashlib
 import importlib
 import json
@@ -750,11 +753,21 @@ def test_places_that_are_not_local_are_refused(mods, tmp_path):
 # --------------------------------------------------------------------------------- the recorder
 
 
+def executed(which, **other):
+    """The two entries of an execution that completed, with everything the recorder measured."""
+    after = {"id": which, "kind": "after", "exit_code": 0, "interrupted": None, "folder_bytes": 10}
+    after |= {"process_tree_cpu_seconds": 2.0, "disk": {"phase_folder_bytes": 10}}
+    return [{"id": which, "kind": "before"}, after | other]
+
+
+def first_attempt(**other):
+    """E1, E2 and E3 as they ran: E3's exit code was 1. ``other`` changes E2's after-entry."""
+    return [*executed("E1"), *executed("E2", **other), *executed("E3", exit_code=1)]
+
+
 def test_each_execution_of_the_attempt_runs_once_and_in_order(mods):
     refusal = mods["record"].refusal
-    first = [{"id": f"E{n}", "kind": "after", "exit_code": int(n == 3)} for n in (1, 2, 3)]
-    done = {"id": "E1b", "kind": "after", "exit_code": 0, "process_tree_cpu_seconds": 2.0}
-    before = {"id": "E1b", "kind": "before"}
+    first, (before, done) = first_attempt(), executed("E1b")
     assert list(mods["record"].EXECUTIONS) == ["E1b", "E2b", "E3b"]
     assert refusal("E1b", first) is None  # the first attempt's entries stay and stop nothing
     assert refusal("E1b", [{"id": "dev-read-1", "kind": "note"}]) is None
@@ -762,9 +775,9 @@ def test_each_execution_of_the_attempt_runs_once_and_in_order(mods):
     assert refusal("E1b", [before, done])
     assert refusal("E2b", first) and refusal("E3b", [*first, before, done])
     assert refusal("E2b", [*first, before, done]) is None
-    assert refusal("E2b", [before, {**done, "exit_code": 1}])
-    assert refusal("E2b", [before, {**done, "process_tree_cpu_seconds": 1700.0}])
-    assert refusal("E3b", [before, done, {**done, "id": "E2b"}]) is None
+    assert refusal("E2b", executed("E1b", exit_code=1))
+    assert refusal("E2b", executed("E1b", process_tree_cpu_seconds=1700.0))
+    assert refusal("E3b", [before, done, *executed("E2b")]) is None
 
 
 def test_the_commands_are_the_conditions(mods):
@@ -808,8 +821,7 @@ def recorded(mods, tmp_path, which, later=False, no_pdf=False, patch=""):
     for earlier in mods["record"].EXECUTIONS:
         if earlier == name:
             break
-        done = {"id": earlier, "kind": "after", "exit_code": 0, "process_tree_cpu_seconds": 2.0}
-        past += [{"id": earlier, "kind": "before"}, done]
+        past += executed(earlier)
     log.write_bytes("".join(json.dumps(x) + "\n" for x in past).encode())
     (main / ".gitignore").write_text(".cache/\n", encoding="utf-8")
     cached = main / mods["record"].REPO
@@ -922,7 +934,7 @@ def test_hm1_an_execution_that_cannot_read_an_input_is_in_the_log(mods, tmp_path
     assert before["interrupted"] == after["interrupted"] == "reading the inputs: FileNotFoundError"
     assert after["exit_code"] is None and ran.returncode == 1
     assert after["process_tree_cpu_seconds"] > 0 and not (folder / "inputs.json").exists()
-    earlier = [{"id": "E1b", "kind": "after", "exit_code": 0}]
+    earlier = executed("E1b")
     assert mods["record"].refusal("E2b", earlier + entries)  # it counts: no second start
     assert mods["record"].refusal("E3b", earlier + entries)
 
@@ -975,8 +987,8 @@ record.files_under = files_under
 def test_hm3_a_measurement_that_fails_leaves_an_after_entry(mods, tmp_path, patch, why):
     ran, entries, _, _ = recorded(mods, tmp_path, "E2", patch=patch)
     assert [e["kind"] for e in entries] == ["before", "after"], ran.stderr
-    assert entries[1]["interrupted"] == why and ran.returncode == 1
-    earlier = [{"id": "E1b", "kind": "after", "exit_code": 0}]
+    assert entries[1]["interrupted"].startswith(why) and ran.returncode == 1
+    earlier = executed("E1b")
     assert mods["record"].refusal("E3b", earlier + entries)  # the exit code alone is not enough
 
 
@@ -997,3 +1009,270 @@ def test_hm4_the_range_row_shows_the_authors_numeric_comparison(mods):
     assert row["author_comparison"] == "abs(found - paper) <= 0.0 * abs(paper) + 1e-12"
     assert "True and False" in row["transformations"] and row["author_check_differs"] == "no"
     assert table["R06"]["author_comparison"] == "equality (paper == found)"
+
+
+# ------------------------------------- the external audit, A05: what is not measured is not zero
+
+
+@pytest.mark.parametrize("cpu", [None, "absent", "2.0", True, float("nan"), float("inf"), -1.0])
+def test_a05_cpu_time_that_is_not_a_measurement_is_a_stop(mods, cpu):
+    past = first_attempt(process_tree_cpu_seconds=cpu)
+    if cpu == "absent":
+        del past[3]["process_tree_cpu_seconds"]
+    reason = mods["record"].refusal("E1b", past)
+    assert reason is not None and "E2" in reason and "unknown" in reason
+
+
+@pytest.mark.parametrize("cpu", [None, "absent"])
+def test_a05_cpu_time_that_is_not_known_is_not_counted_as_zero(mods, cpu):
+    past = first_attempt(process_tree_cpu_seconds=cpu)
+    if cpu == "absent":
+        del past[3]["process_tree_cpu_seconds"]
+    assert mods["record"].cpu_used(first_attempt()) == 6.0
+    assert mods["record"].cpu_used(past) is None
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        {"folder_bytes": None},
+        {"disk": {"phase_folder_bytes": None}},
+        {"disk": None},
+        {"folder_bytes": None, "over_a_declared_limit": ["folder"]},
+    ],
+)
+def test_a05_a_disk_use_that_was_not_measured_is_a_stop(mods, other):
+    """Also with exit code 0, no interruption and a CPU time: the audit's third scenario."""
+    reason = mods["record"].refusal("E2b", executed("E1b", **other))
+    assert reason is not None and "E1b" in reason and "unknown" in reason
+
+
+@pytest.mark.parametrize("which", ["E1", "E2", "E3"])
+def test_a05_an_execution_with_no_after_entry_was_interrupted(mods, which):
+    past = [e for e in first_attempt() if (e["id"], e["kind"]) != (which, "after")]
+    reason = mods["record"].refusal("E1b", past)
+    assert reason is not None and which in reason and "interrupted" in reason
+
+
+def test_a05_an_interruption_of_the_first_attempt_is_a_stop(mods):
+    reason = mods["record"].refusal("E1b", first_attempt(interrupted="time"))
+    assert reason is not None and "E2" in reason and "interrupted" in reason
+
+
+@pytest.mark.parametrize("which", [1, 2, 3])
+def test_a05_entries_that_are_not_one_pair_are_a_stop(mods, which):
+    """An after-entry twice, a before-entry twice, an after-entry alone."""
+    past = first_attempt()
+    past = {1: [*past, past[3]], 2: [past[2], *past], 3: past[:2] + past[3:]}[which]
+    reason = mods["record"].refusal("E1b", past)
+    assert reason is not None and "E2" in reason and "unknown" in reason
+
+
+def test_a05_a_known_use_over_a_limit_is_no_stop(mods):
+    """OPEN-V0525, item 10: an overrun found afterwards is an erratum, and not an unknown use."""
+    past = executed("E1b", over_a_declared_limit=["folder"], folder_bytes=200_000_000)
+    assert mods["record"].refusal("E2b", past) is None
+
+
+def test_a05_the_first_attempts_own_entries_stop_nothing(mods):
+    record = mods["record"]
+    past = record.entries(BUNDLE.parents[1] / record.LOG)
+    past = [e for e in past if e["id"] not in record.EXECUTIONS]
+    assert {"E1", "E2", "E3"} <= {e["id"] for e in past}
+    assert record.refusal("E1b", past) is None
+    assert 5 < record.cpu_used(past) < 6
+
+
+def a_tree(tmp_path: Path) -> Path:
+    top = tmp_path / "top"
+    (top / "a" / "b").mkdir(parents=True)
+    (top / "a" / "b" / "deep").write_bytes(b"12345")
+    (top / "a" / "empty").write_bytes(b"")
+    (top / "one").write_bytes(b"1")
+    return top
+
+
+def test_a05_the_files_of_a_folder_and_their_sizes(mods, tmp_path):
+    top, files_under = a_tree(tmp_path), mods["record"].files_under
+    assert files_under(top) == {"top/a/b/deep": 5, "top/a/empty": 0, "top/one": 1}
+    assert files_under(top / "one") == {"one": 1}
+    assert mods["record"].folder_bytes(top) == 6
+
+
+def test_a05_a_folder_that_cannot_be_read_is_an_error(mods, tmp_path, monkeypatch):
+    top, real = a_tree(tmp_path), os.scandir
+
+    def scandir(path="."):
+        if os.path.basename(os.fspath(path)) == "b":
+            raise PermissionError("synthetic")
+        return real(path)
+
+    monkeypatch.setattr(os, "scandir", scandir)
+    if hasattr(getattr(glob, "_StringGlobber", None), "scandir"):  # pathlib's own, Python 3.13
+        monkeypatch.setattr(glob._StringGlobber, "scandir", staticmethod(scandir))
+    with pytest.raises(PermissionError):
+        mods["record"].folder_bytes(top)
+
+
+def test_a05_a_folder_that_is_not_there_is_an_error(mods, tmp_path):
+    with pytest.raises(FileNotFoundError):
+        mods["record"].folder_bytes(tmp_path / "absent")
+
+
+@pytest.mark.skipif(os.name != "nt", reason="a junction is a Windows link")
+def test_a05_a_link_is_not_followed(mods, tmp_path):
+    import _winapi
+
+    top, other = a_tree(tmp_path), tmp_path / "other"
+    other.mkdir()
+    (other / "elsewhere").write_bytes(b"123456789")
+    _winapi.CreateJunction(str(other), str(top / "link"))
+    assert mods["record"].folder_bytes(top) == 6
+
+
+NO_INPUTS = """
+whole = record.folder_bytes
+def folder_bytes(path):
+    if path.name == "inputs":
+        raise PermissionError
+    return whole(path)
+record.folder_bytes = folder_bytes
+"""
+
+
+@windows
+def test_a05_a_disk_part_that_cannot_be_measured_is_null_and_stops(mods, tmp_path):
+    ran, (before, after), folder, _ = recorded(mods, tmp_path, "E2", patch=NO_INPUTS)
+    disk = before["disk"]
+    assert disk["made_of_bytes"]["phase_folder_now"] > 0
+    assert disk["made_of_bytes"].get("fixed_inputs", "absent") is None
+    assert disk["sum_bytes"] is None and disk["within_bound"] is None  # never a partial sum
+    assert before["interrupted"] and after["exit_code"] is None and ran.returncode == 1
+    assert not (folder / "inputs.json").exists()
+    assert mods["record"].refusal("E3b", [*executed("E1b"), before, after])
+
+
+@windows
+def test_a05_the_entries_say_what_is_known(mods, tmp_path):
+    _, (before, after), _, _ = recorded(mods, tmp_path, "E2")
+    assert before["admission"].get("earlier_executions") == {"E1b": "known"}
+    assert after.get("consumption") == "known" and after["not_measured"] == []
+
+
+@windows
+@pytest.mark.parametrize(
+    "patch, unknown",
+    [
+        (BOOM, ["the outputs", "the phase folder"]),
+        ("def f(self): raise OSError\nrecord.Job.cpu_seconds = f", ["the CPU time"]),
+    ],
+)
+def test_a05_a_failed_measurement_is_unknown_and_never_a_number(mods, tmp_path, patch, unknown):
+    ran, (before, after), _, _ = recorded(mods, tmp_path, "E2", patch=patch)
+    assert after.get("consumption") == "unknown" and ran.returncode == 1
+    assert [x.partition(":")[0] for x in after["not_measured"]] == unknown
+    if "the CPU time" in unknown:
+        assert after["process_tree_cpu_seconds"] is None and after["outputs_bytes"]
+    else:
+        assert after["outputs_bytes"] is None and after["folder_bytes"] is None
+        assert after["disk"]["phase_folder_bytes"] is None
+    reason = mods["record"].refusal("E3b", [*executed("E1b"), before, after])
+    assert "E2b" in reason and "unknown" in reason
+
+
+@windows
+def test_a05_an_execution_that_did_not_start_was_interrupted(mods, tmp_path):
+    _, (_, after), _, _ = recorded(mods, tmp_path, "E2", no_pdf=True)
+    assert after.get("consumption") == "interrupted" and after["not_measured"] == []
+
+
+# ------------------------------------ the external audit, A04: what is hashed is what is used
+
+
+class Swapped(type(Path())):
+    """A path whose file is another one after its first whole reading."""
+
+    def read_bytes(self):
+        data = Path(self).read_bytes()
+        Path(self).write_bytes(self.later)
+        return data
+
+
+def swapped(path: Path, later: bytes) -> Path:
+    out = Swapped(path)
+    out.later = later
+    return out
+
+
+def test_a04_the_audit_uses_the_manifest_it_hashed(mods, tmp_path):
+    pins, repo, _, manifest, specs = program_case(mods, tmp_path)
+    with open(manifest, encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    for row in rows:
+        row["predicate"] = "abs:99"
+    write_csv(tmp_path / "other.csv", rows)
+    given = swapped(manifest, (tmp_path / "other.csv").read_bytes())
+    out = tmp_path / "e1"
+    out.mkdir()
+    summary = mods["audit_checks"].run(pins, repo, given, specs, out)
+    assert manifest.read_bytes() == given.later  # the file did change after the first reading
+    with open(out / "table.csv", encoding="utf-8", newline="") as f:
+        assert not [r["id"] for r in csv.DictReader(f) if r["refute_predicate"] == "abs:99"]
+    assert summary["manifest_changes"] == {} and summary["unresolved"] == []
+    assert summary["manifest_sha256"] == pins["c1_manifest"]["sha256"]
+
+
+def test_a04_the_audit_records_every_input_it_read(mods, tmp_path):
+    pins, repo, _, manifest, specs = program_case(mods, tmp_path)
+    out = tmp_path / "e1"
+    out.mkdir()
+    summary = mods["audit_checks"].run(pins, repo, manifest, specs, out)
+    assert summary.get("tokens_sha256") == hashlib.sha256(specs.read_bytes()).hexdigest()
+    table = hashlib.sha256((out / "table.csv").read_bytes()).hexdigest()
+    assert summary["table_sha256"] == table
+    (tmp_path / "pins.json").write_text(json.dumps(pins), encoding="utf-8")
+    argv = ["--pins", str(tmp_path / "pins.json"), "--repo", str(repo)]
+    mods["audit_checks"].main([*argv, "--manifest", str(manifest), "--out", str(tmp_path / "x")])
+    written = json.loads((tmp_path / "x" / "summary.json").read_text(encoding="utf-8"))
+    digest = hashlib.sha256((tmp_path / "pins.json").read_bytes()).hexdigest()
+    assert written.get("pins_sha256") == digest
+
+
+def test_a04_the_input_check_names_the_files_of_the_manifest_it_hashed(mods, tmp_path, monkeypatch):
+    """The manifest given is not the pinned one, and the pinned one takes its place after the
+    first reading: the check may not pass with the files of the one and the hash of the other."""
+    pins, repo, pdf, manifest, _ = program_case(mods, tmp_path)
+    pinned, real = manifest.read_bytes(), mods["inputs"].c1_files
+    manifest.write_bytes(b"\n".join(pinned.split(b"\n")[:2]) + b"\n")
+
+    def c1_files(given):
+        names = real(given)
+        manifest.write_bytes(pinned)
+        return names
+
+    monkeypatch.setattr(mods["inputs"], "c1_files", c1_files)
+    record = mods["inputs"].check(pins, repo, pdf, manifest)
+    assert manifest.read_bytes() == pinned
+    assert not record["manifest_ok"] and not record["pass"]
+
+
+SWAP = """
+whole = record.folder_bytes
+def folder_bytes(path):
+    manifest = Path(sys.argv[1]) / "c1_manifest.csv"
+    manifest.write_bytes(b"\\n".join(manifest.read_bytes().split(b"\\n")[:2]) + b"\\n")
+    return whole(path)
+record.folder_bytes = folder_bytes
+"""
+
+
+@windows
+def test_a04_the_recorder_lists_the_files_of_the_manifest_it_hashed(mods, tmp_path):
+    _, (before, _), folder, _ = recorded(mods, tmp_path, "E2", patch=SWAP)
+    with open(tmp_path / "main/calibration/v0.5.25/c1_manifest.csv", "rb") as f:
+        approved = f.read()
+    assert (folder / "c1_manifest.csv").read_bytes() != approved
+    digest = hashlib.sha256(approved).hexdigest()
+    assert before["bundle_sha256"]["c1_manifest.csv"] == digest
+    given = {k.rpartition(" ")[2] for k in before["inputs_sha256"]}
+    assert {f"selection/out/s{n}_summary.json" for n in (2, 3)} <= given

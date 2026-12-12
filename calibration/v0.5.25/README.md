@@ -22,6 +22,8 @@ downloads, and the author's script is never imported or run. It comes from `cali
 E1b, E2b and E3b are the second attempt of E1, E2 and E3. It needs the maintainer's approval in #218, which cites the commit.
 The operator checks, before each start, that the clone is at that commit: the recorder takes any commit that is on `origin/main`.
 The first attempt's scripts are those of the commits in the run log.
+Each tool reads an input once, and the SHA-256 it records is that of the bytes it used. An execution whose CPU time or disk use is not
+known, or that was interrupted, stops the next one; an unknown use is never taken for zero (`record.py`, C-26).
 
 ## Rules these files apply
 - **Predicates** (charter, section 4.3): the printed token first; where it has several readings (an integer that
