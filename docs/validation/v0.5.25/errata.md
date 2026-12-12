@@ -15,3 +15,10 @@ approved, published, locked or hashed records get a separate dated correction fi
   C1-22 and C1-34 join table (b), the source lines of `s1` to `s9` are given, and C1-20 says what the author expects, not what
   the file holds (HL-7).
 - Impact: no recorded outcome changes.
+
+## 2026-12-12: the manifest after HL-1 (block HM)
+- Source commit: `b668e276fda965e48868a5bb626375203fd0bdcb` (`calibration/v0.5.25/c1_manifest.csv`, SHA-256 `4605d04e...`).
+- Correction: the predicate of C1-08, C1-22 and C1-29 is `rel:0.0` instead of `exact` (SHA-256 `9d7ec59c...`). Reasons, row by
+  row: `tools-hm/README.md`.
+- Impact: the records of E1, E2 and E3 stay as they ran, on the earlier manifest. `reading-sheet.md` cites the earlier
+  manifest and is out of date until a second attempt gives a new one. No recorded outcome changes.

@@ -10,7 +10,12 @@ On the page a character has a level (``base``, ``sup`` or ``sub``) and a gap bef
 ``thin``, ``space`` or ``line``), which the excerpt's plain text writes as ``^`` and blanks. A sign
 counts only in a numeric position: nothing but a gap or an opening mark before it, and a digit
 tight after it. A token that the layout leaves open carries ``doubt``, and a token in doubt never
-matches.
+matches: so a sign that stands tight before a number and was not read as its sign, and a full stop
+with a digit after it, at a line end too.
+
+One line end closes a number: a full stop after a complete exponent, when the layout shows that a
+numbered title starts on the next line (``Char.title``, set by ``page_check.numbered_title``). A
+full stop and a digit at the base level cannot go on with a superscript.
 """
 
 from __future__ import annotations
@@ -21,6 +26,7 @@ from dataclasses import dataclass
 
 MINUS = "−"
 SIGNS = {MINUS: "-", "-": "-", "+": "+"}
+EN_DASH = "–"
 TIMES = "×"
 UNKNOWN = "�"
 SAME = {
@@ -43,6 +49,7 @@ class Char:
     level: str = "base"
     gap: str = "tight"  # before the character: tight, thin, space or line
     line: int = 0
+    title: bool = False  # the first character of a numbered title, by the layout
 
 
 @dataclass(frozen=True)
@@ -52,12 +59,14 @@ class Atom:
     starts_word: bool = True
     ends_word: bool = True
     doubt: str = ""
-    line: int = 0
+    line: int = 0  # the line of the first character
+    last: int = 0  # the line of the last one
     value: str = ""  # num: the number as JSON writes it
     decimals: int = 0
     figures: int = 0  # the digits of the mantissa, leading zeros left out
     exponent: bool = False
     percent: bool = False
+    before_title: bool = False  # a full stop after it, then a numbered title
 
 
 def plain(text: str) -> list[Char]:
@@ -124,12 +133,15 @@ def atoms(chars: list[Char]) -> list[Atom]:
                 j += 1
             text = "".join(SIGNS.get(x.c, x.c) for x in chars[i:j])
             good = re.fullmatch(r"[-+]?[0-9]+", text) and ch.gap != "line"
-            atom, i = Atom("exp", text, doubt="" if good else "superscript", line=ch.line), j
+            doubt = "" if good else "superscript"
+            atom = Atom("exp", text, doubt=doubt, line=ch.line, last=chars[j - 1].line)
+            i = j
         elif _unit_power(chars, i):  # the plain text of a unit's power: s−1
             j = i + 1
             while j < len(chars) and chars[j].c in DIGITS and chars[j].gap == "tight":
                 j += 1
-            atom = Atom("exp", "-" + "".join(x.c for x in chars[i + 1 : j]), line=ch.line)
+            text = "-" + "".join(x.c for x in chars[i + 1 : j])
+            atom = Atom("exp", text, line=ch.line, last=chars[j - 1].line)
             i = j
         elif ch.c == "-" and not _in_identifier(chars, i):
             i += 1  # a word hyphen, at a line end or inside a line
@@ -141,6 +153,7 @@ def atoms(chars: list[Char]) -> list[Atom]:
                 not _joined(chars, i - 1, i),
                 not _joined(chars, i, i + 1),
                 "unknown glyph" if ch.c == UNKNOWN else "",
+                ch.line,
                 ch.line,
             )
             i += 1
@@ -268,7 +281,8 @@ def _number(chars, first, i) -> tuple[Atom, int]:
     percent = False
     if (p := _at(chars, i)) is not None and p.c == "%" and p.gap in ("tight", "thin"):
         percent, i = True, i + 1
-    doubts += _neighbours(chars, first, i, exponent != "", percent)
+    titled = exponent != "" and not percent and _before_title(chars, i)
+    doubts += _neighbours(chars, first, i, exponent != "", percent, titled)
     text = sign + whole + ("." + frac if frac else "")
     if exponent:
         text += "e" + exponent
@@ -278,13 +292,27 @@ def _number(chars, first, i) -> tuple[Atom, int]:
         text + ("%" if percent else ""),
         doubt="; ".join(doubts),
         line=chars[first].line,
+        last=chars[i - 1].line,
         value=text,
         decimals=len(frac),
         figures=figures,
         exponent=exponent != "",
         percent=percent,
+        before_title=titled,
     )
     return atom, i
+
+
+def _before_title(chars, end) -> bool:
+    """A full stop tight after the token, at the base level, and then a numbered title."""
+    stop, more = _at(chars, end), _at(chars, end + 1)
+    return (
+        stop is not None
+        and (stop.c, stop.level, stop.gap) == (".", "base", "tight")
+        and more is not None
+        and more.title
+        and (more.level, more.gap) == ("base", "line")
+    )
 
 
 def _starts_power(chars, i) -> bool:
@@ -318,8 +346,9 @@ def _exponent(chars, i) -> tuple[str, int, str]:
     return str(int(text)), i, ""
 
 
-def _neighbours(chars, first, end, power: bool, percent: bool) -> list[str]:
-    """What stands at both ends of a token and may belong to it."""
+def _neighbours(chars, first, end, power: bool, percent: bool, titled: bool) -> list[str]:
+    """What stands at both ends of a token and may belong to it. ``titled``: the full stop after a
+    complete exponent is followed by a numbered title, so that it is the end of a sentence."""
     out = []
     before, ch, after = _at(chars, first - 1), chars[first], _at(chars, end)
     last_line = after is not None and after.gap == "line"
@@ -334,7 +363,7 @@ def _neighbours(chars, first, end, power: bool, percent: bool) -> list[str]:
         if after.c == "," and more is not None and more.c in DIGITS and more.gap == "tight":
             out.append("a comma and a digit after it")
         if after.c == "." and more is not None and more.c in DIGITS and more.level == after.level:
-            if last_line or more.gap in ("tight", "line"):
+            if not titled and (last_line or more.gap in ("tight", "line")):
                 out.append("a decimal point and a digit after it")
         if after.level == "sup" and after.gap == "line" and after.c in (*DIGITS, *SIGNS):
             out.append("a superscript after a line end")
@@ -356,6 +385,12 @@ def _neighbours(chars, first, end, power: bool, percent: bool) -> list[str]:
                     out.append("a decimal point before it")
             elif ch.gap == "tight":
                 out.append("a decimal point before it")
+        if before.c in SIGNS and ch.gap == "tight":  # a sign that ``_is_sign`` did not take
+            out.append("a sign tight before it")
+        if before.c == EN_DASH and ch.gap == "tight":
+            b2 = _at(chars, first - 2)
+            if b2 is None or b2.c not in DIGITS:  # after a digit it is a range
+                out.append("a dash tight before it")
         if before.c in SIGNS and before.level == "base" and ch.gap != "tight":
             b2 = _at(chars, first - 2)  # an operator after a number, a hyphen tight after a word
             operator = b2 is not None and (b2.c in DIGITS or b2.c in ")]%")

@@ -1,15 +1,23 @@
 """Run one named execution once, between a before-entry and an after-entry of the run log.
 
-    python -I -B record.py E1|E2|E3 --main MAIN
+    python -I -B record.py E1b|E2b|E3b --main MAIN --approval COMMENT
 
 ``MAIN`` is the working checkout: it holds the cached inputs and the run log. This file runs from
-the bundle of a clean clone of a pushed commit (conditions, "Named executions"), which is the source
-of every script. The commands are fixed here, so that an execution cannot differ from its
-definition; an execution that has an entry in the log is refused.
+the bundle of a clean clone of the approved commit, which must be on ``origin/main`` (conditions,
+"Named executions"), and is the source of every script. ``COMMENT`` is the number of the
+maintainer's approval in #218, for the log. The commands are fixed here, so that an execution cannot
+differ from its definition; an execution that has an entry in the log is refused.
+
+E1b, E2b and E3b are the second attempt of E1, E2 and E3. The first attempt's entries stay as they
+are, and count for the CPU time used and for nothing else.
 
 It records and measures; it confines nothing. The affinity (CPUs 8 to 31) and the priority
 (BelowNormal) are set on this process and inherited. The CPU time is that of the whole process tree,
-this recorder included, read from a Windows job object that sets no limit. Windows only.
+this recorder included, read from a Windows job object that sets no limit and is made before
+anything is read. Windows only.
+
+The before-entry holds the SHA-256 of the bundle and of what the execution reads, the disk bound
+with the parts it is made of, and the admission: the CPU time used so far and what is left.
 """
 
 from __future__ import annotations
@@ -26,6 +34,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+import inputs  # noqa: E402
+
+PHASE_FOLDER = ".cache/v0525"  # every clone and copy of the phase
 LOG = "docs/validation/v0.5.25/run-log.jsonl"
 REPO = ".cache/v0522/inputs/repo"
 PDF = ".cache/v0522/inputs/pdf/tyc7188.pdf"
@@ -34,14 +48,15 @@ SECONDS = 600
 FOLDER_BYTES = 100_000_000
 OUTPUT_BYTES = 4 << 20
 CPU_HOURS = 0.5
-PEAK_DISK_BOUND = 1_000_000_000  # the clone with its history, the outputs and the temporary files
+PEAK_DISK_CAP = 2_000_000_000  # OPEN-V0525, item 10
+PEAK_DISK_BOUND = 1_000_000_000  # fixed beforehand; its parts are measured before the start
 
 PINS = ["--pins", "pins.json"]
 MANIFEST = ["--manifest", "c1_manifest.csv"]
 EXECUTIONS = {
-    "E1": (["audit/audit_checks.py", *PINS, "--repo", "{R}", *MANIFEST, "--out", "e1"], "e1"),
-    "E2": (["inputs.py", *PINS, "--repo", "{R}", "--pdf", "{F}", *MANIFEST], "inputs.json"),
-    "E3": (
+    "E1b": (["audit_b/audit_checks.py", *PINS, "--repo", "{R}", *MANIFEST, "--out", "e1"], "e1"),
+    "E2b": (["inputs.py", *PINS, "--repo", "{R}", "--pdf", "{F}", *MANIFEST], "inputs.json"),
+    "E3b": (
         ["revalidation/page_check.py", *PINS, "--pdf", "{F}", *MANIFEST, "--out", "e3"],
         "e3",
     ),
@@ -90,13 +105,39 @@ def refusal(which: str, past: list[dict]) -> str | None:
     if mine:
         return f"{which} is in the log already; a second attempt needs its own approval"
     done = {e["id"]: e for e in past if e.get("kind") == "after"}
-    for earlier in sorted(EXECUTIONS)[: sorted(EXECUTIONS).index(which)]:
+    order = list(EXECUTIONS)
+    for earlier in order[: order.index(which)]:
         if done.get(earlier, {}).get("exit_code") != 0:
             return f"{earlier} has not completed with exit code 0"
-    used = sum(e.get("process_tree_cpu_seconds", 0.0) for e in done.values())
-    if (used + SECONDS) / 3600 > CPU_HOURS:
+    if cpu_used(past) + SECONDS > CPU_HOURS * 3600:
         return "the remaining CPU-h do not cover it"
     return None
+
+
+def cpu_used(past: list[dict]) -> float:
+    """The CPU seconds of every execution in the log, the first attempt's included."""
+    return sum(e.get("process_tree_cpu_seconds", 0.0) for e in past if e.get("kind") == "after")
+
+
+def folder_bytes(path: Path) -> int:
+    return sum(files_under(path).values())
+
+
+def inputs_of(which: str, main: Path, bundle: Path, pins: dict) -> dict[str, str | None]:
+    """The SHA-256 of the preprint, of the author's script and, for E2b, of ``SHA256SUMS`` and the
+    files the manifest's expressions name. ``None``: not in the commit, which is E2b's to say."""
+    names = [pins["check_script"]["path"]]
+    if which == "E2b":
+        names += ["SHA256SUMS", *inputs.c1_files(bundle / "c1_manifest.csv")]
+    out: dict[str, str | None] = {PDF: sha((main / PDF).read_bytes())}
+    for name in sorted(set(names)):
+        try:
+            blob = git(main / REPO, "cat-file", "blob", f"{pins['author_commit']}:{name}")
+        except subprocess.CalledProcessError:
+            out[f"{REPO} {name}"] = None
+        else:
+            out[f"{REPO} {name}"] = sha(blob)
+    return out
 
 
 class Job:
@@ -158,16 +199,19 @@ def files_under(path: Path) -> dict[str, int]:
     }
 
 
-def run(which: str, main: Path, bundle: Path = HERE) -> int:
+def run(which: str, main: Path, approval: str, bundle: Path = HERE) -> int:
+    earlier = time.process_time()  # the start of Python; the job object counts it too
+    job = Job()
     log = main / LOG
-    reason = refusal(which, entries(log))
+    past = entries(log)
+    reason = refusal(which, past)
     command, output = EXECUTIONS[which]
     top = Path(git(bundle, "rev-parse", "--show-toplevel").decode().strip())
     commit = git(bundle, "rev-parse", "HEAD").decode().strip()
     if not reason and (main == top or git(top, "status", "--porcelain", "--ignored").strip()):
         reason = "the clone is not clean"
-    if not reason and commit != git(main, "rev-parse", "origin/main").decode().strip():
-        reason = "the clone is not at the pushed commit"
+    if not reason and not pushed(main, commit):
+        reason = "the clone's commit is not on origin/main"
     if reason:
         print(f"refused: {reason}")
         return 3
@@ -177,32 +221,46 @@ def run(which: str, main: Path, bundle: Path = HERE) -> int:
     pins = json.loads((bundle / "pins.json").read_text(encoding="utf-8"))
     tracked = git(bundle, "ls-files", "-z", ".").decode().split("\0")
     hashes = {name: sha((bundle / name).read_bytes()) for name in sorted(filter(None, tracked))}
-    script = git(main / REPO, "cat-file", "blob", pins["check_script"]["blob"])
+    parts = {
+        "phase_folder_now": folder_bytes(main / PHASE_FOLDER),  # this clone with its history
+        "outputs_and_temporary_files": FOLDER_BYTES,
+    }
+    used = cpu_used(past)
     folder = bundle / "tmp"
     folder.mkdir()
     env = child_environment(folder)
-    job = Job()
     append(
         log,
         {
             "id": which,
             "kind": "before",
-            "block": "HL",
+            "attempt": 2,
+            "approval": approval,
             "machine_time": now(),
             "commit": commit,
             "command": [".venv/Scripts/python.exe", "-I", "-B", *shown],
+            "command_note": "the two .cache paths were given in full, under the working checkout",
             "working_folder": f"{top.relative_to(main).as_posix()}/calibration/v0.5.25",
             "bundle_sha256": hashes,
-            "inputs_sha256": {
-                PDF: sha((main / PDF).read_bytes()),
-                f"{REPO} {pins['check_script']['path']}": sha(script),
-            },
+            "inputs_sha256": inputs_of(which, main, bundle, pins),
             "author_commit": pins["author_commit"],
             "python": platform.python_version(),
             "git": git(top, "--version").decode().strip(),
             "environment_names": sorted(env),
             "measured_by": "a job object with no limit, the recorder included",
             **job.state(),
+            "admission": {
+                "cpu_seconds_used": round(used, 3),
+                "cpu_seconds_allowed_here": SECONDS,  # one process at a time, for at most this time
+                "cap_cpu_seconds": CPU_HOURS * 3600,
+                "cpu_seconds_left": round(CPU_HOURS * 3600 - used, 3),
+            },
+            "disk": {
+                "made_of_bytes": parts,
+                "sum_bytes": sum(parts.values()),
+                "bound_bytes": PEAK_DISK_BOUND,
+                "cap_bytes": PEAK_DISK_CAP,
+            },
             "bounds": {
                 "peak_disk_bytes": PEAK_DISK_BOUND,
                 "seconds": SECONDS,
@@ -244,7 +302,7 @@ def run(which: str, main: Path, bundle: Path = HERE) -> int:
         {
             "id": which,
             "kind": "after",
-            "block": "HL",
+            "attempt": 2,
             "machine_time": now(),
             "commit": commit,
             "exit_code": code,
@@ -258,6 +316,8 @@ def run(which: str, main: Path, bundle: Path = HERE) -> int:
             "over_a_declared_limit": over + (["folder"] if sum(sizes.values()) > 10**8 else []),
             "wall_seconds": round(elapsed, 3),
             "process_tree_cpu_seconds": round(job.cpu_seconds(), 3),
+            "cpu_seconds_before_the_job_object": round(earlier, 3),
+            "disk": {"phase_folder_bytes": folder_bytes(main / PHASE_FOLDER)},
             "downloads_bytes": 0,
             **job.state(),
         },
@@ -266,12 +326,23 @@ def run(which: str, main: Path, bundle: Path = HERE) -> int:
     return 0 if code == 0 else 1
 
 
+def pushed(main: Path, commit: str) -> bool:
+    """The commit is ``origin/main`` or one of its ancestors: a later commit, of a record or of the
+    approval itself, does not change the tools that were approved."""
+    try:
+        git(main, "merge-base", "--is-ancestor", commit, "origin/main")
+    except subprocess.CalledProcessError:
+        return False
+    return True
+
+
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if len(argv) != 3 or argv[0] not in EXECUTIONS or argv[1] != "--main":
-        print("usage: record.py E1|E2|E3 --main MAIN")
+    known = len(argv) == 5 and argv[0] in EXECUTIONS and argv[4].isdigit()
+    if not known or (argv[1], argv[3]) != ("--main", "--approval"):
+        print("usage: record.py E1b|E2b|E3b --main MAIN --approval COMMENT")
         return 2
-    return run(argv[0], Path(argv[2]).resolve())
+    return run(argv[0], Path(argv[2]).resolve(), argv[4])
 
 
 if __name__ == "__main__":

@@ -1,8 +1,12 @@
 """The page check of v0.5.25 on synthetic PDFs (conditions, C-07): complete printed tokens only.
 
 Every page here is made by this file: no text layout, glyph or file of the preprint is used. A page
-is a list of lines in a small notation: ``^{...}`` is a superscript (a smaller font, raised), ``~``
-a thin gap, a blank a word space. Each line is its own baseline, 12 points below the one before.
+is a list of lines in a small notation: ``^{...}`` is a superscript (a smaller font, raised),
+``/{...}`` another typeface, ``~`` a thin gap, a blank a word space. Each line is its own baseline,
+12 points below the one before; ``At(text, drop, x)`` puts a line at another distance or place.
+
+The controls ``test_hl*`` are those of the round review's findings HL-1 to HL-6
+(``docs/backlog/v0.5.25-round-review-findings.md``): each failed on the tools of b668e276.
 """
 
 from __future__ import annotations
@@ -36,6 +40,16 @@ def mods(monkeypatch):
 # ------------------------------------------------------------------------------ synthetic PDFs
 
 SIZE, SMALL, WIDTH = 10.0, 7.0, 0.5
+LEFT, STEP = 72.0, 12.0
+
+
+class At(str):
+    """A line of the notation that does not stand 12 points under the last one, at the left."""
+
+    def __new__(cls, text, drop=STEP, x=LEFT):
+        line = super().__new__(cls, text)
+        line.drop, line.x = drop, x
+        return line
 
 
 class Font:
@@ -48,7 +62,7 @@ class Font:
     def code(self, c: str) -> int:
         return self.codes.setdefault(c, 33 + len(self.codes))
 
-    def objects(self, n: int) -> list[bytes]:
+    def objects(self, n: int, name: str = "Synthetic") -> list[bytes]:
         rows = "".join(
             f"<{code:02X}> <{c.encode('utf-16-be').hex()}>\n"
             for c, code in self.codes.items()
@@ -56,7 +70,7 @@ class Font:
         )
         cmap = f"1 beginbfchar\n{rows}endbfchar\n".encode()
         font = (
-            f"<< /Type /Font /Subtype /Type1 /BaseFont /Synthetic /FirstChar 33 /LastChar 255 "
+            f"<< /Type /Font /Subtype /Type1 /BaseFont /{name} /FirstChar 33 /LastChar 255 "
             f"/Widths [{' '.join(['500'] * 223)}] /ToUnicode {n + 1} 0 R "
             f"/FontDescriptor << /Type /FontDescriptor /Flags 4 >> >>"
         )
@@ -69,22 +83,25 @@ def stream(data: bytes) -> bytes:
     return head + packed + b"\nendstream"
 
 
-def runs(line: str) -> list[tuple[str, bool]]:
+def runs(line: str) -> list[tuple[str, str]]:
+    """The line's parts as ``(text, mark)``; the mark is ``^``, ``/`` or nothing."""
     out = []
-    for part in re.split(r"(\^\{[^}]*\})", line):
+    for part in re.split(r"([\^/]\{[^}]*\})", line):
         if part:
-            sup = part.startswith("^{")
-            out.append((part[2:-1] if sup else part, sup))
+            marked = part[:2] in ("^{", "/{")
+            out.append((part[2:-1], part[0]) if marked else (part, ""))
     return out
 
 
 def content(lines: list[str], font: Font, order=None) -> bytes:
-    ops = []
+    ops, heights = [], [720.0]
+    for line in lines[1:]:
+        heights.append(heights[-1] - getattr(line, "drop", STEP))
     for k in order or range(len(lines)):
-        ops.append(f"BT 1 0 0 1 72 {720 - 12 * k} Tm")
-        for text, sup in runs(lines[k]):
-            size = SMALL if sup else SIZE
-            ops.append(f"/F1 {size} Tf {4 if sup else 0} Ts [")
+        ops.append(f"BT 1 0 0 1 {getattr(lines[k], 'x', LEFT)} {heights[k]} Tm")
+        for text, mark in runs(lines[k]):
+            size = SMALL if mark == "^" else SIZE
+            ops.append(f"/F{2 if mark == '/' else 1} {size} Tf {4 if mark == '^' else 0} Ts [")
             for c in text:
                 if c in " ~":
                     ops.append(str(-330 if c == " " else -120))
@@ -98,17 +115,18 @@ def content(lines: list[str], font: Font, order=None) -> bytes:
 def pdf(pages: list[list[str]], order=None, unknown="") -> bytes:
     font = Font(unknown)
     bodies = [content(lines, font, order) for lines in pages]
-    first = 5
+    first = 7
     kids = " ".join(f"{first + 2 * k} 0 R" for k in range(len(pages)))
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode(),
         *font.objects(3),
+        *font.objects(5, "SyntheticItalic"),
     ]
     for k, body in enumerate(bodies):
         page = (
             f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font "
-            f"<< /F1 3 0 R >> >> /Contents {first + 2 * k + 1} 0 R >>"
+            f"<< /F1 3 0 R /F2 5 0 R >> >> /Contents {first + 2 * k + 1} 0 R >>"
         )
         objects += [page.encode(), stream(body)]
     out = b"%PDF-1.5\n"
@@ -117,10 +135,10 @@ def pdf(pages: list[list[str]], order=None, unknown="") -> bytes:
     return out + b"trailer << /Root 1 0 R >>\n%%EOF\n"
 
 
-def check(
+def evidence(
     mods, lines, marked, value, predicate, *, scale="1", kind="value", word="", before="", **how
 ):
-    """One row against one synthetic page, through the PDF bytes; ``(outcome, reason)``."""
+    """One row against one synthetic page, through the PDF bytes: the row of ``rows.csv``."""
     tool = mods["page_check"]
     data = pdf([lines], **how)
     text, _ = tool.transcribe(data, [1])
@@ -135,6 +153,12 @@ def check(
     }
     spec = {"id": "X", "kind": kind, "word": word, "before": before, "marked": marked, "basis": ""}
     (got,) = tool.match_rows([row], {"X": spec}, tool.read_transcription(text), {1: 792.0})
+    return got
+
+
+def check(mods, *case, **how):
+    """``(outcome, reason)`` of one row against one synthetic page."""
+    got = evidence(mods, *case, **how)
     return got["outcome"], got["reason"]
 
 
@@ -422,6 +446,9 @@ def test_a_relation_takes_the_other_rows_matched_value(mods):
     }
     lines = tool.read_transcription(text)
     assert [r["outcome"] for r in tool.match_rows(rows, specs, lines, {})] == ["matched"] * 2
+    rows[0]["predicate"] = "round:1"  # a word has no decimals
+    assert tool.match_rows(rows, specs, lines, {})[0]["outcome"] == "unresolved"
+    rows[0]["predicate"] = "exact"
     rows[1]["printed_value"] = "251"
     got = tool.match_rows(rows, specs, lines, {})
     assert [r["outcome"] for r in got] == ["unresolved"] * 2
@@ -433,6 +460,171 @@ def test_a_mark_must_hold_one_token(mods):
     for marked in ("a [1 and 2] b", "a [] b", "no mark", "a [1", "x[ab]y", "1[2]3", "[8 × 10]^−5"):
         with pytest.raises(ValueError):
             template(marked)
+
+
+# ---------------------------------------------------- the round review's findings, HL-1 to HL-6
+
+
+def test_hl1_a_relation_under_the_authors_comparison_matches(mods):
+    """C1-08: the token is a word, and its predicate the author's, ``rel:0.0``."""
+    tool = mods["page_check"]
+    text, _ = tool.transcribe(pdf([["it leaves 252 pairs", "it kept one more pair"]]), [1])
+    common = {"page": "1", "scale": "1"}
+    rows = [
+        {"id": "A", "printed_form": "leaves 252 pairs", "printed_value": "252", **common},
+        {"id": "B", "printed_form": "kept one more", "printed_value": "253", **common},
+    ]
+    rows[0]["predicate"], rows[1]["predicate"] = "exact", "rel:0.0"
+    spec = {"word": "", "before": "", "basis": ""}
+    specs = {
+        "A": {"kind": "value", "marked": "leaves [252] pairs", **spec},
+        "B": {"kind": "relation:A", "marked": "kept [one] more", **spec},
+    }
+    got = tool.match_rows(rows, specs, tool.read_transcription(text), {})
+    assert [(r["outcome"], r["reason"]) for r in got] == [("matched", "")] * 2
+
+
+C47 = ("[135] yr for D around C", "135", "sig:3")
+
+
+@pytest.mark.parametrize("mark", list(",;:.)") + ["′′", "◦"])
+@pytest.mark.parametrize("sign", "−-+")
+def test_hl3_a_sign_tight_between_a_mark_and_the_number_is_unresolved(mods, mark, sign):
+    outcome, reason = check(mods, [f"around A{mark}{sign}135 yr for D around C"], *C47)
+    assert outcome == "unresolved" and "before it" in reason
+    assert good(check(mods, [f"around A{mark} 135 yr for D around C"], *C47))
+
+
+@pytest.mark.parametrize(
+    "line, ok",
+    [
+        ("A,135 yr for D around C", True),
+        ("A, 135 yr for D around C", True),
+        ("A, −135 yr for D around C", False),
+        ("A (−135 yr for D around C", False),
+        ("5−135 yr for D around C", False),
+        ("A–135 yr for D around C", False),
+        ("A,–135 yr for D around C", False),
+        ("from 13–135 yr for D around C", True),  # a range: the token is whole
+        ("A,−", False),
+    ],
+)
+def test_hl3_the_place_before_an_excerpt_that_starts_at_its_number(mods, line, ok):
+    lines = [line] if line != "A,−" else [line, "135 yr for D around C"]
+    assert good(check(mods, lines, *C47)) is ok
+
+
+@pytest.mark.parametrize("sign, ok", [("", True), ("−", False), ("-", False), ("+", False)])
+def test_hl3_the_rows_whose_excerpt_starts_at_the_number(mods, sign, ok):
+    line = f"stars:{sign}209 with four, 33 with five, one with six and one with seven"
+    assert good(check(mods, [line], LIST, "[209, 33, 1, 1]", "exact", kind="list")) is ok
+    line = f"companions,{sign}39~294 fall within 10~000 au"
+    marked = "[39 294] fall within 10 000 au"
+    assert good(check(mods, [line], marked, "39294", "exact")) is ok
+
+
+APART = ("unresolved", "the lines do not follow each other on the page")
+
+
+def test_hl4_an_exponent_that_goes_on_in_a_distant_line_is_unresolved(mods):
+    start = IS + "8 × 10^{−}"
+    assert good(check(mods, [start, "^{5} and the next"], *C33))
+    assert check(mods, [start, At("^{5} and the next", drop=48)], *C33) == APART
+    assert check(mods, [start, At("^{5}", drop=48)], *C33) == APART
+    # on the next line, but in another column
+    assert check(mods, [start, At("^{5} and the next", x=420)], *C33) == APART
+    # higher on the page
+    assert check(mods, ["here", "and", start, At("^{5} and the next", drop=-24)], *C33) == APART
+    marked = "is about [5×10^35]"
+    lines = ["it is about 5 × 10^{3}", At("^{5} J", drop=48)]
+    assert check(mods, lines, marked, "5e+35", "sig:1") == APART
+    lines = ["it is 0.89 km s^{−}", At("^{1} and", drop=48)]
+    assert check(mods, lines, "is [0.89] km s−1", "0.89", "round:2") == APART
+
+
+def test_hl4_the_evidence_shows_every_line_of_the_number(mods):
+    got = evidence(mods, [IS + "8 × 10^{−}", "^{5} and the next"], *C33)
+    assert got["outcome"] == "matched"
+    assert got["glyphs_on_page"].endswith("8 × 10^{−} / ^{5} and the next")
+    got = evidence(mods, [IS + "8 ×", "10^{−5} and the next"], *C33)
+    assert got["outcome"] == "matched" and got["glyphs_on_page"].endswith(" / 10^{−5} and the next")
+
+
+# HL-6: the page around C1-33, with its proportions: a short last line, a centred title under it
+ABOVE = ["of the moving group, and stars of other kinds", "being bound, so its members are a case."]
+ABOVE += ["that of A move on the sky like A, and the nearest is away."]
+BELOW = [
+    "R. A. Writer and S. J. Other, in the form given",
+    "by a third, gives the limit for the case",
+]
+TITLE = "3.3. /{Is the group stable?}"
+
+
+def page_with(last, title=TITLE, drop=23.0, x=230.0, above=ABOVE, below=BELOW):
+    return [
+        *above,
+        last,
+        At(title, drop, x),
+        At("A system of many stars lasts only if", 16),
+        *below,
+    ]
+
+
+def test_hl6_a_numbered_title_after_the_full_stop(mods):
+    got = evidence(mods, page_with(IS + "8 × 10^{−5}."), *C33)
+    assert (got["outcome"], got["reason"]) == ("matched", "")
+    shown = json.loads(got["title_after"])
+    assert (
+        shown["drop"] == 23.0 and shown["usual_step"] == 12.0 and shown["title"].startswith("3.3")
+    )
+    assert shown["words_before"][0] != shown["words_after"][0]
+    assert good(check(mods, page_with(IS + "8 × 10^{−5}.", title="4. /{Discussion}"), *C33))
+    # the same end of a sentence with nothing that could go on
+    got = evidence(mods, page_with(IS + "8 × 10^{−5}.", title="/{Is the group stable?}"), *C33)
+    assert got["outcome"] == "matched" and got["title_after"] == ""
+
+
+AFTER_POINT = ("unresolved", "a token in doubt: a decimal point and a digit after it")
+
+
+@pytest.mark.parametrize(
+    "how",
+    [
+        {"title": "3.3. Is the group stable?"},  # a larger gap alone
+        {"drop": 12.0},  # another typeface alone
+        {"drop": 18.0},  # 1.5 times the usual step: not more than it
+        {"drop": -23.0},  # higher on the page: another column
+        {"title": "3.3 /{Is the group stable?}"},  # no full stop after the number
+        {"title": "3.3. /{is the group stable?}"},
+        {"title": "333. /{Is the group stable?}"},
+        {"title": "3./{Is the group stable?}"},
+        {"title": "3 and /{the group}"},
+        {"title": "3.3."},  # no word
+        {"title": "3.3. /{Is}it"},  # as many letters of each typeface
+        {"above": ABOVE[:2], "below": []},  # four steps: too few to know the usual one
+    ],
+)
+def test_hl6_an_ambiguous_gap_stays_unresolved(mods, how):
+    assert check(mods, page_with(IS + "8 × 10^{−5}.", **how), *C33) == AFTER_POINT
+
+
+def test_hl6_only_a_complete_exponent_is_closed_by_the_title(mods):
+    """With no exponent, the point and the digit can be one decimal whatever the layout shows."""
+    case = ("the measured value was [12]", "12", "exact")
+    title = "5. /{Further observations follow.}"
+    start = "the measured value was "
+    assert check(mods, page_with(start + "12.", title=title), *case) == AFTER_POINT
+    case = ("the measured value was [6 × 10^−4]", "0.0006", "sig:1")
+    assert good(check(mods, page_with(start + "6 × 10^{−4}.", title=title), *case))
+    for last in ("6 × 10^{−4.}", "6 × 10^{−}", "6.5 × 10^{−4}."):
+        assert not good(check(mods, page_with(start + last, title=title), *case)), last
+
+
+def test_hl6_the_other_doubts_at_a_line_end_stay(mods):
+    for last in ("8 × 10^{−5}.3", "8 × 10^{−5},3", "−8 × 10^{−5}."):
+        assert not good(check(mods, page_with(IS + last), *C33)), last
+    raised = At("^{0}. /{Is the group stable?}", 23, 230)
+    assert not good(check(mods, [*ABOVE, IS + "8 × 10^{−5}", raised, *BELOW], *C33))
 
 
 # --------------------------------------------------------------------------- the whole program
@@ -452,7 +644,8 @@ def test_the_marked_forms_are_the_manifests_printed_forms(mods):
     for row, spec in zip(rows, specs, strict=True):
         text, items = mods["grammar"].template(spec["marked"], spec["before"])
         assert text == row["printed_form"], row["id"]
-        assert not [x for x in items if getattr(x, "doubt", "")], row["id"]
+        atoms = [getattr(x, "atom", x) for x in items]
+        assert not [a for a in atoms if a is not None and a.doubt], row["id"]
 
 
 def wrap(words: list[str], width: int) -> list[str]:
@@ -476,16 +669,9 @@ def typeset(excerpt: str, number: int) -> list[str]:
 
 
 def the_54_rows(tmp_path, mods, width):
-    """Pages made from the manifest's own excerpts, each written once, and the program's run."""
+    """Pages made from the excerpts of the bundle's own manifest, each written once, and the
+    program's run."""
     rows, specs = manifest_rows()
-    for row in rows:  # what the rule of charter section 4.3 gives these rows, before and after E1
-        ruled = {
-            "C1-08": {"predicate": "exact", "printed_value": "253"},
-            "C1-39": {"predicate": "rel:0.001"},
-            "C1-46": {"predicate": "rel:0.05"},
-            "C1-48": {"predicate": "rel:0.05"},
-        }
-        row.update(ruled.get(row["id"], {}))
     pages = []
     for n in range(1, 8):
         near = {s["id"]: s["before"] for s in specs}

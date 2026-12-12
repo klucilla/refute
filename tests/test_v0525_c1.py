@@ -3,6 +3,10 @@
 Conditions C-09 (the one-to-one correspondence and the evaluator's numeric semantics), C-18 (the
 inputs) and C-06 (each execution once). The script audited here is written by this file: no
 expression or value of the author's is used beyond the definitions the audit itself states.
+
+The audit tested is ``audit_b/audit_checks.py``, the one of the second attempt. ``audit/`` is the
+first attempt's record. The controls ``test_hl*`` are those of the round review's findings HL-1 to
+HL-6 (``docs/backlog/v0.5.25-round-review-findings.md``): each failed on the tools of b668e276.
 """
 
 from __future__ import annotations
@@ -24,7 +28,7 @@ NAMES = ("grammar", "inputs", "audit_checks", "c1", "record")
 
 @pytest.fixture
 def mods(monkeypatch):
-    folders = [BUNDLE, BUNDLE / "audit", BUNDLE / "compare", BUNDLE / "revalidation"]
+    folders = [BUNDLE, BUNDLE / "audit_b", BUNDLE / "compare", BUNDLE / "revalidation"]
     monkeypatch.setattr(sys, "dont_write_bytecode", True)
     monkeypatch.setattr(sys, "path", [*map(str, folders), *sys.path])
     for name in NAMES:
@@ -227,6 +231,8 @@ check("difference", True, 0.04 <= math.hypot(-1.5 - (-2.5), 0.1) <= 0.39)
 check("none", 0, below)
 check("systems", 35, len({r["system"] for r in rows if int(r["n_bodies"]) >= 5}))
 check("chance", 5, sum(x["n"] for x in s3["shifts"]))
+check("planted", 4120, s2["kept"] * 20)
+check("types", [1065, 240], [s2["types"]["a"], s2["types"]["b"]])
 """
 ROWS = [
     ("there are [2333] records", "J('s2_summary.json', 'records')", "1", "exact", "2333"),
@@ -245,7 +251,7 @@ ROWS = [
         "[5, 7]",
     ),
     ("leaves [252] pairs", "J('s3_summary.json', 'pairs')", "1", "exact", "252"),
-    ("kept [one] more pair", "J('s3_summary.json', 'plan', 'pairs')", "1", "exact", "253"),
+    ("kept [one] more pair", "J('s3_summary.json', 'plan', 'pairs')", "1", "rel:0.0", "253"),
     ("keeps [99.6%] of these", "J('s3_summary.json', 'frac')", "100", "round:1", "99.6"),
     ("it [fails] the rule", "J('s3_summary.json', 'strict')", "1", "exact", '"false"'),
     ("at [57] pc", "1000/17.5", "1", "round:0", "57"),
@@ -256,8 +262,16 @@ ROWS = [
     ("[none] is lost", "sum_lt(J('s2_summary.json', 'by'), 4)", "1", "exact", "0"),
     ("the [35] systems", "distinct_ge(ROWS(), 'system', 'n_bodies', 5)", "1", "exact", "35"),
     ("[5] by chance", "sum_key(J('s3_summary.json', 'shifts'), 'n')", "1", "exact", "5"),
+    ("of the [4120] planted", "J('s2_summary.json', 'kept') * 20", "1", "rel:0.0", "4120"),
+    (
+        "[1065] of one type and [240] of the other",
+        "[J('s2_summary.json', 'types', 'a'), J('s2_summary.json', 'types', 'b')]",
+        "1",
+        "exact",
+        "[1065, 240]",
+    ),
 ]
-KINDS = {1: "list", 2: "list", 4: "relation:R03", 6: "word:false", 11: "range"}
+KINDS = {1: "list", 2: "list", 4: "relation:R03", 6: "word:false", 11: "range", 16: "list"}
 
 
 def case(mods, body=BODY, rows=ROWS):
@@ -304,10 +318,11 @@ def test_every_row_is_resolved_and_classed(mods):
     assert info["checks"] == len(table) == len(ROWS) and info["structure_problems"] == []
     assert all(r["expression_equal"] == "yes" and not r["manifest_change"] for r in table.values())
     steps = {k for k, r in table.items() if r["rule_step"] == "2"}
-    assert steps == {"R04", "R08", "R10"}  # the relation and the integers that end in zeros
+    # the relation and the integers that end in zeros
+    assert steps == {"R04", "R08", "R10", "R15", "R16"}
     plain = {k for k, r in table.items() if r["class"] == "equivalent"}
-    assert plain == {"R00", "R02", "R03", "R08", "R10", "R13", "R14"}
-    differs = {k for k, r in table.items() if r["author_check_differs"] == "yes"}
+    assert plain == {"R02", "R08", "R10", "R15", "R16"}  # the same expression and comparison
+    differs = {k for k, r in table.items() if r["author_check_differs"] == "precision"}
     assert differs == {"R05", "R07", "R09"}
     assert "times 100" in table["R05"]["transformations"]
     assert table["R08"]["author_comparison"] == "abs(found - paper) <= 0.001 * abs(paper) + 1e-12"
@@ -318,15 +333,12 @@ def test_every_row_is_resolved_and_classed(mods):
 @pytest.mark.parametrize(
     "k, changes, named",
     [
-        (4, {"expr": "J('s3_summary.json', 'pairs') - 252", "printed_value": "1"}, "expression"),
+        (4, {"printed_value": "1"}, "printed_value"),
         (5, {"predicate": "rel:0.0005", "scale": "1"}, "scale, predicate"),
         (8, {"predicate": "sig:3"}, "predicate"),
         (9, {"predicate": "sig:2"}, "predicate"),
         (7, {"predicate": "round:1"}, "predicate"),
         (0, {"printed_value": "2334"}, "printed_value"),
-        (0, {"expr": "J('s2_summary.json', 'record')"}, "expression"),
-        (13, {"expr": "distinct_ge(ROWS(), 'system', 'n_bodies', 4)"}, "expression"),
-        (10, {"expr": "sqrt((1.5*(1000/17.5))**3/0.8)"}, "expression"),
         (11, {"predicate": "range:0.04:0.4"}, "predicate"),
     ],
 )
@@ -341,9 +353,105 @@ def test_a_row_that_differs_from_the_rule_is_named(mods, k, changes, named):
     fixed = {"scale": row["rule_scale"], "predicate": row["rule_predicate"]}
     assert fixed == {key: right[key] for key in fixed}
     assert json.loads(row["rule_value"]) == json.loads(right["printed_value"])
-    manifest[k]["expr"] = row["rule_expression"]  # the rule's own expression is the author's
-    again, _ = audited(mods, source, manifest, specs)
-    assert again[f"R{k:02d}"]["expression_equal"] == "yes"
+
+
+# ------------------------------------------------------------ the review's findings, HL-1 and HL-2
+
+
+def test_hl1_the_authors_zero_tolerance_is_kept_where_the_rule_takes_the_authors_check(mods):
+    source, manifest, specs = case(mods)
+    for k in (4, 15):  # the relation, and an integer that ends in a zero
+        manifest[k]["predicate"] = "exact"
+    table, _ = audited(mods, source, manifest, specs)
+    for name in ("R04", "R15"):
+        assert (table[name]["rule_step"], table[name]["rule_predicate"]) == ("2", "rel:0.0"), name
+        assert table[name]["manifest_change"] == "predicate", name
+    # the author compares two lists with ==, which allows nothing
+    assert (table["R16"]["rule_step"], table["R16"]["rule_predicate"]) == ("2", "exact")
+    assert table["R16"]["author_comparison"] == "equality (paper == found)"
+
+
+def test_hl1_a_count_records_what_the_authors_comparison_allows(mods):
+    table, _ = audited(mods, *case(mods))
+    small = {k for k, r in table.items() if r["author_check_differs"] == "1e-12"}
+    assert small == {"R00", "R03", "R12", "R13", "R14"}  # numbers under ``exact``, by step 1
+    for name in small:
+        assert "1e-12" in table[name]["transformations"], name
+        assert table[name]["class"] == "justified translation", name
+        assert table[name]["author_comparison"].endswith("<= 0.0 * abs(paper) + 1e-12"), name
+
+
+def test_hl1_the_two_predicates_at_the_boundary(mods):
+    check = mods["c1"].check_predicate
+    for found, by_author in ((253, True), (253.0000000000005, True), (253.000000000002, False)):
+        assert check(found, "rel:0.0", "253", "1") is by_author, found
+        assert check(found, "exact", "253", "1") is (found == 253), found
+
+
+RECORD = BUNDLE.parents[1] / "docs" / "validation" / "v0.5.25" / "e1" / "table.csv"
+
+
+def read_csv(path: Path) -> list[dict]:
+    with open(path, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def test_hl1_the_manifest_changes_in_three_predicates_only():
+    """Against what E1's recorded table gives each row."""
+    rows, changed = read_csv(BUNDLE / "c1_manifest.csv"), {}
+    for row, given in zip(rows, read_csv(RECORD), strict=True):
+        assert row["id"] == given["id"]
+        for name, rule in (("expr", "rule_expression"), ("scale", "rule_scale")):
+            assert row[name] == given[rule], row["id"]
+        assert row["printed_value"] == given["rule_value"], row["id"]
+        if row["predicate"] != given["rule_predicate"]:
+            changed[row["id"]] = (given["rule_step"], given["rule_predicate"], row["predicate"])
+    assert changed == {k: ("2", "exact", "rel:0.0") for k in ("C1-08", "C1-22", "C1-29")}
+    digest = hashlib.sha256((BUNDLE / "c1_manifest.csv").read_bytes()).hexdigest()
+    pins = json.loads((BUNDLE / "pins.json").read_text(encoding="utf-8"))
+    assert pins["c1_manifest"]["sha256"] == digest
+
+
+def test_hl2_a_tuple_is_not_a_list(mods):
+    old = '[s2["kinds"][k] for k in ("x", "y")]'
+    table, _ = replaced(mods, old, '(s2["kinds"]["x"], s2["kinds"]["y"])')
+    assert unresolved(table) == ["R02"] and table["R02"]["reason"]
+    table, _ = replaced(mods, old, '[s2["kinds"]["x"], s2["kinds"]["y"]]')
+    assert unresolved(table) == []
+
+
+@pytest.mark.parametrize(
+    "old, new, rows",
+    [  # the expected value is the same
+        ('check("pairs", 252, s3["pairs"])', 'check("pairs", 252, s3["x"])', ["R03", "R04"]),
+        ('253, s3["plan"]["pairs"])', '253, s3["pairs"] + 1)', ["R04"]),
+        ('check("records", 2333, s2["records"])', 'check("records", 2333, 2333)', ["R00"]),
+        ('s3["expected"], 0.05)', 's3["other"], 0.05)', ["R09"]),
+        ("<= 0.39)", "<= 0.39)  # the same", []),
+        ("math.hypot(-1.5", "math.hypot(-1.4", ["R11"]),
+    ],
+)
+def test_hl2_a_check_replaced_by_another_one_is_unresolved(mods, old, new, rows):
+    table, _ = replaced(mods, old, new)
+    assert unresolved(table) == rows
+    assert all(table[k]["reason"] for k in rows)
+
+
+@pytest.mark.parametrize(
+    "k, expr",
+    [
+        (4, "J('s3_summary.json', 'pairs') + 1"),
+        (0, "J('s2_summary.json', 'record')"),
+        (13, "distinct_ge(ROWS(), 'system', 'n_bodies', 4)"),
+        (10, "sqrt((1.5*(1000/17.5))**3/0.8)"),
+    ],
+)
+def test_hl2_a_row_with_another_expression_is_unresolved(mods, k, expr):
+    source, manifest, specs = case(mods)
+    manifest[k]["expr"] = expr
+    table, _ = audited(mods, source, manifest, specs)
+    assert unresolved(table) == [f"R{k:02d}"]
+    assert table[f"R{k:02d}"]["expression_equal"] == "no"
 
 
 def test_an_integer_is_a_count_or_a_rounded_value_as_the_author_compares_it(mods):
@@ -365,7 +473,7 @@ def test_an_integer_is_a_count_or_a_rounded_value_as_the_author_compares_it(mods
 def test_missing_duplicate_and_substituted_checks(mods):
     source, manifest, specs = case(mods)
     all_rows = [r["id"] for r in manifest]
-    last = 'check("chance", 5, sum(x["n"] for x in s3["shifts"]))\n'
+    last = 'check("types", [1065, 240], [s2["types"]["a"], s2["types"]["b"]])\n'
     table, info = audited(mods, source.replace(last, ""), manifest, specs)
     assert unresolved(table) == all_rows and info["structure_problems"]
     table, info = audited(mods, source + last, manifest, specs)
@@ -559,7 +667,12 @@ def test_the_audit_reads_only_the_pinned_script(mods, tmp_path):
     out = tmp_path / "e1"
     out.mkdir()
     summary = run(pins, repo, manifest, specs, out)
-    assert summary["complete"] and summary["unresolved"] == [] and summary["rows"] == len(ROWS)
+    assert (
+        summary["manifest_changes"] == {}
+        and summary["complete"]
+        and summary["unresolved"] == []
+        and summary["rows"] == len(ROWS)
+    )
     with open(out / "table.csv", encoding="utf-8", newline="") as f:
         assert len(list(csv.DictReader(f))) == len(ROWS)
     for change in (
@@ -583,6 +696,22 @@ def test_the_audit_program_never_overwrites(mods, tmp_path, capsys):
     with pytest.raises(FileExistsError):
         mods["audit_checks"].main(argv)
     assert mods["audit_checks"].main(argv[:-2]) == 2
+
+
+@pytest.mark.parametrize(
+    "more, code", [({}, 0), ({"manifest_changes": {"R01": "predicate"}}, 1), ({"unresolved": 1}, 1)]
+)
+def test_hl1_an_audit_that_asks_for_another_manifest_does_not_pass(
+    mods, tmp_path, monkeypatch, more, code
+):
+    """The manifest is an approved input of the second attempt: no correction comes after it."""
+    done = {"complete": True, "error": None, "unresolved": [], "manifest_changes": {}}
+    if more.get("unresolved"):
+        more = {"unresolved": ["R01"]}
+    monkeypatch.setattr(mods["audit_checks"], "run", lambda *_: done | more)
+    (tmp_path / "pins.json").write_text("{}", encoding="utf-8")
+    argv = ["--pins", str(tmp_path / "pins.json"), "--repo", "R", "--manifest", "M"]
+    assert mods["audit_checks"].main([*argv, "--out", str(tmp_path / "e1")]) == code
 
 
 def test_the_input_check_passes_and_fails_closed(mods, tmp_path):
@@ -619,27 +748,145 @@ def test_places_that_are_not_local_are_refused(mods, tmp_path):
 # --------------------------------------------------------------------------------- the recorder
 
 
-def test_each_execution_runs_once_and_in_order(mods):
+def test_each_execution_of_the_attempt_runs_once_and_in_order(mods):
     refusal = mods["record"].refusal
-    done = {"id": "E1", "kind": "after", "exit_code": 0, "process_tree_cpu_seconds": 2.0}
-    before = {"id": "E1", "kind": "before"}
-    assert refusal("E1", []) is None
-    assert refusal("E1", [{"id": "dev-read-1", "kind": "note"}]) is None
-    assert refusal("E1", [before])  # an abandoned attempt counts
-    assert refusal("E1", [before, done])
-    assert refusal("E2", []) and refusal("E3", [before, done])
-    assert refusal("E2", [before, done]) is None
-    assert refusal("E2", [before, {**done, "exit_code": 1}])
-    assert refusal("E2", [before, {**done, "process_tree_cpu_seconds": 1700.0}])
+    first = [{"id": f"E{n}", "kind": "after", "exit_code": int(n == 3)} for n in (1, 2, 3)]
+    done = {"id": "E1b", "kind": "after", "exit_code": 0, "process_tree_cpu_seconds": 2.0}
+    before = {"id": "E1b", "kind": "before"}
+    assert list(mods["record"].EXECUTIONS) == ["E1b", "E2b", "E3b"]
+    assert refusal("E1b", first) is None  # the first attempt's entries stay and stop nothing
+    assert refusal("E1b", [{"id": "dev-read-1", "kind": "note"}]) is None
+    assert refusal("E1b", [before])  # an abandoned attempt counts
+    assert refusal("E1b", [before, done])
+    assert refusal("E2b", first) and refusal("E3b", [*first, before, done])
+    assert refusal("E2b", [*first, before, done]) is None
+    assert refusal("E2b", [before, {**done, "exit_code": 1}])
+    assert refusal("E2b", [before, {**done, "process_tree_cpu_seconds": 1700.0}])
+    assert refusal("E3b", [before, done, {**done, "id": "E2b"}]) is None
 
 
 def test_the_commands_are_the_conditions(mods):
+    """The same commands as the first attempt's, except for the folder of the new audit."""
     path = BUNDLE.parents[1] / "docs" / "plans" / "v0.5.25-conditions-r2.md"
     text = path.read_text(encoding="utf-8")
     for which, (command, _) in mods["record"].EXECUTIONS.items():
         shown = " ".join(command).replace("{R}", "R").replace("{F}", "F")
-        row = next(x for x in text.split("\n") if x.startswith(f"| **{which}**"))
-        assert f"`{shown}`" in row
+        row = next(x for x in text.split("\n") if x.startswith(f"| **{which[:2]}**"))
+        assert f"`{shown.replace('audit_b/', 'audit/')}`" in row
+
+
+CALL = """
+import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+import record
+from pathlib import Path
+record.MASK = 1
+more = ["12345"] if record.run.__code__.co_varnames[2] == "approval" else []
+sys.exit(record.run(sys.argv[2], Path(sys.argv[3]), *more))
+"""
+
+
+def recorded(mods, tmp_path, which, later=False):
+    """One execution of the recorder, as a program, in a clone of a synthetic checkout."""
+    name = next(x for x in mods["record"].EXECUTIONS if x.startswith(which))
+    pins, repo, pdf, manifest, specs = program_case(mods, tmp_path)
+    main, bundle = tmp_path / "main", tmp_path / "main" / "calibration" / "v0.5.25"
+    for path in sorted(BUNDLE.rglob("*")):
+        if path.is_file() and "__pycache__" not in path.parts:
+            (bundle / path.relative_to(BUNDLE)).parent.mkdir(parents=True, exist_ok=True)
+            (bundle / path.relative_to(BUNDLE)).write_bytes(path.read_bytes())
+    (bundle / "pins.json").write_text(json.dumps(pins), encoding="utf-8")
+    (bundle / "c1_manifest.csv").write_bytes(manifest.read_bytes())
+    (bundle / "revalidation" / "tokens.csv").write_bytes(specs.read_bytes())
+    log = main / mods["record"].LOG
+    log.parent.mkdir(parents=True)
+    past = []
+    for earlier in mods["record"].EXECUTIONS:
+        if earlier == name:
+            break
+        done = {"id": earlier, "kind": "after", "exit_code": 0, "process_tree_cpu_seconds": 2.0}
+        past += [{"id": earlier, "kind": "before"}, done]
+    log.write_bytes("".join(json.dumps(x) + "\n" for x in past).encode())
+    (main / ".gitignore").write_text(".cache/\n", encoding="utf-8")
+    cached = main / mods["record"].REPO
+    cached.parent.mkdir(parents=True)
+    repo.rename(cached)
+    (main / mods["record"].PDF).parent.mkdir(parents=True)
+    pdf.rename(main / mods["record"].PDF)
+
+    def git(*args, at=main):
+        who = ["-c", "user.name=synthetic", "-c", "user.email=synthetic@example.invalid"]
+        flags = [*who, "-c", "core.autocrlf=false", "-c", "commit.gpgsign=false"]
+        done = subprocess.run(["git", *flags, *args], cwd=at, check=True, capture_output=True)
+        return done.stdout.decode().strip()
+
+    def commit():
+        git("add", "-A")
+        git("commit", "-q", "--allow-empty", "-m", "x")
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        return git("rev-parse", "HEAD")
+
+    git("init", "-q")
+    tip = commit()
+    clone = main / ".cache" / "v0525" / "clone"
+    clone.parent.mkdir(parents=True)
+    git("clone", "-q", "--no-local", str(main), str(clone))
+    if later:
+        commit()
+    program = [sys.executable, "-I", "-B", "-c", CALL, str(clone / "calibration" / "v0.5.25")]
+    ran = subprocess.run([*program, name, str(main)], capture_output=True, text=True)
+    entries = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()][len(past) :]
+    return ran, entries, clone / "calibration" / "v0.5.25", tip
+
+
+windows = pytest.mark.skipif(os.name != "nt", reason="the recorder measures with a job object")
+
+
+@windows
+def test_hl5_the_entries_hold_the_inputs_the_disk_and_the_admission(mods, tmp_path):
+    ran, (before, after), folder, tip = recorded(mods, tmp_path, "E2")
+    assert ran.returncode == 0 and before["commit"] == tip, ran.stderr
+    # every input the execution reads and that its own output lists, by SHA-256, before it starts
+    listed = json.loads((folder / "inputs.json").read_text(encoding="utf-8"))["c1_inputs"]
+    given = {k.rpartition(" ")[2]: v for k, v in before["inputs_sha256"].items()}
+    assert listed and {k: given.get(k) for k in listed} == listed
+    assert {"check_paper_numbers.py", mods["record"].PDF} <= set(given)
+    disk = before.get("disk", {})
+    parts = disk.get("made_of_bytes", {})
+    assert parts and sum(parts.values()) == disk["sum_bytes"] <= disk["bound_bytes"]
+    assert disk["bound_bytes"] <= disk["cap_bytes"]
+    assert after["disk"]["phase_folder_bytes"] >= parts["phase_folder_now"] > 0
+    admission = before.get("admission", {})
+    assert admission["cpu_seconds_used"] == 2.0 and admission["cap_cpu_seconds"] == 1800
+    assert admission["cpu_seconds_used"] + admission["cpu_seconds_allowed_here"] <= 1800
+
+
+@windows
+def test_hl5_the_cpu_time_of_the_first_steps_is_counted(mods, tmp_path):
+    _, (_, after), _, _ = recorded(mods, tmp_path, "E2")
+    first = after.get("cpu_seconds_before_the_job_object")
+    assert first is not None and 0 <= first <= after["process_tree_cpu_seconds"]
+
+
+@windows
+def test_hl5_each_execution_records_what_it_reads(mods, tmp_path):
+    ran, (before, after), folder, _ = recorded(mods, tmp_path, "E1")
+    assert ran.returncode == 0 and after["exit_code"] == 0, ran.stderr
+    given = {k.rpartition(" ")[2] for k in before["inputs_sha256"]}
+    assert given == {"check_paper_numbers.py", mods["record"].PDF}
+    assert before.get("approval") == "12345"
+    assert (
+        after["outputs_sha256"]["e1/table.csv"]
+        == hashlib.sha256((folder / "e1" / "table.csv").read_bytes()).hexdigest()
+    )
+
+
+@windows
+def test_a_later_commit_on_main_does_not_stop_the_approved_one(mods, tmp_path):
+    ran, entries, _, tip = recorded(mods, tmp_path, "E2", later=True)
+    assert ran.returncode == 0, ran.stdout
+    assert [e["commit"] for e in entries] == [tip, tip]
 
 
 @pytest.mark.skipif(os.name != "nt", reason="the job object is a Windows one")

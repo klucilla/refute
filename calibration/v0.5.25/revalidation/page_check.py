@@ -13,6 +13,13 @@ C-08).
    each other on the page, no token is in doubt, every token is the excerpt's, and the tokens give
    the manifest's value and precision. Anything else is ``unresolved``, with the reason.
 
+A full stop at a line end and a digit on the next line may be one decimal, and stay in doubt. One
+case is closed, by a written rule (HL-6 of ``docs/backlog/v0.5.25-round-review-findings.md``):
+after a complete exponent, when the next line is a numbered title by the three signs of
+``numbered_title``.
+The rule was written after E3 left C1-33 unresolved, with its layout known. ``rows.csv`` shows
+the signs of each use (``title_after``).
+
 No manifest expression is read. The transcription holds the preprint's text and never enters git.
 """
 
@@ -21,10 +28,13 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import re
 import sys
+from collections import Counter
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from statistics import median
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -37,7 +47,7 @@ PAGES = [1, 2, 3, 6, 7]
 OUTPUT_CAP = 4 << 20
 FIELDS = (
     "id,page,outcome,reason,places,text_line,from_top_percent,tokens_expected,tokens_on_page,"
-    "glyphs_on_page,printed_value,predicate,kind,basis"
+    "glyphs_on_page,printed_value,predicate,kind,basis,title_after"
 ).split(",")
 
 
@@ -76,15 +86,80 @@ def read_transcription(text: bytes) -> dict[int, list[dict]]:
     return out
 
 
+def typeface(glyphs: list) -> tuple[str, float] | None:
+    """The font and size of most letters; ``None`` with no letter or two that lead alike. The name
+    goes without the six letters that mark a subset of one font."""
+    seen = Counter(
+        (re.sub(r"^[A-Z]{6}\+", "", font), round(size, 1))
+        for text, _, _, _, _, size, font in glyphs
+        for c in text
+        if c.isalpha()
+    ).most_common(2)
+    if not seen or (len(seen) == 2 and seen[0][1] == seen[1][1]):
+        return None
+    return seen[0][0]
+
+
+TITLE_STEP = 1.5  # times the usual step of the page's lines
+FEWEST_STEPS = 5
+
+
+def numbered_title(page_lines: list[dict], k: int) -> dict | None:
+    """Whether the line after line ``k`` is a numbered title, with the three signs that show it:
+
+    1. it stands lower by more than 1.5 times the page's usual step (the median of the steps down
+       between consecutive lines, those over three times the size left out; at least five);
+    2. it starts with groups of one or two digits, each with its full stop, all at the base level,
+       then a blank and a capital letter;
+    3. most of its letters after the number have another font or size than most of line ``k``'s.
+
+    ``None`` when one of them fails or cannot be known."""
+    if k + 1 >= len(page_lines):
+        return None
+    a, b = page_lines[k], page_lines[k + 1]
+    steps = []
+    for p, q in zip(page_lines, page_lines[1:], strict=False):
+        drop = p["y"] - q["y"]
+        if 0 < drop <= 3 * max(p["size"], q["size"]):
+            steps.append(drop)
+    if len(steps) < FEWEST_STEPS:
+        return None
+    usual, drop = median(steps), a["y"] - b["y"]
+    if drop <= TITLE_STEP * usual:
+        return None
+    at = 0
+    while at < len(b["glyphs"]) and b["glyphs"][at][0] in (*grammar.DIGITS, "."):
+        at += 1
+    head, rest = b["glyphs"][:at], b["glyphs"][at:]
+    name = "".join(g[0] for g in head)
+    whole = all(g[1] == "base" for g in head) and all(g[2] == "tight" for g in head[1:])
+    if not whole or not re.fullmatch(r"([0-9]{1,2}\.)+", name):
+        return None
+    if not rest or rest[0][2] != "space" or not rest[0][0][:1].isupper():
+        return None
+    before, after = typeface(a["glyphs"]), typeface(rest)
+    if before is None or after is None or before == after:
+        return None
+    return {
+        "title": name,
+        "drop": round(drop, 2),
+        "usual_step": round(usual, 2),
+        "steps": len(steps),
+        "words_before": before,
+        "words_after": after,
+    }
+
+
 def chars_of(page_lines: list[dict]) -> list[grammar.Char]:
     out = []
     for k, line in enumerate(page_lines):
+        title = k > 0 and numbered_title(page_lines, k - 1) is not None
         for text, level, gap, *_ in line["glyphs"]:
             for c, own in grammar.fold(text):
                 if level == "odd":
                     c, level = grammar.UNKNOWN, "base"
-                out.append(grammar.Char(c, "sup" if own == "sup" else level, gap, k))
-                gap = "tight"
+                out.append(grammar.Char(c, "sup" if own == "sup" else level, gap, k, title))
+                gap, title = "tight", False
     return out
 
 
@@ -131,7 +206,10 @@ def numbers(row: dict, spec: dict, slots: list, others: dict) -> str:
             len(atoms) == 1 and atoms[0].decimals == int(limit) and not atoms[0].exponent
         ),
         "sig": lambda: len(atoms) == 1 and _figures(atoms[0]) == int(limit),
-        "rel": lambda: len(atoms) == 1 and atoms[0].decimals == 0,
+        # the author's own comparison: an integer, or the word of a relation (C1-08)
+        "rel": lambda: (
+            len(atoms) == 1 and atoms[0].decimals == 0 or not atoms and kind == "relation"
+        ),
         "range": lambda: kind == "range" and [Decimal(x) for x in limit.split(":")] == values,
     }.get(name, lambda: False)()
     return "" if ok else "the predicate's precision is not the token's"
@@ -198,13 +276,18 @@ def match_rows(
         out["tokens_on_page"] = " | ".join(
             t.text if isinstance(t, grammar.Atom) else t for t in tokens
         )
-        first, last = stream[start].line, max(a.line for a in stream[start:end])
+        first, last = stream[start].line, max(a.last for a in stream[start:end])
         page_lines = pages[page]
         at = page_lines[stream[got[0][0]].line]
         out["glyphs_on_page"] = " / ".join(shown(x["glyphs"]) for x in page_lines[first : last + 1])
         main = sorted({x["y"] for x in page_lines}, reverse=True)
         out["text_line"] = main.index(at["y"]) + 1
         out["from_top_percent"] = round(100 * (1 - at["y"] / top[page])) if top.get(page) else ""
+        out["title_after"] = " ".join(
+            json.dumps(numbered_title(page_lines, t.last), ensure_ascii=False)
+            for t in tokens
+            if isinstance(t, grammar.Atom) and t.before_title
+        )
         doubts = [t.doubt for t in tokens if isinstance(t, grammar.Atom) and t.doubt]
         same = all(
             t.text == s.atom.text if isinstance(t, grammar.Atom) else t == s.word
