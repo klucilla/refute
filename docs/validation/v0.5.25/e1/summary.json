@@ -1,0 +1,66 @@
+{
+ "author_check_differs": [
+  "C1-18",
+  "C1-19",
+  "C1-23",
+  "C1-26",
+  "C1-28",
+  "C1-32",
+  "C1-33",
+  "C1-38",
+  "C1-40",
+  "C1-41",
+  "C1-42",
+  "C1-43",
+  "C1-44",
+  "C1-45",
+  "C1-47",
+  "C1-50",
+  "C1-51",
+  "C1-52",
+  "C1-53",
+  "C1-54"
+ ],
+ "checks": 54,
+ "classes": {
+  "equivalent": 24,
+  "justified translation": 30
+ },
+ "complete": true,
+ "constants": {
+  "AU": "1.496e11",
+  "E_OUT": "0.44237",
+  "G": "6.674e-11",
+  "MSUN": "1.989e30",
+  "M_AB": "2.1",
+  "M_CD": "0.8",
+  "PC": "3.0857e16",
+  "PLX": "17.6675",
+  "P_IN": "17.43431",
+  "P_OUT": "504.8196",
+  "SEP": "114.009",
+  "V1AU": "29.7847",
+  "YR": "3.156e7"
+ },
+ "definitions": {
+  "check": "def check(label, paper, found, tol=0.0):\n    \"\"\"tol is a relative tolerance; 0 means exact.\"\"\"\n    if isinstance(paper, (int, float)) and isinstance(found, (int, float)):\n        ok = abs(found - paper) <= tol * abs(paper) + 1e-12\n    else:\n        ok = paper == found\n    print(\"%s  %-62s paper %-22s found %s\" % (\"ok  \" if ok else \"FAIL\", label, paper, found))\n    if not ok:\n        FAILS.append(label)",
+  "counts": "def counts(d):\n    return [d.get(k, 0) for k in (\"4\", \"5\", \"6\", \"7\")]",
+  "limit": "def limit(e, q):\n    return (2.8 * (1 + q) ** (1 / 15) * (1 + e) ** 0.4 * (1 - e) ** -1.2) ** 1.5 / math.sqrt(1 + q)",
+  "load": "def load(name):\n    with open(\"selection/out/\" + name, encoding=\"utf-8\") as f:\n        return json.load(f)",
+  "period_yr": "def period_yr(sep_arcsec, mass):\n    return math.sqrt((sep_arcsec * dist) ** 3 / mass)"
+ },
+ "error": null,
+ "manifest_changes": {
+  "C1-08": "expression, printed_value",
+  "C1-39": "predicate",
+  "C1-46": "predicate",
+  "C1-48": "predicate"
+ },
+ "manifest_sha256": "c3b4a925793d7160de15ce38707ad049acae32c442ba46138633434cf5e7a9be",
+ "rows": 54,
+ "script_blob": "be6b4e87209f729b81c9a9a545186ff70fc70268",
+ "script_sha256": "1abdd7863eb32f7dae124dcfb32e8d32d19f077599020c7b700a9dcda9494139",
+ "structure_problems": [],
+ "table_sha256": "7ce2a86fe0e6ab95ade552cd4b1de6014ad3b01168c3d50f1655f02368a970a9",
+ "unresolved": []
+}

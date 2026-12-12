@@ -11,7 +11,7 @@
  "sources": "docs/plans/v0.5.22-charter-sources.md at 2081d8fe, sections 1, 3 and 4 (read 2026-12-09); the preprint's SHA-256 checked again on 2026-12-10 (block HB); the manifest's SHA-256 and the script's blob from calibration/v0.5.23/revalidation/README.md (block HB); no download path (v0.5.24 charter, section 4); carried to v0.5.25 unchanged, except c1_manifest, the manifest of this bundle",
  "c1_manifest": {
   "path": "calibration/v0.5.25/c1_manifest.csv",
-  "sha256": "c3b4a925793d7160de15ce38707ad049acae32c442ba46138633434cf5e7a9be"
+  "sha256": "4605d04e29666a64b5d5251c6503c331f6340997a5bc781b43c42a9f41be298e"
  },
  "check_script": {
   "path": "check_paper_numbers.py",
