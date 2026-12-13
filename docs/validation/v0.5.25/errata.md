@@ -76,3 +76,14 @@ approved, published, locked or hashed records get a separate dated correction fi
 - Correction: `pack/README.md` gave version 3 of the patch as the one to approve; it is version 4. It also said that nothing which was not `PASS` becomes `PASS`, which
   holds, but version 3 still gave `PASS` in two cases where it should not: a claim with a repeated key, and code with a directory that could not be listed.
 - Impact: none on a criterion. Nothing is applied in `src/`.
+
+## 2026-12-13: a test run that used almost all of the machine's memory (block HP)
+- Source commit: none (a local run); block HP, 2026-12-13, about 18:20 to 18:28 local time (UTC-3), before
+  `d26292e2ebe452aa9a0d8dac0dd10276a23d71f3`.
+- Deviation: the agent ran the whole suite in the disposable clone with 16 test files at once, each with its own process pool. 66 Python
+  processes held 57 GB of committed memory, and 3.5 GB of virtual memory were free. The maintainer noticed it. The run was stopped: the agent
+  ended only the processes it had started, by their PIDs, and 46.9 GB were free again.
+- Impact: none on a record. The whole suite was not completed with version 4 of the pack's patch (`pack/README.md`).
+- New limit, the maintainer's, from block HQ on: at most 10 Python processes at a time in business hours (Monday to Friday, 8:00 to 18:00) and 20
+  outside them, children and pools included; a run is ended when the free virtual memory falls below 20 GB; never again several test
+  files in parallel, each with its own pool.
