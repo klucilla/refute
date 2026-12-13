@@ -208,6 +208,52 @@ def test_the_comparator_reproduces_and_the_package_agrees(m, tmp_path):
     assert rebuilt["disclosure"] and rebuilt["not_blind"] and len(rebuilt["limits"]) == 3
 
 
+MORE = {
+    "one": 253,
+    "near": 6452.5,
+    "tiny": 8.04e-5,
+    "big": 4.97e35,
+    "strict": "false",
+    "neg": -0.04,
+}
+MORE |= {"by": {"4": 209, "5": 33, "6": 1, "7": 1}, "items": [{"k": 2}, {"k": 3}]}
+EVERY_KIND = [
+    ("R1", "J('s1_summary.json', 'one')", "1", "rel:0.0", "253"),
+    ("R2", "J('s1_summary.json', 'near')", "1", "rel:0.001", "6450"),
+    ("R3", "J('s1_summary.json', 'tiny')", "1", "sig:1", "8e-05"),
+    ("R4", "J('s1_summary.json', 'big')", "1", "sig:1", "5e+35"),
+    ("R5", "J('s1_summary.json', 'strict')", "1", "exact", '"false"'),
+    ("R6", "counts(J('s1_summary.json', 'by'))", "1", "exact", "[209, 33, 1, 1]"),
+    ("R7", "[J('s1_summary.json', 'one'), 2]", "1", "exact", "[253, 2]"),
+    ("R8", "sum_key(J('s1_summary.json', 'items'), 'k') / 2", "1", "range:-0.5:2.5", "2"),
+    ("R9", "J('s1_summary.json', 'neg')", "100", "round:0", "-4"),
+    ("R10", "int(ROWS()[0]['n_bodies'])", "1", "exact", "4"),
+    ("R11", "sqrt(2 * 8) ** 2 / 3", "1", "round:2", "5.33"),
+]
+
+
+def test_every_kind_of_predicate_and_value_survives_the_records(m, tmp_path):
+    """The effective verifier compares each value again after its way through JSON. The kinds are
+    those of the real manifest, read as text: none of its rows is evaluated."""
+    files = FILES | {ONE: json.dumps(MORE).encode()}
+    case = Case(m, tmp_path, files=files, rows=EVERY_KIND).run()
+    assert [r["status"] for r in case.read("c1.json")["rows"]] == ["pass"] * len(EVERY_KIND)
+    assert case.record()["verdict"] == "REPRODUCED" and case.problems() == ([], case.record())
+    with open(BUNDLE / "c1_manifest.csv", encoding="utf-8", newline="") as f:
+        real = {row["predicate"].partition(":")[0] for row in csv.DictReader(f)}
+    assert real <= {row[3].partition(":")[0] for row in EVERY_KIND}
+
+
+def test_every_kind_of_predicate_outside_survives_the_records(m, tmp_path):
+    wrong = {"exact": "7", "rel": "999", "sig": "3", "round": "77"}
+    rows = [(*r[:4], wrong.get(r[3].partition(":")[0], r[4])) for r in EVERY_KIND]
+    rows[7] = (*EVERY_KIND[7][:3], "range:2.6:3", "2")
+    files = FILES | {ONE: json.dumps(MORE).encode()}
+    case = Case(m, tmp_path, files=files, rows=rows).run()
+    assert [r["status"] for r in case.read("c1.json")["rows"]] == ["fail"] * len(rows)
+    assert case.record()["verdict"] == "NOT_REPRODUCED" and case.problems() == ([], case.record())
+
+
 def test_a_row_outside_its_predicate(m, tmp_path):
     case = Case(m, tmp_path, rows=[*ROWS[:3], ("R4", *ROWS[3][1:4], "1.01")]).run()
     assert case.record()["verdict"] == "NOT_REPRODUCED" and case.record()["failed"] == 1
@@ -909,6 +955,44 @@ def test_a_dossier_of_other_values_is_not_the_same(m, made, tmp_path):
     assert len(found) == 1 and found[0].startswith("R2: 0.9961")
 
 
+def test_every_entry_point_runs_as_a_program_from_the_clone(made, tmp_path):
+    """As the conditions name them: ``python -I -B <file>``, with nothing given by the tests."""
+    top = made.clone(tmp_path.name)
+
+    def program(name, *args):
+        argv = [sys.executable, "-I", "-B", f"{FOLDER}/{name}", *map(str, args)]
+        return subprocess.run(argv, cwd=top, capture_output=True, text=True)
+
+    receipt = tmp_path / "receipt.json"
+    check = ["--commit", made.commit, "--frozen", made.frozen, "--main", made.main, "--e4", "no"]
+    ran = program("check_bundle.py", *check, "--out", receipt)
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    assert json.loads(receipt.read_text(encoding="utf-8"))["pass"] is True
+    run = tmp_path / "run"
+    ran = program("compare/run_c1.py", *made.ids, "--repo", made.repo, "--out", run)
+    assert (ran.returncode, ran.stdout.strip()) == (0, "compare: done"), ran.stderr
+    own = {"commit": made.commit, "lock_sha256": made.lock}
+    hashes = {f"run/results/{n}": sha((run / "results" / n).read_bytes()) for n in OUTPUTS}
+    after = after_record(outputs_sha256=hashes, **own)
+    log, kept = tmp_path / "log.jsonl", tmp_path / "after.json"
+    log.write_bytes(logged(after, **own))
+    kept.write_bytes(after)
+    records = [*made.ids, "--results", run / "results", "--log", log, "--after", kept]
+    ran = program("compare/effective.py", *records, "--out", tmp_path / "effective.json")
+    assert ran.returncode == 0, ran.stderr
+    ran = program("dossier.py", "build", *records, "--out", tmp_path / "one")
+    assert ran.returncode == 0, ran.stderr
+    ran = program(
+        "dossier.py", "reproduce", *made.ids, "--repo", made.repo, "--out", tmp_path / "two"
+    )
+    assert ran.returncode == 0, ran.stderr
+    assert refute("check-dossier", tmp_path / "two", "--against", tmp_path / "one").exit_code == 0
+    said = json.loads((tmp_path / "effective.json").read_text(encoding="utf-8"))
+    assert said["outcome"] == "REPRODUCED" and said["criterion_4_met"] is True
+    assert program("execute.py").returncode == 2 and program("gen_claim.py").returncode == 0
+    assert run_git(top, "status", "--porcelain", "--ignored") == f"M {FOLDER}/claim.yaml"
+
+
 # --------------------------------------------------------------------- the recorder after the lock
 
 windows = pytest.mark.skipif(os.name != "nt", reason="the recorder measures with a job object")
@@ -1108,6 +1192,15 @@ def test_the_evidence_list_holds_the_records_of_criteria_1_and_2(m):
     assert summary["matched"] == 54 and summary["unresolved"] == []
     with open(DOCS / "reads/answers-final.csv", encoding="utf-8", newline="") as f:
         assert len(list(csv.DictReader(f))) == 112
+
+
+def test_the_real_log_is_one_the_verifier_can_read(m):
+    """After the run, a line that this reader refuses would leave the run unresolved for good."""
+    data = (DOCS / "run-log.jsonl").read_bytes()
+    assert m.effective.state_of_run(data, None, K, D)[0] in ("not_run", "started", "unresolved")
+    entries = [m.bundle.strict_json(line) for line in data.splitlines()]
+    if not any(e.get("id") == "C1" for e in entries):  # until the run
+        assert m.effective.state_of_run(data, None, K, D)[:2] == ("not_run", "no before-entry")
 
 
 def test_the_claim_is_generated_and_attaches_every_file(m, tmp_path):

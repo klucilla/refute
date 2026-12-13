@@ -69,15 +69,21 @@ The first line that applies decides. `FRAGILE` is never given.
 | 5 | 54 of 54 completed and inside | `REPRODUCED` |
 
 A run that did not start has no verdict. A run that started and is not complete, or whose records do not agree, is `INCONCLUSIVE` with
-criterion 4 not met, whatever its packaged verdict says. A start that the records do not settle has no verdict and stops the work.
+criterion 4 not met, whatever its packaged verdict says.
+
+**A value the evidence cannot hold** (a truth value, a table, a long list) never counts as inside: a row that would pass with one is in error.
+`compare/c1.py` alone would pass it without the value, and the verdict could then not be rebuilt from the records. A row outside its predicate
+with such a value stays outside, with the value's type recorded. A start that the records do not settle has no verdict and stops the work.
 
 ## Order after the freeze
 `V` is the frozen commit that the freeze review verified, `K` the lock commit, `D` the SHA-256 of `claim.lock.json` at `K`. Every step
 after the lock runs from a clean clone of `K` in a fresh folder of `.cache/v0525/`, with the project's interpreter and `-I -B`. Two clones
 are enough, and they keep the disk within the declared bound (1 GB).
 
-1. **(b1) The lock,** after the maintainer's approval, in a clean checkout of `V`: `refute lock calibration/v0.5.25/claim.yaml`. `K` has the
-   one parent `V` and adds only the lock's two files. So `V` is the tip of `main` until `K` is pushed.
+1. **(b1) The lock,** after the maintainer's approval, which names `V`, in a checkout of `V` where `git status --porcelain --untracked-files=all`
+   prints nothing (`refute lock` does not refuse an unclean tree for this kind of claim, and such a lock is refused later):
+   `refute lock calibration/v0.5.25/claim.yaml`. `K` has the one parent `V` and adds only the lock's two files. So `V` is the tip of `main` until
+   `K` is pushed. The approval is written before `K` and `D` exist; it binds them through `V` and the check below.
 2. **The check, first part,** in a first clone: `check_bundle.py --commit K --frozen V --main MAIN --e4 no --out FILE`, with `FILE` outside
    the clone. Its receipt gives `D`.
 3. **E4,** in the same clone: `execute.py E4 --main MAIN --approval COMMENT --commit K --lock-sha256 D`.
@@ -127,7 +133,7 @@ Sources: the backlog files of [v0.5.22](../../docs/backlog/v0.5.22-freeze-review
 | v0.5.24 R3-B1 to R3-B5, the launcher's guard, recovery, drains, bounds and close | gone | there is no launcher. Limits are declared and measured, and not enforced by code (charter, section 5) |
 | v0.5.24 R3-B6, a hash with no record behind it | resolved | `after.json` goes into the dossier, and its SHA-256 is in the log: `test_dossier_*` |
 | v0.5.24 R3-B7, a redirected `.git` | resolved | `inputs.py` refuses a path that is not local and alternate objects, and recomputes every SHA-1: `test_v0525_c1.py` |
-| v0.5.24 R3-B8 and G-4, the run not bound to the lock | resolved | `K` and `D` come from the approval, and the bundle is checked against them by raw bytes before anything is evaluated: `test_bundle_*` |
+| v0.5.24 R3-B8 and G-4, the run not bound to the lock | resolved | `K` and `D` come from the receipt of `check_bundle.py`, tied to the approved `V`, and the bundle is checked against them by raw bytes before anything is evaluated: `test_bundle_*` |
 | v0.5.24 R3-N1 to R3-N3 | no action asked | they confirm earlier fixes |
 | v0.5.24 G-2, a digit on the next line | resolved | the paired controls of C-07 in `test_v0525_pages.py`; E3b |
 | v0.5.24 G-3, an input's SHA-256 missing before the start | resolved | every before-entry lists them |

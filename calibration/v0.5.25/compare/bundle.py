@@ -5,7 +5,7 @@
 read from that commit's own objects with every SHA-1 recomputed (``inputs.Objects``), and refuses
 unless:
 
-- ``claim.lock.json`` at the commit has the SHA-256 the maintainer's approval cites;
+- ``claim.lock.json`` at the commit has the SHA-256 that the check before the run gave;
 - the lock was made from a clean checkout of the commit's only parent;
 - the lock's attachments are exactly the folder's other files, each with the SHA-256 of its **raw**
   bytes. The lock hashes text after turning CRLF into LF, so a file with a CRLF can never pass here;

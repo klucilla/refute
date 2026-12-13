@@ -2,9 +2,10 @@
 
     python -I -B calibration/v0.5.25/compare/run_c1.py --commit K --lock-sha256 D --repo R --out DIR
 
-``K`` is the lock commit and ``D`` the SHA-256 of its ``claim.lock.json``, both from the
-maintainer's approval of the run; ``R`` is the cached repository of the author; ``DIR`` is a new
-folder. It runs from a clean clone of ``K``.
+``K`` is the lock commit and ``D`` the SHA-256 of its ``claim.lock.json``, both from the receipt of
+the check before the run (``check_bundle.py``). The maintainer's approval names the frozen commit
+``V``, and that check shows that ``K`` is ``V`` with the lock's two files added; ``R`` is the cached
+repository of the author; ``DIR`` is a new folder. It runs from a clean clone of ``K``.
 
 - **Before the start** the bundle is checked against the lock (``bundle.load``). If it is not the
   locked one, or ``DIR`` is there, nothing is written and the exit code is 3: a known non-start.

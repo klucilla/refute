@@ -7,7 +7,7 @@ measures, the log, the disk count, the environment) and adds what E4 and the run
 
 - **the lock.** This file runs from a clean clone of the lock commit ``K``, which must be pushed,
   and the bundle must be the locked one (``compare/bundle.py``). ``K`` and ``D`` come from the
-  approval;
+  receipt of ``check_bundle.py``, which ties them to the frozen commit that the approval names;
 - **E4** is E2's command, in that clone. It passes only if its ``inputs.json`` has the bytes of the
   locked ``expected_inputs.json``;
 - **C1** starts only after such an E4 under the same lock, and only if the eleven files it reads
