@@ -17,7 +17,7 @@ new test cases; the freeze review covers the whole frozen commit.
 | File | Change |
 |---|---|
 | `src/refute/packs/replicate/__init__.py` | new, +148. It only resolves and validates a claim; no run-time component runs |
-| `src/refute/core/lock.py` | +18 -7. In `refute lock` and `refute verify`, a file that cannot be read is a managed failure with the reason; and a claim that cannot be loaded no longer stops the comparison of the attachments and the code, so `TAMPERED` keeps its precedence |
+| `src/refute/core/lock.py` | +17 -8. In `refute lock` and `refute verify`, a file that cannot be read is a managed failure with the reason; and a claim that cannot be loaded no longer stops the comparison of the attachments and the code, so `TAMPERED` keeps its precedence |
 | `src/refute/core/claim.py` | +2 -2. A claim file that cannot be examined is a claim error, where it raised |
 | `pyproject.toml` | +1, the entry point |
 | `tests/test_replicate_pack.py` | new, +409, synthetic and offline |
