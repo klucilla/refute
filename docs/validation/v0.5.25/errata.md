@@ -70,3 +70,9 @@ approved, published, locked or hashed records get a separate dated correction fi
 - Correction: `pack/README.md` gave version 2 of the patch as the one to approve; it is version 3. It also placed every run at `3c180bec`; the first ones
   were at `7a154ff3`. Its count of "2 of 60" runs without the patch left out 15 more that passed (2 of 75). `reads/README.md` now says how the version of 15:00:04Z can be rebuilt.
 - Impact: none on a criterion. Nothing is applied in `src/`.
+
+## 2026-12-13: after the review of version 3 of the pack's patch (block HP)
+- Source commit: `9ab20d5060b65a38796b6fd346b74bf592b985fa` (`pack/README.md`).
+- Correction: `pack/README.md` gave version 3 of the patch as the one to approve; it is version 4. It also said that nothing which was not `PASS` becomes `PASS`, which
+  holds, but version 3 still gave `PASS` in two cases where it should not: a claim with a repeated key, and code with a directory that could not be listed.
+- Impact: none on a criterion. Nothing is applied in `src/`.
