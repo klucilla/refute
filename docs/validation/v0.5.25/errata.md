@@ -87,3 +87,15 @@ approved, published, locked or hashed records get a separate dated correction fi
 - New limit, the maintainer's, from block HQ on: at most 10 Python processes at a time in business hours (Monday to Friday, 8:00 to 18:00) and 20
   outside them, children and pools included; a run is ended when the free virtual memory falls below 20 GB; never again several test
   files in parallel, each with its own pool.
+
+## 2026-12-13: the `Lane-Approval` line of the pack's commit (block HQ)
+- Source commits: `d8aac0f217855ea66a47a9ca1e5002f27a4ed54a` and `0f8a3c4a86d3a4e1da935259ea6d9b17583536b0`.
+- Deviation: both messages cite the approval, `Lane-Approval: 7682420576`, in a paragraph of its own before the co-author line. `git` reads trailers from the
+  last paragraph only, so it does not list this one as a trailer. The line is in the message and names the right comment.
+- Impact: none. The lane rule is not in force, and the history is not rewritten. From the next commit on, both lines are in the last paragraph.
+
+## 2026-12-13: the project's environment was synchronized once (block HQ)
+- Source commit: none (a local action), after `0f8a3c4a86d3a4e1da935259ea6d9b17583536b0` was prepared.
+- Action: `uv sync --locked --offline`, once, in the project's folder, so that the environment knows the pack's entry point. A dry run before it showed only
+  the project itself. The list of installed packages was the same before and after, and `uv.lock` did not change.
+- Impact: none on a dependency. It is recorded because the block's rules did not name it.

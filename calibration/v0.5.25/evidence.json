@@ -1,0 +1,44 @@
+{
+ "outputs_schema": {
+  "c1.json": [
+   "claim",
+   "files_read",
+   "rows"
+  ],
+  "integrity.json": [
+   "checked",
+   "not_compared",
+   "pin_failures",
+   "total",
+   "unlisted"
+  ],
+  "provenance.json": [
+   "author_commit",
+   "bundle_sha256",
+   "commit",
+   "files_read",
+   "lock_sha256",
+   "outputs",
+   "python"
+  ],
+  "verdicts.json": [
+   "comparator_errors",
+   "verdicts"
+  ]
+ },
+ "private": {
+  ".cache/v0525/e3b-out/transcription.jsonl": "d164281ff6f05ca1de898625b52bd30537b2ddabe087605be6478c3bb2ecede5"
+ },
+ "records": {
+  "docs/validation/v0.5.25/e1b/summary.json": "6af7b918b2c2d6d5acdb51e39d1de9193ec56e0ea13bf0a5d07ab0efbd658266",
+  "docs/validation/v0.5.25/e1b/table.csv": "ff5a8ce39a058aaec26c57fa76a81940f3d0d59e07a2b74d7b91408bacddc47d",
+  "docs/validation/v0.5.25/e2b/inputs.json": "89dcd9b9cc63ba63058c84f249931ee54d1c644fa91d2a693cccbbf66c79f5b3",
+  "docs/validation/v0.5.25/e3b/events.jsonl": "5ed1f5dac723fdfc8441f4b2906ec8733b1f22f17329abf02bf26ce658b0a2a2",
+  "docs/validation/v0.5.25/e3b/rows.csv": "9e70b4c02559931905ec0a31f2e11176fb859f82da306a16fcaaa018d0bb21f7",
+  "docs/validation/v0.5.25/e3b/summary.json": "78183360d3695b81601a8b9527e55d8b6137851a68d1ca6f51e57ad24fae842f",
+  "docs/validation/v0.5.25/read-v0525-pdf-final-body.md": "eadd97ef184bdb42b5aa4d1bcd4d1e9a88e35b6b96c628dcab9c658479aa8369",
+  "docs/validation/v0.5.25/read-v0525-script-final-body.md": "9269049c43c7a40e090279402f6ec6fb78e70bf038c1a7cffd0157565ff3e77b",
+  "docs/validation/v0.5.25/reading-sheet-b.md": "17624c1511e2488bb5371f9e7394bea2f436661fe72014552febfa537d4a0af5",
+  "docs/validation/v0.5.25/reads/answers-final.csv": "2fab7e2e5cf049c90e9a83a45dded4f87188a3d0a82dd2d0f4d13d9af9e7ae41"
+ }
+}
