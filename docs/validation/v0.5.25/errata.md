@@ -30,3 +30,10 @@ approved, published, locked or hashed records get a separate dated correction fi
   the block asked for. Both paths were literal and inside `.cache/`.
 - Impact: none on a record. The folders held synthetic inputs and outputs only, made again by the same script the same day
   (`tools-hn/comparison.json`). Deletions go only through `cache_guard`.
+
+## 2026-12-13: a new reading sheet (block HO)
+- Source commit: `421398a8` (`reading-sheet.md`, last changed there).
+- Correction: `reading-sheet-b.md`, from the corrected manifest and from E1b and E3b, replaces it; the first sheet gets one line that
+  says so. The second sheet lists all 54 rows in table (b), since E1b's table names a transformation in each, and the
+  comparison of C1-08, C1-22 and C1-29 is no longer left for a later decision.
+- Impact: no answer had been given on the first sheet. No recorded outcome changes.

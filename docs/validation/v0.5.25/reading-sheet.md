@@ -1,5 +1,7 @@
 # Reading sheet of the maintainer (v0.5.25, #218)
 
+**Replaced on 2026-12-13 by [`reading-sheet-b.md`](reading-sheet-b.md): this one cites the earlier manifest. Do not answer from it.**
+
 OPEN-V0525, item 5; charter, section 4.4; conditions C-08 and C-09. Two reads, both by the maintainer: the printed page for
 all 54 rows, and the author's script where Refute does not copy it literally. The answers go in two comments of #218
 (`READ-V0525-PDF` and `READ-V0525-SCRIPT`), not in this file. Nothing here says whether a row holds: no expression has
