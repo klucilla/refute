@@ -9,7 +9,8 @@ stays as it is.
 
 ## Outcome
 **Passed:** exit code 0. 1,014 blobs of the pinned tree verified, and the author's script, `SHA256SUMS`, the preprint and the
-manifest are the pinned ones. The 11 files that the manifest's expressions need have the SHA-256 of E2 and of the approval.
+manifest are the pinned ones. The 11 recorded files (the ten that the manifest's expressions name, and `SHA256SUMS`) have the SHA-256 of E2 and
+of the approval.
 Against E2, the record also gives the SHA-256 of the pins, the manifest and the preprint as used.
 
 ## Limits carried (charter, section 2)
