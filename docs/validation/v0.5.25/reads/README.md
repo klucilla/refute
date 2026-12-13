@@ -8,8 +8,9 @@
 | [7674444411](https://github.com/klucilla/refute/issues/218#issuecomment-7674444411), the printed page | 2026-12-13T14:51:45Z | [`read-v0525-pdf-body.md`](../read-v0525-pdf-body.md), 2,463 bytes | `75337512fd01f0096214382b62246a9a5789ff4d0a10af79614033105b3ec331` | 0 | 0 | 54 |
 | [7674450880](https://github.com/klucilla/refute/issues/218#issuecomment-7674450880), the author's script | 2026-12-13T14:52:10Z | [`read-v0525-script-body.md`](../read-v0525-script-body.md), 9,694 bytes | `0625d484cadd2f731795d3690cd2cc63614bd0e90b7a286f422f6c3ef4827eb8` | 0 | 0 | 58 |
 
-Both are the maintainer's, the only ones with their titles, and unedited when read. The answer to each item is in
-[`answers.csv`](answers.csv). Against the agent's drafts, the bodies differ only in the newline at the end.
+As the agent saw through `gh` at 2026-12-13T14:52Z: both are the maintainer's (`klucilla`, owner), the only ones with their titles, and not edited.
+Against the agent's own drafts, which are not in the repository, the bodies differ only in the newline at the end. The answer to each item
+is in [`answers.csv`](answers.csv).
 
 ## What follows
 - **The rows.** The maintainer's instructions for this block say that an item with no answer leaves its row `unresolved`. So all 54 rows are

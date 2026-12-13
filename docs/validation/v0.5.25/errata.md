@@ -44,3 +44,9 @@ approved, published, locked or hashed records get a separate dated correction fi
 - Correction: in the sheet, what a "yes" means, the name of the author's default tolerance, E3b's outcome moved after the table, a question on
   C1-33 and the stricter readers; in the E2b record, which 11 files. Findings: `round-review-ho/README.md`.
 - Impact: no answer had been given on the sheet. No output of E1b, E2b or E3b changes.
+
+## 2026-12-13: the record of the two reads, after the round review (block HP)
+- Source commit: `6dfed4bcde7a7e4dc2d01ac7617f26c23227a053` (`reads/README.md`).
+- Correction: what only the agent could see (the author of the comments, their edit state, the comparison with the drafts) is now
+  attributed to the agent, with its time. Finding 6 of `round-review-hp/README.md`.
+- Impact: none. The stored bodies and the 112 items with no answer are the same.
