@@ -21,6 +21,15 @@ is in [`answers.csv`](answers.csv).
 - **The phase is still open.** Whether it goes on, with the reads answered, or to the limits report and the close, is the maintainer's
   decision. The agent does not answer for the maintainer.
 
+## Later the same day: the first comment was edited
+The stored body, `answers.csv` and the section above describe the **first version** of both comments. Comment 7674444411 (the printed page) was then
+edited by its author, at 2026-12-13T14:58:10Z and 15:00:04Z. At 15:00:11Z the agent saw it with 54 rows answered "yes" (2,663 bytes, SHA-256
+`2b67c4ef93c6063a68dbdfd6ec24c3a63c66e93858c939f44f1ef7f6ee56acf2`), and with the date and the line on C1-33 still as in the form. Comment 7674450880
+(the script) was unchanged, with no answer. So the read was under way when this block ended.
+
+The block asked for unedited comments, so the edited one is not taken as the read here, and its bytes are not stored. "Not met" for criteria 1
+and 2 is the state on the first version, not a final assessment. How the finished reads are recorded is the maintainer's decision.
+
 ## Limits carried (charter, section 2)
 - v0.5.22: 'closed with declared limits (lock not reached: freeze review NOT APPROVABLE with 5 blocking findings, LOCKPREP-V0522, item 2; gate REFUTED: criteria 1, 2, 3 and 5 not met, criteria 4 and 6 met; no verdict for C1 to C3; census exploratory: 362 of 715 matched Gaia DR4 vari_planetary_transit sources with a SPOC 2-minute light curve; findings tracked in docs/backlog/v0.5.22-freeze-review-findings.md)'
 - v0.5.23: 'closed with declared limits (lock not reached: lock-spec budget spent, 3 rounds NOT APPROVABLE, 7/7/6 blocking; gate REFUTED: criterion 1 UNVERIFIABLE (C1-33 exponent sign), criteria 2 to 5 not met; revalidation 54 of 54 unchanged; no verdict for C1; findings tracked in docs/backlog/v0.5.23-lock-spec-findings.md)'

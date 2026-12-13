@@ -50,3 +50,9 @@ approved, published, locked or hashed records get a separate dated correction fi
 - Correction: what only the agent could see (the author of the comments, their edit state, the comparison with the drafts) is now
   attributed to the agent, with its time. Finding 6 of `round-review-hp/README.md`.
 - Impact: none. The stored bodies and the 112 items with no answer are the same.
+
+## 2026-12-13: the first read comment edited after it was stored (block HP)
+- Source commit: `bc7d9103f729f2826a41513152fae88cc094c408` (`reads/README.md`).
+- Addition: comment 7674444411 was edited at 14:58:10Z and 15:00:04Z, after the first version was stored; the record now says what it shows
+  and what it does not.
+- Impact: the stored bodies do not change. Criteria 1 and 2 wait for the finished reads.
