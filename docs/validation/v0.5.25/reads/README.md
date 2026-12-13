@@ -1,0 +1,28 @@
+# The maintainer's two reads, as posted on 2026-12-13 (block HP)
+
+**Both comments were posted with no answer.** Each is the blank form that the agent had drafted: 112 empty answers, the date still
+`YYYY-MM-DD`, and nothing written about C1-33. So no read is on record yet.
+
+| Comment ([#218](https://github.com/klucilla/refute/issues/218)) | Posted (UTC) | Stored, byte for byte | SHA-256 | yes | no | no answer |
+|---|---|---|---|---|---|---|
+| [7674444411](https://github.com/klucilla/refute/issues/218#issuecomment-7674444411), the printed page | 2026-12-13T14:51:45Z | [`read-v0525-pdf-body.md`](../read-v0525-pdf-body.md), 2,463 bytes | `75337512fd01f0096214382b62246a9a5789ff4d0a10af79614033105b3ec331` | 0 | 0 | 54 |
+| [7674450880](https://github.com/klucilla/refute/issues/218#issuecomment-7674450880), the author's script | 2026-12-13T14:52:10Z | [`read-v0525-script-body.md`](../read-v0525-script-body.md), 9,694 bytes | `0625d484cadd2f731795d3690cd2cc63614bd0e90b7a286f422f6c3ef4827eb8` | 0 | 0 | 58 |
+
+Both are the maintainer's, the only ones with their titles, and unedited when read. The answer to each item is in
+[`answers.csv`](answers.csv). Against the agent's drafts, the bodies differ only in the newline at the end.
+
+## What follows
+- **The rows.** The maintainer's instructions for this block say that an item with no answer leaves its row `unresolved`. So all 54 rows are
+  `unresolved` for want of a read. No disagreement was stated, and the outputs of E1b, E2b and E3b do not change: there, none is `unresolved`.
+- **Criterion 1** (the printed numbers) is **not met**: it asks for the maintainer's read in agreement.
+- **Criterion 2** (the author's checks) is **not met** either: it asks for the read of the script on record.
+- **The lock stays stopped** (charter, sections 4.4 and 9; OPEN-V0525, item 5). Nothing else ran.
+- **The phase is still open.** Whether it goes on, with the reads answered, or to the limits report and the close, is the maintainer's
+  decision. The agent does not answer for the maintainer.
+
+## Limits carried (charter, section 2)
+- v0.5.22: 'closed with declared limits (lock not reached: freeze review NOT APPROVABLE with 5 blocking findings, LOCKPREP-V0522, item 2; gate REFUTED: criteria 1, 2, 3 and 5 not met, criteria 4 and 6 met; no verdict for C1 to C3; census exploratory: 362 of 715 matched Gaia DR4 vari_planetary_transit sources with a SPOC 2-minute light curve; findings tracked in docs/backlog/v0.5.22-freeze-review-findings.md)'
+- v0.5.23: 'closed with declared limits (lock not reached: lock-spec budget spent, 3 rounds NOT APPROVABLE, 7/7/6 blocking; gate REFUTED: criterion 1 UNVERIFIABLE (C1-33 exponent sign), criteria 2 to 5 not met; revalidation 54 of 54 unchanged; no verdict for C1; findings tracked in docs/backlog/v0.5.23-lock-spec-findings.md)'
+- v0.5.24: 'closed with declared limits (lock not reached: lock-spec budget spent, 3 rounds NOT APPROVABLE, 12/10/8 blocking; gate REFUTED: criterion 1 UNVERIFIABLE (page match across a line break, G-2), criteria 2 to 5 not met (2: lock not reached; 3 to 5: not run); revalidation 54 of 54 unchanged (check-3); no verdict for C1; findings tracked in docs/backlog/v0.5.24-lock-spec-findings.md)'
+- "the author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's".
+  This is not a blind confirmation.
