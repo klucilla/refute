@@ -545,6 +545,20 @@ def test_b3_one_launcher_at_a_time(launch, tmp_path):
     finally:
         holder.kill()  # this test's own helper, by its handle
         holder.wait()
+    # a virtual environment's python.exe starts the interpreter as a child, which keeps the file
+    # lock for some milliseconds after the kill: wait until it is free
+    import msvcrt
+
+    for _ in range(500):
+        fd = os.open(phase / "launcher.lock", os.O_RDWR)
+        try:
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+            break
+        except OSError:
+            time.sleep(0.01)
+        finally:
+            os.close(fd)
     assert _run(launch, tmp_path, "check-1", "pass", limit_s=1) == 0
 
 
