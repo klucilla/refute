@@ -559,6 +559,8 @@ def test_b3_one_launcher_at_a_time(launch, tmp_path):
             time.sleep(0.01)
         finally:
             os.close(fd)
+    else:
+        pytest.fail("the killed helper still holds the lock after 500 tries")
     assert _run(launch, tmp_path, "check-1", "pass", limit_s=1) == 0
 
 
