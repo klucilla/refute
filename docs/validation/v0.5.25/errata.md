@@ -56,3 +56,11 @@ approved, published, locked or hashed records get a separate dated correction fi
 - Addition: comment 7674444411 was edited at 14:58:10Z and 15:00:04Z, after the first version was stored; the record now says what it shows
   and what it does not.
 - Impact: the stored bodies do not change. Criteria 1 and 2 wait for the finished reads.
+
+## 2026-12-13: the final version of the two reads (block HP)
+- Source commit: `7e6687d6668aecbca82539bb21dbd56ddc1ffb67` (`reads/README.md`).
+- Correction: the maintainer filled in both comments by editing them and decided that the final versions are the reads. They are stored as
+  `read-v0525-pdf-final-body.md` and `read-v0525-script-final-body.md`, and `reads/README.md` is written again on them. The last version of that file
+  was also wrong in one point: it said that at 15:00:11Z the date was still as in the form. It was filled in (2026-12-13). Only the
+  line on C1-33 was not.
+- Impact: criteria 1 and 2 go from "not met", on the blank forms, to met. No output of E1b, E2b or E3b changes.

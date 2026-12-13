@@ -1,34 +1,44 @@
-# The maintainer's two reads, as posted on 2026-12-13 (block HP)
+# The maintainer's two reads (2026-12-13, block HP)
 
-**Both comments were posted with no answer.** Each is the blank form that the agent had drafted: 112 empty answers, the date still
-`YYYY-MM-DD`, and nothing written about C1-33. So no read is on record yet.
+OPEN-V0525, item 5; charter, section 4.4. **112 items, 112 "yes", no "no"**: the 54 rows on the printed page, and 58 items of the author's script
+(the four definitions and the 54 rows). Both were read against [the second reading sheet](../reading-sheet-b.md) (SHA-256
+`17624c1511e2488bb5371f9e7394bea2f436661fe72014552febfa537d4a0af5`) and are dated 2026-12-13. The answers are in
+[`answers-final.csv`](answers-final.csv).
 
-| Comment ([#218](https://github.com/klucilla/refute/issues/218)) | Posted (UTC) | Stored, byte for byte | SHA-256 | yes | no | no answer |
+| Comment ([#218](https://github.com/klucilla/refute/issues/218)) | `created_at` | `updated_at` | Final body, byte for byte | SHA-256 | yes | no |
 |---|---|---|---|---|---|---|
-| [7674444411](https://github.com/klucilla/refute/issues/218#issuecomment-7674444411), the printed page | 2026-12-13T14:51:45Z | [`read-v0525-pdf-body.md`](../read-v0525-pdf-body.md), 2,463 bytes | `75337512fd01f0096214382b62246a9a5789ff4d0a10af79614033105b3ec331` | 0 | 0 | 54 |
-| [7674450880](https://github.com/klucilla/refute/issues/218#issuecomment-7674450880), the author's script | 2026-12-13T14:52:10Z | [`read-v0525-script-body.md`](../read-v0525-script-body.md), 9,694 bytes | `0625d484cadd2f731795d3690cd2cc63614bd0e90b7a286f422f6c3ef4827eb8` | 0 | 0 | 58 |
+| [7674444411](https://github.com/klucilla/refute/issues/218#issuecomment-7674444411), READ-V0525-PDF | 2026-12-13T14:51:45Z | 2026-12-13T15:08:02Z | [`read-v0525-pdf-final-body.md`](../read-v0525-pdf-final-body.md), 2,837 bytes | `eadd97ef184bdb42b5aa4d1bcd4d1e9a88e35b6b96c628dcab9c658479aa8369` | 54 | 0 |
+| [7674450880](https://github.com/klucilla/refute/issues/218#issuecomment-7674450880), READ-V0525-SCRIPT | 2026-12-13T14:52:10Z | 2026-12-13T15:00:31Z | [`read-v0525-script-final-body.md`](../read-v0525-script-final-body.md), 9,910 bytes | `9269049c43c7a40e090279402f6ec6fb78e70bf038c1a7cffd0157565ff3e77b` | 58 | 0 |
 
-As the agent saw through `gh` at 2026-12-13T14:52Z: both are the maintainer's (`klucilla`, owner), the only ones with their titles, and not edited.
-Against the agent's own drafts, which are not in the repository, the bodies differ only in the newline at the end. The answer to each item
-is in [`answers.csv`](answers.csv).
+Both comments are by `klucilla` (owner) and are the only ones with their titles, as `gh` showed at 2026-12-13T15:08:27Z.
 
-## What follows
-- **The rows.** The maintainer's instructions for this block say that an item with no answer leaves its row `unresolved`. So all 54 rows are
-  `unresolved` for want of a read. No disagreement was stated, and the outputs of E1b, E2b and E3b do not change: there, none is `unresolved`.
-- **Criterion 1** (the printed numbers) is **not met**: it asks for the maintainer's read in agreement.
-- **Criterion 2** (the author's checks) is **not met** either: it asks for the read of the script on record.
-- **The lock stays stopped** (charter, sections 4.4 and 9; OPEN-V0525, item 5). Nothing else ran.
-- **The phase is still open.** Whether it goes on, with the reads answered, or to the limits report and the close, is the maintainer's
-  decision. The agent does not answer for the maintainer.
+## C1-33, in the maintainer's words
+What stands right after the exponent, and on the line below it: "a full stop ends the sentence right after the exponent; below it, after a
+blank gap, the next line is the centred section title "3.3. Is the arrangement stable?", which is not part of the number". This agrees with
+[E3b](../e3b/README.md), whose rule for this row was written after E3 with the layout known. This read does not rest on that rule.
 
-## Later the same day: the first comment was edited
-The stored body, `answers.csv` and the section above describe the **first version** of both comments. Comment 7674444411 (the printed page) was then
-edited by its author, at 2026-12-13T14:58:10Z and 15:00:04Z. At 15:00:11Z the agent saw it with 54 rows answered "yes" (2,663 bytes, SHA-256
-`2b67c4ef93c6063a68dbdfd6ec24c3a63c66e93858c939f44f1ef7f6ee56acf2`), and with the date and the line on C1-33 still as in the form. Comment 7674450880
-(the script) was unchanged, with no answer. So the read was under way when this block ended.
+## The comments were edited
+**Both were edited after they were posted.** They were posted as blank forms, and the maintainer then filled them in by editing: the first one
+at 14:58:10Z, 15:00:04Z and 15:08:02Z, the second at 15:00:31Z. GitHub keeps the history of the edits. The block's instructions had asked for
+unedited comments. The maintainer decided in the session, in writing: the edits only filled in the date and the answers, and **the final version
+of each comment is the read**.
 
-The block asked for unedited comments, so the edited one is not taken as the read here, and its bytes are not stored. "Not met" for criteria 1
-and 2 is the state on the first version, not a final assessment. How the finished reads are recorded is the maintainer's decision.
+The agent had stored the first, blank version and recorded criteria 1 and 2 as not met on it. That record is superseded, and its files stay as they
+were: [`read-v0525-pdf-body.md`](../read-v0525-pdf-body.md) (2,463 bytes, SHA-256 `75337512fd01f0096214382b62246a9a5789ff4d0a10af79614033105b3ec331`),
+[`read-v0525-script-body.md`](../read-v0525-script-body.md) (9,694 bytes, SHA-256
+`0625d484cadd2f731795d3690cd2cc63614bd0e90b7a286f422f6c3ef4827eb8`) and [`answers.csv`](answers.csv). Outside the answers, the items of
+the final versions are those of the forms.
+
+## Criteria 1 and 2 (charter, section 9)
+The agent's assessment; the gate decides.
+
+| # | Criterion | Evidence | State |
+|---|---|---|---|
+| 1 | Printed numbers: the 54 IDs matched under 4.1 with evidence, the maintainer's read agreeing, none `unresolved` | [E3b](../e3b/README.md): 54 of 54 matched, 0 `unresolved`, on the inputs that [E2b](../e2b/README.md) verified; the read of the page: 54 "yes" | **met** |
+| 2 | The author's checks: the correspondence of 4.2 complete, the maintainer's read recorded, none `unresolved` | [E1b](../e1b/README.md): 54 rows, 0 `unresolved`, no change asked of the manifest; the read of the script: 58 "yes" | **met** |
+
+They say that the printed numbers and the author's checks were read right. **They do not say whether any row holds:** no expression has been evaluated,
+and C1 has no verdict. The lock needs the rest of charter section 10, (b).
 
 ## Limits carried (charter, section 2)
 - v0.5.22: 'closed with declared limits (lock not reached: freeze review NOT APPROVABLE with 5 blocking findings, LOCKPREP-V0522, item 2; gate REFUTED: criteria 1, 2, 3 and 5 not met, criteria 4 and 6 met; no verdict for C1 to C3; census exploratory: 362 of 715 matched Gaia DR4 vari_planetary_transit sources with a SPOC 2-minute light curve; findings tracked in docs/backlog/v0.5.22-freeze-review-findings.md)'
