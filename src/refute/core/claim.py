@@ -10,6 +10,7 @@ silently change a locked claim, because the locked value is written out.
 from __future__ import annotations
 
 import datetime as dt
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Literal
@@ -145,13 +146,59 @@ class LoadedClaim:
         return matches[0] if matches else None
 
 
+class _UniqueKeyLoader(yaml.SafeLoader):
+    """The safe loader, but a key written twice in one mapping is an error. The plain loader
+    keeps the last value and drops the others, so a claim could say what neither its pack nor
+    its hash sees. Keys are compared after Unicode NFC, as the canonical form writes them."""
+
+    def compose_mapping_node(self, anchor: str | None) -> yaml.MappingNode:
+        # on the nodes as written, before YAML's merge (``<<``) adds keys that may be overridden
+        node = super().compose_mapping_node(anchor)
+        seen = set()
+        for key_node, _ in node.value:
+            if not isinstance(key_node, yaml.ScalarNode):
+                continue  # not a possible key of a claim: refused later
+            key = (key_node.tag, unicodedata.normalize("NFC", key_node.value))
+            if key in seen:
+                raise yaml.constructor.ConstructorError(
+                    "while reading a mapping",
+                    node.start_mark,
+                    f"the key {key_node.value!r} is written twice",
+                    key_node.start_mark,
+                )
+            seen.add(key)
+        return node
+
+
+# What reading a file and building its YAML values can raise on a bad file. The constructors of
+# the safe loader raise plain Python errors for some values (2026-02-30, ``!!bool x``).
+_READ_ERRORS = (
+    OSError,
+    yaml.YAMLError,
+    ValueError,
+    ArithmeticError,
+    AttributeError,
+    LookupError,
+    TypeError,
+    RecursionError,
+)
+
+
+def _invalid(exc: Exception) -> ClaimError:
+    if isinstance(exc, ValidationError):
+        return ClaimError(f"invalid claim: {format_validation_error(exc)}")
+    name = "" if type(exc) is ValueError else f"{type(exc).__name__}: "
+    return ClaimError(f"invalid claim: {name}{exc}")
+
+
 def read_claim_file(path: Path | str) -> dict[str, Any]:
     claim_path = Path(path)
-    if not claim_path.is_file():
-        raise ClaimError(f"claim file not found: {claim_path}")
     try:
-        data = yaml.safe_load(claim_path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+        if not claim_path.is_file():
+            raise ClaimError(f"claim file not found: {claim_path}")
+        text = claim_path.read_text(encoding="utf-8")
+        data = yaml.load(text, Loader=_UniqueKeyLoader)  # noqa: S506 (a SafeLoader)
+    except _READ_ERRORS as exc:
         raise ClaimError(f"cannot read claim file {claim_path}: {exc}") from exc
     if not isinstance(data, dict):
         raise ClaimError(f"claim file {claim_path} must contain a YAML mapping")
@@ -188,16 +235,15 @@ def load_claim(path: Path | str, pack: DomainPack | None = None) -> LoadedClaim:
                 "pass_criteria": pack.schema.resolve_pass_criteria(base.pass_criteria, base.kind),
             }
         )
-    except ValidationError as exc:
-        raise ClaimError(f"invalid claim: {format_validation_error(exc)}") from exc
-    except ValueError as exc:
-        raise ClaimError(f"invalid claim: {exc}") from exc
+    except _READ_ERRORS as exc:
+        raise _invalid(exc) from exc
 
     loaded = LoadedClaim(path=claim_path, raw=raw, claim=resolved, pack=pack)
     try:
+        # a pack may read an attachment here (the TESS targets), so a file that cannot be read
+        # or parsed is a claim error too, as is a claim that has no canonical form
         pack.schema.validate_claim(loaded)
-    except ValidationError as exc:
-        raise ClaimError(f"invalid claim: {format_validation_error(exc)}") from exc
-    except ValueError as exc:
-        raise ClaimError(f"invalid claim: {exc}") from exc
+        loaded.sha256()
+    except _READ_ERRORS as exc:
+        raise _invalid(exc) from exc
     return loaded

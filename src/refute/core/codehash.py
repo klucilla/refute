@@ -10,6 +10,7 @@ concatenation is the code hash.
 
 from __future__ import annotations
 
+import os
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -25,7 +26,36 @@ _EXCLUDED_FILE_NAMES = {".DS_Store", "Thumbs.db"}
 
 
 class CodeHashError(Exception):
-    """The project root cannot be found or read."""
+    """The project root cannot be found or read. ``partial`` is what could still be read of it,
+    when a file or a directory could not be."""
+
+    def __init__(self, message: str, partial: CodeScan | None = None) -> None:
+        super().__init__(message)
+        self.partial = partial
+
+
+@dataclass
+class CodeScan:
+    """The files of the code hash that could be read, and what could not. ``unknown`` holds the
+    relative POSIX paths of the files and directories that could not be examined or read."""
+
+    files: dict[str, str] = field(default_factory=dict)
+    unknown: list[str] = field(default_factory=list)
+    problems: list[str] = field(default_factory=list)
+
+    def add_problem(self, path: str, exc: OSError) -> None:
+        self.unknown.append(path)
+        self.problems.append(f"{path}: {exc}")
+
+    def changes(self, locked: list[dict]) -> list[str]:
+        """The differences from a lock's file list that the files read establish. A locked file
+        under an unknown path is not called removed."""
+
+        def known(path: str) -> bool:
+            return not any(path == u or path.startswith(f"{u}/") for u in self.unknown)
+
+        before = {item["path"]: item["sha256"] for item in locked if known(item["path"])}
+        return _differences(before, self.files)
 
 
 @dataclass(frozen=True)
@@ -68,36 +98,82 @@ def _is_excluded(relative: Path) -> bool:
     return name in _EXCLUDED_FILE_NAMES or name.endswith(_EXCLUDED_FILE_SUFFIXES)
 
 
-def code_files(root: Path) -> list[Path]:
-    """Files covered by the code hash, as absolute paths sorted by relative POSIX path."""
-    root = Path(root)
+def _list_code_files(root: Path, scan: CodeScan) -> list[Path]:
+    """The files covered by the code hash, sorted by relative POSIX path. What cannot be listed
+    or examined goes to ``scan``: ``Path.rglob`` would skip it without a word."""
     src = root / "src"
     if not src.is_dir():
         raise CodeHashError(f"no src/ directory under {root}")
-    files = [
-        path
-        for path in src.rglob("*")
-        if path.is_file() and not _is_excluded(path.relative_to(root))
-    ]
-    files.extend(root / name for name in _ROOT_FILES if (root / name).is_file())
+    files = []
+
+    def add(path: Path) -> None:
+        relative = path.relative_to(root)
+        try:
+            if not _is_excluded(relative) and path.is_file():
+                files.append(path)
+        except OSError as exc:
+            scan.add_problem(relative.as_posix(), exc)
+
+    stack = [src]
+    while stack:
+        directory = stack.pop()
+        try:
+            with os.scandir(directory) as listing:
+                entries = list(listing)
+        except OSError as exc:
+            scan.add_problem(directory.relative_to(root).as_posix(), exc)
+            continue
+        for entry in entries:
+            path = directory / entry.name
+            try:
+                is_directory = entry.is_dir(follow_symlinks=False)
+            except OSError as exc:
+                scan.add_problem(path.relative_to(root).as_posix(), exc)
+                continue
+            if not is_directory:
+                add(path)
+            elif not _is_excluded(path.relative_to(root) / "file"):
+                stack.append(path)
+    for name in _ROOT_FILES:
+        add(root / name)
     return sorted(files, key=lambda p: p.relative_to(root).as_posix())
 
 
+def _complete(scan: CodeScan) -> None:
+    if scan.problems:
+        raise CodeHashError("cannot read the code: " + "; ".join(scan.problems), scan)
+
+
+def code_files(root: Path) -> list[Path]:
+    """Files covered by the code hash, as absolute paths sorted by relative POSIX path."""
+    scan = CodeScan()
+    files = _list_code_files(Path(root), scan)
+    _complete(scan)
+    return files
+
+
 def compute_code_hash(root: Path | None = None) -> CodeHash:
+    """The code hash, or :class:`CodeHashError` when any part of the code cannot be read."""
     root = project_root() if root is None else Path(root)
-    entries = [
-        (path.relative_to(root).as_posix(), sha256_text_normalized(path))
-        for path in code_files(root)
-    ]
-    entries.sort(key=lambda item: item[0])
+    scan = CodeScan()
+    for path in _list_code_files(root, scan):
+        relative = path.relative_to(root).as_posix()
+        try:
+            scan.files[relative] = sha256_text_normalized(path)
+        except OSError as exc:
+            scan.add_problem(relative, exc)
+    _complete(scan)
+    entries = sorted(scan.files.items())
     text = "".join(f"{digest}  {rel}\n" for rel, digest in entries)
     return CodeHash(CODE_ALGORITHM, sha256_bytes(text.encode("utf-8")), tuple(entries))
 
 
 def diff_code_files(locked: list[dict], current: CodeHash) -> list[str]:
     """Human-readable list of files that differ between a lock and the current tree."""
-    before = {item["path"]: item["sha256"] for item in locked}
-    after = dict(current.files)
+    return _differences({item["path"]: item["sha256"] for item in locked}, dict(current.files))
+
+
+def _differences(before: dict[str, str], after: dict[str, str]) -> list[str]:
     changes = []
     for path in sorted(set(before) | set(after)):
         if path not in after:

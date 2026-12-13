@@ -138,6 +138,13 @@ its message names each field.
   (a permission error, for example) are `FAIL` with the reason, never an exception. For the
   attachment, `TAMPERED` from another component still takes precedence. So is **a lock file
   that cannot be examined** (its `stat` fails, for example with a permission error).
+- **A claim that cannot be loaded** (unreadable, not valid YAML, a key written twice in one
+  mapping, refused by its pack, or without a canonical form) is `FAIL` with the reason. The
+  attachments and the code are still compared, and `TAMPERED` from either takes precedence.
+- **Code that cannot be read in full** (a file or a directory listing that fails) has no code
+  hash: `refute lock` refuses it, and `verify` reports `FAIL` with each path. The files that
+  were read are still compared with the lock's list; a difference is `TAMPERED`. A file under
+  a path that could not be read is not called removed.
 
 This comparison only reads the lock file and `LOCK_HISTORY.md`; it never rewrites
 either. The two historical locks (v0.1 and v0.2) match every shared field of their
@@ -146,7 +153,7 @@ entries (`tests/test_lock_history_fields.py`).
 | Exit code | Status | Meaning |
 |---|---|---|
 | 0 | `PASS` | Every hash matches and the lock is the latest history entry, which records every shared field exactly. |
-| 1 | `FAIL` | No lock, unreadable lock, invalid claim, missing or unreadable attachment, lock not recorded as the latest history entry, or a shared field of that entry that differs or is missing. |
+| 1 | `FAIL` | No lock, unreadable lock, invalid claim, missing or unreadable attachment, unreadable code, lock not recorded as the latest history entry, or a shared field of that entry that differs or is missing. |
 | 2 | `TAMPERED` | The claim, an attachment or the code differs from the lock. The output names the component and the changed files. |
 
 `TAMPERED` takes precedence over `FAIL`. `refute replicate` and `refute calibrate`

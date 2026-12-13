@@ -76,9 +76,12 @@ def hash_attachments(loaded: LoadedClaim) -> list[dict[str, Any]]:
     records = []
     for attachment in loaded.claim.attachments:
         path = loaded.attachment_path(attachment)
-        if not path.is_file():
-            raise LockError(f"attachment not found: {attachment.path}")
-        digest = sha256_text_normalized(path)
+        try:
+            if not path.is_file():
+                raise LockError(f"attachment not found: {attachment.path}")
+            digest = sha256_text_normalized(path)
+        except OSError as exc:
+            raise LockError(f"cannot read attachment {attachment.path}: {exc}") from exc
         if attachment.sha256 is not None and attachment.sha256.lower() != digest:
             raise LockError(
                 f"attachment {attachment.path} has sha256 {digest}, "
@@ -405,6 +408,8 @@ def create_lock(
         code = compute_code_hash(code_root)
     except CodeHashError as exc:
         raise LockError(str(exc)) from exc
+    except OSError as exc:
+        raise LockError(f"cannot read the code: {exc}") from exc
 
     lock: dict[str, Any] = {
         "lock_version": LOCK_VERSION,
@@ -519,16 +524,17 @@ def verify_claim(claim_path: Path | str, *, code_root: Path | None = None) -> Ve
         return result
     result.lock = lock
 
+    loaded: LoadedClaim | None = None
     try:
         loaded = load_claim(claim_file)
     except ClaimError as exc:
-        result.status = VerifyStatus.FAIL
-        result.messages.append(str(exc))
-        return result
+        # the attachments and the code are still compared with the lock, so that a claim that
+        # cannot be loaded never hides a change: TAMPERED keeps its precedence
+        failures.append(str(exc))
 
-    current_claim = loaded.sha256()
+    current_claim = None if loaded is None else loaded.sha256()
     result.current_claim_sha256 = current_claim
-    if current_claim != lock["claim_sha256"]:
+    if loaded is not None and current_claim != lock["claim_sha256"]:
         # Historical locks only: remove the exact fields added since the lock
         # (refute.core.lock_compat); every safeguard must hold, or the claim is TAMPERED.
         projection = project(loaded.canonical(), loaded.raw, lock)
@@ -578,6 +584,19 @@ def verify_claim(claim_path: Path | str, *, code_root: Path | None = None) -> Ve
         code = compute_code_hash(code_root)
     except CodeHashError as exc:
         failures.append(str(exc))
+        code = None
+        # what the readable files show is still compared with the lock's list, when it has one
+        locked_files = lock["code"].get("files")
+        if exc.partial is not None and locked_files:
+            result.changed_files = exc.partial.changes(locked_files)
+        if result.changed_files:
+            result.tampered.append("code")
+            result.messages.append(
+                "code differs from the lock, and its hash cannot be computed: "
+                + "; ".join(result.changed_files)
+            )
+    except OSError as exc:
+        failures.append(f"cannot read the code: {exc}")
         code = None
     if code is not None:
         result.current_code_sha256 = code.sha256
