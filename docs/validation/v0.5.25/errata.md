@@ -22,3 +22,11 @@ approved, published, locked or hashed records get a separate dated correction fi
   row: `tools-hm/README.md`.
 - Impact: the records of E1, E2 and E3 stay as they ran, on the earlier manifest. `reading-sheet.md` cites the earlier
   manifest and is out of date until a second attempt gives a new one. No recorded outcome changes.
+
+## 2026-12-13: a deletion outside the procedure (block HN)
+- Source commit: none (`.cache/` is not in git); block HN, 2026-12-12, between `38aadf2d1cdbf491253cfaae27d3b03b1aad69ef` and
+  `5330dfc1cd0b4cdd7ffce1fc86ac2d2b41967521`.
+- Deviation: the agent deleted `.cache/hn/cmp/old` and `.cache/hn/cmp/new` with a direct `rm -r`, not through `cache_guard`, which
+  the block asked for. Both paths were literal and inside `.cache/`.
+- Impact: none on a record. The folders held synthetic inputs and outputs only, made again by the same script the same day
+  (`tools-hn/comparison.json`). Deletions go only through `cache_guard`.

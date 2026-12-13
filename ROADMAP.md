@@ -123,11 +123,15 @@ OPEN-V0525, stored byte for byte in
   notice and the e-mail by the maintainer.
 - **Caps** (item 10), recorded, not enforced by code: 4 agent blocks; E1 to E4 and 1 run; 0.5 CPU-h,
   0.1 GB of downloads (0 planned), 2 GB of peak disk (raised there from the charter's 1 GB); per
-  execution, 10 minutes, a 100 MB folder and 4 MiB per output.
+  execution, 10 minutes, a 100 MB folder and 4 MiB per output. Raised by RERUN-V0525, item (c), before
+  the work: 8 agent blocks, and the executions E1b, E2b and E3b (the second attempt, its item (a)).
 - **Stops** (charter, section 10; item 11): the `replicate` pack in `src/` and `pyproject.toml`; the
   lock (b1); the run (b2); any rerun; any dependency change; the notice, the e-mail, the report, the
   gate record and any other public text.
-- **Time box:** seven calendar days, to 2026-12-19T04:59:43Z; it shortens no reply period.
+- **Time box:** seven calendar days, to 2026-12-19T04:59:43Z; extended on 2026-12-13, before expiry,
+  to 2026-12-26T04:59:43Z, for the reason in item (e) of RERUN-V0525
+  ([#218, comment 7673938630](https://github.com/klucilla/refute/issues/218#issuecomment-7673938630), stored byte for byte in
+  [rerun-v0525-body.md](docs/validation/v0.5.25/rerun-v0525-body.md)); it shortens no reply period.
 - **Run log:** [docs/validation/v0.5.25/run-log.jsonl](docs/validation/v0.5.25/run-log.jsonl); errata:
   [docs/validation/v0.5.25/errata.md](docs/validation/v0.5.25/errata.md).
 
