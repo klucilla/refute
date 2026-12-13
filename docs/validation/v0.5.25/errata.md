@@ -37,3 +37,10 @@ approved, published, locked or hashed records get a separate dated correction fi
   says so. The second sheet lists all 54 rows in table (b), since E1b's table names a transformation in each, and the
   comparison of C1-08, C1-22 and C1-29 is no longer left for a later decision.
 - Impact: no answer had been given on the first sheet. No recorded outcome changes.
+
+## 2026-12-13: the second reading sheet and the E2b record, after the round review (block HO)
+- Source commits: `cb0d53eaa835ec99ea4ed2b837ed9298852790a4` (`reading-sheet-b.md`) and `033b1a58d8ff60da5b4bca41797cfc5caae80aac`
+  (`e2b/README.md`); corrected in `da4f6beb1ffc9d7100369627a9dbbee07de69df2`.
+- Correction: in the sheet, what a "yes" means, the name of the author's default tolerance, E3b's outcome moved after the table, a question on
+  C1-33 and the stricter readers; in the E2b record, which 11 files. Findings: `round-review-ho/README.md`.
+- Impact: no answer had been given on the sheet. No output of E1b, E2b or E3b changes.
