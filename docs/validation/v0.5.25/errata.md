@@ -64,3 +64,9 @@ approved, published, locked or hashed records get a separate dated correction fi
   was also wrong in one point: it said that at 15:00:11Z the date was still as in the form. It was filled in (2026-12-13). Only the
   line on C1-33 was not.
 - Impact: criteria 1 and 2 go from "not met", on the blank forms, to met. No output of E1b, E2b or E3b changes.
+
+## 2026-12-13: after the second round review (block HP)
+- Source commit: `b4c963094df9def8899cd79bcbcea6a0813a49a6` (`pack/README.md`, `reads/README.md`).
+- Correction: `pack/README.md` gave version 2 of the patch as the one to approve; it is version 3. It also placed every run at `3c180bec`; the first ones
+  were at `7a154ff3`. Its count of "2 of 60" runs without the patch left out 15 more that passed (2 of 75). `reads/README.md` now says how the version of 15:00:04Z can be rebuilt.
+- Impact: none on a criterion. Nothing is applied in `src/`.

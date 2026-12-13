@@ -1,0 +1,659 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index 40cdd9d5..984262d7 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -43,6 +43,7 @@ refute = "refute:main"
+ [project.entry-points."refute.packs"]
+ tess = "refute.packs.tess:PACK"
+ ml = "refute.packs.ml:PACK"
++replicate = "refute.packs.replicate:PACK"
+ 
+ [dependency-groups]
+ # py-ecc verifies the drand signature in the v0.2 target selection (calibration/v0.2/);
+diff --git a/src/refute/core/claim.py b/src/refute/core/claim.py
+index c26cb1bc..dbb10b83 100644
+--- a/src/refute/core/claim.py
++++ b/src/refute/core/claim.py
+@@ -147,9 +147,9 @@ class LoadedClaim:
+ 
+ def read_claim_file(path: Path | str) -> dict[str, Any]:
+     claim_path = Path(path)
+-    if not claim_path.is_file():
+-        raise ClaimError(f"claim file not found: {claim_path}")
+     try:
++        if not claim_path.is_file():
++            raise ClaimError(f"claim file not found: {claim_path}")
+         data = yaml.safe_load(claim_path.read_text(encoding="utf-8"))
+     except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+         raise ClaimError(f"cannot read claim file {claim_path}: {exc}") from exc
+diff --git a/src/refute/core/lock.py b/src/refute/core/lock.py
+index 3d234e52..c7aaf380 100644
+--- a/src/refute/core/lock.py
++++ b/src/refute/core/lock.py
+@@ -76,9 +76,12 @@ def hash_attachments(loaded: LoadedClaim) -> list[dict[str, Any]]:
+     records = []
+     for attachment in loaded.claim.attachments:
+         path = loaded.attachment_path(attachment)
+-        if not path.is_file():
+-            raise LockError(f"attachment not found: {attachment.path}")
+-        digest = sha256_text_normalized(path)
++        try:
++            if not path.is_file():
++                raise LockError(f"attachment not found: {attachment.path}")
++            digest = sha256_text_normalized(path)
++        except OSError as exc:
++            raise LockError(f"cannot read attachment {attachment.path}: {exc}") from exc
+         if attachment.sha256 is not None and attachment.sha256.lower() != digest:
+             raise LockError(
+                 f"attachment {attachment.path} has sha256 {digest}, "
+@@ -405,6 +408,8 @@ def create_lock(
+         code = compute_code_hash(code_root)
+     except CodeHashError as exc:
+         raise LockError(str(exc)) from exc
++    except OSError as exc:
++        raise LockError(f"cannot read the code: {exc}") from exc
+ 
+     lock: dict[str, Any] = {
+         "lock_version": LOCK_VERSION,
+@@ -519,16 +524,17 @@ def verify_claim(claim_path: Path | str, *, code_root: Path | None = None) -> Ve
+         return result
+     result.lock = lock
+ 
++    loaded: LoadedClaim | None = None
+     try:
+         loaded = load_claim(claim_file)
+     except ClaimError as exc:
+-        result.status = VerifyStatus.FAIL
+-        result.messages.append(str(exc))
+-        return result
++        # the attachments and the code are still compared with the lock, so that a claim that
++        # cannot be loaded never hides a change: TAMPERED keeps its precedence
++        failures.append(str(exc))
+ 
+-    current_claim = loaded.sha256()
++    current_claim = None if loaded is None else loaded.sha256()
+     result.current_claim_sha256 = current_claim
+-    if current_claim != lock["claim_sha256"]:
++    if loaded is not None and current_claim != lock["claim_sha256"]:
+         # Historical locks only: remove the exact fields added since the lock
+         # (refute.core.lock_compat); every safeguard must hold, or the claim is TAMPERED.
+         projection = project(loaded.canonical(), loaded.raw, lock)
+@@ -579,6 +585,9 @@ def verify_claim(claim_path: Path | str, *, code_root: Path | None = None) -> Ve
+     except CodeHashError as exc:
+         failures.append(str(exc))
+         code = None
++    except OSError as exc:
++        failures.append(f"cannot read the code: {exc}")
++        code = None
+     if code is not None:
+         result.current_code_sha256 = code.sha256
+         if code.sha256 != lock["code"]["sha256"]:
+diff --git a/src/refute/packs/replicate/__init__.py b/src/refute/packs/replicate/__init__.py
+new file mode 100644
+index 00000000..43911780
+--- /dev/null
++++ b/src/refute/packs/replicate/__init__.py
+@@ -0,0 +1,148 @@
++"""Replicate pack: a paper claim whose run is a locked, attached script (v0.5.25).
++
++The pack only resolves and validates the claim, so that ``refute lock`` and ``refute verify``
++can hash it with its attachments. It has no in-process run: the inputs check, the comparison and
++the verdicts are the frozen scripts listed as the claim's attachments, executed outside this
++package (v0.5.25: locally and offline, without a launcher). Every run-time component therefore
++refuses to run. The attached files are examined by the lock and verify scans, not here, so that a
++missing or unreadable file never hides a change (``TAMPERED`` keeps its precedence).
++"""
++
++from __future__ import annotations
++
++import re
++import unicodedata
++from typing import Any
++
++from refute.core.claim import ClaimError, LoadedClaim
++from refute.core.pack import DomainPack, duplicate_target_keys
++
++NAME = "replicate"
++VERSION = "1"
++KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")  # used with fullmatch: no trailing newline
++TARGET_FIELDS = {"key", "statement", "source", "units", "verdicts"}
++PAPER_VERDICTS = ["REPRODUCED", "FRAGILE", "NOT_REPRODUCED", "NOT_REPRODUCIBLE", "INCONCLUSIVE"]
++
++TEST_PLAN_FIELDS = ("runner", "inputs", "comparator", "pins", "author_commit")
++RUNNERS = {"local"}
++# the test-plan fields that must name one of the claim's attachments
++ATTACHED = ("inputs", "comparator", "pins")
++SHA40 = re.compile(r"[0-9a-f]{40}")  # used with fullmatch
++
++
++def _text(value: Any) -> bool:
++    return isinstance(value, str) and bool(value.strip())
++
++
++class _Schema:
++    def resolve_test_plan(self, raw: dict[str, Any]) -> dict[str, Any]:
++        if not isinstance(raw, dict):
++            raise ClaimError("test_plan: a mapping is required")
++        extra = set(raw) - set(TEST_PLAN_FIELDS)
++        if extra:
++            raise ClaimError(f"test_plan: unknown fields {sorted(extra)}")
++        # every field is required: the claim names all five, and none has a default
++        missing = [field for field in TEST_PLAN_FIELDS if field not in raw]
++        if missing:
++            raise ClaimError(f"test_plan.{missing[0]}: required (missing {missing})")
++        runner = raw["runner"]
++        if not isinstance(runner, str) or runner not in RUNNERS:
++            raise ClaimError(f"test_plan.runner: one of {sorted(RUNNERS)}")
++        for field in TEST_PLAN_FIELDS:
++            if not _text(raw[field]):
++                raise ClaimError(f"test_plan.{field}: a non-empty string is required")
++        if not SHA40.fullmatch(raw["author_commit"]):
++            raise ClaimError("test_plan.author_commit: a full 40-hex commit is required")
++        return dict(raw)
++
++    def resolve_targets(self, raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
++        if not isinstance(raw, list) or not raw:
++            raise ClaimError("targets: at least one claim is required")
++        out = []
++        for i, target in enumerate(raw):
++            if not isinstance(target, dict):
++                raise ClaimError(f"targets.{i}: not a mapping")
++            extra = set(target) - TARGET_FIELDS
++            if extra:
++                raise ClaimError(f"targets.{i}: unknown fields {sorted(extra)}")
++            key = target.get("key")
++            if not isinstance(key, str) or not KEY.fullmatch(key):
++                raise ClaimError(f"targets.{i}.key: required, letters, digits, '.', '_' or '-'")
++            if not _text(target.get("statement")):
++                raise ClaimError(f"targets.{i}.statement: required")
++            if "source" in target and not _text(target["source"]):
++                raise ClaimError(f"targets.{i}.source: a non-empty string")
++            if "units" in target:
++                units = target["units"]
++                if isinstance(units, bool) or not isinstance(units, int) or units <= 0:
++                    raise ClaimError(f"targets.{i}.units: a positive integer")
++            verdicts = target.get("verdicts", PAPER_VERDICTS)
++            if (
++                not isinstance(verdicts, list)
++                or not verdicts
++                or not all(isinstance(v, str) for v in verdicts)
++                or not set(verdicts) <= set(PAPER_VERDICTS)
++            ):
++                raise ClaimError(f"targets.{i}.verdicts: a list drawn from {PAPER_VERDICTS}")
++            out.append({**target, "verdicts": list(verdicts)})
++        dupes = duplicate_target_keys(t["key"] for t in out)
++        if dupes:
++            raise ClaimError(f"targets: duplicate keys {dupes}")
++        return out
++
++    def resolve_pass_criteria(self, raw: dict[str, Any] | None, kind: str) -> dict[str, Any] | None:
++        # the verdict rules are the frozen comparator's, never the claim's
++        if raw:
++            raise ClaimError("pass_criteria: not allowed; the attached comparator decides")
++        return None
++
++    def validate_claim(self, loaded: LoadedClaim) -> None:
++        claim = loaded.claim
++        if claim.kind != "replicate":
++            raise ClaimError("the replicate pack accepts only kind: replicate")
++        paths = {a.path for a in claim.attachments}
++        for a in claim.attachments:
++            if not a.role:
++                raise ClaimError(f"attachment {a.path}: a role is required")
++            if a.path != unicodedata.normalize("NFC", a.path):
++                # the claim hash is taken after NFC, so another spelling of the same name would
++                # keep the hash and name a file that the lock never saw
++                raise ClaimError(f"attachment {a.path!r}: the path is not in Unicode NFC")
++        for field in ATTACHED:
++            if claim.test_plan[field] not in paths:
++                raise ClaimError(f"test_plan.{field} must be one of the attachments")
++
++    def targets_for_run(self, loaded: LoadedClaim) -> list[dict[str, Any]]:
++        return list(loaded.claim.targets)
++
++    def target_key(self, target: dict[str, Any]) -> str:
++        return str(target["key"])
++
++
++class _NoRun:
++    """Every run-time component of the pack: the run happens in the locked script."""
++
++    def _refuse(self, *args: Any, **kwargs: Any) -> Any:
++        raise RuntimeError(
++            "the replicate pack has no in-process run; the locked script attached to the "
++            "claim runs it"
++        )
++
++    fetch = load = run = export = analyze = error_result = report = _refuse
++    evaluate = summary_markdown = _refuse
++
++
++_NO_RUN = _NoRun()
++PACK = DomainPack(
++    name=NAME,
++    version=VERSION,
++    description="Paper claims whose run is a locked, attached script (lock and verify only)",
++    schema=_Schema(),
++    adapter=_NO_RUN,
++    search=_NO_RUN,
++    gauntlet=_NO_RUN,
++    holdout=_NO_RUN,
++    exporter=_NO_RUN,
++    analyzer=_NO_RUN,
++    calibrator=_NO_RUN,
++)
+diff --git a/tests/test_replicate_pack.py b/tests/test_replicate_pack.py
+new file mode 100644
+index 00000000..2417f7e2
+--- /dev/null
++++ b/tests/test_replicate_pack.py
+@@ -0,0 +1,409 @@
++"""The replicate pack (v0.5.25): it resolves and validates a claim; it never runs anything."""
++
++from __future__ import annotations
++
++import tomllib
++from pathlib import Path
++
++import pytest
++import yaml
++
++from refute.core.claim import ClaimError, load_claim
++from refute.core.pack import DomainPack
++from refute.packs.replicate import PACK, TEST_PLAN_FIELDS
++
++ROOT = Path(__file__).resolve().parents[1]
++COMMIT = "5c1808b2979a8e8eb5b6e98c7fa8295d675609e2"
++FILES = {
++    "compare/run_c1.py": "comparator",
++    "pins.json": "pins",
++    "inputs.py": "inputs-check",
++    "README.md": "readme",
++}
++
++
++def _plan(**over) -> dict:
++    plan = {
++        "runner": "local",
++        "inputs": "inputs.py",
++        "comparator": "compare/run_c1.py",
++        "pins": "pins.json",
++        "author_commit": COMMIT,
++    }
++    plan.update(over)
++    return plan
++
++
++def _claim(tmp_path: Path, **over) -> Path:
++    """A valid claim with the complete test plan; ``over`` replaces top-level fields."""
++    (tmp_path / "compare").mkdir(exist_ok=True)
++    for name in FILES:
++        (tmp_path / name).write_text("x\n", encoding="utf-8")
++    raw = {
++        "id": "v0.5.25-test",
++        "kind": "replicate",
++        "pack": "replicate",
++        "title": "t",
++        "hypothesis": "h",
++        "created": "2026-12-13",
++        "authors": ["refute"],
++        "attachments": [{"path": p, "role": r} for p, r in FILES.items()],
++        "test_plan": _plan(),
++        "targets": [{"key": "C1", "statement": "s", "units": 54}],
++    }
++    raw.update(over)
++    path = tmp_path / "claim.yaml"
++    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
++    return path
++
++
++def _without(field: str) -> dict:
++    plan = _plan()
++    del plan[field]
++    return plan
++
++
++def test_pack_is_registered_in_pyproject():
++    data = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))
++    eps = data["project"]["entry-points"]["refute.packs"]
++    assert eps["replicate"] == "refute.packs.replicate:PACK"
++    assert isinstance(PACK, DomainPack) and PACK.name == "replicate"
++
++
++def test_valid_claim_loads(tmp_path):
++    loaded = load_claim(_claim(tmp_path), pack=PACK)
++    assert loaded.claim.test_plan == _plan()
++    assert loaded.claim.targets[0]["verdicts"] == [
++        "REPRODUCED",
++        "FRAGILE",
++        "NOT_REPRODUCED",
++        "NOT_REPRODUCIBLE",
++        "INCONCLUSIVE",
++    ]
++    assert PACK.schema.target_key(loaded.claim.targets[0]) == "C1"
++
++
++@pytest.mark.parametrize("field", sorted(TEST_PLAN_FIELDS))
++def test_every_test_plan_field_is_required(tmp_path, field):
++    """Codex B1 (block IE): a plan without the inputs check, the comparator, the pins,
++    the author commit or the runner is refused, never completed by a default."""
++    with pytest.raises(ClaimError, match=f"test_plan.{field}"):
++        load_claim(_claim(tmp_path, test_plan=_without(field)), pack=PACK)
++
++
++@pytest.mark.parametrize(
++    "over",
++    [
++        pytest.param({"author_commit": COMMIT + "\n"}, id="commit_newline"),
++        pytest.param({"author_commit": "5c1808b"}, id="commit_short"),
++        pytest.param({"author_commit": COMMIT.upper()}, id="commit_upper"),
++    ],
++)
++def test_the_author_commit_is_exactly_40_hex(tmp_path, over):
++    """Codex B2 (block IE): a commit with a trailing newline is not a commit."""
++    with pytest.raises(ClaimError, match="author_commit"):
++        load_claim(_claim(tmp_path, test_plan=_plan(**over)), pack=PACK)
++
++
++def test_a_target_key_with_a_trailing_newline_is_refused(tmp_path):
++    """Codex B2 (block IE)."""
++    with pytest.raises(ClaimError, match="key"):
++        load_claim(_claim(tmp_path, targets=[{"key": "C1\n", "statement": "s"}]), pack=PACK)
++
++
++@pytest.mark.parametrize(
++    "field",
++    ["launcher", "lock_spec", "fetch", "workflow", "rows"],
++    ids=["v0524_launcher", "v0524_lock_spec", "v0523_fetch", "v0522_workflow", "rows"],
++)
++def test_a_field_outside_the_plan_is_refused_as_unknown(tmp_path, field):
++    """Codex N1 (block IE): each case starts from a valid plan, its value an existing
++    attachment, so only the unknown field can refuse it."""
++    with pytest.raises(ClaimError, match="unknown fields"):
++        load_claim(_claim(tmp_path, test_plan=_plan(**{field: "pins.json"})), pack=PACK)
++
++
++@pytest.mark.parametrize(
++    "over",
++    [
++        {"kind": "discover"},
++        {"test_plan": {}},
++        {"test_plan": _plan(comparator="absent.py")},
++        {"test_plan": _plan(runner="github")},
++        {"test_plan": _plan(runner=[])},
++        {"test_plan": _plan(inputs="absent.py")},
++        {"test_plan": _plan(pins="absent.json")},
++        {"test_plan": _plan(comparator=["compare/run_c1.py"])},
++        {"test_plan": _plan(pins=3)},
++        {"test_plan": _plan(inputs="  ")},
++        {"targets": []},
++        {"targets": [{"key": "C1", "statement": "s", "row": [83.1, -71.2]}]},
++        {"targets": [{"key": "C 1", "statement": "s"}]},
++        {"targets": [{"key": "C1", "statement": "s", "verdicts": ["TRUE"]}]},
++        {"targets": [{"key": "C1", "statement": "s"}, {"key": "c1", "statement": "t"}]},
++        # the verdict rules are the comparator's, never the claim's
++        {"pass_criteria": {"threshold": 0.5}},
++        # every target field is typed
++        {"targets": [{"key": "C1", "statement": ["s"]}]},
++        {"targets": [{"key": "C1", "statement": "s", "source": 7}]},
++        {"targets": [{"key": "C1", "statement": "s", "units": "54"}]},
++        {"targets": [{"key": "C1", "statement": "s", "units": 0}]},
++        {"targets": [{"key": "C1", "statement": "s", "verdicts": "REPRODUCED"}]},
++        {"targets": [{"key": "C1", "statement": "s", "verdicts": []}]},
++        {"targets": [{"key": "C1", "statement": "s", "verdicts": [1]}]},
++    ],
++)
++def test_invalid_claims_are_refused(tmp_path, over):
++    with pytest.raises(ClaimError):
++        load_claim(_claim(tmp_path, **over), pack=PACK)
++
++
++def test_an_attachment_without_a_role_is_refused(tmp_path):
++    """Codex N1 (block HP): the claim is valid but for one role, so only that can refuse it."""
++    attachments = [{"path": p, "role": r} for p, r in FILES.items()]
++    del attachments[1]["role"]
++    with pytest.raises(ClaimError, match=f"{attachments[1]['path']}: a role is required"):
++        load_claim(_claim(tmp_path, attachments=attachments), pack=PACK)
++
++
++def test_the_v0524_claim_is_refused_by_name():
++    """v0.5.25 has no launcher and no lock-spec (its charter, section 5): the v0.5.24 claim, never
++    locked, is refused for exactly these two fields."""
++    with pytest.raises(ClaimError, match=r"unknown fields \['launcher', 'lock_spec'\]"):
++        load_claim(ROOT / "calibration" / "v0.5.24" / "claim.yaml", pack=PACK)
++
++
++METHODS = {
++    "adapter": ("fetch", "load"),
++    "search": ("run",),
++    "gauntlet": ("run",),
++    "holdout": ("run",),
++    "exporter": ("export",),
++    "analyzer": ("analyze", "run", "error_result", "report"),
++    "calibrator": ("evaluate", "summary_markdown", "run"),
++}
++
++
++@pytest.mark.parametrize(("component", "method"), [(c, m) for c, ms in METHODS.items() for m in ms])
++def test_no_run_component_runs(component, method):
++    """Codex N2 (block IE): each component's own method refuses, not only a shared alias."""
++    with pytest.raises(RuntimeError, match="no in-process run"):
++        getattr(getattr(PACK, component), method)()
++
++
++def _locks_and_verifies(path: Path) -> None:
++    from refute.core.lock import VerifyStatus, create_lock, verify_claim
++
++    record = create_lock(path, code_root=ROOT)
++    assert len(record["claim_sha256"]) == 64
++    result = verify_claim(path, code_root=ROOT)
++    assert result.status == VerifyStatus.PASS, result.messages
++
++
++def _self_attached(tmp_path: Path) -> Path:
++    path = _claim(tmp_path)
++    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
++    raw["attachments"].append({"path": "claim.yaml", "role": "claim"})
++    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
++    return path
++
++
++def test_a_replicate_claim_locks_and_verifies_through_the_registered_pack(tmp_path):
++    """No pack is passed: the core finds the replicate pack through its entry point. The claim
++    has the complete plan and lists itself as an attachment."""
++    from refute.core.pack import available_packs
++
++    assert available_packs()["replicate"] == "refute.packs.replicate:PACK"
++    _locks_and_verifies(_self_attached(tmp_path))
++
++
++def _codes() -> tuple:
++    from refute.core.lock import LockError, VerifyStatus, create_lock, verify_claim
++
++    return LockError, VerifyStatus, create_lock, verify_claim
++
++
++def _stat_fails(monkeypatch, name: str) -> None:
++    original = Path.stat
++
++    def fake(self, *args, **kwargs):
++        if self.name == name:
++            raise PermissionError(13, "Permission denied", str(self))
++        return original(self, *args, **kwargs)
++
++    monkeypatch.setattr(Path, "stat", fake)
++
++
++def _fault(monkeypatch, kind: str, name: str) -> None:
++    """The file ``name`` cannot be examined (``stat``), or can be but not read (``open``)."""
++    if kind == "stat":
++        _stat_fails(monkeypatch, name)
++        return
++    for method in ("read_bytes", "read_text"):
++        original = getattr(Path, method)
++
++        def fake(self, *args, _original=original, **kwargs):
++            if self.name == name:
++                raise PermissionError(13, "Permission denied", str(self))
++            return _original(self, *args, **kwargs)
++
++        monkeypatch.setattr(Path, method, fake)
++
++
++def test_an_attachment_that_cannot_be_examined_is_fail_with_the_reason(tmp_path, monkeypatch):
++    """Codex B3 (block IE): a permission error on an attachment does not escape from loading;
++    `refute verify` reports FAIL and names the file."""
++    _, status, create_lock, verify_claim = _codes()
++    path = _self_attached(tmp_path)
++    create_lock(path, code_root=ROOT)
++    _stat_fails(monkeypatch, "pins.json")
++    result = verify_claim(path, code_root=ROOT)
++    assert result.status is status.FAIL and result.tampered == []
++    assert any(m.startswith("cannot read attachment pins.json: ") for m in result.failures)
++
++
++def test_a_claim_that_attaches_itself_and_cannot_be_examined_is_fail(tmp_path, monkeypatch):
++    """Codex B3 (block HP): the claim is its own attachment; a permission error on it is FAIL."""
++    _, status, create_lock, verify_claim = _codes()
++    path = _self_attached(tmp_path)
++    create_lock(path, code_root=ROOT)
++    _stat_fails(monkeypatch, "claim.yaml")
++    result = verify_claim(path, code_root=ROOT)
++    assert result.status is status.FAIL and result.tampered == []
++    assert any(m.startswith("cannot read claim file ") for m in result.messages)
++
++
++@pytest.mark.parametrize("fault", ["stat", "open"])
++def test_an_unreadable_attachment_is_never_locked(tmp_path, monkeypatch, fault):
++    """Codex B2 (block HP): the lock is refused with the reason, and nothing is written."""
++    lock_error, _, create_lock, _ = _codes()
++    path = _claim(tmp_path)
++    _fault(monkeypatch, fault, "pins.json")
++    with pytest.raises(lock_error, match="cannot read attachment pins.json: "):
++        create_lock(path, code_root=ROOT)
++    assert not (tmp_path / "claim.lock.json").exists()
++    assert not (tmp_path / "LOCK_HISTORY.md").exists()
++
++
++def test_another_spelling_of_an_attachment_never_passes(tmp_path):
++    """Codex B1 (block HP): the claim hash is taken after Unicode NFC, so the two spellings of
++    "café" hash alike. A claim that names the decomposed one, a file that is not there, is
++    refused, not verified against the file that was locked."""
++    _, status, create_lock, verify_claim = _codes()
++    path = _claim(tmp_path)
++    composed, decomposed = "caf\u00e9.json", "cafe\u0301.json"
++    (tmp_path / composed).write_text("x\n", encoding="utf-8")
++
++    def rename(old: str, new: str) -> None:
++        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
++        raw["test_plan"]["pins"] = new
++        for attachment in raw["attachments"]:
++            if attachment["path"] == old:
++                attachment["path"] = new
++        path.write_text(yaml.safe_dump(raw), encoding="utf-8")
++
++    rename("pins.json", composed)
++    create_lock(path, code_root=ROOT)
++    assert verify_claim(path, code_root=ROOT).status is status.PASS
++    rename(composed, decomposed)
++    result = verify_claim(path, code_root=ROOT)
++    assert result.status is status.FAIL
++    assert any("not in Unicode NFC" in m for m in result.messages)
++
++
++def test_a_missing_attachment_is_never_locked(tmp_path):
++    lock_error, _, create_lock, _ = _codes()
++    path = _claim(tmp_path)
++    (tmp_path / "pins.json").unlink()
++    with pytest.raises(lock_error, match="attachment not found: pins.json"):
++        create_lock(path, code_root=ROOT)
++    assert not (tmp_path / "claim.lock.json").exists()
++
++
++def test_an_attachment_missing_after_the_lock_is_fail(tmp_path):
++    _, status, create_lock, verify_claim = _codes()
++    path = _claim(tmp_path)
++    create_lock(path, code_root=ROOT)
++    (tmp_path / "pins.json").unlink()
++    result = verify_claim(path, code_root=ROOT)
++    assert result.status is status.FAIL
++    assert "attachment missing: pins.json" in result.failures
++
++
++def test_a_missing_attachment_does_not_hide_a_changed_one(tmp_path):
++    """TAMPERED keeps its precedence: one attachment is gone, another was changed after the lock."""
++    _, status, create_lock, verify_claim = _codes()
++    path = _claim(tmp_path)
++    create_lock(path, code_root=ROOT)
++    (tmp_path / "pins.json").unlink()
++    (tmp_path / "inputs.py").write_text("changed\n", encoding="utf-8")
++    result = verify_claim(path, code_root=ROOT)
++    assert result.status is status.TAMPERED
++    assert result.tampered == ["attachment:inputs.py"]
++    assert "attachment missing: pins.json" in result.failures
++
++
++@pytest.mark.parametrize("fault", ["stat", "open"])
++def test_an_unreadable_claim_does_not_hide_a_changed_attachment(tmp_path, monkeypatch, fault):
++    """Round review B1 (block HP): the claim cannot be read and an attachment was changed after
++    the lock: TAMPERED, with both problems named."""
++    _, status, create_lock, verify_claim = _codes()
++    path = _self_attached(tmp_path)
++    create_lock(path, code_root=ROOT)
++    (tmp_path / "inputs.py").write_text("changed\n", encoding="utf-8")
++    _fault(monkeypatch, fault, "claim.yaml")
++    result = verify_claim(path, code_root=ROOT)
++    assert result.status is status.TAMPERED
++    assert result.tampered == ["attachment:inputs.py"]
++    assert any(m.startswith("cannot read claim file ") for m in result.failures)
++
++
++def test_an_invalid_claim_does_not_hide_a_changed_attachment(tmp_path):
++    """The same for a claim that no longer loads."""
++    _, status, create_lock, verify_claim = _codes()
++    path = _claim(tmp_path)
++    create_lock(path, code_root=ROOT)
++    (tmp_path / "inputs.py").write_text("changed\n", encoding="utf-8")
++    path.write_text("id: [\n", encoding="utf-8")
++    result = verify_claim(path, code_root=ROOT)
++    assert result.status is status.TAMPERED
++    assert result.tampered == ["attachment:inputs.py"]
++
++
++def _root_claim(tmp_path: Path) -> Path:
++    """A claim at the root of a small source tree, which attaches that tree's ``uv.lock``."""
++    (tmp_path / "src" / "refute").mkdir(parents=True)
++    for name in ("src/refute/__init__.py", "pyproject.toml", "uv.lock"):
++        (tmp_path / name).write_text("", encoding="utf-8")
++    path = _claim(tmp_path)
++    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
++    raw["attachments"].append({"path": "uv.lock", "role": "environment"})
++    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
++    return path
++
++
++@pytest.mark.parametrize("fault", ["stat", "open"])
++def test_an_unreadable_attachment_of_the_code_hash_is_fail(tmp_path, monkeypatch, fault):
++    """Round review B2 (block HP): the code hash reads the same file again, and its error is FAIL
++    with the reason too, also when the file is not an attachment."""
++    _, status, create_lock, verify_claim = _codes()
++    path = _root_claim(tmp_path)
++    create_lock(path, code_root=tmp_path)
++    assert verify_claim(path, code_root=tmp_path).status is status.PASS
++    _fault(monkeypatch, fault, "uv.lock")
++    result = verify_claim(path, code_root=tmp_path)
++    assert result.status is status.FAIL and result.tampered == []
++    assert any(m.startswith("cannot read attachment uv.lock: ") for m in result.failures)
++    assert any(m.startswith("cannot read the code: ") for m in result.failures)
++
++
++@pytest.mark.parametrize("fault", ["stat", "open"])
++def test_unreadable_code_is_never_locked(tmp_path, monkeypatch, fault):
++    """Round review B2 (block HP): the same when locking; nothing is written."""
++    lock_error, _, create_lock, _ = _codes()
++    path = _root_claim(tmp_path)
++    _fault(monkeypatch, fault, "pyproject.toml")
++    with pytest.raises(lock_error, match="cannot read the code: "):
++        create_lock(path, code_root=tmp_path)
++    assert not (tmp_path / "claim.lock.json").exists()
++    assert not (tmp_path / "LOCK_HISTORY.md").exists()

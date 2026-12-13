@@ -19,7 +19,9 @@ blank gap, the next line is the centred section title "3.3. Is the arrangement s
 
 ## The comments were edited
 **Both were edited after they were posted.** They were posted as blank forms, and the maintainer then filled them in by editing: the first one
-at 14:58:10Z, 15:00:04Z and 15:08:02Z, the second at 15:00:31Z. GitHub keeps the history of the edits. The block's instructions had asked for
+at 14:58:10Z, 15:00:04Z and 15:08:02Z, the second at 15:00:31Z. GitHub keeps the history of the edits. These times are those that the agent
+read from GitHub's API. The version of 15:00:04Z, with the 54 answers and the date, is not stored, but it can be rebuilt: the final body with the line on C1-33
+put back to `<WRITE WHAT YOU SAW>` has 2,663 bytes and the SHA-256 recorded then (`2b67c4ef93c6063a68dbdfd6ec24c3a63c66e93858c939f44f1ef7f6ee56acf2`). The block's instructions had asked for
 unedited comments. The maintainer decided in the session, in writing: the edits only filled in the date and the answers, and **the final version
 of each comment is the read**.
 
