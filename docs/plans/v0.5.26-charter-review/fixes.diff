@@ -1,0 +1,73 @@
+--- reviewed/v0.5.26-charter.md
++++ corrected/v0.5.26-charter.md
+@@ -52,9 +52,15 @@
+-  after-record whose SHA-256 the log holds. Admission, check, verifier and dossier take both, and the output folder, from fixed places, never from an operator's option and never from a
+-  clone's copy; the recount takes them from the sealed dossier. A refusal to start is an entry too. **A non-start is accepted only when a whole entry states it and nothing
+-  contradicts it.** No entry, or a missing, stale, torn or contradictory one, is `unresolved`: no verdict, a stop. It is never "not run".
+-- **5.3 Only a complete package has a dossier (G3; risk 3, second part).** *Complete*: the official record says that the run started and ended by itself with exit code 0; the
+-  outputs are exactly the four, with the recorded digests, in both directions, and nothing is left in `results.partial`; the provenance is bound to K and the lock digest. One reading
+-  of those bytes serves the check, the dossier and its input list. **Any other run that started is `INCONCLUSIVE`, with a stop:** no dossier, seal or copy; what it wrote
+-  stays private and in place; the public log holds only the after-record's SHA-256. `dossier.py reproduce` refuses an incomplete package too, and writes nothing.
+-  - "When a locked run finishes" (`docs/right-of-reply.md`, item 1) means here: it left a complete package. Such a run is always sealed, an `INCONCLUSIVE` one included.
+-  - The cost: a third party cannot check from a sealed file how far an interrupted run went. No standing rule changes.
++  after-record whose SHA-256 the log holds. Every tool takes both, and the output folder, from fixed places, never from an operator's option or a clone's copy; the recount
++  takes them from the sealed dossier.
++  - **Before an attempt (admission):** the log must be whole; for C1 it must hold a passed E4 under the same K and D and no entry of C1; after-record and output folder must not be there.
++    If not, nothing starts. An attempt begins when the recorder is called, and a refusal is an entry too, whenever the log can be written.
++  - **After an attempt (the state):** **a non-start is accepted only when a whole entry states it and nothing contradicts it.** No entry of the attempt, or evidence that is missing,
++    stale, torn or contradictory, is `unresolved`: no verdict, a stop. It is never "not run".
++- **5.3 Only a complete package has a dossier (G3; risk 3, second part).** The after-record, made when the process ends, settles which of two cases a started run is:
++  - **complete:** it ended by itself with exit code 0 and left exactly the four outputs, with their digests recorded, nothing in `results.partial`, and provenance bound to K and D.
++    This is what "when a locked run finishes" (`docs/right-of-reply.md`, item 1) means here: **it is always sealed,** an `INCONCLUSIVE` one included. One reading of the outputs serves the
++    check, the dossier and its input list. **If they no longer match the recorded digests, in both directions, the evidence was lost after the run:** that is a failure of the
++    seal (criterion 4 unverifiable, a stop), never an incomplete run, and the execution's record stays as it is;
++  - **incomplete:** anything else that started. It is `INCONCLUSIVE`, with a stop: no dossier, seal or copy; what it wrote stays private and in place; the public log holds only
++    the after-record's SHA-256. The cost: a third party cannot check from a sealed file how far it went. `dossier.py reproduce` refuses an incomplete package too, and writes no dossier.
++
++  No standing rule changes.
+@@ -62 +68,4 @@
+-- **5.5 Regression tests.** The seven reproductions of G1 to G3 become assertions of the right behaviour: each fails on the v0.5.25 code for the stated reason and passes here, per
++- **5.5 The recount** is a separate, read-only process on the sealed dossier, after the seal is pushed. It checks the seal, the exact list of files of the core and their digests, and that log,
++  after-record, outputs, provenance, `data/manifest.json`, `effective.json` and `verdict.json` agree; then it rebuilds verdict and coverage from the recorded rows and compares them
++  with `verdict.json`. Any file outside the list, or any disagreement, fails. `refute check-dossier`, with or without `--against`, does not replace it.
++- **5.6 Regression tests.** The seven reproductions of G1 to G3 become assertions of the right behaviour: each fails on the v0.5.25 code for the stated reason and passes here, per
+@@ -64 +73,2 @@
+-  (Delta N1), and the tests of F1 to F14 that still apply. For a mechanism that was removed, a test shows that no entry point reaches it.
++  (Delta N1), the tests of F1 to F14 that still apply, and a dossier whose `verdict.json` or input list contradicts its outputs. For a mechanism that was removed, a test
++  shows that no entry point reaches it.
+@@ -88 +98,2 @@
+-  with 5.1. C-22, C-24, C-29 and C-37: with 5.2, 5.3 and section 10. C-26: the caps of section 9. A new blocking finding under Convergent reviews, item 1, still blocks.
++  with 5.1. C-22, C-24, C-29, C-35 and C-37: with 5.2, 5.3, 5.5 and section 10. C-26: the caps of section 9; its stop comes after the seal of a complete run. C-31: the draft of
++  section 12. A new blocking finding under Convergent reviews, item 1, still blocks.
+@@ -110,7 +121,12 @@
+-| The lock check, or E4 fails, is refused or is interrupted | 4 and 5 not run; no verdict | a new start only with its own approval; else the limits report |
+-| The run did not start, positively established (5.2) | 4 and 5 not run; no verdict | the same |
+-| The start is not established: evidence missing, stale, torn or contradictory | 4 unverifiable; 5 not run; no verdict | the limits report; no dossier, no new execution |
+-| The run started and left no complete package | 4 unmet, `INCONCLUSIVE`; 5 not run | private evidence kept; the maintainer decides; else the limits report |
+-| A complete package whose use of CPU or disk is not known | an erratum; verdict and criterion stand (ROADMAP.md, "Exit criteria are about the phase's question") | the seal and the recount, then a stop before the notice |
+-| The seal or the recount does not agree, or is impossible | 4 unverifiable; 5 not run | nothing is sent or published; the maintainer decides |
+-| Nothing is sent, or the e-mail bounces | 5 unmet | a new sending by the maintainer, its 30 days counted anew; the result stays sealed |
++| K is wrong: its parent is not V, it adds something else, or it is not the pushed lock | 3 unmet; 4 and 5 not run; no verdict | a new lock only with its own approval; else the limits report |
++| The lock or its order cannot be established | 3 unverifiable; 4 and 5 not run; no verdict | the same |
++| K is right, but the clone, the environment or E4 fails, is refused or is interrupted | 3 stands; 4 and 5 not run; no verdict | a new start only with its own approval; else the limits report |
++| The run did not start, positively established (5.2) | 3 stands; 4 and 5 not run; no verdict | the same |
++| Its start is not established: evidence missing, stale, torn or contradictory | 4 unverifiable; 5 not run; no verdict | the limits report; no dossier, no new execution |
++| The run started and is incomplete (5.3) | 4 unmet, `INCONCLUSIVE` in the private record; 5 not run | private evidence kept; the limits report |
++| Complete, but its use of CPU or disk is not known | an erratum; verdict and criterion stand (ROADMAP.md, "Exit criteria are about the phase's question") | the seal, due at once; then a stop, before the recount |
++| Complete, but evidence lost, or the seal or the recount fails | 4 unverifiable; 5 not run | nothing is sent or published; the maintainer decides |
++| The notice or the e-mail is not sent, has no address, bounces, or only one of them arrives | 5 unmet; what was sent stays recorded, with its date | a new sending by the maintainer, its 30 days counted anew; or the gate and the limits report, the result staying sealed |
++| The reply annex is incomplete, or its hash does not agree | 5 unverifiable | a new annex, the old one kept; no publication before it agrees |
++| The sealed archive fails its check after the sending | 4 unverifiable; 5 as its own evidence shows | no publication; the maintainer decides |
++| The time box, the blocks or a cap end | each criterion as it stands then | a started run ends as registered; the maintainer decides |
+@@ -118,2 +134,2 @@
+-A complete package whose verdict is `INCONCLUSIVE` meets criterion 4 and is sealed. The limits report states no result; of a run that
+-left no complete package it says only that, and `INCONCLUSIVE` is said in public after the courtesy notice and the gate (`docs/right-of-reply.md`). A `REFUTED` gate closes nothing: every close is the maintainer's.
++A complete package whose verdict is `INCONCLUSIVE` meets criterion 4. **The limits report states no result:** of an incomplete run it says only that it did not complete, and no verdict
++for C1 is published from it. A `REFUTED` gate publishes no result and closes nothing: every close is the maintainer's.
+@@ -129,2 +145,4 @@
+-- **After the run:** the seal at once, the recount, the notice in the target's issue #1 and the e-mail (both sent by the maintainer), the gate, then publication. If the verdict is not
+-  `REPRODUCED`: **30 days** from the recorded sending, extended once by up to 14 if the author asks with a reason in time, and publication only after a passed gate and that period.
++- **After the run:** the seal at once, the recount, the notice in the target's issue #1 and the e-mail (both sent by the maintainer), the gate, then publication.
++  `refute reply-draft` serves arXiv papers only, so the agent writes the e-mail's draft in English, in private, from the sealed dossier and the Zenodo record, with every item of
++  `docs/right-of-reply.md`, item 4, and the address printed in the preprint.
++  If the verdict is not `REPRODUCED`: **30 days** from the recorded sending, extended once by up to 14 if the author asks with a reason in time, and publication only after a passed gate and that period.
