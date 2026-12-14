@@ -12,7 +12,7 @@ their fixed places (``bundle.main_of``), never from an option; the recount gives
 | State | What establishes it | Outcome | Criterion 4 |
 |---|---|---|---|
 | ``not_run`` | whole entries say that nothing started, and nothing contradicts them | none | not run |
-| ``unresolved`` | anything else that is missing, stale, torn or contradictory, no entry included | none | unverifiable |
+| ``unresolved`` | anything else that is missing, stale, torn or contradictory, no entry included; a run with no valid E4 before it; a start that is not said | none | unverifiable |
 | ``incomplete`` | it started, and the after-record does not say a complete package | ``INCONCLUSIVE`` | unmet |
 | ``evidence_lost`` | it was complete, and the outputs are not those recorded | none | unverifiable |
 | ``complete`` | it was complete, and the outputs are those recorded and agree | the table's | due: the seal, then the recount |
@@ -65,15 +65,16 @@ CRITERION_4 = {
 }
 
 
-def state_of_run(log: bytes | None, after: bytes | None, there, commit: str, lock_sha256: str):
+def state_of_run(snapshot: bundle.Snapshot, log: bytes | None, after: bytes | None, there):
     """``(state, reason, the after-record)``. ``there``: whether the run's output folder is there;
     ``None`` if that is not known."""
+    own = (snapshot.commit, snapshot.lock_sha256)
 
     def unresolved(reason):
         return "unresolved", reason, None
 
     def this_lock(entry):
-        return (entry.get("commit"), entry.get("lock_sha256")) == (commit, lock_sha256)
+        return (entry.get("commit"), entry.get("lock_sha256")) == own
 
     try:
         entries = bundle.log_entries(log or b"")
@@ -101,13 +102,21 @@ def state_of_run(log: bytes | None, after: bytes | None, there, commit: str, loc
         return unresolved("the after-record is not readable")
     if not this_lock(mine[0]) or not this_lock(record):
         return unresolved("a record names another lock")
+    if bundle.differs(RUN, mine[0], record, snapshot):
+        return unresolved("the run's two records do not agree with the lock or with each other")
+    wrong = bundle.e4_problem(snapshot, entries[: entries.index(mine[0])])
+    if wrong:
+        return unresolved(f"the run had no right to start: {wrong}")
+    said, started = record.get("stdout"), record.get("started")
+    if not isinstance(started, bool) or not isinstance(said, str):
+        return unresolved("the records do not say whether the comparator started")
+    if run_c1.start_of(said, False) is not started:
+        return unresolved("what the comparator said of its start is not what the record says")
     hashes = record.get("outputs_sha256")
-    if record.get("started") is False:
+    if not started:
         if there is not False or hashes != {} or record.get("exit_code") == 0:
             return unresolved("the after-record says that nothing started, and is contradicted")
         return "not_run", "the comparator did not start", record
-    if record.get("started") is not True:
-        return unresolved("the records do not say whether the comparator started")
     if record.get("exit_code") != 0 or record.get("interrupted") is not None:
         return "incomplete", "the run did not end by itself with exit code 0", record
     if not isinstance(hashes, dict) or sorted(hashes) != [f"{recorder.RUN}/{n}" for n in NAMES]:
@@ -163,15 +172,23 @@ def errors_problem(integrity: dict, errors: dict, missing: set[str]) -> bool:
     return token != "sums_malformed" and (token == "not_compared") != (left > 0)
 
 
-def inputs_problem(read: dict, asked: list, fixed: dict, rows: list[dict]) -> bool:
-    """Whether the files read are not those fixed, or C1 did not ask for one of them and no row is
-    in error, which is what stops an expression before its file."""
-    named = sorted(set(fixed) - {run_c1.SUMS})
+def files_of(expr: str) -> set[str]:
+    """The files that one expression of the manifest reads, from its syntax: nothing is evaluated."""
+    text = io.StringIO(newline="")
+    csv.writer(text).writerows([["expr"], [expr]])
+    return set(c1.files_named(text.getvalue().encode("utf-8")))
+
+
+def inputs_problem(read: dict, asked: list, fixed: dict, rows: list[dict], manifest: dict) -> bool:
+    """Whether C1 did not ask for exactly the files fixed for it, a file read is not the one fixed,
+    or a completed row needs a file that was not read. A row in error excuses nothing: every
+    expression of the manifest asks for its file before anything in it can fail."""
     if any(fixed.get(n) != x for n, x in read.items()) or not set(read) <= {*asked, run_c1.SUMS}:
         return True
-    if asked != sorted(set(asked)) or not set(asked) <= set(named):
+    if asked != sorted(set(fixed) - {run_c1.SUMS}):
         return True
-    return asked != named and not any(r["status"] == "error" for r in rows)
+    done = [manifest[r["id"]]["expr"] for r in rows if r["status"] != "error"]
+    return not set().union(*map(files_of, done)) <= set(read)
 
 
 def outputs_of(run: Path) -> dict[str, bytes] | None:
@@ -224,7 +241,7 @@ def problems_of(snapshot: bundle.Snapshot, files: dict[str, bytes] | None, recor
             (prov["outputs"] != {n: digests[n] for n in run_c1.OUTPUTS}, "outputs"),
             (claim["claim"] != RUN, "claim"),
             (sorted(ids) != sorted(expected) or len(set(ids)) != len(ids), "row IDs"),
-            (inputs_problem(read, asked, fixed, rows), "files read"),
+            (inputs_problem(read, asked, fixed, rows, manifest), "files read"),
             (counters_problem(integrity, len(asked)), "integrity counters"),
             (errors_problem(integrity, errors, missing), "comparator errors"),
         ):
@@ -252,7 +269,7 @@ def use_unknown(record: dict) -> bool:
 
 def effective(snapshot, log: bytes | None, after: bytes | None, files, there) -> dict:
     """``files``: what the run left, by its name in the output folder (``outputs_of``)."""
-    state, reason, record = state_of_run(log, after, there, snapshot.commit, snapshot.lock_sha256)
+    state, reason, record = state_of_run(snapshot, log, after, there)
     problems, rebuilt, outcome = [], None, None
     if state == "complete":
         problems, rebuilt = problems_of(snapshot, files, record["outputs_sha256"])
@@ -274,10 +291,7 @@ def effective(snapshot, log: bytes | None, after: bytes | None, files, there) ->
         "problems": problems,
         "verdict": rebuilt,
         "stop": reason,
-        "disclosure": verdict.DISCLOSURE,
-        "not_blind": verdict.NOT_BLIND,
-        "limits": verdict.LIMITS,
-        "declared_limits": verdict.DECLARED,
+        **verdict.LABELS,
     }
 
 

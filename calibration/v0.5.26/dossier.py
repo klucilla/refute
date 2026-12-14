@@ -12,18 +12,20 @@ the clone of the run and take the records, the outputs and the dossier from thei
   complete package has a dossier (``effective.py``); for anything else it writes nothing. Exit code 4
   is a stop. With "written", it comes after the seal: what the run used is not known (C-26).
 - ``recount`` is a separate, read-only process on the sealed dossier, after its seal ``S`` is pushed.
-  It reads each file of the core once, checks them against the seal, and makes the whole core again
-  from the sealed log, after-record and outputs: the verdict and the coverage come from the recorded
-  rows. A file that is missing, added or other than the one made again fails it.
+  It checks the files of the core against the seal, and makes the whole core again from the sealed
+  log, after-record and outputs: the verdict and the coverage come from the recorded rows. A file
+  that is missing, added or other than the one made again fails it, and the receipt of a recount
+  that failed gives no verdict.
 - ``reproduce`` is the one command for a third party with the author's repository at the pinned
   commit: it runs the locked comparator again, in the folder ``NEW.run``, and writes a dossier of that
   run. If the package is not complete it writes no dossier. ``refute check-dossier NEW --against
   ORIGINAL`` then compares the two: verdict, the 54 row statuses, their values and the SHA-256 of the
   inputs. **For Refute itself it is a rerun, which needs its own approval.**
 
-The outputs are read once: what is verified, what is copied and what ``verdict.json`` and
-``data/manifest.json`` say are the same bytes. ``verdict.json`` is the verdict that takes effect, never
-the packaged one. What is printed here does not depend on the result.
+The environment's two files are those of ``K``, as the lock knows them, never the checkout's
+(``bundle.load``). The outputs are read once: what is verified, what is copied and what
+``verdict.json`` and ``data/manifest.json`` say are the same bytes. ``verdict.json`` is the verdict
+that takes effect, never the packaged one. What is printed here does not depend on the result.
 """
 
 from __future__ import annotations
@@ -82,15 +84,12 @@ def verdict_record(rebuilt: dict, rows: list[dict], fixed: dict[str, str]) -> di
         "inputs_checked": f"{counts['inputs_checked']} of {counts['inputs_total']}",
         "tests": [{"name": r["id"], "status": r["status"].upper()} for r in rows],
         "key_values": counts | {r["id"]: r["value"] for r in rows},
-        "disclosure": verdict.DISCLOSURE,
-        "not_blind": verdict.NOT_BLIND,
-        "limits": verdict.LIMITS,
-        "declared_limits": verdict.DECLARED,
+        **verdict.LABELS,
         "inputs_fixed_before_the_lock": len(fixed),
     }
 
 
-def core(snapshot, top: Path, made: dict[str, bytes], found: dict, logs: dict[str, bytes]) -> dict:
+def core(snapshot, made: dict[str, bytes], found: dict, logs: dict[str, bytes]) -> dict:
     """Every file of the core but its manifest. ``made``: the outputs, as they were read and as
     ``found`` (``effective.py``) was made from them."""
     rows = bundle.strict_json(made["results/c1.json"])["rows"]
@@ -116,7 +115,7 @@ def core(snapshot, top: Path, made: dict[str, bytes], found: dict, logs: dict[st
         **{f"claim/{name}": data for name, data in snapshot.files.items()},
         **made,
         **logs,
-        **{f"environment/{n}": (top / n).read_bytes() for n in ("uv.lock", "pyproject.toml")},
+        **{f"environment/{name}": data for name, data in snapshot.environment.items()},
         "effective.json": effective.dumps(found),
         "verdict.json": effective.dumps(verdict_record(found["verdict"], rows, fixed)),
         "data/manifest.json": effective.dumps({"author_commit": author} | listed),
@@ -141,12 +140,12 @@ def build(opts: dict, snapshot, top: Path) -> int:
         print("dossier: none; the package of the run is not complete, and that is a stop")
         return effective.STOPPED
     out = bundle.main_of(top) / record.DOSSIER
-    write(out, core(snapshot, top, made, found, {LOG: log, AFTER: after}))
+    write(out, core(snapshot, made, found, {LOG: log, AFTER: after}))
     print("dossier: written" + ("; after its seal, a stop" if found["stop"] else ""))
     return effective.STOPPED if found["stop"] else 0
 
 
-def recount_problems(snapshot, top: Path, sealed: Path, pushed: str) -> tuple[list[str], dict]:
+def recount_problems(snapshot, sealed: Path, pushed: str) -> tuple[list[str], dict]:
     from refute.core import seal
     from refute.core.dossier import MANIFEST_NAME
 
@@ -161,7 +160,7 @@ def recount_problems(snapshot, top: Path, sealed: Path, pushed: str) -> tuple[li
     found = effective.effective(snapshot, files.get(LOG), files.get(AFTER), made, True)
     if found["state"] != "complete":
         return [*out, "the sealed records are not those of a complete run"], {}
-    again = core(snapshot, top, made, found, {LOG: files[LOG], AFTER: files[AFTER]})
+    again = core(snapshot, made, found, {LOG: files[LOG], AFTER: files[AFTER]})
     lines = [f"{bundle.sha256(data)}  {name}\n" for name, data in sorted(again.items())]
     again[MANIFEST_NAME] = "".join(lines).encode("utf-8")
     for name in sorted(set(files) | set(again)):
@@ -175,11 +174,13 @@ def recount(opts: dict, snapshot, top: Path) -> int:
 
     sealed, again = bundle.main_of(top) / record.DOSSIER, {}
     try:
-        problems, again = recount_problems(snapshot, top, sealed, opts["--core"])
+        problems, again = recount_problems(snapshot, sealed, opts["--core"])
     except (SealError, bundle.BundleError, OSError, ValueError, KeyError, TypeError) as exc:
         problems = [f"the sealed dossier is not readable ({type(exc).__name__})"]
     receipt = {"core_sha256": opts["--core"], "problems": problems, "pass": not problems}
-    receipt |= {name: again.get(name) for name in ("verdict", "coverage", "inputs_checked")}
+    told = {} if problems else again
+    receipt |= {name: told.get(name) for name in ("verdict", "coverage", "inputs_checked")}
+    receipt |= verdict.LABELS
     with open(opts["--out"], "xb") as f:
         f.write(effective.dumps(receipt))
     print(
@@ -206,7 +207,7 @@ def reproduce(opts: dict, snapshot, top: Path) -> int:
         "lock_sha256": snapshot.lock_sha256,
         "verdict": rebuilt,
     }
-    write(out, core(snapshot, top, made, found, {}))
+    write(out, core(snapshot, made, found, {}))
     print("dossier: written")
     return 0
 

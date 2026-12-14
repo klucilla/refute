@@ -710,6 +710,7 @@ def test_package_that_is_not_exactly_the_four_outputs(finished, tmp_path, name):
 # ------------------------------------------------------------------- what the records say of a run
 
 K, D = "a" * 40, "b" * 64
+LOCKS = {"claim.lock.json", "LOCK_HISTORY.md"}
 FOUR = {f"run/results/{n}": "0" * 64 for n in OUTPUTS}
 
 
@@ -717,27 +718,56 @@ def lines(*entries) -> bytes:
     return "".join(json.dumps(e) + "\n" for e in entries).encode()
 
 
-def e4_entries(commit=K, lock=D, **changes) -> list[dict]:
-    """The two entries of an E4 that gave the locked inputs."""
-    before, after = executed("E4", equals_locked=True)
-    own = {"commit": commit, "lock_sha256": lock}
-    return [before | own, after | own | changes]
+SAID = "compare: starting\ncompare: started\ncompare: done"
 
 
-def logged(after=None, public=True, **changes) -> bytes:
-    """The public log: E4, the run's before-entry and the SHA-256 of its after-record, if any."""
-    entries = [*e4_entries(), {"id": "C1", "kind": "before", "commit": K, "lock_sha256": D}]
-    entries[-1] |= changes
-    if after is not None and public:
-        entries.append({"id": "C1", "kind": "after", "record_sha256": sha(after)})
-    return lines(*entries)
+class Records:
+    """The entries that the recorder writes for one lock, worked out here from the bundle's bytes.
+    The tests that go through the recorder itself show that they have its form."""
+
+    def __init__(self, commit: str, lock: str, files: dict[str, bytes]):
+        fixed, pins = (json.loads(files[n]) for n in ("expected_inputs.json", "pins.json"))
+        self.pair = {"commit": commit, "lock_sha256": lock, "attempt": 1, "approval": APPROVAL}
+        self.of_lock = {
+            "bundle_sha256": {n: sha(x) for n, x in files.items() if n not in LOCKS},
+            "author_commit": pins["author_commit"],
+            "script_blob": pins["check_script"]["blob"],
+        }
+        self.wanted = {f".cache/v0522/inputs/repo {n}": x for n, x in fixed["c1_inputs"].items()}
+        self.page = {".cache/v0522/inputs/pdf/tyc7188.pdf": fixed["pdf_sha256"]}
+        self.gave = {"inputs.json": sha(files["expected_inputs.json"])}
+
+    def before(self, which: str) -> dict:
+        wanted = self.wanted | (self.page if which == "E4" else {})
+        entry = executed(which)[0] | self.pair | self.of_lock
+        return json.loads(json.dumps(entry | {"inputs_expected_sha256": wanted}))
+
+    def e4(self, **changes) -> list[dict]:
+        """The two entries of an E4 that gave the locked inputs."""
+        after = executed("E4", equals_locked=True, outputs_sha256=dict(self.gave))[1]
+        return [self.before("E4"), after | self.pair | changes]
+
+    def logged(self, after=None, public=True, **changes) -> bytes:
+        """The public log: E4, the run's before-entry and the SHA-256 of its after-record, if
+        any."""
+        entries = [*self.e4(), self.before("C1") | changes]
+        if after is not None and public:
+            entries.append({"id": "C1", "kind": "after", "record_sha256": sha(after)})
+        return lines(*entries)
+
+    def after(self, **changes) -> bytes:
+        entry = {"id": "C1", "kind": "after", "exit_code": 0, "stdout": SAID} | self.pair
+        entry |= {"process_tree_cpu_seconds": 2.0, "folder_bytes": 10, "not_measured": []}
+        entry |= {"disk": {"phase_folder_bytes": 10}, "interrupted": None, "started": True}
+        return dumps(entry | {"outputs_sha256": FOUR, "package_problems": []} | changes)
 
 
-def after_record(**changes) -> bytes:
-    entry = {"id": "C1", "kind": "after", "commit": K, "lock_sha256": D, "exit_code": 0}
-    entry |= {"process_tree_cpu_seconds": 2.0, "folder_bytes": 10, "not_measured": []}
-    entry |= {"disk": {"phase_folder_bytes": 10}, "interrupted": None, "started": True}
-    return dumps(entry | {"outputs_sha256": FOUR, "package_problems": []} | changes)
+SMALL = {
+    "pins.json": dumps({"author_commit": "c" * 40, "check_script": {"blob": "d" * 40}}),
+    "expected_inputs.json": dumps({"c1_inputs": {ONE: "1" * 64}, "pdf_sha256": "2" * 64}),
+}
+SYNTHETIC = Records(K, D, SMALL)
+e4_entries, logged, after_record = SYNTHETIC.e4, SYNTHETIC.logged, SYNTHETIC.after
 
 
 def refused(**changes) -> dict:
@@ -747,6 +777,7 @@ def refused(**changes) -> dict:
 
 GOOD = after_record()
 OFF = {"started": False, "exit_code": 3, "outputs_sha256": {}, "package_problems": None}
+OFF["stdout"] = "compare: not started; the bundle is not the locked one (lock_sha256)"
 NEVER = after_record(**OFF)
 E4S = lines(*e4_entries())
 
@@ -789,6 +820,11 @@ E4S = lines(*e4_entries())
         # whether it started is not said, or is contradicted
         (logged(x := after_record(started=None)), x, True, "unresolved"),
         (logged(x := after_record(started="false")), x, False, "unresolved"),
+        (logged(x := after_record(stdout="compare: starting")), x, True, "unresolved"),
+        (logged(x := after_record(stdout=None)), x, True, "unresolved"),
+        (logged(x := after_record(**OFF | {"stdout": SAID})), x, False, "unresolved"),
+        (logged(x := after_record(**OFF | {"stdout": SAID[:17]})), x, False, "unresolved"),
+        (logged(x := after_record(**OFF | {"stdout": ""})), x, False, "not_run"),
         (logged(NEVER), NEVER, True, "unresolved"),
         (logged(NEVER), NEVER, None, "unresolved"),
         (logged(x := after_record(**OFF | {"exit_code": 0})), x, False, "unresolved"),
@@ -823,7 +859,8 @@ E4S = lines(*e4_entries())
     ],
 )
 def test_states_of_a_run(m, log, after, there, state):
-    assert m.effective.state_of_run(log, after, there, K, D)[0] == state
+    snapshot = m.bundle.Snapshot(K, "e" * 40, D, {}, SMALL)
+    assert m.effective.state_of_run(snapshot, log, after, there)[0] == state
 
 
 # ------------------------------------------------------------- a synthetic lock, from end to end
@@ -845,7 +882,6 @@ def commit_all(at: Path) -> str:
     return run_git(at, "rev-parse", "HEAD")
 
 
-LOCKS = {"claim.lock.json", "LOCK_HISTORY.md"}
 PRIVATE = ".cache/v0525/e3b-out/transcription.jsonl"
 E2B = "docs/validation/v0.5.25/e2b/inputs.json"
 
@@ -941,6 +977,9 @@ class World:
         self.lock = sha((self.folder / "claim.lock.json").read_bytes())
         self.ids = ("--commit", self.commit, "--lock-sha256", self.lock)
         self.own = {"commit": self.commit, "lock_sha256": self.lock}
+        listed = (p for p in self.folder.rglob("*") if p.is_file())
+        files = {p.relative_to(self.folder).as_posix(): p.read_bytes() for p in listed}
+        self.records = Records(self.commit, self.lock, files)
 
     def put(self, name, data: bytes) -> None:
         place = self.main / name
@@ -967,7 +1006,7 @@ class World:
     def ready(self) -> Path:
         """That clone, after an E4 that gave the locked inputs."""
         top = self.fresh()
-        self.log.write_bytes(lines(*e4_entries(self.commit, self.lock)))
+        self.log.write_bytes(lines(*self.records.e4()))
         return top
 
     def entries(self) -> list[dict]:
@@ -1054,6 +1093,8 @@ def crlf(path: Path) -> None:
         (lambda f: (f / "more.txt").write_bytes(b"x"), "attachments"),
         (lambda f: (f / "inputs.py").unlink(), "attachments"),
         (lambda f: crlf(f / "inputs.py"), "attachments"),  # ``refute verify`` hashes it with LF
+        (lambda f: (f.parents[1] / "uv.lock").write_bytes(b"x"), "environment"),
+        (lambda f: (f.parents[1] / "pyproject.toml").unlink(), "environment"),
         (None, "lock_parent"),
     ],
 )
@@ -1215,9 +1256,9 @@ def recorded(m, world, top, public=True, **changes) -> None:
     left = m.effective.outputs_of(top / "run")
     judged = {"outputs_sha256": {f"run/{n}": sha(x) for n, x in left.items()}}
     judged["package_problems"] = m.effective.problems_of(snapshot, left, None)[0]
-    after = after_record(**judged | world.own | changes)
+    after = world.records.after(**judged | changes)
     world.put(world.after, after)
-    world.log.write_bytes(logged(after, public, **world.own))
+    world.log.write_bytes(world.records.logged(after, public))
 
 
 def ended(m, world, **changes) -> Path:
@@ -1276,13 +1317,13 @@ def test_a_complete_run_that_is_inconclusive_is_sealed_like_any_other(m, tmp_pat
 
 
 STALE = {
-    "the log of the clone": lambda w: w.log.write_bytes(lines(*e4_entries(w.commit, w.lock))),
+    "the log of the clone": lambda w: w.log.write_bytes(lines(*w.records.e4())),
     "no log": lambda w: w.log.unlink(),
     "an empty log": lambda w: w.log.write_bytes(b""),
     "a torn log": lambda w: w.log.write_bytes(w.log.read_bytes()[:-1]),
-    "only a before-entry": lambda w: w.log.write_bytes(logged(**w.own)),
+    "only a before-entry": lambda w: w.log.write_bytes(w.records.logged()),
     "no after-record": lambda w: w.after.unlink(),
-    "another after-record": lambda w: w.after.write_bytes(after_record(**w.own)),
+    "another after-record": lambda w: w.after.write_bytes(w.records.after()),
     "a refused start": lambda w: w.log.write_bytes(lines(refused(**w.own))),
 }
 
@@ -1747,7 +1788,7 @@ def test_check_of_a_good_lock_and_of_a_missing_e4(m, made, tmp_path):
     assert checked(m, made, tmp_path, "e4", e4="yes")[0] == 0
     code, receipt = checked(m, made, tmp_path, "e4-again")
     assert code == 1 and "in the log already" in receipt["problems"][0]
-    assert made.entries() == e4_entries(made.commit, made.lock)  # the check writes no entry
+    assert made.entries() == made.records.e4()  # the check writes no entry
 
 
 def test_check_refuses_a_lock_of_other_code(m, tmp_path):
@@ -1942,8 +1983,9 @@ def test_check_refuses_a_log_that_the_verifier_would_not_read(m, made, tmp_path,
 def test_the_log_decides_what_may_start(m, made):
     """The admission of section 5.2, over logs that are whole. Nothing starts here."""
     made.fresh()
-    ids, own = (made.commit, made.lock), made.own
-    good = e4_entries(*ids)
+    own, e4 = made.own, made.records.e4
+    good = e4()
+    other = [entry | {"lock_sha256": "c" * 64} for entry in good]
     assert admitted(m, made, "E4", []) is None and admitted(m, made, "C1", good) is None
     note = {"id": "C1", "kind": "note"}
     assert admitted(m, made, "C1", [note, *good]) is None
@@ -1954,14 +1996,14 @@ def test_the_log_decides_what_may_start(m, made):
     for past, reason in (
         ([], "E4 has not completed"),
         (good[:1], "that is a stop"),
-        (e4_entries(*ids, interrupted="time"), "that is a stop"),
-        (e4_entries(*ids, process_tree_cpu_seconds=None), "that is a stop"),
-        (e4_entries(*ids, process_tree_cpu_seconds=1700.0), "CPU-h"),
-        (e4_entries(*ids, exit_code=1), "E4 has not completed"),
-        (e4_entries(*ids, equals_locked=False), "did not give the locked inputs"),
-        (e4_entries(*ids, equals_locked=None), "did not give the locked inputs"),
-        (e4_entries(made.commit, "c" * 64), "under another lock"),
-        (e4_entries("c" * 40, made.lock), "under another lock"),
+        (e4(interrupted="time"), "that is a stop"),
+        (e4(process_tree_cpu_seconds=None), "that is a stop"),
+        (e4(process_tree_cpu_seconds=1700.0), "CPU-h"),
+        (e4(exit_code=1), "E4 has not completed"),
+        (e4(equals_locked=False), "did not give the locked inputs"),
+        (e4(equals_locked=None), "did not give the locked inputs"),
+        (other, "under another lock"),
+        ([entry | {"commit": "c" * 40} for entry in good], "under another lock"),
         ([good[0] | {"lock_sha256": "c" * 64}, good[1]], "under another lock"),
     ):
         assert reason in admitted(m, made, "C1", past), reason
@@ -1974,7 +2016,7 @@ def test_the_log_decides_what_may_start(m, made):
 def test_nothing_starts_in_a_clone_that_is_not_clean(m, made, which, name):
     """An empty folder too, which ``git status`` does not show: the comparator would not start, and
     its folder would say that it had."""
-    top, past = made.ready(), e4_entries(made.commit, made.lock) if which == "C1" else []
+    top, past = made.ready(), made.records.e4() if which == "C1" else []
     (top / name).mkdir() if name.endswith("/") else (top / name).write_bytes(b"")
     assert re.search("there already|not clean", admitted(m, made, which, past))
 
@@ -2004,7 +2046,7 @@ def test_every_entry_point_runs_as_a_program_from_the_clone(m, made, tmp_path):
     receipt = json.loads((tmp_path / "receipt.json").read_text(encoding="utf-8"))
     assert receipt["pass"] is True and receipt["lock_sha256"] == made.lock
     said = passed("compare/run_c1.py", *made.ids, "--repo", made.repo, "--out", "run")
-    assert said == "compare: done"
+    assert said == SAID
     recorded(m, made, top)
     passed("compare/effective.py", *made.ids, "--out", tmp_path / "effective.json")
     passed("dossier.py", "build", *made.ids)
@@ -2154,6 +2196,7 @@ def test_a_second_call_after_the_run_changes_nothing_of_it(m, made):
 
 
 AS = "record.STAND_IN = {!r}; execute.EXECUTIONS['C1'][0][:0] = ['-c', record.STAND_IN]"
+BEGUN = "import os, time; os.mkdir('run'); print('compare: started', flush=True); "
 BLIND = """
 real = execute.os.lstat
 def blind(path, **other):
@@ -2196,22 +2239,23 @@ sys.exit(code)
         (AS.format("import time; time.sleep(60)") + "; record.SECONDS = 1", "not_run"),
         ("sys.executable = 'absent.exe'", "not_run"),
         (AS.format("import absent_module"), "not_run"),
+        # it was announced and not said to be done: nobody knows
+        (AS.format("print('compare: starting', flush=True); raise SystemExit(1)"), "unresolved"),
         # it ended well and left nothing: the two do not agree
         (AS.format("raise SystemExit(0)"), "unresolved"),
-        # the folder is there: it started, whatever it says afterwards
-        (AS.format("import os; os.mkdir('run'); raise SystemExit(3)"), "incomplete"),
-        (AS.format("import os; os.mkdir('run'); raise SystemExit(0)"), "incomplete"),
-        (
-            AS.format("import os, time; os.mkdir('run'); time.sleep(60)") + "; record.SECONDS = 10",
-            "incomplete",
-        ),
+        # a folder that nobody said was made does not show who made it
+        (AS.format("import os; os.mkdir('run'); raise SystemExit(3)"), "unresolved"),
+        (AS.format("import os; os.mkdir('run'); raise SystemExit(0)"), "unresolved"),
+        # it said that it started, whatever happens afterwards
+        (AS.format(BEGUN + "raise SystemExit(3)"), "incomplete"),
+        (AS.format(BEGUN + "time.sleep(60)") + "; record.SECONDS = 10", "incomplete"),
         # the four outputs, whole, and the last act was not done
         (AS.format(NO_RENAME), "incomplete"),
         # the four outputs, finalized, and they do not agree: the recorder says so at the end, and
         # it is not evidence lost later
         (AS.format(CONTRADICTED), "incomplete"),
-        # the folder cannot be examined: nothing is known
-        (BLIND, "unresolved"),
+        # it said that it started, and its folder cannot be examined
+        (BLIND, "incomplete"),
         ("execute.secrets.token_hex = None", "unresolved"),  # the recorder itself stops
     ],
     ids=[
@@ -2220,10 +2264,12 @@ sys.exit(code)
         "no_time",
         "no_interpreter",
         "import_error",
+        "announced_only",
         "ends_well_before_the_folder",
-        "says_not_started_after_the_folder",
-        "ends_after_the_folder",
-        "time_after_the_folder",
+        "a_silent_folder_and_code_3",
+        "a_silent_folder_and_code_0",
+        "ends_after_the_start",
+        "time_after_the_start",
         "interrupted_rename",
         "outputs_that_do_not_agree",
         "folder_not_examinable",
@@ -2426,6 +2472,27 @@ def test_the_claim_is_generated_and_attaches_every_file(m, tmp_path):
     for wrong in (names | {"notes.txt"}, names - {"pins.json"}):
         with pytest.raises(ValueError, match=r"a role: (notes\.txt|pins\.json)$"):
             m.gen_claim.text(wrong)
+
+
+def test_every_expression_asks_for_its_file_before_anything_can_fail(m):
+    """Why the verifier wants every input asked for, errors or not (``effective.inputs_problem``).
+    From the syntax alone: in the evaluator's order, the first thing that is not a constant is the
+    reading of the one file that the expression names. No expression is evaluated."""
+    import ast
+
+    def steps(node):
+        for child in ast.iter_child_nodes(node):
+            yield from steps(child)
+        if isinstance(node, (ast.Call, ast.BinOp, ast.UnaryOp, ast.Subscript, ast.List)):
+            yield node
+
+    with open(BUNDLE / "c1_manifest.csv", encoding="utf-8", newline="") as f:
+        exprs = [row["expr"] for row in csv.DictReader(f)]
+    named = [m.effective.files_of(expr) for expr in exprs]
+    assert len(exprs) == 54 and max(map(len, named)) == 1 and len(set().union(*named)) == 10
+    for expr, files in zip(exprs, named, strict=True):
+        first = next(steps(ast.parse(expr, mode="eval").body), None)
+        assert not files or (isinstance(first, ast.Call) and first.func.id in ("J", "ROWS")), expr
 
 
 def test_every_file_of_the_bundle_has_lf_line_ends():

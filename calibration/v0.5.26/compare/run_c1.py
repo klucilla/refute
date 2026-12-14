@@ -11,7 +11,9 @@ repository of the author; ``DIR`` is a new folder. It runs from a clean clone of
   locked one, if ``R`` is not a plain local repository (``bundle.local_repository``; ``git`` has
   not run on it yet) or if ``DIR`` is there, nothing is written and the exit code is 3: a known
   non-start.
-- **The start** is the creation of ``DIR``. From then on the run counts, whatever happens.
+- **The start** is the creation of ``DIR``. From then on the run counts, whatever happens. It is
+  said right before and right after (``STARTING``, ``STARTED``), so that what becomes of ``DIR``
+  later does not decide whether it started (``start_of``).
 - A Boolean is never a number, inside a sum or a conversion too: the row is then in error.
 - Each input is read once, from the pinned commit's objects with their SHA-1 recomputed, into
   memory. Its SHA-256 must be the one that E2b gave (``expected_inputs.json``). That one buffer is
@@ -56,6 +58,7 @@ SUMS = "SHA256SUMS"
 RESULTS, PARTIAL = "results", "results.partial"
 OUTPUT_CAP = 4 << 20  # each output is at most this many bytes, or the run is not completed
 NOT_STARTED = 3
+STARTING, STARTED = "compare: starting", "compare: started"
 
 
 def _sum_key(items, key):
@@ -222,6 +225,16 @@ def rows_of(manifest: bytes, source) -> tuple[list[dict], list[str]]:
     return out, sorted(ctx.read)
 
 
+def start_of(said: str, there) -> bool | None:
+    """Whether a comparator started, by what it printed and by its folder (``there``) when it had
+    ended. ``None``: they do not establish it. Silence with no folder is a process that never came
+    to the start, or was never a comparator."""
+    lines = said.splitlines()
+    if STARTED in lines:
+        return True
+    return False if STARTING not in lines and there is False else None
+
+
 def compare(snapshot: bundle.Snapshot, repo: Path, partial: Path, top: Path) -> None:
     pins = bundle.strict_json(snapshot.files["pins.json"])
     fixed = bundle.strict_json(snapshot.files["expected_inputs.json"])["c1_inputs"]
@@ -304,7 +317,9 @@ def main(argv=None, top: Path = bundle.TOP) -> int:
     except (inputs.InputError, OSError):
         print("compare: not started; the repository is not a plain local one")
         return NOT_STARTED
+    print(STARTING, flush=True)
     out.mkdir()  # the start
+    print(STARTED, flush=True)
     partial = out / PARTIAL
     partial.mkdir()
     compare(snapshot, Path(opts["--repo"]), partial, top)

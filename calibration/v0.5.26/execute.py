@@ -17,9 +17,9 @@ its one place, and finds the log, the inputs and its private folder from there (
   SHA-256 alone. It holds a random number, so that nobody can find the result by hashing guesses.
   What this file prints, and its exit code, do not depend on the result.
 - **The start** (C-24) is the comparator's own: the creation of its output folder, its first act
-  after its checks. The folder is there when the process has ended: it started. It is not there: it
-  did not. It cannot be examined: ``started`` is null, and that is unresolved. So is a crash of this
-  recorder, which leaves a before-entry alone.
+  after its checks. It says so itself, right before and right after (``run_c1.start_of``). If it
+  said neither and there is no folder, it did not start. Anything else leaves ``started`` null, and
+  that is unresolved. So is a crash of this recorder, which leaves a before-entry alone.
 - **The package** is judged here, once, when the process ends (charter, section 5.3): the
   after-record holds the SHA-256 of each file it left and what was wrong with them
   (``effective.problems_of``). A later change is then never taken for a run that did not finish.
@@ -47,6 +47,7 @@ import bundle  # noqa: E402
 import check_bundle  # noqa: E402
 import effective  # noqa: E402
 import record  # noqa: E402
+import run_c1  # noqa: E402
 
 EXECUTIONS = {
     # the command, its working folder from the top of the clone, and its output there
@@ -63,13 +64,6 @@ EXECUTIONS = {
         record.RUN,
     ),
 }
-
-
-def expected(which: str, snapshot: bundle.Snapshot) -> dict[str, str]:
-    """The SHA-256 that each input must have, from the locked list. No input is read here."""
-    fixed = bundle.strict_json(snapshot.files["expected_inputs.json"])
-    out = {f"{record.REPO} {name}": x for name, x in fixed["c1_inputs"].items()}
-    return out | ({record.PDF: fixed["pdf_sha256"]} if which == "E4" else {})
 
 
 def start(args: list[str], place: Path, env: dict) -> dict:
@@ -128,17 +122,13 @@ def run(which: str, approval: str, commit: str, lock_sha256: str, top: Path = bu
     place = top / where
     paths = {"{R}": main / record.REPO, "{F}": main / record.PDF, "{K}": commit, "{D}": lock_sha256}
     shown = {"{R}": record.REPO, "{F}": record.PDF, "{K}": commit, "{D}": lock_sha256}
-    pins = bundle.strict_json(snapshot.files["pins.json"])
     env, used = record.child_environment(temporary), record.cpu_used(past)
     before = {
         "kind": "before",
         "machine_time": record.now(),
         "command": [".venv/Scripts/python.exe", "-I", "-B", *(shown.get(a, a) for a in command)],
         "working_folder": place.relative_to(main).as_posix(),
-        "bundle_sha256": snapshot.digests(),
-        "inputs_expected_sha256": expected(which, snapshot),
-        "author_commit": pins["author_commit"],
-        "script_blob": pins["check_script"]["blob"],
+        **bundle.identity(which, snapshot),
         "python": platform.python_version(),
         "git": version,
         "environment_names": sorted(env),
@@ -169,7 +159,7 @@ def run(which: str, approval: str, commit: str, lock_sha256: str, top: Path = bu
     done = start([str(paths.get(a, a)) for a in command], place, env)
     elapsed, code, interrupted = time.monotonic() - started, done["code"], done["interrupted"]
     made = place / output
-    there = record.there(made)
+    said, there = done["out"].decode("utf-8", "replace").strip()[:500], record.there(made)
     missing: list[str] = []
 
     def measure(what: str, how):
@@ -192,7 +182,8 @@ def run(which: str, approval: str, commit: str, lock_sha256: str, top: Path = bu
         wanted = snapshot.files["expected_inputs.json"]
         judged["equals_locked"] = outputs == {"inputs.json": wanted}
     else:
-        judged |= {"started": there, "nonce": secrets.token_hex(32), "package_problems": None}
+        judged |= {"started": run_c1.start_of(said, there), "package_problems": None}
+        judged["nonce"] = secrets.token_hex(32)
         if code == 0 and not interrupted and outputs is not None:
             files = {name.removeprefix(f"{record.RUN}/"): data for name, data in outputs.items()}
             judged["package_problems"] = effective.problems_of(snapshot, files, None)[0]
@@ -205,7 +196,7 @@ def run(which: str, approval: str, commit: str, lock_sha256: str, top: Path = bu
         "machine_time": record.now(),
         "exit_code": code,
         "interrupted": interrupted,
-        "stdout": done["out"].decode("utf-8", "replace").strip()[:500],
+        "stdout": said,
         "stderr_bytes": len(done["err"]),
         "stderr_last_line": errors.rsplit("\n", 1)[-1][:200],
         "outputs_sha256": digests,

@@ -24,10 +24,15 @@ charter's section 8 reads them. Standard library and `git` only for what evaluat
 - **The predicates** and the author's expressions are those of v0.5.25, unchanged ([its README](../v0.5.25/README.md), "Rules these files apply").
 - **`SHA256SUMS`, one name per file** (charter, 5.1). A line is 64 hexadecimal digits, a space, a space or one `*`, and a POSIX path relative to the repository's root. Leading `./`
   are removed before names are compared; names are case-sensitive. Any other form, or a second line for the same file, equal or not, makes the list malformed: Refute's side. Only one
-  unambiguous line that differs from the verified bytes is the author's mismatch. The form of the author's real file is not known, and nobody looks at it before the run.
+  unambiguous line that differs from the verified bytes is the author's mismatch. An empty line says nothing and is passed over. The form of the author's real file is not known, and
+  nobody looks at it before the run.
 - **A value the evidence cannot hold** never counts as inside, and **a truth value is never a number**: such a row is in error, or stays outside with its type recorded.
 - **Fixed places.** The clone is `.cache/v0526/clone` of the working checkout; the log, the after-record, the outputs and the dossier are found from there. No option names them.
-- **A non-start is only what the log says** (5.2): whole entries state it and nothing contradicts it. Anything missing, older, torn or contradictory is `unresolved`, a stop.
+- **A non-start is only what the log says** (5.2): whole entries state it and nothing contradicts it. Anything missing, older, torn or contradictory is `unresolved`, a stop. The comparator
+  itself says that it starts, right before and right after it makes its folder: what becomes of the folder later does not decide it.
+- **E4 comes first, or the run proves nothing.** The admission, the verdict and the recount ask the same question of the log (`bundle.e4_problem`): one E4 before the run, under the same
+  lock, with the locked bundle and inputs, that left the locked `inputs.json` and nothing else.
+- **A row in error excuses no file.** Every expression asks for its file before anything in it can fail, so a run asks for all of them, and a completed row needs each of its own verified.
 - **Only a complete package has a dossier** (5.3), an `INCONCLUSIVE` one included. An incomplete run has no dossier, seal or copy. Outputs that no longer match the record of the end of the
   run are `evidence_lost`, never an incomplete run.
 
@@ -54,15 +59,16 @@ the project's interpreter and `-I -B`.
 4. **E4:** `execute.py E4 --approval COMMENT --commit K --lock-sha256 D`. Its two entries are then pushed.
 5. **The clone again:** the first one is deleted through `scripts/cache_guard.py` and made anew at the same place. The same check with `--e4 yes`.
 6. **(b2) The run:** `execute.py C1 --approval COMMENT --commit K --lock-sha256 D`. Once.
-7. **The verdict that takes effect:** `compare/effective.py --commit K --lock-sha256 D --out FILE`. Exit code 4 is a stop.
+7. **The verdict that takes effect:** `compare/effective.py --commit K --lock-sha256 D --out FILE`. Exit code 4 is a stop, with one exception: if the only thing not known is what a
+   complete run used, the stop comes after the seal of step 8.
 8. **The dossier of a complete run:** `dossier.py build`, then `refute seal`, and the seal pushed. If what the run used is not known, the stop is here, after the seal.
 9. **The recount,** a separate process: `dossier.py recount --commit K --lock-sha256 D --core SEAL --out FILE`. It makes the whole core again from the sealed records.
 
 Another start of E4 or of the run needs the maintainer's approval with its reason and exact procedure. These locked tools do not offer one.
 
 **Reproduce it,** as a third party: `dossier.py reproduce --commit K --lock-sha256 D --repo R --out NEW`, then `refute check-dossier NEW --against ORIGINAL`. It runs the comparator in
-`NEW.run` before it knows whether the package is complete; if it is not, it writes no dossier. That comparison allows a relative difference of 1e-6 between two numbers. For Refute itself it
-is a rerun, which needs its own approval.
+`NEW.run` before it knows whether the package is complete; if it is not, it writes no dossier. That comparison allows a relative difference of 1e-6 between two numbers, or an
+absolute one of 1e-12 (`src/refute/core/dossier.py`). For Refute itself it is a rerun, which needs its own approval.
 
 ## What this result will not show
 "The author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's". It is not a blind confirmation, and the comparison rule was fixed after that
@@ -112,4 +118,18 @@ The [table of v0.5.25](../v0.5.25/README.md), "The findings of the earlier attem
 | Delta N3, two disclosures | kept | the form of the author's real `SHA256SUMS` is not known (above); `src/` changed beyond PACK-V0525 (F10, F11, above) |
 | Freeze N6 and the [pack review's list](../../docs/backlog/v0.5.25-pack-review-findings.md) | open in the core, not blocking | this claim's roles are fixed words in `gen_claim.py`, and `refute replicate` is not used |
 | R11, the claim hash and a YAML merge | protected here; open in the core | the raw bytes of `claim.yaml` are in the lock, and the file is the generated one: `test_the_claim_changed_after_the_lock_with_the_same_hash` |
-| R12, an unreadable `src/` hides a root file's change | protected here; open in the core | `test_a_root_file_is_compared_whatever_happens_to_src` |
+| R12, an unreadable `src/` hides a root file's change | protected here; open in the core | `test_a_root_file_is_compared_whatever_happens_to_src`; with F6 of the freeze review, below |
+
+The freeze review of this phase found eight blocking points at `85fc99cb`. Each was corrected once, with tests in
+[`tests/test_v0526_freeze_findings.py`](../../tests/test_v0526_freeze_findings.py) that fail on that commit's bundle and pass on this one.
+
+| Finding of v0.5.26's freeze review | State | What holds now; tests |
+|---|---|---|
+| F1, the run was admitted after an E4 whose record contradicts the lock | resolved | `bundle.e4_problem`, before the comparator: `test_f1_*` |
+| F2, a verdict from a history with no valid E4 before the run, or of another bundle | resolved | the same question in `effective.py`, so in the recount too: `test_f2_*` |
+| F3, the start read from what is left of the folder | resolved | the comparator says it: `run_c1.start_of`, `test_f3_*` |
+| F4, one row in error excused files that other rows need | resolved | `effective.inputs_problem`: `test_f4_*`; `test_every_expression_asks_for_its_file_before_anything_can_fail` |
+| F5, the dossier's environment read from the checkout | resolved | the bytes of `K`, as the lock knows them, in `bundle.load`: `test_f5_*` |
+| F6, a damaged `refute` took the receipt of the root files with it | resolved | the clone's come first, and any failure leaves a receipt: `test_f6_*` |
+| F7, a change of line ends after the lock was not called `TAMPERED` | resolved | `raw_bundle` in the receipt: `test_f7_*` |
+| F8, the recount's receipt without its labels | resolved | `verdict.LABELS`, and no verdict if the recount fails: `test_f8_*` |

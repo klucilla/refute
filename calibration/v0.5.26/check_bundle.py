@@ -19,11 +19,14 @@ verification and may be repeated.
 
 - ``K`` is on ``origin/main``, has the one parent ``V``, the frozen commit that the freeze review
   verified, and adds only ``claim.lock.json`` and ``LOCK_HISTORY.md``;
-- every file of the bundle has, by its raw bytes, the SHA-256 in the lock (``compare/bundle.py``),
-  and ``claim.yaml`` is the generated one, in plain YAML (R11; ``gen_claim.claim_problems``);
+- every file of the bundle has, by its raw bytes, the SHA-256 in the lock (``compare/bundle.py``).
+  The receipt names each one that has not, as ``TAMPERED`` or ``UNREADABLE`` (``raw_bundle``),
+  beside what ``refute verify`` says, which does not see a change of line ends;
+- ``claim.yaml`` is the generated one, in plain YAML (R11; ``gen_claim.claim_problems``);
 - ``pyproject.toml`` and ``uv.lock`` are those of ``V``, by raw bytes, in the clone and beside the
-  ``refute`` that runs this check, before any ``src/`` is looked at (R12); then the code of both is
-  the one in the lock, file by file, and ``refute verify`` gives PASS;
+  ``refute`` that runs this check, before any ``src/`` is looked at (R12). Those of the clone come
+  before ``refute`` is even imported, so they are on record when it cannot be. Then the code of both
+  is the one in the lock, file by file, and ``refute verify`` gives PASS;
 - the execution that comes next, E4 or with ``--e4 yes`` C1, would be admitted (``admission``). The
   same function decides its start, so what would be refused is seen here, where nothing is spent.
 
@@ -48,7 +51,6 @@ import record  # noqa: E402
 
 CARRIED = ("c1_manifest.csv", "compare/c1.py", "expected_inputs.json", "inputs.py", "pins.json")
 REUSED = ("E1b", "E2b", "E3b")
-ROOT_FILES = ("pyproject.toml", "uv.lock")
 E4_OUTPUT = f"{bundle.FOLDER}/inputs.json"
 TEMPORARY = "tmp"  # in the clone, for the execution's temporary files
 FAILURES = (
@@ -169,15 +171,9 @@ def _admission(which, top, commit, lock_sha256, past, found) -> str | None:
         if wrong:
             return f"the locked evidence does not hold: {wrong[0]}"
     else:
-        e4 = {e["kind"]: e for e in past if e["id"] == "E4"}
-        locks = {(e.get("commit"), e.get("lock_sha256")) for e in e4.values()}
-        after = e4.get("after", {})
-        if after.get("exit_code") != 0 or after.get("interrupted") is not None:
-            return "E4 has not completed with exit code 0"
-        if after.get("equals_locked") is not True:
-            return "E4 did not give the locked inputs"
-        if locks != {(commit, lock_sha256)}:
-            return "E4 ran under another lock"
+        wrong = bundle.e4_problem(snapshot, past)
+        if wrong:
+            return wrong
         if record.there(main / record.AFTER) is not False:
             return "an after-record of the run is there already"
     for name in (E4_OUTPUT, record.RUN, TEMPORARY):  # git does not show an empty folder
@@ -206,35 +202,63 @@ def order_problems(top: Path, commit: str, frozen: str) -> list[str]:
     return []
 
 
-def root_files(top: Path, frozen: str, root: Path) -> dict[str, dict]:
-    """Each root file of ``root`` against ``frozen``, by raw bytes (R12). An absent one is a
-    change."""
-    out = {}
-    for name in ROOT_FILES:
-        want = bundle.sha256(blob(top, frozen, name))
-        place = root / name
-        data = bytes_of(place)
-        found = None if data is None else bundle.sha256(data)
-        unknown = data is None and record.there(place) is not False
-        result = "UNREADABLE" if unknown else "SAME" if found == want else "TAMPERED"
-        out[name] = {"frozen_sha256": want, "found_sha256": found, "result": result}
-    return out
+def compared(place: Path, want: str | None) -> dict:
+    """The file at ``place`` by its raw bytes. An absent one is a change; so is one that should not
+    be there (``want`` is ``None``)."""
+    data = bytes_of(place)
+    found = None if data is None else bundle.sha256(data)
+    unknown = data is None and record.there(place) is not False
+    result = "UNREADABLE" if unknown else "SAME" if found == want else "TAMPERED"
+    return {"frozen_sha256": want, "found_sha256": found, "result": result}
 
 
-def code_check(top: Path, frozen: str) -> tuple[dict, list[str]]:
-    """What the receipt says of the code, and the problems: the root files first, whatever happens
-    to ``src/``."""
-    from refute.core import codehash  # the project's environment
+def raw_bundle(top: Path, files: dict[str, bytes]) -> dict:
+    """The bundle of ``K`` (``files``) and the one on disk against the lock's attachments (C-11).
+    ``refute verify`` turns CRLF into LF first; nothing does here. What cannot be read hides no
+    change of another file."""
+    folder, results = top / bundle.FOLDER, {}
+    want = bundle.attachments(bundle.strict_json(files[bundle.LOCK]))
+    have = {name: bundle.sha256(data) for name, data in files.items()}
+    want |= {name: have[name] for name in bundle.LOCK_FILES if name in have}
+    names = set(want) | set(have)
+    try:
+        names |= {x.partition("/")[2] for x in record.files_under(folder)}
+    except OSError:
+        results["."] = "UNREADABLE"  # the folder cannot be listed whole
+    for name in sorted(names):
+        result = compared(folder / name, want.get(name))["result"]
+        results[name] = result if have.get(name) == want.get(name) else "TAMPERED"
+    wrong = {name: result for name, result in results.items() if result != "SAME"}
+    worst = [x for x in ("TAMPERED", "UNREADABLE") if x in wrong.values()] or ["SAME"]
+    return {"result": worst[0], "files": wrong}
 
-    roots = {"the clone": top, "the running refute": codehash.project_root()}
-    receipt = {where: root_files(top, frozen, root) for where, root in roots.items()}
-    out = [
-        f"{name} of {where}: {entry['result']}"
-        for where, files in receipt.items()
-        for name, entry in files.items()
-        if entry["result"] != "SAME"
-    ]
-    lock = None
+
+def code_check(top: Path, frozen: str, receipt: dict) -> list[str]:
+    """The problems of the code. ``receipt`` gets the root files first, whatever happens to ``src/``
+    or to the ``refute`` that runs here."""
+    out: list[str] = []
+
+    def root_files(where: str, root: Path) -> None:
+        receipt[where] = {
+            name: compared(root / name, bundle.sha256(blob(top, frozen, name)))
+            for name in bundle.ROOT_FILES
+        }
+        for name, entry in receipt[where].items():
+            if entry["result"] != "SAME":
+                out.append(f"{name} of {where}: {entry['result']}")
+
+    root_files("the clone", top)
+    root = Path(sys.prefix).parent  # the checkout whose ``.venv`` runs this check
+    try:
+        from refute.core import codehash  # the project's environment
+
+        root = Path(codehash.__file__).resolve().parents[3]
+        root = codehash.project_root()
+    except Exception as exc:  # whatever a damaged installation raises
+        root_files("the running refute", root)
+        return [*out, f"the running refute cannot be used ({type(exc).__name__})"]
+    root_files("the running refute", root)
+    roots, lock = {"the clone": top, "the running refute": root}, None
     try:
         lock = bundle.strict_json((top / bundle.FOLDER / bundle.LOCK).read_bytes())["code"]
     except FAILURES:
@@ -247,41 +271,46 @@ def code_check(top: Path, frozen: str) -> tuple[dict, list[str]]:
             continue
         if not same:
             out.append(f"the code of {where} is not the one in the lock")
-    return receipt, out
+    return out
 
 
 def check_lock(top: Path, commit: str, frozen: str, e4: bool) -> dict:
-    import gen_claim  # it needs PyYAML
-
-    from refute.core.lock import verify_claim  # the project's environment
-
     problems: list[str] = []
     receipt: dict = {"lock_commit": commit, "frozen_commit": frozen, "e4_checked": e4}
+    receipt["root_files"] = {}
 
     def tried(what: str, how):
         try:
             return how()
-        except FAILURES as exc:
+        except Exception as exc:  # whatever fails, there is a receipt of the rest
             problems.append(f"{what} cannot be checked ({type(exc).__name__}: {exc.args[:1]})")
             return None
 
     def whole(step) -> None:
         problems.extend(tried(step[0], step[1]) or [])
 
-    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
-    receipt["root_files"] = found[0]
-    problems += found[1]
+    def claimed() -> list[str]:
+        import gen_claim  # it needs PyYAML
+
+        return gen_claim.claim_problems(snapshot.files)
+
+    def verify() -> str:
+        from refute.core.lock import verify_claim  # the project's environment
+
+        return verify_claim(top / bundle.FOLDER / "claim.yaml", code_root=top).status.value
+
+    whole(("the code", lambda: code_check(top, frozen, receipt["root_files"])))
     whole(("the order", lambda: order_problems(top, commit, frozen)))
-    files = (tried("the bundle", lambda: bundle.committed(top, commit)) or ({}, []))[0]
+    files = (tried("the bundle", lambda: bundle.committed(top, commit)) or [{}])[0]
+    raw = tried("the raw bytes of the bundle", lambda: raw_bundle(top, files))
+    receipt["raw_bundle"] = raw or {"result": "UNREADABLE", "files": {}}
+    problems += [f"{name} of the bundle: {x}" for name, x in receipt["raw_bundle"]["files"].items()]
     digest = bundle.sha256(files[bundle.LOCK]) if bundle.LOCK in files else None
     snapshot = tried("the bundle", lambda: bundle.load(top, commit, digest))
     if snapshot:
-        whole(("the claim", lambda: gen_claim.claim_problems(snapshot.files)))
+        whole(("the claim", claimed))
         whole(("the evidence", lambda: evidence_problems(snapshot.files, top, bundle.main_of(top))))
-    verified = tried(
-        "the claim", lambda: verify_claim(top / bundle.FOLDER / "claim.yaml", code_root=top)
-    )
-    status = verified.status.value if verified else None
+    status = tried("the claim", verify)
     if status != "PASS":
         problems.append(f"refute verify: {status}")
     which = "C1" if e4 else "E4"

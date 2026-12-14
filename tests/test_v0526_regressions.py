@@ -74,9 +74,9 @@ def test_g1_two_spellings_of_one_path(run, m, tmp_path, lines, verdict):
 def records(run, world, top, tmp_path, **changes) -> list[str]:
     """The records of the run that is in its folder, and the options that name them, if any."""
     if run is test_v0526_run:
-        after = run.after_record(**world.own | changes)
+        after = world.records.after(**changes)
         world.put(world.after, after)
-        world.log.write_bytes(run.logged(after, **world.own))
+        world.log.write_bytes(world.records.logged(after))
         return list(world.ids)
     own = {"commit": world.commit, "lock_sha256": world.lock}
     after = run.after_record(**own | changes)

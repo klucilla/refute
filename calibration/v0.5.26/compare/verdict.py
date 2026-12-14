@@ -60,6 +60,13 @@ DECLARED = [
     "the two read comments were edited before they were final",
     "the fixes of F10 and F11 changed src/ beyond PACK-V0525, accepted in CLOSE-V0525, item 6",
 ]
+# what goes with every result, wherever it is written
+LABELS = {
+    "disclosure": DISCLOSURE,
+    "not_blind": NOT_BLIND,
+    "limits": LIMITS,
+    "declared_limits": DECLARED,
+}
 COUNTERS = ("checked", "total", "pin_failures", "unlisted", "not_compared")
 STATUSES = ("pass", "fail", "error")
 
@@ -89,8 +96,5 @@ def c1_verdict(rows: list[dict], integrity: dict, errors: dict, expected_ids: li
         "completed": completed,
         "failed": failed,
         "integrity": {name: integrity[name] for name in COUNTERS},
-        "disclosure": DISCLOSURE,
-        "not_blind": NOT_BLIND,
-        "limits": LIMITS,
-        "declared_limits": DECLARED,
+        **LABELS,
     }
