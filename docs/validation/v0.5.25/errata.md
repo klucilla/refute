@@ -135,3 +135,9 @@ approved, published, locked or hashed records get a separate dated correction fi
 - Correction: the report now says that the comparison rule was fixed after the files were read, gives C1-49's "printed, not compared", the three comparisons changed before E1b, every cap and who read the CI. The other two
   say more exactly what the reproduction shows, what today's rule does with an interrupted run, and which earlier findings are still open. Findings R1 to R10 of `round-review-hr/README.md`.
 - Impact: no criterion's status changes.
+
+## 2026-12-14: the limits report, from draft to final (block HR)
+- Source commit: `012563ac08230a1568a8b547e094e3258306ac7d` (`docs/reports/v0.5.25-report.md`, SHA-256 `b21e22dcdaf8241524015f17dc6222ae56be030e3073148e12084c678f868df2`, the draft that the gate read).
+- Correction: the final version adds the gate and its findings, the proposed label and the gate's status of each criterion. It also says what the change of `claim.py` refuses as the entry above
+  does; the draft named one kind of key only. Nothing else changes.
+- Impact: none. The gate agrees with the draft on all five criteria.
