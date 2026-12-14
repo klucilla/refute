@@ -121,3 +121,17 @@ approved, published, locked or hashed records get a separate dated correction fi
   That README also does not name the two blocking points (B1 and B2) of the second round review of block HP; their dispositions are in
   [`round-review-hp-2/README.md`](round-review-hp-2/README.md).
 - Impact: none on a recorded outcome. The two files are not edited: they are part of the commit that the review verified.
+
+## 2026-12-14: what the change of `claim.py` refuses (block HR)
+- Source commit: `f47373c06b466c8fe839b2e9f5f25860096da830` (this log, the entry of 2026-12-13, "the code of PACK-V0525 changed after the freeze review").
+- Correction: that entry says "the 21 claim files of the repository". They are 21 YAML files under `calibration/`: 15 claims and 6 lists of targets. Ten claims have a lock. It also names one refusal only.
+  What the change refuses and the code before it let through: a binary key (the other kinds that are not strings were refused already, later and with another message); one key written once plainly and
+  once with YAML's `!!value` tag; and two merges in one mapping when they are written in two ways (two plain `<<` were refused already). "The code hash is computed as before" is about the method: the hash of Refute's own code is another one, since the two changed files are part of it.
+- Impact: none of the 21 files has any of them. The round's final review compared the 10 locks with and without the change: each gives the same claim hash and the same result in `refute verify`
+  (`round-review-hr/README.md`).
+
+## 2026-12-14: the draft limits report and the freeze review's record, after the round's final review (block HR)
+- Source commit: `ff9be9e5aeccb24fd9f9a8502225661a997ea247` (`docs/reports/v0.5.25-report.md`, `freeze-review/README.md`, `docs/backlog/v0.5.25-freeze-review-findings.md`).
+- Correction: the report now says that the comparison rule was fixed after the files were read, gives C1-49's "printed, not compared", the three comparisons changed before E1b, every cap and who read the CI. The other two
+  say more exactly what the reproduction shows, what today's rule does with an interrupted run, and which earlier findings are still open. Findings R1 to R10 of `round-review-hr/README.md`.
+- Impact: no criterion's status changes.

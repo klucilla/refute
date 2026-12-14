@@ -15,7 +15,7 @@ commit that it reviewed.
 | [`delta-prompt.md`](delta-prompt.md) | the request for the delta round on `f47373c0` | `39e93bd204abdbad1735369efa6592bc3cbb22040d530168d4e6d982bee319de` |
 | [`delta-answer.md`](delta-answer.md) | the answer: `NOT APPROVABLE (3 blocking)` | `e05692e6034b5157f545d250ff7fa122ae98c2e383f3878bd5937e241a9630a3` |
 | [`evidence/README.md`](evidence/README.md) | the evidence as the delta round received it | `c26317533e945c08045a625035ba30605968a0762fd2c3b97a0986b09059325c` |
-| [`evidence/cases.csv`](evidence/cases.csv) | case by case: the finding, the outcome before and after, the reason of the failure | `63de6d790254f303b64a4420a65dd97835c06f22944b3a89c95b017e2eea716c` |
+| [`evidence/cases.csv`](evidence/cases.csv) | case by case: the finding, the outcome before and after, the beginning of the failure's reason (at most 160 characters; whole in the XML) | `63de6d790254f303b64a4420a65dd97835c06f22944b3a89c95b017e2eea716c` |
 | [`evidence/junit-before.xml`](evidence/junit-before.xml) | the new tests on the reviewed commit | `82608a19dde2df80f054291feac40c9e58f71b4c8045821884c10737c388e936` |
 | [`evidence/junit-after.xml`](evidence/junit-after.xml) | the tests on the fix commit | `e893e42ddca90afccf47e9a665abd4f4328399b73f76c28fb10da55264140ed7` |
 | [`src-beyond-the-pack.diff`](src-beyond-the-pack.diff) | what `src/` has beyond the approved PACK-V0525 (below) | `d38eb5fc1a4a3a3dc5465a552ea13a6c6fa48547aa6e48951aa816e4568ab85f` |
@@ -23,8 +23,8 @@ commit that it reviewed.
 | [`evidence/junit-reproduction.xml`](evidence/junit-reproduction.xml) | its outcome | `7d2b8ce653b0e6558a26842b94b4722136d07ee1107e4ad1727d8b9c03dd02e5` |
 
 The prompts, the answers, `evidence/README.md` and `evidence/cases.csv` are byte for byte as they were. The XML files differ from the originals in
-two things: the machine's name is replaced by `masked`, and the line ends are LF. The cases and their outcomes are the same. The SHA-256 of the originals, which
-the prompts and `evidence/README.md` cite:
+two things: the machine's name is replaced by `masked`, and the line ends are LF. The cases and their outcomes are the same. The SHA-256 of the originals follow. `evidence/README.md`
+and the delta round's prompt cite the first two; the reproduction was made afterwards, in block HR:
 
 | Stored | Original | SHA-256 of the original |
 |---|---|---|
@@ -55,7 +55,8 @@ control. Three failures before are not counted as proof of a finding (`evidence/
 F14 asked for the recorded outcomes themselves: they are these files.
 
 ## G1 to G3, reproduced
-Synthetic data only: no real input is read and no row of the real manifest is evaluated. The seven cases pass when the defect is there; at `f47373c0` **all seven
+Synthetic data only: no real input is read and no row of the real manifest is evaluated (the fixture copies the bundle's files and puts a synthetic manifest and synthetic inputs in their place).
+The logs and the after-records are written by the cases in the recorder's form; the recorder itself does not run in them. The seven cases pass when the defect is there; at `f47373c0` **all seven
 pass** (0 skipped). The file is not a test of the suite. To run it, from the project's root:
 
 ```
@@ -67,12 +68,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_tests_affinity.p
 | G1, a false defect of the author | `SHA256SUMS` names one file twice, as `x` with a wrong digest and as `./x` with the right one | `NOT_REPRODUCIBLE`, one mismatch | `INCONCLUSIVE`: the list contradicts itself |
 | G1, a contradiction not seen | the same two lines, with the digests exchanged | `REPRODUCED`, no mismatch, every input checked | `INCONCLUSIVE` |
 | G1, a mismatch not seen | the only line for the file is `./x`, with a wrong digest | `REPRODUCED`, the file said to be "unlisted" | never "unlisted": a mismatch, or malformed |
-| G2 | a run that ended, its outputs and its after-record; the log given is an older one, with no entry of the run | state `not_run`, no stop, exit code 0 | `unresolved`, a stop, exit code 4 |
+| G2 | a run that ended, its outputs and its after-record; the log given is one from before it, with E4's two entries and none of the run | state `not_run`, no stop, exit code 0 | `unresolved`, a stop, exit code 4 |
 | G3, lost | one recorded partial output is deleted before the dossier is built | the dossier is built and `refute check-dossier` accepts it | no dossier |
 | G3, changed | one recorded partial output is replaced | the same | no dossier |
 | G3, provenance | the partial `provenance.json` is replaced by one that names a file nobody read | the same, and that file is listed as a verified input | no dossier |
 
-In G3 the verdict stays `INCONCLUSIVE`. What fails is the seal: it certifies files that are not the recorded ones.
+In G3 the verdict stays `INCONCLUSIVE`. What fails is the dossier's certification: it accepts files that are not the recorded ones. The cases do not run `refute seal` or
+the recount.
 
 ## What `src/` has beyond PACK-V0525
 PACK-V0525 approved one diff, and `0f8a3c4a86d3a4e1da935259ea6d9b17583536b0` is that diff, byte for byte. The fixes of F10 and F11 then changed two of its files
