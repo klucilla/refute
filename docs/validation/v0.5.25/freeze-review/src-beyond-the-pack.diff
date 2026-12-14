@@ -1,0 +1,118 @@
+diff --git a/src/refute/core/claim.py b/src/refute/core/claim.py
+index c16d29d39c7e7c417a6dbfe7b25d943f1b0bd980..5f3eda4dc7c0c79732cb14a495db1772da30d8bd 100644
+--- a/src/refute/core/claim.py
++++ b/src/refute/core/claim.py
+@@ -146,19 +146,34 @@ class LoadedClaim:
+         return matches[0] if matches else None
+ 
+ 
++_MERGE, _VALUE, _STRING = (f"tag:yaml.org,2002:{kind}" for kind in ("merge", "value", "str"))
++
++
+ class _UniqueKeyLoader(yaml.SafeLoader):
+     """The safe loader, but a key written twice in one mapping is an error. The plain loader
+     keeps the last value and drops the others, so a claim could say what neither its pack nor
+-    its hash sees. Keys are compared after Unicode NFC, as the canonical form writes them."""
++    its hash sees. Keys are compared after Unicode NFC, as the canonical form writes them.
++
++    A key is a string or YAML's merge (``<<``); any other tag is an error. The canonical form has
++    no other kind of key, and two such keys can be written apart and be one for Python (``1`` and
++    ``0x1``, ``true`` and ``yes``). YAML's ``value`` tag (``=``, ``!!value x``) makes a string of a
++    key, so it counts as one here."""
+ 
+     def compose_mapping_node(self, anchor: str | None) -> yaml.MappingNode:
+         # on the nodes as written, before YAML's merge (``<<``) adds keys that may be overridden
+         node = super().compose_mapping_node(anchor)
+         seen = set()
+         for key_node, _ in node.value:
+-            if not isinstance(key_node, yaml.ScalarNode):
+-                continue  # not a possible key of a claim: refused later
+-            key = (key_node.tag, unicodedata.normalize("NFC", key_node.value))
++            tag = _STRING if key_node.tag == _VALUE else key_node.tag
++            if not isinstance(key_node, yaml.ScalarNode) or tag not in (_STRING, _MERGE):
++                raise yaml.constructor.ConstructorError(
++                    "while reading a mapping",
++                    node.start_mark,
++                    "a key is not a string (quote it)",
++                    key_node.start_mark,
++                )
++            # two merges are one key, however they are written
++            key = (tag, "" if tag == _MERGE else unicodedata.normalize("NFC", key_node.value))
+             if key in seen:
+                 raise yaml.constructor.ConstructorError(
+                     "while reading a mapping",
+diff --git a/src/refute/core/codehash.py b/src/refute/core/codehash.py
+index 0c14fb4b72041282248d032b3a1074bf18ed6431..da9623e9d2c6269df3fe2f5c0d680d5b2e070543 100644
+--- a/src/refute/core/codehash.py
++++ b/src/refute/core/codehash.py
+@@ -11,6 +11,7 @@ concatenation is the code hash.
+ from __future__ import annotations
+ 
+ import os
++import stat
+ import subprocess
+ from dataclasses import dataclass, field
+ from pathlib import Path
+@@ -72,6 +73,16 @@ class CodeHash:
+         }
+ 
+ 
++def _is_kind(path: Path, kind) -> bool:
++    """Whether ``path`` is there and is of ``kind`` (``stat.S_ISDIR`` or ``stat.S_ISREG``). Any
++    error but absence is raised: ``Path.is_dir`` and ``Path.is_file`` may call it an absence, which
++    depends on the Python version."""
++    try:
++        return kind(path.stat().st_mode)
++    except (FileNotFoundError, NotADirectoryError):
++        return False
++
++
+ def project_root() -> Path:
+     """Root of the Refute source tree that is currently running.
+ 
+@@ -82,7 +93,16 @@ def project_root() -> Path:
+ 
+     package_dir = Path(refute.__file__).resolve().parent
+     candidate = package_dir.parent.parent
+-    if (candidate / "pyproject.toml").is_file() and (candidate / "src" / "refute").is_dir():
++
++    def there(path: Path, kind) -> bool:
++        try:
++            return _is_kind(path, kind)
++        except OSError:
++            return True  # it cannot be examined: the scan of the code says so
++
++    if there(candidate / "pyproject.toml", stat.S_ISREG) and there(
++        candidate / "src" / "refute", stat.S_ISDIR
++    ):
+         return candidate
+     raise CodeHashError(
+         "cannot locate the Refute source tree (expected <root>/src/refute and "
+@@ -102,19 +122,22 @@ def _list_code_files(root: Path, scan: CodeScan) -> list[Path]:
+     """The files covered by the code hash, sorted by relative POSIX path. What cannot be listed
+     or examined goes to ``scan``: ``Path.rglob`` would skip it without a word."""
+     src = root / "src"
+-    if not src.is_dir():
+-        raise CodeHashError(f"no src/ directory under {root}")
+-    files = []
++    stack, files = [src], []
++    try:
++        if not _is_kind(src, stat.S_ISDIR):
++            raise CodeHashError(f"no src/ directory under {root}")
++    except OSError as exc:  # the files at the root are still compared
++        scan.add_problem("src", exc)
++        stack = []
+ 
+     def add(path: Path) -> None:
+         relative = path.relative_to(root)
+         try:
+-            if not _is_excluded(relative) and path.is_file():
++            if not _is_excluded(relative) and _is_kind(path, stat.S_ISREG):
+                 files.append(path)
+         except OSError as exc:
+             scan.add_problem(relative.as_posix(), exc)
+ 
+-    stack = [src]
+     while stack:
+         directory = stack.pop()
+         try:

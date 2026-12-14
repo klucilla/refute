@@ -113,3 +113,11 @@ approved, published, locked or hashed records get a separate dated correction fi
 - Correction: the README closed v0.5.24's R3-B7 (a redirected `.git`) with a check that did not cover it, and said that two clones keep the disk within 1 GB. They do
   not. Both are corrected, with the other findings F1 to F14 (`calibration/v0.5.25/README.md`).
 - Impact: none on a recorded outcome. The tools that ran in E1b, E2b and E3b are the same files, byte for byte. No lock existed.
+
+## 2026-12-14: where the freeze review's records are (block HR)
+- Source commit: `f47373c06b466c8fe839b2e9f5f25860096da830` (`freeze/README.md`, `calibration/v0.5.25/README.md`).
+- Correction: both files say that the review, its evidence and the outcomes before and after are stored "by the first commit after the lock". **There is no lock.**
+  They are stored in [`freeze-review/`](freeze-review/README.md). The table of the bundle's README leaves the delta review's word open for F1 to F14: it closed all of them, and found G1 to G3.
+  That README also does not name the two blocking points (B1 and B2) of the second round review of block HP; their dispositions are in
+  [`round-review-hp-2/README.md`](round-review-hp-2/README.md).
+- Impact: none on a recorded outcome. The two files are not edited: they are part of the commit that the review verified.
