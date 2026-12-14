@@ -57,7 +57,8 @@ def c1_verdict(rows: list[dict], integrity: dict, errors: dict, expected_ids: li
     failed = sum(1 for r in rows if r["status"] == "fail")
     completed, expected = passed + failed, len(expected_ids)
     ids_ok = expected > 0 and sorted(r["id"] for r in rows) == sorted(expected_ids)
-    if errors or not ids_ok or len(set(expected_ids)) != expected:
+    unsure = errors or integrity["not_compared"] > 0  # whether or not ``errors`` says so too
+    if unsure or not ids_ok or len(set(expected_ids)) != expected:
         verdict = "INCONCLUSIVE"
     elif integrity["pin_failures"] > 0:
         verdict = "NOT_REPRODUCIBLE"

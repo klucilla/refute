@@ -139,12 +139,13 @@ its message names each field.
   attachment, `TAMPERED` from another component still takes precedence. So is **a lock file
   that cannot be examined** (its `stat` fails, for example with a permission error).
 - **A claim that cannot be loaded** (unreadable, not valid YAML, a key written twice in one
-  mapping, refused by its pack, or without a canonical form) is `FAIL` with the reason. The
+  mapping or that is not a string, refused by its pack, or without a canonical form) is `FAIL` with the reason. The
   attachments and the code are still compared, and `TAMPERED` from either takes precedence.
 - **Code that cannot be read in full** (a file or a directory listing that fails) has no code
   hash: `refute lock` refuses it, and `verify` reports `FAIL` with each path. The files that
   were read are still compared with the lock's list; a difference is `TAMPERED`. A file under
-  a path that could not be read is not called removed.
+  a path that could not be read is not called removed. The same holds when `src/` itself cannot
+  be examined: `pyproject.toml` and `uv.lock` are still compared.
 
 This comparison only reads the lock file and `LOCK_HISTORY.md`; it never rewrites
 either. The two historical locks (v0.1 and v0.2) match every shared field of their

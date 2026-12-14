@@ -11,6 +11,7 @@ concatenation is the code hash.
 from __future__ import annotations
 
 import os
+import stat
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -72,6 +73,16 @@ class CodeHash:
         }
 
 
+def _is_kind(path: Path, kind) -> bool:
+    """Whether ``path`` is there and is of ``kind`` (``stat.S_ISDIR`` or ``stat.S_ISREG``). Any
+    error but absence is raised: ``Path.is_dir`` and ``Path.is_file`` may call it an absence, which
+    depends on the Python version."""
+    try:
+        return kind(path.stat().st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
 def project_root() -> Path:
     """Root of the Refute source tree that is currently running.
 
@@ -82,7 +93,16 @@ def project_root() -> Path:
 
     package_dir = Path(refute.__file__).resolve().parent
     candidate = package_dir.parent.parent
-    if (candidate / "pyproject.toml").is_file() and (candidate / "src" / "refute").is_dir():
+
+    def there(path: Path, kind) -> bool:
+        try:
+            return _is_kind(path, kind)
+        except OSError:
+            return True  # it cannot be examined: the scan of the code says so
+
+    if there(candidate / "pyproject.toml", stat.S_ISREG) and there(
+        candidate / "src" / "refute", stat.S_ISDIR
+    ):
         return candidate
     raise CodeHashError(
         "cannot locate the Refute source tree (expected <root>/src/refute and "
@@ -102,19 +122,22 @@ def _list_code_files(root: Path, scan: CodeScan) -> list[Path]:
     """The files covered by the code hash, sorted by relative POSIX path. What cannot be listed
     or examined goes to ``scan``: ``Path.rglob`` would skip it without a word."""
     src = root / "src"
-    if not src.is_dir():
-        raise CodeHashError(f"no src/ directory under {root}")
-    files = []
+    stack, files = [src], []
+    try:
+        if not _is_kind(src, stat.S_ISDIR):
+            raise CodeHashError(f"no src/ directory under {root}")
+    except OSError as exc:  # the files at the root are still compared
+        scan.add_problem("src", exc)
+        stack = []
 
     def add(path: Path) -> None:
         relative = path.relative_to(root)
         try:
-            if not _is_excluded(relative) and path.is_file():
+            if not _is_excluded(relative) and _is_kind(path, stat.S_ISREG):
                 files.append(path)
         except OSError as exc:
             scan.add_problem(relative.as_posix(), exc)
 
-    stack = [src]
     while stack:
         directory = stack.pop()
         try:

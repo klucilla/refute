@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 from refute.core.claim import ClaimError, load_claim, read_claim_file
-from refute.core.codehash import CodeHashError, code_files, compute_code_hash
+from refute.core.codehash import CodeHashError, code_files, compute_code_hash, project_root
 from refute.core.lock import LockError, VerifyStatus, code_only_note, create_lock, verify_claim
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,6 +107,13 @@ def _deny_listing(monkeypatch, directory: Path) -> None:
         pytest.param("  pins: pins.json", "  pins: no.json\n  pins: pins.json", id="pins"),
         pytest.param("{key: C1,", "{key: C0, key: C1,", id="target_field"),
         pytest.param("title: t", "definitions: {café: a, café: b}\ntitle: t", id="nfc"),
+        # YAML's ``value`` tag becomes a string only when the mapping is built
+        pytest.param(
+            "  author_commit:",
+            "  !!value author_commit: bad\n  author_commit:",
+            id="plan_value_tag",
+        ),
+        pytest.param("{key: C1,", "{!!value key: C0, key: C1,", id="target_value_tag"),
     ],
 )
 def test_a_key_written_twice_is_refused(claim, old, new):
@@ -115,6 +122,27 @@ def test_a_key_written_twice_is_refused(claim, old, new):
     _lock(claim)
     _replace(claim, old, new)
     with pytest.raises(ClaimError, match="written twice"):
+        load_claim(claim)
+    result = verify_claim(claim, code_root=claim.parent)
+    assert result.status is VerifyStatus.FAIL and result.tampered == []
+
+
+@pytest.mark.parametrize(
+    "keys",
+    [
+        "{1: a, 0x1: b}",
+        "{true: a, yes: b}",
+        "{1: a, 1.0: b}",
+        "{!!binary eA==: a, x: b}",
+        "{null: a}",
+        "{[x]: a}",
+    ],
+)
+def test_a_key_that_is_not_a_string_is_refused(claim, keys):
+    """The first three are one key for Python, written in two ways: the second value would win."""
+    _lock(claim)
+    _replace(claim, "title: t", f"definitions: {keys}\ntitle: t")
+    with pytest.raises(ClaimError, match="a key is not a string"):
         load_claim(claim)
     result = verify_claim(claim, code_root=claim.parent)
     assert result.status is VerifyStatus.FAIL and result.tampered == []
@@ -265,3 +293,41 @@ def test_an_unlisted_directory_does_not_hide_changed_code(claim, monkeypatch):
     result = verify_claim(claim, code_root=claim.parent)
     assert result.status is VerifyStatus.TAMPERED
     assert result.changed_files == ["modified: pyproject.toml"]
+
+
+def test_a_source_root_that_cannot_be_examined_does_not_hide_changed_code(claim, monkeypatch):
+    """``src/`` itself gives an error: the two files at the root are still compared."""
+    _lock(claim)
+    (claim.parent / "pyproject.toml").write_text("changed\n", encoding="utf-8")
+    source = claim.parent / "src"
+    _deny_listing(monkeypatch, source)
+    for method in ("stat", "is_dir"):  # on some versions ``is_dir`` does not go through ``stat``
+        original = getattr(Path, method)
+
+        def fake(self, *args, _original=original, **kwargs):
+            if self == source:
+                raise PermissionError(13, "Permission denied", str(self))
+            return _original(self, *args, **kwargs)
+
+        monkeypatch.setattr(Path, method, fake)
+    result = verify_claim(claim, code_root=claim.parent)
+    assert result.status is VerifyStatus.TAMPERED and result.tampered == ["code"]
+    assert result.changed_files == ["modified: pyproject.toml"]
+    assert result.current_code_sha256 is None
+    assert any(m.startswith("cannot read the code: src: ") for m in result.failures)
+    assert code_only_note(result) is None
+    with pytest.raises(LockError, match="cannot read the code: "):
+        create_lock(claim, code_root=claim.parent, force=True, reason="x")
+
+
+def test_the_root_of_the_running_code_is_found_when_src_cannot_be_examined(monkeypatch):
+    original = Path.stat
+
+    def fake(self, *args, **kwargs):
+        if self == ROOT / "src" / "refute":
+            raise PermissionError(13, "Permission denied", str(self))
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", fake)
+    monkeypatch.setattr(Path, "is_dir", lambda self: self.stat() is not None)
+    assert project_root() == ROOT

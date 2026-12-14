@@ -146,19 +146,34 @@ class LoadedClaim:
         return matches[0] if matches else None
 
 
+_MERGE, _VALUE, _STRING = (f"tag:yaml.org,2002:{kind}" for kind in ("merge", "value", "str"))
+
+
 class _UniqueKeyLoader(yaml.SafeLoader):
     """The safe loader, but a key written twice in one mapping is an error. The plain loader
     keeps the last value and drops the others, so a claim could say what neither its pack nor
-    its hash sees. Keys are compared after Unicode NFC, as the canonical form writes them."""
+    its hash sees. Keys are compared after Unicode NFC, as the canonical form writes them.
+
+    A key is a string or YAML's merge (``<<``); any other tag is an error. The canonical form has
+    no other kind of key, and two such keys can be written apart and be one for Python (``1`` and
+    ``0x1``, ``true`` and ``yes``). YAML's ``value`` tag (``=``, ``!!value x``) makes a string of a
+    key, so it counts as one here."""
 
     def compose_mapping_node(self, anchor: str | None) -> yaml.MappingNode:
         # on the nodes as written, before YAML's merge (``<<``) adds keys that may be overridden
         node = super().compose_mapping_node(anchor)
         seen = set()
         for key_node, _ in node.value:
-            if not isinstance(key_node, yaml.ScalarNode):
-                continue  # not a possible key of a claim: refused later
-            key = (key_node.tag, unicodedata.normalize("NFC", key_node.value))
+            tag = _STRING if key_node.tag == _VALUE else key_node.tag
+            if not isinstance(key_node, yaml.ScalarNode) or tag not in (_STRING, _MERGE):
+                raise yaml.constructor.ConstructorError(
+                    "while reading a mapping",
+                    node.start_mark,
+                    "a key is not a string (quote it)",
+                    key_node.start_mark,
+                )
+            # two merges are one key, however they are written
+            key = (tag, "" if tag == _MERGE else unicodedata.normalize("NFC", key_node.value))
             if key in seen:
                 raise yaml.constructor.ConstructorError(
                     "while reading a mapping",

@@ -27,6 +27,7 @@ from typer.testing import CliRunner
 
 from refute.cli import app
 from refute.core.claim import load_claim
+from refute.core.codehash import code_files
 from refute.core.lock import create_lock
 from test_v0525_c1 import blob_id, executed, make_repo
 
@@ -171,6 +172,9 @@ def given(**changed) -> list[dict]:
         (given()[:-1], {"pin_failures": 1}, {}, "INCONCLUSIVE"),
         (given(), {"unlisted": 3, "checked": 7}, {}, "REPRODUCED"),
         (given(), {"not_compared": 1}, {"integrity": "not_compared"}, "INCONCLUSIVE"),
+        # the counter alone is enough, whether or not a failure is named, a mismatch included
+        (given(), {"checked": 9, "not_compared": 1}, {}, "INCONCLUSIVE"),
+        (given(), {"checked": 9, "not_compared": 1, "pin_failures": 1}, {}, "INCONCLUSIVE"),
     ],
 )
 def test_verdict_table(m, rows, integrity, errors, expected):
@@ -306,6 +310,78 @@ def test_a_list_that_cannot_be_read_without_doubt_is_no_defect(m, tmp_path, extr
     assert case.record()["verdict"] == "INCONCLUSIVE" and case.errors()["integrity"]
     assert case.record()["integrity"]["pin_failures"] == 0
     assert case.record()["integrity"]["not_compared"] == not_compared
+
+
+WRONG = "0" * 64
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"{WRONG}  **{LIST}",  # two markers: which file is named is not certain
+        f"{WRONG} ***{LIST}",
+        f"{WRONG}  *{LIST}",
+        f"{WRONG}  {LIST} ",  # a blank is part of a name
+        f"{WRONG}   {LIST}",
+        f" {WRONG}  {LIST}",
+        f"{WRONG} {LIST}",  # one separator is missing
+        f"{WRONG}\t{LIST}",
+        f"{WRONG}  {LIST}\t",
+        f"\\{WRONG}  {LIST}",  # the form for a name with a backslash or a line end
+        f"{WRONG}0  {LIST}",
+    ],
+)
+def test_a_malformed_line_is_never_the_authors_mismatch(m, tmp_path, line):
+    """The line has a digest that is not the file's. Read loosely it would name the file, and the
+    verdict would be a defect of the author's."""
+    sums = sums_of({ONE: FILES[ONE]}) + line.encode() + b"\n"
+    case = Case(m, tmp_path, sums=sums).run()
+    assert case.record()["verdict"] == "INCONCLUSIVE"
+    assert case.errors() == {"integrity": "sums_malformed"}
+    assert case.record()["integrity"]["pin_failures"] == 0
+
+
+@pytest.mark.parametrize("marker, end", [(" ", "\n"), ("*", "\n"), (" ", "\r\n")])
+@pytest.mark.parametrize("good", [True, False])
+def test_the_forms_that_sha256sum_writes_are_read(m, tmp_path, marker, end, good):
+    digests = {ONE: sha(FILES[ONE]), LIST: sha(FILES[LIST]) if good else WRONG}
+    sums = "".join(f"{x} {marker}{name}{end}" for name, x in digests.items()).encode()
+    case = Case(m, tmp_path, sums=sums).run()
+    assert case.record()["verdict"] == ("REPRODUCED" if good else "NOT_REPRODUCIBLE")
+    assert case.errors() == {} and case.record()["integrity"]["checked"] == 2
+
+
+BOOLEANS = {"items": [{"k": 2}, {"k": True}], "by": {"1": 2, "2": True, "9": 5}, "flag": True}
+BOOLEANS |= {"plain": [{"k": 2}, {"k": 1}], "under": {"1": 2, "2": 1, "9": True}}
+
+
+@pytest.mark.parametrize(
+    "expr, printed, status",
+    [
+        ("sum_key(J('s1_summary.json', 'items'), 'k')", "3", "error"),
+        ("sum_lt(J('s1_summary.json', 'by'), 5)", "3", "error"),
+        ("sum_lt(J('s1_summary.json', 'by'), J('s1_summary.json', 'flag'))", "0", "error"),
+        ("int(J('s1_summary.json', 'flag'))", "1", "error"),
+        ("float(J('s1_summary.json', 'flag'))", "1.0", "error"),
+        ("sqrt(J('s1_summary.json', 'flag'))", "1.0", "error"),
+        ("hypot(J('s1_summary.json', 'flag'), 0)", "1.0", "error"),
+        ("distinct_ge(ROWS(), 'system', 'n_bodies', J('s1_summary.json', 'flag'))", "2", "error"),
+        # the same sums with numbers, and a text that the author converts
+        ("sum_key(J('s1_summary.json', 'plain'), 'k')", "3", "pass"),
+        ("sum_lt(J('s1_summary.json', 'under'), 5)", "3", "pass"),
+        ("int(ROWS()[0]['n_bodies'])", "4", "pass"),
+        ("sum_key(J('s1_summary.json', 'plain'), 'absent')", "3", "error"),
+    ],
+)
+def test_a_truth_value_is_never_part_of_a_number(m, tmp_path, expr, printed, status):
+    """Python adds and converts true as 1, so each of these would give the printed value."""
+    files = FILES | {ONE: json.dumps(json.loads(FILES[ONE]) | BOOLEANS).encode()}
+    rows = [*ROWS[:3], ("R4", expr, "1", "exact", printed)]
+    case = Case(m, tmp_path, files=files, rows=rows).run()
+    row = case.read("c1.json")["rows"][3]
+    assert row["status"] == status
+    assert case.record()["verdict"] == ("REPRODUCED" if status == "pass" else "INCONCLUSIVE")
+    assert case.problems()[0] == []
 
 
 @pytest.mark.parametrize("name", [ONE, LIST, "SHA256SUMS"])
@@ -497,6 +573,43 @@ def test_package_with_records_that_do_not_agree(finished, tmp_path, k):
     assert problems and rebuilt is None
 
 
+@pytest.mark.parametrize(
+    "counters, errors",
+    [
+        ({"checked": 1, "not_compared": 1}, {}),
+        ({"checked": 1, "not_compared": 1, "pin_failures": 1}, {}),
+        ({"pin_failures": 1}, {"integrity": "not_compared"}),
+        ({}, {"integrity": "sums_unreadable"}),
+        ({"checked": 1, "not_compared": 1}, {"integrity": "sums_unreadable"}),
+        ({}, {"inputs": "an_input_was_refused"}),
+    ],
+)
+def test_package_whose_counters_and_failures_do_not_agree(finished, tmp_path, counters, errors):
+    """The sums add up, the digests are right and the packaged verdict is the one these counters
+    give: only what the counters and the failures say of each other is wrong."""
+    case = copied(finished, tmp_path)
+    edited(case, "integrity.json", lambda data: data.update(counters))
+    ids = [row[0] for row in ROWS]
+    rows, integrity = case.read("c1.json")["rows"], case.read("integrity.json")
+    record = case.m.verdict.c1_verdict(rows, integrity, errors, ids)
+    package = {"verdicts": {"C1": record}, "comparator_errors": errors}
+    edited(case, "verdicts.json", lambda data: data.update(package))
+    problems, rebuilt = case.problems()
+    assert problems and rebuilt is None
+
+
+@pytest.mark.parametrize(
+    "name", ["results/extra.json", "results.partial/c1.json", "stray", "results/c1.json/"]
+)
+def test_package_whose_record_lists_another_file(finished, tmp_path, name):
+    """A file that was there when the process ended and is gone now: the four that are left are
+    intact, and the record still says that the run had made something else."""
+    case = copied(finished, tmp_path)
+    recorded = {f"run/results/{n}": sha((case.results / n).read_bytes()) for n in OUTPUTS}
+    recorded[f"run/{name}"] = sha(b"gone")
+    assert case.m.effective.problems_of(case.snapshot, case.results, recorded)[0]
+
+
 @pytest.mark.parametrize("name", OUTPUTS)
 def test_package_that_is_not_exactly_the_four_outputs(finished, tmp_path, name):
     for k, spoil in enumerate(
@@ -524,8 +637,12 @@ K, D = "a" * 40, "b" * 64
 
 def logged(after=None, public=True, **changes) -> bytes:
     """The public log: a before-entry and, if there is an after-record, its SHA-256."""
-    entries = [{"id": "E4", "kind": "after"}, {"id": "C1", "kind": "before", "commit": K}]
-    entries[1] |= {"lock_sha256": D} | changes
+    entries = [
+        {"id": "E4", "kind": "before"},
+        {"id": "E4", "kind": "after"},
+        {"id": "C1", "kind": "before", "commit": K},
+    ]
+    entries[2] |= {"lock_sha256": D} | changes
     if after is not None and public:
         entries.append({"id": "C1", "kind": "after", "record_sha256": sha(after)})
     return "".join(json.dumps(e) + "\n" for e in entries).encode()
@@ -533,6 +650,8 @@ def logged(after=None, public=True, **changes) -> bytes:
 
 def after_record(**changes) -> bytes:
     entry = {"id": "C1", "kind": "after", "commit": K, "lock_sha256": D, "exit_code": 0}
+    entry |= {"process_tree_cpu_seconds": 2.0, "folder_bytes": 10, "not_measured": []}
+    entry |= {"disk": {"phase_folder_bytes": 10}}
     return dumps(entry | {"interrupted": None, "started": True, "outputs_sha256": {}} | changes)
 
 
@@ -543,7 +662,12 @@ GOOD, NEVER = after_record(), after_record(started=False, exit_code=3)
     "log, after, state",
     [
         (b"", None, "not_run"),
-        (b'{"id": "E4", "kind": "after"}\n', None, "not_run"),
+        (b'{"id": "E4", "kind": "before"}\n{"id": "E4", "kind": "after"}\n', None, "not_run"),
+        (b'{"id": "E4", "kind": "after"}\n', None, "unresolved"),
+        (logged(GOOD) + b"\n", GOOD, "unresolved"),
+        (logged(GOOD) + b"[]\n", GOOD, "unresolved"),
+        (logged(GOOD) + b'{"id": "x", "id": "y", "kind": "note"}\n', GOOD, "unresolved"),
+        (logged(GOOD) + b'{"id": "x", "kind": "other"}\n', GOOD, "unresolved"),
         (logged(NEVER), NEVER, "not_run"),
         (logged(GOOD), GOOD, "started"),
         (logged(), None, "unresolved"),  # the recorder was lost
@@ -584,6 +708,42 @@ def test_only_a_run_that_started_has_an_outcome(m, finished, tmp_path):
         assert not record["criterion_4_met"] and record["disclosure"] and record["limits"]
 
 
+@pytest.mark.parametrize(
+    "changes, stop",
+    [
+        ({}, False),
+        ({"exit_code": 1}, False),
+        ({"interrupted": "time"}, True),
+        ({"process_tree_cpu_seconds": None}, True),
+        ({"folder_bytes": None}, True),
+        ({"disk": {"phase_folder_bytes": None}}, True),
+        ({"not_measured": ["the CPU time: OSError"]}, True),
+        ({"started": None}, True),
+    ],
+)
+def test_a_use_that_is_not_known_is_a_stop_whatever_the_verdict(
+    made, m, tmp_path, changes, stop, capsys
+):
+    """C-26: the verdict stays what it is, and the exit code says that the work stops."""
+    top = made.clone(tmp_path.name)
+    argv = recorded_run(m, made, top, tmp_path, **changes)
+    out = tmp_path / "effective.json"
+    assert m.effective.main([*argv[:-1], str(out)], top) == (4 if stop else 0)
+    record = json.loads(out.read_text(encoding="utf-8"))
+    assert bool(record["stop"]) is stop and ("STOP" in capsys.readouterr().out) is stop
+    if changes and set(changes) <= {"process_tree_cpu_seconds", "folder_bytes", "disk"}:
+        assert record["outcome"] == "REPRODUCED" and record["criterion_4_met"]
+    assert m.dossier.main(["build", *argv], top) == (
+        3 if changes == {"started": None} else 4 if stop else 0
+    )
+    assert (tmp_path / "dossier").exists() is not stop
+    if stop and changes != {"started": None}:
+        assert m.dossier.main(["build", *argv, "--stop-approval", "none"], top) == 4
+        assert m.dossier.main(["build", *argv, "--stop-approval", "678"], top) == 0
+        kept = json.loads((tmp_path / "dossier/stop.json").read_text(encoding="utf-8"))
+        assert kept == {"stop": record["stop"], "approval": "678"}
+
+
 def test_a_run_without_its_outputs_is_inconclusive(m, finished, tmp_path):
     after = after_record(exit_code=1)
     snapshot = m.bundle.Snapshot(K, "v" * 40, D, {}, finished.files)
@@ -614,7 +774,7 @@ class World:
     """A checkout with the bundle's own files, synthetic inputs and a lock of the synthetic claim:
     ``main`` is the working checkout, ``frozen`` its commit V and ``commit`` the lock commit K."""
 
-    def __init__(self, root: Path, files=FILES):
+    def __init__(self, root: Path, files=FILES, lock_code_of=None):
         self.main, self.folder = root / "main", root / "main" / FOLDER
         for path in sorted(BUNDLE.rglob("*")):
             rel = path.relative_to(BUNDLE)
@@ -666,14 +826,18 @@ class World:
         self.log.write_bytes("".join(json.dumps(e) + "\n" for e in past).encode())
         (self.main / ".gitignore").write_bytes(b".cache/\n")
         (self.main / ".gitattributes").write_bytes(b"* -text\n")
-        for name in ("uv.lock", "pyproject.toml"):
-            (self.main / name).write_bytes(b"# synthetic\n")
+        for path in code_files(ROOT):  # the checkout holds the code that runs the checks
+            place = self.main / path.relative_to(ROOT)
+            place.parent.mkdir(parents=True, exist_ok=True)
+            place.write_bytes(path.read_bytes())
+        if lock_code_of:
+            (self.main / "src/refute/__init__.py").write_bytes(b"# other code\n")
         claim = yaml.safe_load((BUNDLE / "claim.yaml").read_text(encoding="utf-8"))
         claim["test_plan"]["author_commit"] = author_commit
         self.put("claim.yaml", yaml.safe_dump(claim, sort_keys=False).encode())
         run_git(self.main, "init", "-q")
         self.frozen = commit_all(self.main)
-        create_lock(self.folder / "claim.yaml")
+        create_lock(self.folder / "claim.yaml", code_root=lock_code_of or self.main)
         self.commit = commit_all(self.main)
         self.lock = sha((self.folder / "claim.lock.json").read_bytes())
         self.ids = ("--commit", self.commit, "--lock-sha256", self.lock)
@@ -810,6 +974,92 @@ def test_the_comparator_starts_only_on_the_locked_bundle(m, made, tmp_path, caps
     assert "REPRODUCED" not in said and said.count("compare: done") == 1
 
 
+def link(target: Path, at: Path) -> None:
+    """A folder that is another one: a junction on Windows, which needs no privilege."""
+    if os.name == "nt":
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(at))
+    else:
+        at.symlink_to(target, target_is_directory=True)
+
+
+def moved(at: Path) -> None:
+    """``at`` goes to another place, and a link to it takes its name."""
+    away = at.parents[len(at.parts) - 1 - at.parts.index("w")] / "away"
+    at.rename(away)
+    link(away, at)
+
+
+def git_file(repo: Path) -> None:
+    (repo / ".git").rename(repo.parent / "elsewhere")
+    (repo / ".git").write_bytes(f"gitdir: {(repo.parent / 'elsewhere').as_posix()}\n".encode())
+
+
+def alternates(repo: Path) -> None:
+    (repo / ".git/objects/info").mkdir(exist_ok=True)
+    (repo / ".git/objects/info/alternates").write_bytes(b"//host/share/objects\n")
+
+
+REDIRECTED = {
+    "the repository": moved,
+    "its .git": lambda repo: moved(repo / ".git"),
+    "a .git file": git_file,
+    "the objects": lambda repo: moved(repo / ".git/objects"),
+    "one folder of objects": lambda repo: moved(next((repo / ".git/objects").glob("[0-9a-f]*"))),
+    "refs": lambda repo: moved(repo / ".git/refs"),
+    "commondir": lambda repo: (repo / ".git/commondir").write_bytes(b"../../elsewhere\n"),
+    "alternates": alternates,
+    "an included configuration": lambda repo: (repo / ".git/config").write_bytes(
+        (repo / ".git/config").read_bytes() + b"[include]\n\tpath = //host/share/config\n"
+    ),
+    "a work tree elsewhere": lambda repo: (repo / ".git/config").write_bytes(
+        (repo / ".git/config").read_bytes() + b"[core]\n\tworktree = //host/share\n"
+    ),
+}
+
+
+def started_git(m, monkeypatch) -> list[str]:
+    """The arguments of every process started from now on."""
+    real, seen = subprocess.Popen, []
+
+    class Spy(real):
+        def __init__(self, args, *more, **other):
+            seen.append(" ".join(map(str, args)))
+            super().__init__(args, *more, **other)
+
+    monkeypatch.setattr(subprocess, "Popen", Spy)
+    return seen
+
+
+@pytest.mark.parametrize("how", REDIRECTED)
+def test_a_repository_that_leads_elsewhere_is_refused_before_git(
+    m, made, tmp_path, monkeypatch, how
+):
+    top, repo, out = made.clone(tmp_path.name), tmp_path / "w" / "repo", tmp_path / "run"
+    shutil.copytree(made.repo, repo)
+    REDIRECTED[how](repo)
+    seen = started_git(m, monkeypatch)
+    assert comparator(m, made, top, out, **{"--repo": repo}) == 3 and not out.exists()
+    assert seen and not [x for x in seen if str(tmp_path / "w") in x]
+    monkeypatch.undo()
+
+
+def test_a_network_drive_is_refused_before_anything_there_is_examined(
+    m, made, tmp_path, monkeypatch
+):
+    """The drive letter is local by its text, and its type says that it is another machine's."""
+    top, out = made.clone(tmp_path.name), tmp_path / "run"
+    repo, real, examined = tmp_path / "w" / "repo", os.lstat, []
+    shutil.copytree(made.repo, repo)
+    monkeypatch.setattr(m.bundle, "remote_drive", lambda anchor: True, raising=False)
+    monkeypatch.setattr(os, "lstat", lambda p, **k: (examined.append(str(p)), real(p, **k))[1])
+    seen = started_git(m, monkeypatch)
+    assert comparator(m, made, top, out, **{"--repo": repo}) == 3 and not out.exists()
+    assert not [x for x in [*seen, *examined] if str(tmp_path / "w") in x]
+    monkeypatch.undo()
+
+
 def test_an_interrupted_write_leaves_no_results_folder(m, made, tmp_path, monkeypatch):
     real, written = m.run_c1.write, []
 
@@ -845,6 +1095,55 @@ def test_check_of_a_good_lock_and_of_a_missing_e4(m, made, tmp_path):
     assert code == 0 and receipt["problems"] == [] and receipt["lock_sha256"] == made.lock
     assert receipt["refute_verify"] == "PASS" and receipt["files_equal_to_the_lock"] > 15
     code, receipt = checked(m, made, tmp_path, "no-e4", e4="yes")
+    assert code == 1 and [p[:3] for p in receipt["problems"]] == ["E4:"]
+
+
+def test_check_refuses_a_lock_of_other_code(m, tmp_path):
+    """The lock was made with the code of another checkout, the one whose ``refute`` runs here: the
+    code of K is not the one it records."""
+    world = World(tmp_path / "w", lock_code_of=ROOT)
+    code, receipt = checked(m, world, tmp_path, "code")
+    assert code == 1 and any("the clone" in p and "code" in p for p in receipt["problems"])
+    assert not any("running" in p for p in receipt["problems"])
+
+
+def test_check_refuses_to_run_with_other_code_than_the_locks(m, made, tmp_path, monkeypatch):
+    """The lock is that of K, and the ``refute`` that runs the check is from another checkout."""
+    from refute.core import codehash
+
+    other = tmp_path / "other"
+    for path in code_files(made.main):
+        (other / path.relative_to(made.main)).parent.mkdir(parents=True, exist_ok=True)
+        (other / path.relative_to(made.main)).write_bytes(path.read_bytes())
+    (other / "uv.lock").write_bytes(b"# another environment\n")
+    monkeypatch.setattr(codehash, "project_root", lambda: other)
+    code, receipt = checked(m, made, tmp_path, "running")
+    assert code == 1 and receipt["problems"] == [
+        "the code of the running refute is not the one in the lock"
+    ]
+
+
+def spoiled_log(world, change) -> bytes:
+    """The log after a good E4, with one fault; its entries are still those of a good E4."""
+    ready(world)
+    world.log.write_bytes(change(world.log.read_bytes()))
+    return world.log.read_bytes()
+
+
+FAULTS = {
+    "no last line end": lambda data: data[:-1],
+    "a repeated key": lambda data: data.replace(
+        b'"exit_code": 0', b'"exit_code": 1, "exit_code": 0'
+    ),
+    "a blank line": lambda data: data + b"\n",
+}
+
+
+@pytest.mark.parametrize("fault", FAULTS)
+def test_check_refuses_a_log_that_the_verifier_would_not_read(m, tmp_path, fault):
+    world = World(tmp_path / "w")
+    spoiled_log(world, FAULTS[fault])
+    code, receipt = checked(m, world, tmp_path, "log", e4="yes")
     assert code == 1 and [p[:3] for p in receipt["problems"]] == ["E4:"]
 
 
@@ -936,6 +1235,96 @@ def test_dossier_of_a_run_that_did_not_end_well(m, made, tmp_path):
     assert refute("check-dossier", tmp_path / "dossier").exit_code == 0
 
 
+def test_dossier_holds_the_bytes_that_were_verified(m, made, tmp_path, monkeypatch):
+    """The outputs change right after they are read for the verdict: the dossier has what was read,
+    and its rows are those of that reading."""
+    top = made.clone(tmp_path.name)
+    argv, real = recorded_run(m, made, top, tmp_path), m.bundle.on_disk
+    results = tmp_path / "run" / "results"
+    kept = (results / "c1.json").read_bytes()
+
+    def swapping(folder):
+        found = real(folder)
+        if folder == results:
+            changed = json.loads(kept)
+            changed["rows"][0] |= {"value": 13, "status": "fail"}
+            (results / "c1.json").write_bytes(dumps(changed))
+        return found
+
+    monkeypatch.setattr(m.bundle, "on_disk", swapping)
+    assert m.dossier.main(["build", *argv], top) == 0
+    assert (results / "c1.json").read_bytes() != kept
+    assert (tmp_path / "dossier/results/c1.json").read_bytes() == kept
+    verdict = json.loads((tmp_path / "dossier/verdict.json").read_text(encoding="utf-8"))
+    assert verdict["tests"][0] == {"name": "R1", "status": "PASS"}
+    assert verdict["key_values"]["R1"] == 12 and verdict["verdict"] == "REPRODUCED"
+
+
+def test_dossier_of_an_interrupted_write_keeps_what_was_written(m, made, tmp_path, monkeypatch):
+    real, written = m.run_c1.write, []
+
+    def failing(folder, name, data):
+        if len(written) == 2:
+            raise OSError("synthetic")
+        written.append(name)
+        return real(folder, name, data)
+
+    top, partial = made.clone(tmp_path.name), tmp_path / "run" / "results.partial"
+    monkeypatch.setattr(m.run_c1, "write", failing)
+    with pytest.raises(OSError, match="synthetic"):
+        comparator(m, made, top, tmp_path / "run")
+    own = {"commit": made.commit, "lock_sha256": made.lock}
+    hashes = {f"run/results.partial/{p.name}": sha(p.read_bytes()) for p in partial.iterdir()}
+    after = after_record(exit_code=1, outputs_sha256=hashes, **own)
+    (tmp_path / "log.jsonl").write_bytes(logged(after, **own))
+    (tmp_path / "after.json").write_bytes(after)
+    files = ["--results", partial.with_name("results"), "--log", tmp_path / "log.jsonl"]
+    files += ["--after", tmp_path / "after.json", "--out", tmp_path / "dossier"]
+    assert m.dossier.main(["build", *map(str, [*made.ids, *files])], top) == 0
+    dossier = tmp_path / "dossier"
+    for name in written:
+        assert (dossier / "partial" / name).read_bytes() == (partial / name).read_bytes()
+    assert len(written) == 2 and not (dossier / "results").exists()
+    link(tmp_path, partial / "elsewhere")  # what was written can no longer be read: no dossier
+    other = [*map(str, [*made.ids, *files[:-1]]), str(tmp_path / "second")]
+    with pytest.raises(OSError, match="cannot be read"):
+        m.dossier.main(["build", *other], top)
+    os.rmdir(partial / "elsewhere") if os.name == "nt" else (partial / "elsewhere").unlink()
+    assert not (tmp_path / "second").exists()
+    data = json.loads((dossier / "data/manifest.json").read_text(encoding="utf-8"))
+    assert data["files"] == [] and len(data["expected_files"]) == 3  # no provenance was written
+    assert json.loads((dossier / "verdict.json").read_text())["verdict"] == "INCONCLUSIVE"
+    assert refute("check-dossier", dossier).exit_code == 0
+    # the recount on the sealed files: the folder that is not there gives the same record
+    files = ["--results", "results", "--log", "logs/run-log.jsonl", "--after", "logs/after.json"]
+    files = [str(dossier / x) if not x.startswith("--") else x for x in files]
+    assert m.effective.main([*made.ids, *files, "--out", str(tmp_path / "recount")], top) == 0
+    assert (tmp_path / "recount").read_bytes() == (dossier / "effective.json").read_bytes()
+
+
+def test_incomplete_reproductions_are_never_the_same(m, made, tmp_path):
+    """Each lacks another input, or the same one: no two of them are certified as equal, and each
+    lists only what it verified. A dossier is still equal to its own copy."""
+    top, found = made.clone(tmp_path.name), {}
+    for name, missing in (("one", ONE), ("two", LIST), ("three", LIST)):
+        repo, oid = tmp_path / f"repo-{name}", blob_id(FILES[missing])
+        shutil.copytree(made.repo, repo)
+        (repo / ".git/objects" / oid[:2] / oid[2:]).rename(tmp_path / f"object-{name}")
+        argv = ["reproduce", *made.ids, "--repo", str(repo), "--out", str(tmp_path / name)]
+        assert m.dossier.main(argv, top) == 0
+        data = json.loads((tmp_path / name / "data/manifest.json").read_text(encoding="utf-8"))
+        found[name] = {x["name"] for x in data["files"]}
+    assert found == {"one": {LIST, "SHA256SUMS"}} | {
+        n: {ONE, "SHA256SUMS"} for n in ("two", "three")
+    }
+    for one, two in (("one", "two"), ("two", "three")):
+        ran = refute("check-dossier", tmp_path / one, "--against", tmp_path / two)
+        assert ran.exit_code != 0
+    shutil.copytree(tmp_path / "one", tmp_path / "copy")
+    ran = refute("check-dossier", tmp_path / "copy", "--against", tmp_path / "one")
+    assert ran.exit_code == 0
+
+
 def test_dossier_of_a_run_that_did_not_start_is_not_written(m, made, tmp_path):
     top = made.clone(tmp_path.name)
     argv = recorded_run(m, made, top, tmp_path, started=False)
@@ -1024,6 +1413,9 @@ def outcome(m, world, top):
     return m.effective.effective(snapshot, top / "run" / "results", log, after)
 
 
+WORDS = ("REPRODUCED", "REPRODUCIBLE", "INCONCLUSIVE", "FRAGILE", "verdict", "pin_failures", "fail")
+
+
 @windows
 def test_e4_then_the_run_and_nothing_of_the_result_in_public(m, tmp_path, capsys):
     """Two worlds that differ only in one number of the author's: one is reproduced and the other is
@@ -1052,16 +1444,26 @@ def test_e4_then_the_run_and_nothing_of_the_result_in_public(m, tmp_path, capsys
         assert sorted(after) == ["id", "kind", "record_sha256"]
         assert before["manifest_expressions_evaluated"] is True
         assert before["author_code_executed"] is False
-        assert {x.rpartition(" ")[2] for x in before["inputs_sha256"]} == {ONE, LIST, "SHA256SUMS"}
+        fixed = before["inputs_expected_sha256"]
+        assert {x.rpartition(" ")[2] for x in fixed} == {ONE, LIST, "SHA256SUMS"}
+        assert "inputs_sha256" not in before
         assert before["admission"]["cpu_seconds_used"] > 0 and before["disk"]["sum_bytes"] > 0
         record = json.loads(world.run_record.read_text(encoding="utf-8"))
         assert record["started"] is True and record["process_tree_cpu_seconds"] > 0
         assert record["not_measured"] == [] and record["inputs_not_as_recorded"] == []
+        assert fixed.items() <= record["inputs_used_sha256"].items()
         assert len(record["nonce"]) == 64
         effective = outcome(m, world, top)
         assert effective["criterion_4_met"] and effective["problems"] == []
         outcomes.append(effective["outcome"])
         size = len(json.dumps(after))
+        # the names of the bundle's files, one of them ``verdict.py``, are public before the run
+        told = {k: x for k, x in before.items() if k != "bundle_sha256"}
+        shown = ran.stdout + ran.stderr + json.dumps([told, after])
+        for mark in (*WORDS, effective["outcome"], "0.9961", record["nonce"]):
+            assert mark not in shown, mark
+        digests = [x for x in record["outputs_sha256"].values() if x in shown]
+        assert digests == [] and after["record_sha256"] == sha(world.run_record.read_bytes())
         public.append((ran.returncode, ran.stdout, ran.stderr, size, sorted(before)))
         assert execute(world, "C1", "run-again")[0].returncode == 3
         assert (
@@ -1079,24 +1481,55 @@ def ready(world):
         f.write("".join(json.dumps(e) + "\n" for e in entries).encode())
 
 
+AS = "record.STAND_IN = {!r}; execute.EXECUTIONS['C1'][0][:0] = ['-c', record.STAND_IN]"
+BLIND = """
+real = execute.os.lstat
+def blind(path, **other):
+    status = real(path, **other)  # before the start, the folder is not there
+    if Path(path) == Path(sys.argv[1]).parents[1] / "run":
+        raise PermissionError(13, "synthetic")
+    return status
+execute.os.lstat = blind
+"""
+
+
 @windows
 @pytest.mark.parametrize(
     "patch, state, verdict",
     [
         # the comparator refuses its arguments' bundle: it says so and leaves nothing
         ("execute.EXECUTIONS['C1'][0][4] = '0' * 64", "not_run", None),
-        ("execute.EXECUTIONS['C1'][0][0] = 'absent.py'", "started", "INCONCLUSIVE"),
-        ("record.SECONDS = 0", "started", "INCONCLUSIVE"),
+        # a process that began is not a comparator that started
+        ("execute.EXECUTIONS['C1'][0][0] = 'absent.py'", "not_run", None),
+        ("record.SECONDS = 0", "not_run", None),
         ("sys.executable = 'absent.exe'", "not_run", None),
-        ("execute.run_c1.NOT_STARTED = 0", "started", "REPRODUCED"),
+        (AS.format("raise SystemExit(0)"), "not_run", None),
+        (AS.format("import absent_module"), "not_run", None),
+        # the folder is there: it started, whatever it says afterwards
+        (AS.format("import os; os.mkdir('run'); raise SystemExit(3)"), "started", "INCONCLUSIVE"),
+        (AS.format("import os; os.mkdir('run'); raise SystemExit(0)"), "started", "INCONCLUSIVE"),
+        # the folder cannot be examined: nothing is known
+        (BLIND, "unresolved", None),
         ("execute.secrets.token_hex = None", "unresolved", None),  # the recorder itself stops
+    ],
+    ids=[
+        "another_lock",
+        "no_script",
+        "no_time",
+        "no_interpreter",
+        "ends_before_the_folder",
+        "import_error",
+        "says_not_started_after_the_folder",
+        "ends_after_the_folder",
+        "folder_not_examinable",
+        "recorder_stops",
     ],
 )
 def test_starts_of_the_run_that_fail(m, tmp_path, patch, state, verdict):
     world = World(tmp_path / "w")
     ready(world)
     ran, top = execute(world, "C1", "run", patch)
-    assert ran.returncode == (1 if state == "unresolved" else 0), ran.stderr
+    assert ran.returncode == (1 if "token_hex" in patch else 0), ran.stderr
     record = outcome(m, world, top)
     assert (record["state"], record["outcome"]) == (state, verdict)
     assert record["criterion_4_met"] == (verdict == "REPRODUCED")
@@ -1104,17 +1537,127 @@ def test_starts_of_the_run_that_fail(m, tmp_path, patch, state, verdict):
 
 
 @windows
-def test_the_run_does_not_start_if_an_input_is_not_the_fixed_one(m, tmp_path):
+def test_an_input_that_is_gone_is_found_by_the_run_itself(m, tmp_path):
+    """No one reads the inputs before the comparator does, so the run starts and is inconclusive."""
     world = World(tmp_path / "w")
     ready(world)
     oid = blob_id(FILES[LIST])
     path = world.repo / ".git" / "objects" / oid[:2] / oid[2:]
     path.rename(path.with_name("moved"))
     _, top = execute(world, "C1", "run")
-    before = world.entries()[-2]
-    assert before["interrupted"].startswith("reading the inputs")
     record = outcome(m, world, top)
-    assert record["state"] == "not_run" and record["outcome"] is None
+    assert record["state"] == "started" and record["outcome"] == "INCONCLUSIVE"
+    assert not record["criterion_4_met"]
+
+
+COUNTING = """
+import sys
+sys.dont_write_bytecode = True
+sys.path[:0] = ["calibration/v0.5.25/compare", "calibration/v0.5.25"]
+import inputs, run_c1
+real = inputs.Objects.get
+def counted(self, oid, kind):
+    if kind == "blob":
+        with open({out!r}, "a") as f:
+            f.write(oid + "\\n")
+    return real(self, oid, kind)
+inputs.Objects.get = counted
+sys.exit(run_c1.main(sys.argv[2:]))
+"""
+WATCHED = """
+real = record.git
+def watched(folder, *args):
+    if "cat-file" in args:
+        with open({out!r}, "a") as f:
+            f.write(args[-1] + "\\n")
+    return real(folder, *args)
+record.git = watched
+execute.EXECUTIONS['C1'][0][:0] = ['-c', {child!r}]
+"""
+
+
+@windows
+def test_each_input_is_read_once_in_the_whole_execution(m, tmp_path):
+    """The recorder's own readings and the comparator's are counted together."""
+    world, out = World(tmp_path / "w"), str(tmp_path / "read.txt")
+    ready(world)
+    patch = WATCHED.format(out=out, child=COUNTING.format(out=out))
+    ran, top = execute(world, "C1", "run", patch)
+    assert ran.returncode == 0 and outcome(m, world, top)["outcome"] == "REPRODUCED", ran.stderr
+    there = {name: blob_id(data) for name, data in author().items()}
+    read = [x.rpartition(":")[2] for x in Path(out).read_text(encoding="utf-8").split()]
+    of_inputs = sorted(there.get(x, x) for x in read if x in there or x in there.values())
+    assert of_inputs == sorted(there[name] for name in (ONE, LIST, "SHA256SUMS"))
+
+
+def refused_without_a_trace(world, which, name, patch=""):
+    """Nothing starts, and neither the log nor the folders show an attempt."""
+    log, tmp = world.log.read_bytes(), world.clone(name) / "tmp"
+    ran, top = execute(world, which, name, patch)
+    assert ran.returncode == 3 and "refused" in ran.stdout, ran.stdout + ran.stderr
+    assert world.log.read_bytes() == log and not (top / "run").exists()
+    assert not world.run_record.parent.exists() and not tmp.exists()
+    return ran.stdout
+
+
+@windows
+@pytest.mark.parametrize("fault", FAULTS)
+def test_the_run_does_not_start_on_a_log_that_the_verifier_would_not_read(tmp_path, fault):
+    world = World(tmp_path / "w")
+    spoiled_log(world, FAULTS[fault])
+    assert "log" in refused_without_a_trace(world, "C1", "run")
+
+
+@windows
+@pytest.mark.parametrize("which", ["E4", "C1"])
+@pytest.mark.parametrize("how", ["its .git", "the objects", "a .git file", "alternates"])
+def test_the_recorder_refuses_a_repository_that_leads_elsewhere(tmp_path, which, how):
+    world = World(tmp_path / "w")
+    if which == "C1":
+        ready(world)
+    REDIRECTED[how](world.repo)
+    assert "local" in refused_without_a_trace(world, which, "run")
+
+
+@windows
+@pytest.mark.parametrize("which", ["E4", "C1"])
+def test_nothing_starts_over_the_disk_cap_or_when_it_is_not_known(tmp_path, which):
+    world = World(tmp_path / "w")
+    if which == "C1":
+        ready(world)
+    unknown = "def broken(path): raise OSError('synthetic')\nrecord.folder_bytes = broken"
+    for patch in ("record.PEAK_DISK_CAP = record.FOLDER_BYTES", unknown):
+        assert "disk" in refused_without_a_trace(world, which, "run", patch)
+
+
+@windows
+@pytest.mark.parametrize("folder", ["run", "tmp"])
+def test_the_run_does_not_start_over_a_folder_that_is_there(tmp_path, folder):
+    """An empty folder, which ``git status`` does not show: the comparator would not start, and its
+    folder would say that it had."""
+    world = World(tmp_path / "w")
+    ready(world)
+    (world.clone("run") / folder).mkdir()
+    log = world.log.read_bytes()
+    ran, top = execute(world, "C1", "run")
+    assert ran.returncode == 3 and "there already" in ran.stdout, ran.stdout + ran.stderr
+    assert world.log.read_bytes() == log and not world.run_record.parent.exists()
+    assert list((top / folder).iterdir()) == []
+
+
+@windows
+def test_a_run_whose_cpu_time_is_not_known_stops_the_work(m, tmp_path):
+    world = World(tmp_path / "w")
+    ready(world)
+    patch = "def broken(self): raise OSError('synthetic')\nrecord.Job.cpu_seconds = broken"
+    ran, top = execute(world, "C1", "run", patch)
+    assert ran.returncode == 0, ran.stderr
+    files = ["--results", top / "run/results", "--log", world.log, "--after", world.run_record]
+    argv = [*world.ids, *map(str, files), "--out"]
+    place = world.clone("later")
+    assert m.effective.main([*argv, str(tmp_path / "effective.json")], place) == 4
+    assert m.dossier.main(["build", *argv, str(tmp_path / "dossier")], place) == 4
+    assert not (tmp_path / "dossier").exists()
 
 
 @windows
@@ -1198,7 +1741,8 @@ def test_the_real_log_is_one_the_verifier_can_read(m):
     """After the run, a line that this reader refuses would leave the run unresolved for good."""
     data = (DOCS / "run-log.jsonl").read_bytes()
     assert m.effective.state_of_run(data, None, K, D)[0] in ("not_run", "started", "unresolved")
-    entries = [m.bundle.strict_json(line) for line in data.splitlines()]
+    entries = m.bundle.log_entries(data)
+    assert len(entries) == data.count(b"\n") >= 18
     if not any(e.get("id") == "C1" for e in entries):  # until the run
         assert m.effective.state_of_run(data, None, K, D)[:2] == ("not_run", "no before-entry")
 

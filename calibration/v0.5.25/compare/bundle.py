@@ -13,12 +13,16 @@ unless:
 
 What is evaluated and recorded comes from this one snapshot, never from a second reading of the
 disk.
+
+Two more readers that every program after the lock shares: ``log_entries``, the one strict reader
+of the run log, and ``local_repository``, which refuses a repository that could lead elsewhere.
 """
 
 from __future__ import annotations
 
 import hashlib
 import os
+import re
 import stat
 import sys
 from dataclasses import dataclass, field
@@ -36,6 +40,13 @@ FOLDER = "calibration/v0.5.25"
 TOP = HERE.parents[2]
 LOCK = "claim.lock.json"
 LOCK_FILES = {LOCK, "LOCK_HISTORY.md"}  # written by the lock itself, never attachments
+KINDS = {"note", "before", "after"}
+# what makes git look in another place than the folder it was given
+REDIRECTS = {"commondir", "gitdir", "config.worktree"}
+REDIRECTS |= {"objects/info/alternates", "objects/info/http-alternates"}
+ELSEWHERE = re.compile(
+    r"\[\s*include|(?:^|\])\s*(?:worktree|promisor|partialclone\w*)\s*(?:=|$)", re.I | re.M
+)
 
 
 class BundleError(Exception):
@@ -52,6 +63,84 @@ def strict_json(data: bytes):
         return c1.parse_json(data.decode("utf-8"))
     except (c1.EvalError, RecursionError) as exc:
         raise ValueError(str(exc)) from None
+
+
+def log_entries(data: bytes) -> list[dict]:
+    """The run log's entries, for the admission, the checks and the verdict alike. ``ValueError``:
+    a last line with no end, a blank or malformed line, a repeated key, an entry of no known kind,
+    or an execution whose entries are not one ``before`` and then at most one ``after``."""
+    if data and not data.endswith(b"\n"):
+        raise ValueError("torn")
+    entries = [strict_json(line) for line in data.split(b"\n")[:-1]]
+    kinds: dict[str, list[str]] = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("id"), str):
+            raise ValueError("entry")
+        if entry.get("kind") not in KINDS:
+            raise ValueError("kind")
+        if entry["kind"] != "note":
+            kinds.setdefault(entry["id"], []).append(entry["kind"])
+    if any(found not in (["before"], ["before", "after"]) for found in kinds.values()):
+        raise ValueError("pair")
+    return entries
+
+
+def remote_drive(anchor: str) -> bool:
+    """Whether a Windows drive letter is a network drive; its type is asked, not its contents."""
+    if os.name != "nt":
+        return False
+    import ctypes
+
+    return ctypes.WinDLL("kernel32").GetDriveTypeW(anchor) == 4  # DRIVE_REMOTE
+
+
+def plain(path: Path) -> os.stat_result:
+    """``path`` as it is, never what it points to; refused if it is a link or a junction."""
+    status = os.lstat(path)
+    surrogate = getattr(status, "st_reparse_tag", 0) & 0x20000000  # it stands for another place
+    if stat.S_ISLNK(status.st_mode) or surrogate:
+        raise inputs.InputError("redirected")
+    return status
+
+
+def local_path(path: Path) -> Path:
+    """The absolute ``path``, if its text, its drive and every folder above it are of this machine
+    and plain. They are examined from the top down, so nothing is reached through a link."""
+    inputs.local(str(path))
+    place = Path(os.path.abspath(path))
+    if remote_drive(place.anchor):
+        raise inputs.InputError("not_local")
+    for step in (*reversed(place.parents), place):
+        plain(step)
+    return place
+
+
+def local_repository(repo: Path) -> None:
+    """Refuse, before any ``git`` runs on it, a repository whose folder, ``.git`` or any file below
+    it is a link, or whose files send git elsewhere (``inputs.InputError`` or ``OSError``)."""
+    place = local_path(repo)
+    admin = place / ".git"
+    try:
+        status = plain(admin)
+    except FileNotFoundError:  # a bare repository
+        admin, status = place, plain(place)
+    if not stat.S_ISDIR(status.st_mode):
+        raise inputs.InputError("redirected")  # a ``.git`` file names another folder
+    stack = [(admin, "")]
+    while stack:
+        folder, prefix = stack.pop()
+        with os.scandir(folder) as listed:
+            names = sorted(entry.name for entry in listed)
+        for name in names:
+            mode = plain(folder / name).st_mode
+            if (prefix + name).lower() in REDIRECTS:
+                raise inputs.InputError("redirected")
+            if stat.S_ISDIR(mode):
+                stack.append((folder / name, f"{prefix}{name}/"))
+            elif not stat.S_ISREG(mode):
+                raise inputs.InputError("redirected")
+    if ELSEWHERE.search((admin / "config").read_bytes().decode("utf-8", "replace")):
+        raise inputs.InputError("redirected")
 
 
 @dataclass(frozen=True)

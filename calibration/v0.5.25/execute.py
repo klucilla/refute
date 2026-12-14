@@ -10,15 +10,25 @@ measures, the log, the disk count, the environment) and adds what E4 and the run
   receipt of ``check_bundle.py``, which ties them to the frozen commit that the approval names;
 - **E4** is E2's command, in that clone. It passes only if its ``inputs.json`` has the bytes of the
   locked ``expected_inputs.json``;
-- **C1** starts only after such an E4 under the same lock, and only if the eleven files it reads
-  are, in the before-entry, the ones fixed before the lock;
+- **C1** starts only after such an E4 under the same lock;
+- **the inputs** are read once, by the execution itself (conditions, C-19), and never by this file.
+  The before-entry names each one with the SHA-256 fixed before the lock
+  (``inputs_expected_sha256``), the after-entry with the SHA-256 of the bytes used
+  (``inputs_used_sha256``), and a difference is named;
+- **the admission.** Nothing starts, and nothing is logged, if the log is torn or does not hold
+  whole pairs of entries (``bundle.log_entries``), if the output or the temporary folder is there
+  already, if the author's repository is not a plain local one (``bundle.local_repository``), or if
+  the disk cannot be measured or passes its cap with what
+  is there, the fixed inputs and the folder allowed to the execution (C-25);
 - **the embargo** (charter, section 11). C1's after-record is written to
   ``.cache/v0525/run-record/`` and the public log gets its SHA-256 alone. It holds a random number,
   so that nobody can find the result by hashing guesses. What this file prints, and its exit code,
   do not depend on the result;
-- **the start** (conditions, C-24). C1 is a known non-start only if its process never began, or if
-  it said so (exit code 3) and left no output folder. Anything else is a start. A crash of this
-  recorder leaves a before-entry alone, which stays unresolved and stops further work.
+- **the start** (conditions, C-24) is the comparator's own: the creation of its output folder, its
+  first act after its checks. The folder is there when the process has ended: it started. It is
+  not there: it did not, whatever the exit code. It cannot be examined: the start is unknown
+  (``started`` is null), and that is unresolved. So is a crash of this recorder, which leaves a
+  before-entry alone. Both stop further work.
 
 It records and measures; it confines nothing. Windows only, like ``record.py``.
 """
@@ -81,17 +91,41 @@ def refusal(which: str, past: list[dict], commit: str, lock_sha256: str) -> str 
     return None
 
 
-def read_inputs(which: str, main: Path, snapshot: bundle.Snapshot, pins: dict, out: dict) -> None:
-    """Into ``out``, as each one is read, the SHA-256 of what the execution reads."""
-    if which == "E4":
-        record.read_inputs("E2b", main, snapshot.files, pins, out)
-        return
-    fixed = bundle.strict_json(snapshot.files["expected_inputs.json"])["c1_inputs"]
-    for name in sorted(fixed):
-        blob = record.git(main / record.REPO, "cat-file", "blob", f"{pins['author_commit']}:{name}")
-        out[f"{record.REPO} {name}"] = record.sha(blob)
-        if out[f"{record.REPO} {name}"] != fixed[name]:
-            raise ValueError(name)
+def expected(which: str, snapshot: bundle.Snapshot) -> dict[str, str]:
+    """The SHA-256 that each input must have, from the locked list. No input is read here."""
+    fixed = bundle.strict_json(snapshot.files["expected_inputs.json"])
+    out = {f"{record.REPO} {name}": x for name, x in fixed["c1_inputs"].items()}
+    return out | ({record.PDF: fixed["pdf_sha256"]} if which == "E4" else {})
+
+
+def places_refusal(which: str, main: Path) -> str | None:
+    """Why the cached inputs may not be opened, found before ``git`` runs on them."""
+    try:
+        bundle.local_repository(main / record.REPO)
+        if which == "E4":
+            bundle.local_path(main / record.PDF)
+    except (bundle.inputs.InputError, OSError) as exc:
+        return f"the cached inputs are not plain local files ({type(exc).__name__}: {exc.args[0]})"
+    return None
+
+
+def disk_parts(main: Path) -> dict[str, int]:
+    return {
+        "outputs_and_temporary_files": record.FOLDER_BYTES,
+        "phase_folder_now": record.folder_bytes(main / record.PHASE_FOLDER),
+        "fixed_inputs": record.folder_bytes(main / record.FIXED_INPUTS),
+    }
+
+
+def made_output(made: Path) -> bool | None:
+    """Whether the output folder is there; ``None`` if that cannot be found out."""
+    try:
+        os.lstat(made)
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return None
+    return True
 
 
 def used_by(which: str, outputs: dict[str, bytes]) -> dict[str, str | None]:
@@ -104,8 +138,8 @@ def used_by(which: str, outputs: dict[str, bytes]) -> dict[str, str | None]:
 
 
 def start(args: list[str], place: Path, env: dict) -> dict:
-    """The child, its end and its streams; ``begun`` is ``False`` only if no process was created."""
-    out = {"begun": False, "code": None, "out": b"", "err": b"", "interrupted": None}
+    """The child, its end and its streams."""
+    out = {"code": None, "out": b"", "err": b"", "interrupted": None}
     try:
         child = subprocess.Popen(
             [sys.executable, "-I", "-B", *args],
@@ -124,7 +158,7 @@ def start(args: list[str], place: Path, env: dict) -> dict:
             child.kill()  # this session's own child, by its handle
             streams = child.communicate()
             out["interrupted"] = "time"
-    return out | {"begun": True, "code": child.returncode, "out": streams[0], "err": streams[1]}
+    return out | {"code": child.returncode, "out": streams[0], "err": streams[1]}
 
 
 def run(
@@ -133,7 +167,11 @@ def run(
     earlier, began = time.process_time(), time.monotonic()
     job = record.Job()
     log, top = main / record.LOG, here.parents[1]
-    past = record.entries(log)
+    try:
+        past = bundle.log_entries(log.read_bytes())
+    except (OSError, ValueError) as exc:
+        print(f"refused: the run log is torn or not readable ({type(exc).__name__})")
+        return 3
     reason = refusal(which, past, commit, lock_sha256)
     if not reason and record.git(top, "rev-parse", "HEAD").decode().strip() != commit:
         reason = "the clone is not at the lock commit"
@@ -151,39 +189,36 @@ def run(
     kept = main / RUN_RECORD
     if not reason and which == "C1" and os.path.lexists(kept):
         reason = f"{RUN_RECORD} is there already"
+    command, where, output = EXECUTIONS[which]
+    place, temporary = top / where, top / "tmp"
+    if not reason and any(made_output(p) is not False for p in (place / output, temporary)):
+        reason = "an output or a temporary folder is there already"  # git does not show empty ones
+    reason = reason or places_refusal(which, main)
+    if not reason:
+        try:
+            parts = disk_parts(main)
+        except OSError as exc:
+            reason = f"the disk cannot be measured ({type(exc).__name__})"
+        else:
+            disk = sum(parts.values())
+            if disk > record.PEAK_DISK_CAP:
+                reason = f"the disk could reach {disk} bytes, over its cap"
     if reason:
         print(f"refused: {reason}")
         return 3
-    command, where, output = EXECUTIONS[which]
-    place = top / where
     paths = {"{R}": main / record.REPO, "{F}": main / record.PDF, "{K}": commit, "{D}": lock_sha256}
     shown = {"{R}": record.REPO, "{F}": record.PDF, "{K}": commit, "{D}": lock_sha256}
     args = [str(paths.get(a, a)) for a in command]
     pins = bundle.strict_json(snapshot.files["pins.json"])
     hashes = snapshot.digests()
     version = record.git(top, "--version").decode().strip()
-    temporary = top / "tmp"
     temporary.mkdir()
     env, state = record.child_environment(temporary), job.state()
     if which == "C1":
         kept.mkdir(parents=True)
     with open(log, "ab"):  # it can be written to
         pass
-    interrupted, read = None, {}  # from here on, a failure is in the log
-    parts: dict[str, int | None] = {"outputs_and_temporary_files": record.FOLDER_BYTES}
-    folders = (("phase_folder_now", record.PHASE_FOLDER), ("fixed_inputs", record.FIXED_INPUTS))
-    for part, folder in folders:
-        try:
-            parts[part] = record.folder_bytes(main / folder)
-        except OSError as exc:
-            parts[part] = None
-            interrupted = interrupted or f"measuring the disk: {type(exc).__name__}"
-    disk = None if None in parts.values() else sum(parts.values())
-    try:
-        read_inputs(which, main, snapshot, pins, read)
-    except Exception as exc:
-        interrupted = interrupted or f"reading the inputs: {type(exc).__name__}"
-    used = record.cpu_used(past)
+    fixed, used = expected(which, snapshot), record.cpu_used(past)
     same = {"id": which, "attempt": 1, "commit": commit, "lock_sha256": lock_sha256}
     record.append(
         log,
@@ -200,9 +235,9 @@ def run(
             ],
             "working_folder": place.relative_to(main).as_posix(),
             "bundle_sha256": hashes,
-            "inputs_sha256": read,
-            "interrupted": interrupted,
+            "inputs_expected_sha256": fixed,
             "author_commit": pins["author_commit"],
+            "script_blob": pins["check_script"]["blob"],
             "python": platform.python_version(),
             "git": version,
             "environment_names": sorted(env),
@@ -218,7 +253,7 @@ def run(
             "disk": {
                 "made_of_bytes": parts,
                 "sum_bytes": disk,
-                "within_bound": None if disk is None else disk <= record.PEAK_DISK_BOUND,
+                "within_bound": disk <= record.PEAK_DISK_BOUND,
                 "bound_bytes": record.PEAK_DISK_BOUND,
                 "cap_bytes": record.PEAK_DISK_CAP,
             },
@@ -234,10 +269,10 @@ def run(
         },
     )
     started = time.monotonic()
-    done = {"begun": False, "code": None, "out": b"", "err": b"", "interrupted": interrupted}
-    if interrupted is None:
-        done = start(args, place, env)
+    done = start(args, place, env)
     elapsed, code, interrupted = time.monotonic() - started, done["code"], done["interrupted"]
+    made = place / output
+    there = made_output(made)
     missing: list[str] = []
 
     def measure(what: str, how):
@@ -247,8 +282,6 @@ def run(
             missing.append(f"{what}: {type(exc).__name__}")
             return None
 
-    made = place / output
-    quiet = which == "C1" and code == run_c1.NOT_STARTED and not os.path.lexists(made)
     outputs = measure("the outputs", lambda: record.output_files(made))
     sizes = None if outputs is None else {n: len(data) for n, data in outputs.items()}
     if code == 0 and outputs is not None:
@@ -259,7 +292,7 @@ def run(
         if code == 0
         else None
     )
-    given = hashes | read
+    given = hashes | fixed
     if taken is not None:
         missing += [f"{n}: its record does not say" for n, x in taken.items() if x is None]
     other = sorted(n for n, x in (taken or {}).items() if x is not None and x != given.get(n))
@@ -274,7 +307,7 @@ def run(
         if missing:
             interrupted = interrupted or f"measuring {missing[0]}"
         if other:
-            interrupted = interrupted or "an input used is not the one recorded before the start"
+            interrupted = interrupted or "an input used is not the one fixed before the lock"
         if code == 0 and not equal:
             interrupted = interrupted or "inputs.json is not the locked one"
     over = [n for n, size in (sizes or {}).items() if size > record.OUTPUT_BYTES]
@@ -314,7 +347,7 @@ def run(
         passed = code == 0 and not interrupted and equal
         print(f"E4: exit code {code}, interrupted {interrupted}, the locked inputs: {equal}")
         return 0 if passed else 1
-    after |= {"started": done["begun"] and not quiet, "nonce": secrets.token_hex(32)}
+    after |= {"started": there, "nonce": secrets.token_hex(32)}
     data = (json.dumps(after, sort_keys=True, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
     with open(kept / "after.json", "xb") as f:
         f.write(data)

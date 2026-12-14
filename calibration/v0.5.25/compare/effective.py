@@ -15,6 +15,10 @@ after the run, and again for the recount, on the sealed dossier.
   verdict, and no further work;
 - ``started``: there is an outcome, below.
 
+**The stop** (C-26) is apart from the outcome: ``stop`` says why no further work may follow without
+the maintainer's word. That is an interruption, a use of CPU time or disk that the records do not
+establish, or a start that they do not settle. The exit code is then 4.
+
 **The outcome** of a run that started is the verdict rebuilt here from the recorded rows and
 counters, and only if nothing is wrong with the package (``problems_of``): exactly the four outputs,
 the bytes recorded when the process ended; the provenance bound to ``K``, ``D`` and every file of
@@ -41,10 +45,12 @@ import io  # noqa: E402
 import bundle  # noqa: E402
 import c1  # noqa: E402
 import inputs  # noqa: E402
+import record as recorder  # noqa: E402
 import run_c1  # noqa: E402
 import verdict  # noqa: E402
 
 RUN = "C1"
+STOPPED = 4
 NAMES = (*run_c1.OUTPUTS, "provenance.json")
 TOKENS = {
     "inputs": {"tree_not_verified", "an_input_was_refused"},
@@ -55,14 +61,12 @@ TOKENS = {
 
 def state_of_run(log: bytes, after: bytes | None, commit: str, lock_sha256: str):
     """``(state, reason, the after-record)`` from the public log and the private record."""
-    if log and not log.endswith(b"\n"):
-        return "unresolved", "the run log is torn", None
     try:
-        entries = [bundle.strict_json(line) for line in log.split(b"\n") if line]
+        entries = bundle.log_entries(log)
     except ValueError:
-        return "unresolved", "the run log is not readable", None
-    mine = [e for e in entries if isinstance(e, dict) and e.get("id") == RUN]
-    kinds = [e.get("kind") for e in mine]
+        return "unresolved", "the run log is torn or not readable", None
+    mine = [e for e in entries if e["id"] == RUN]
+    kinds = [e["kind"] for e in mine]
     if not mine:
         return "not_run", "no before-entry", None
     if kinds != ["before", "after"]:
@@ -115,20 +119,57 @@ def counters_problem(integrity, files: int) -> bool:
     return parts != total or total != files or integrity["pin_failures"] > integrity["checked"]
 
 
-def problems_of(snapshot: bundle.Snapshot, results: Path, recorded: dict | None):
-    """``(what is wrong with the package, the rebuilt verdict or None)``. ``recorded``: the SHA-256
-    of each output when the process ended; ``None`` only for a reproduction, which has none."""
+def errors_problem(integrity: dict, errors: dict) -> bool:
+    """Whether the counters and the failures named do not say the same."""
+    if any(v not in TOKENS.get(k, ()) for k, v in errors.items()):
+        return True
+    if "inputs" in errors:  # a refused input, though all of them are in the provenance
+        return True
+    left, token = integrity["not_compared"], errors.get("integrity")
+    if token == "sums_unreadable":
+        return left != integrity["total"]
+    return token != "sums_malformed" and (token == "not_compared") != (left > 0)
+
+
+def outputs_of(results) -> dict[str, bytes] | None:
+    """The outputs, read once: every later use is of these bytes. ``None``: they cannot be read.
+    A folder that is not there holds none."""
+    if not isinstance(results, Path):
+        return results
     try:
-        files = bundle.on_disk(results)
+        return bundle.on_disk(results)
+    except FileNotFoundError:
+        return {}
     except (bundle.BundleError, OSError):
+        return None
+
+
+def stop_of(record: dict) -> str | None:
+    """Why the run's after-record is a stop, whatever the verdict (C-26); ``None`` if it is not."""
+    if record.get("interrupted") is not None:
+        return "the run was interrupted"
+    disk = record.get("disk") if isinstance(record.get("disk"), dict) else {}
+    used = [record.get("process_tree_cpu_seconds"), record.get("folder_bytes")]
+    used.append(disk.get("phase_folder_bytes"))
+    if record.get("not_measured") or not all(map(recorder.measured, used)):
+        return "what the run used is not known"
+    return None
+
+
+def problems_of(snapshot: bundle.Snapshot, results, recorded: dict | None):
+    """``(what is wrong with the package, the rebuilt verdict or None)``. ``results``: the folder,
+    or its files as ``outputs_of`` gave them. ``recorded``: the SHA-256 of every file that the run
+    had made when the process ended; ``None`` only for a reproduction, which has no such record."""
+    files = outputs_of(results)
+    if files is None:
         return ["the outputs are not readable"], None
     if sorted(files) != sorted(NAMES):
         return ["the outputs are not exactly the four"], None
     out: list[str] = []
     digests = {name: bundle.sha256(data) for name, data in files.items()}
     if recorded is not None:
-        before = {n: recorded.get(f"run/results/{n}") for n in NAMES}
-        if before != digests:
+        # in both directions: a file that was there at the end and is gone now counts too
+        if recorded != {f"run/results/{n}": x for n, x in digests.items()}:
             out.append("the outputs are not those of the end of the run")
     try:
         data = {name: bundle.strict_json(text) for name, text in files.items()}
@@ -160,7 +201,7 @@ def problems_of(snapshot: bundle.Snapshot, results: Path, recorded: dict | None)
             (claim["claim"] != RUN or claim["files_read"] != named, "files C1 read"),
             (sorted(ids) != sorted(expected) or len(set(ids)) != len(ids), "row IDs"),
             (counters_problem(integrity, len(named)), "integrity counters"),
-            (any(v not in TOKENS.get(k, ()) for k, v in errors.items()), "comparator errors"),
+            (errors_problem(integrity, errors), "comparator errors"),
             ("bundle" in errors, "the bundle changed during the run"),
         ):
             if wrong:
@@ -178,7 +219,7 @@ def problems_of(snapshot: bundle.Snapshot, results: Path, recorded: dict | None)
     return [], rebuilt
 
 
-def effective(snapshot, results: Path, log: bytes, after: bytes | None) -> dict:
+def effective(snapshot, results, log: bytes, after: bytes | None) -> dict:
     state, reason, record = state_of_run(log, after, snapshot.commit, snapshot.lock_sha256)
     out = {
         "claim": RUN,
@@ -190,10 +231,13 @@ def effective(snapshot, results: Path, log: bytes, after: bytes | None) -> dict:
         "criterion_4_met": False,
         "problems": [],
         "verdict": None,
+        "stop": reason if state == "unresolved" else None,
         "disclosure": verdict.DISCLOSURE,
         "not_blind": verdict.NOT_BLIND,
         "limits": verdict.LIMITS,
     }
+    if record is not None:
+        out["stop"] = stop_of(record)
     if state != "started":
         return out
     problems = []
@@ -232,8 +276,8 @@ def main(argv=None, top: Path = bundle.TOP) -> int:
     )
     with open(opts["--out"], "xb") as f:  # never overwritten
         f.write(dumps(record))
-    print("effective: written")
-    return 0
+    print("effective: written" + (f"; STOP: {record['stop']}" if record["stop"] else ""))
+    return STOPPED if record["stop"] else 0
 
 
 if __name__ == "__main__":

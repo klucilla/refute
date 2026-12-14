@@ -99,3 +99,17 @@ approved, published, locked or hashed records get a separate dated correction fi
 - Action: `uv sync --locked --offline`, once, in the project's folder, so that the environment knows the pack's entry point. A dry run before it showed only
   the project itself. The list of installed packages was the same before and after, and `uv.lock` did not change.
 - Impact: none on a dependency. It is recorded because the block's rules did not name it.
+
+## 2026-12-13: the code of PACK-V0525 changed after the freeze review (block HQ)
+- Source commit: `1bec8b497b264e9915a65c5420b7ca86769277cc` (`src/refute/core/claim.py`, `src/refute/core/codehash.py`).
+- Correction: commit `0f8a3c4a86d3a4e1da935259ea6d9b17583536b0` is the diff that PACK-V0525 approved, byte for byte. The freeze review then found two gaps in those
+  two files (F10, F11), and this block's instruction is to fix a blocking finding once. So the `src/` of the frozen commit is the approved diff plus that fix,
+  which the maintainer has not approved line by line. The draft of the lock's approval says so.
+- Impact: a claim with a key that is not a string is now refused. The 21 claim files of the repository have none, and each reads as before. The code hash of a tree
+  that can be read whole is computed as before.
+
+## 2026-12-13: the bundle after the freeze review (block HQ)
+- Source commit: `1bec8b497b264e9915a65c5420b7ca86769277cc` (`calibration/v0.5.25/README.md`, `freeze/README.md`).
+- Correction: the README closed v0.5.24's R3-B7 (a redirected `.git`) with a check that did not cover it, and said that two clones keep the disk within 1 GB. They do
+  not. Both are corrected, with the other findings F1 to F14 (`calibration/v0.5.25/README.md`).
+- Impact: none on a recorded outcome. The tools that ran in E1b, E2b and E3b are the same files, byte for byte. No lock existed.

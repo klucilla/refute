@@ -8,8 +8,11 @@ the check before the run (``check_bundle.py``). The maintainer's approval names 
 repository of the author; ``DIR`` is a new folder. It runs from a clean clone of ``K``.
 
 - **Before the start** the bundle is checked against the lock (``bundle.load``). If it is not the
-  locked one, or ``DIR`` is there, nothing is written and the exit code is 3: a known non-start.
+  locked one, if ``R`` is not a plain local repository (``bundle.local_repository``; ``git`` has
+  not run on it yet) or if ``DIR`` is there, nothing is written and the exit code is 3: a known
+  non-start.
 - **The start** is the creation of ``DIR``. From then on the run counts, whatever happens.
+- A Boolean is never a number, inside a sum or a conversion too: the row is then in error.
 - Each input is read once, from the pinned commit's objects with their SHA-1 recomputed, into
   memory. Its SHA-256 must be the one that E2b gave (``expected_inputs.json``). That one buffer is
   what C1 evaluates, what is compared with ``SHA256SUMS`` and what the provenance records. Other
@@ -25,8 +28,10 @@ from __future__ import annotations
 import csv
 import io
 import json
+import math
 import os
 import platform
+import re
 import sys
 from pathlib import Path
 
@@ -40,29 +45,70 @@ import c1  # noqa: E402
 import inputs  # noqa: E402
 import verdict  # noqa: E402
 
-HEX = frozenset("0123456789abcdef")
+# a line of ``sha256sum``: the digest, a space, the mode (a space or one ``*``) and the file name
+SUMS_LINE = re.compile(r"([0-9a-fA-F]{64}) [ *]([^\x00-\x1f\x7f\\]+)")
 OUTPUTS = ("c1.json", "integrity.json", "verdicts.json")
 SUMS = "SHA256SUMS"
+RESULTS, PARTIAL = "results", "results.partial"
 OUTPUT_CAP = 4 << 20  # each output is at most this many bytes, or the run is not completed
 NOT_STARTED = 3
 
 
+def _sum_key(items, key):
+    for item in items:
+        c1._number(item[key])
+    return c1._sum_key(items, key)
+
+
+def _sum_lt(d, limit):
+    c1._number(limit)
+    for k, v in d.items():
+        if int(k) < limit:
+            c1._number(v)
+    return c1._sum_lt(d, limit)
+
+
+def _no_boolean(function):
+    def call(*args):
+        if any(isinstance(a, bool) for a in args):
+            raise c1.EvalError("not_a_number")
+        return function(*args)
+
+    return call
+
+
+# Python adds and converts True as 1, and the result no longer shows it. These take the place of
+# the functions of the same name in ``c1.py``, which stays the file that ran in E1b, E2b and E3b:
+# they check the operands and call those functions, so a value they give is the same.
+c1.FUNCS |= {
+    "int": _no_boolean(int),
+    "float": _no_boolean(float),
+    "sqrt": _no_boolean(math.sqrt),
+    "hypot": _no_boolean(math.hypot),
+    "sum_key": _sum_key,
+    "sum_lt": _sum_lt,
+    "distinct_ge": _no_boolean(c1._distinct_ge),
+}
+
+
 def author_sums(text: str) -> tuple[dict[str, str], int, set[str]]:
-    """The lines of ``SHA256SUMS`` as ``{path: digest}``, the number of malformed lines (not two
-    fields, or a digest that is not 64 hexadecimal digits) and the paths listed more than once.
-    Those are left out of the map: they are no evidence either way."""
+    """The lines of ``SHA256SUMS`` as ``{path: digest}``, the number of malformed lines and the
+    paths listed more than once, which are left out of the map: they are no evidence either way.
+    A line is well formed only as ``sha256sum`` writes it (``SUMS_LINE``), and its file name is
+    taken as it is. A name that starts with ``*`` or has a blank at an end is malformed: it could
+    be read in two ways. An empty line says nothing."""
     seen: dict[str, str] = {}
     repeated: set[str] = set()
     malformed = 0
-    for line in text.splitlines():
-        if not line.strip():
+    for line in text.split("\n"):
+        line = line.removesuffix("\r")
+        if not line:
             continue
-        parts = line.split(None, 1)
-        digest = parts[0].lower()
-        if len(parts) != 2 or len(digest) != 64 or not set(digest) <= HEX:
+        found = SUMS_LINE.fullmatch(line)
+        if not found or found[2].startswith("*") or found[2] != found[2].strip():
             malformed += 1
             continue
-        name = parts[1].strip().lstrip("*")
+        digest, name = found[1].lower(), found[2]
         if name in seen:
             repeated.add(name)
         seen[name] = digest
@@ -88,7 +134,7 @@ class Source:
     """The pinned commit's files, each read once from a verified object and held in memory."""
 
     def __init__(self, repo: Path, commit: str, fixed: dict[str, str]):
-        inputs.local(str(repo))
+        bundle.local_repository(repo)
         self.fixed = fixed
         self.buffers: dict[str, bytes] = {}
         self.verified: dict[str, str] = {}
@@ -232,11 +278,16 @@ def main(argv=None, top: Path = bundle.TOP) -> int:
     except bundle.BundleError as exc:
         print(f"compare: not started; the bundle is not the locked one ({exc.args[0]})")
         return NOT_STARTED
+    try:
+        bundle.local_repository(Path(opts["--repo"]))
+    except (inputs.InputError, OSError):
+        print("compare: not started; the repository is not a plain local one")
+        return NOT_STARTED
     out.mkdir()  # the start
-    partial = out / "results.partial"
+    partial = out / PARTIAL
     partial.mkdir()
     compare(snapshot, Path(opts["--repo"]), partial, top)
-    os.replace(partial, out / "results")  # the last act
+    os.replace(partial, out / RESULTS)  # the last act
     print("compare: done")
     return 0
 
