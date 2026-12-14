@@ -91,8 +91,50 @@ how later work is done.
 
 ## Current phase
 
-**No phase is open.** v0.5.25 closed on 2026-12-14 (record below). The next phase opens only when the
-maintainer approves its charter.
+**v0.5.26 Replicate C1, complete packages only: the printed numbers of the TYC 7188-1606-1 search.**
+Open since 2026-12-14T12:12:35Z, the timestamp of the maintainer's approval
+([#218, comment 7698385166](https://github.com/klucilla/refute/issues/218#issuecomment-7698385166),
+OPEN-V0526, stored byte for byte in
+[open-v0526-body.md](docs/validation/v0.5.26/open-v0526-body.md)), which cites the charter's commit
+`5ce75b8bb6248fcbde90fe32ac40aac6f66a839f`.
+- **Charter:** [docs/plans/v0.5.26-charter.md](docs/plans/v0.5.26-charter.md), SHA-256
+  `7b14b4eec1816819d2c9bdc0f221ae8f464f3d96e8741eae8d4886acfc2fb5f0`, 150 lines (item 1). Its header
+  still reads "Draft, not approved; the phase is not open"; this section records the approval, and the
+  approved blob is not edited. It had one review, and no second review read the corrections
+  ([record](docs/plans/v0.5.26-charter-review/README.md)).
+- **Going on after four attempts** (item 2; advance rule): a change of approach. The settled evidence is
+  reused, what serves an incomplete run is removed instead of fixed, and nothing changes in `src/`.
+- **The authority** (item 4): a C1 paper verdict in this phase only, as a direct replication on the
+  published files at the pin `5c1808b2979a8e8eb5b6e98c7fa8295d675609e2`, already read in v0.5.22's block
+  GA; no rule changed. This is not a blind confirmation, and the comparison rule was itself fixed on
+  2026-12-12, after that reading. The claim, the verdict and every report, a limits report included,
+  carry the four phases' limits labels below, literally, and the disclosure "the author's files were
+  read before the lock (v0.5.22, block GA); the checks and printed values are the author's". They also
+  say that F10 and F11 changed `src/` beyond PACK-V0525, accepted in CLOSE-V0525, item 6. Before E4, no
+  file of the author's is opened.
+- **The interruption rule** (item 5), approved before any result: a run that started and did not leave a
+  complete package is `INCONCLUSIVE` in the private record, with a stop, and has no dossier, seal or
+  published verdict; a complete package is always sealed; a start that the records do not establish is
+  `unresolved` and a stop, never "not run". The cost, accepted: a third party cannot check from a sealed
+  file how far an interrupted run went. `docs/right-of-reply.md` does not change.
+- **Time box** (item 6): seven calendar days, to 2026-12-21T12:12:35Z; it shortens no reply period.
+- **Caps** (items 7 and 8), recorded, not enforced by code: E4 and 1 run, failed and abandoned ones
+  included; in all 0.5 CPU-h, 0 bytes of downloads and 2 GB of peak disk; per execution, 10 minutes, a
+  100 MB folder and 4 MiB per output; 7 agent blocks, the gate outside.
+- **Exit criteria** (charter, section 10, which has the table of what follows each failure):
+  - [ ] 1. **Printed numbers:** E3b and the read of the page, 54 of 54, carried by the check of the
+    charter's section 4.
+  - [ ] 2. **The author's checks:** E1b and the read of the script, 54 of 54, carried by the same check.
+  - [ ] 3. **Locked before running:** no known blocking freeze finding open, then a pushed lock whose
+    order git proves.
+  - [ ] 4. **Run under the lock, with a verdict:** a complete package bound to the lock commit, and the
+    locked table's verdict with its coverage, which the recount gives again.
+  - [ ] 5. **The author first:** the notice and the e-mail sent, with the complete reply annex, before
+    any public text on the result.
+- **Stops:** the lock (b1); the run (b2); the notice; the e-mail; the close, with each public text and
+  each publication; any rerun other than E4; any change in `src/` or of a dependency.
+- **Run log:** [docs/validation/v0.5.26/run-log.jsonl](docs/validation/v0.5.26/run-log.jsonl); errata:
+  [docs/validation/v0.5.26/errata.md](docs/validation/v0.5.26/errata.md).
 
 **0.5.20:** an engineering release outside a phase; there was no phase v0.5.20
 ([docs/releases/v0.5.20-publication.md](docs/releases/v0.5.20-publication.md)).
