@@ -2193,7 +2193,7 @@ sys.exit(code)
         ("execute.EXECUTIONS['C1'][0][4] = '0' * 64", "not_run"),
         # a process that began is not a comparator that started
         ("execute.EXECUTIONS['C1'][0][0] = 'absent.py'", "not_run"),
-        ("record.SECONDS = 0", "not_run"),
+        (AS.format("import time; time.sleep(60)") + "; record.SECONDS = 1", "not_run"),
         ("sys.executable = 'absent.exe'", "not_run"),
         (AS.format("import absent_module"), "not_run"),
         # it ended well and left nothing: the two do not agree
@@ -2201,7 +2201,10 @@ sys.exit(code)
         # the folder is there: it started, whatever it says afterwards
         (AS.format("import os; os.mkdir('run'); raise SystemExit(3)"), "incomplete"),
         (AS.format("import os; os.mkdir('run'); raise SystemExit(0)"), "incomplete"),
-        (AS.format("import os, time; os.mkdir('run'); time.sleep(9)"), "incomplete"),
+        (
+            AS.format("import os, time; os.mkdir('run'); time.sleep(60)") + "; record.SECONDS = 10",
+            "incomplete",
+        ),
         # the four outputs, whole, and the last act was not done
         (AS.format(NO_RENAME), "incomplete"),
         # the four outputs, finalized, and they do not agree: the recorder says so at the end, and
@@ -2229,8 +2232,6 @@ sys.exit(code)
 )
 def test_starts_of_the_run_that_fail(m, made, patch, state):
     top = made.ready()
-    if "sleep" in patch:
-        patch += "; record.SECONDS = 4"
     ran = execute(made, "C1", patch)
     assert ran.returncode == (1 if "token_hex" in patch else 0), ran.stderr
     found = outcome(m, made)

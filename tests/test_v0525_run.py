@@ -1501,7 +1501,7 @@ execute.os.lstat = blind
         ("execute.EXECUTIONS['C1'][0][4] = '0' * 64", "not_run", None),
         # a process that began is not a comparator that started
         ("execute.EXECUTIONS['C1'][0][0] = 'absent.py'", "not_run", None),
-        ("record.SECONDS = 0", "not_run", None),
+        (AS.format("import time; time.sleep(60)") + "; record.SECONDS = 1", "not_run", None),
         ("sys.executable = 'absent.exe'", "not_run", None),
         (AS.format("raise SystemExit(0)"), "not_run", None),
         (AS.format("import absent_module"), "not_run", None),
