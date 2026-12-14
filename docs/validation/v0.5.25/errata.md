@@ -141,3 +141,11 @@ approved, published, locked or hashed records get a separate dated correction fi
 - Correction: the final version adds the gate and its findings, the proposed label and the gate's status of each criterion. It also says what the change of `claim.py` refuses as the entry above
   does; the draft named one kind of key only. Nothing else changes.
 - Impact: none. The gate agrees with the draft on all five criteria.
+
+## 2026-12-14: the changes of `claim.py` and `codehash.py` accepted (the closing commit)
+- Source commit: `dd03003b498b4fc003b0f487a51e7e09448b447c` (`docs/reports/v0.5.25-report.md`, "Declared limits", and the entry of 2026-12-13, "the code of PACK-V0525 changed
+  after the freeze review").
+- Correction: both say that the maintainer had not approved what `f47373c06b466c8fe839b2e9f5f25860096da830` changed in `src/refute/core/claim.py` (F10) and
+  `src/refute/core/codehash.py` (F11) beyond PACK-V0525. By CLOSE-V0525, item 6 (#218, comment 7696911762, stored in `close-v0525-body.md`), the maintainer
+  accepts the two changes on `main`. The decision approves nothing else in `src/`; R11 and R12 stay in the backlog.
+- Impact: no criterion's status changes. The report is not edited.

@@ -91,49 +91,8 @@ how later work is done.
 
 ## Current phase
 
-**v0.5.25 Replicate C1 only, local offline, verdict first: the printed numbers of the TYC 7188-1606-1
-search.** Open since 2026-12-12T04:59:43Z, the timestamp of the maintainer's approval
-([#218, comment 7644914696](https://github.com/klucilla/refute/issues/218#issuecomment-7644914696),
-OPEN-V0525, stored byte for byte in
-[open-v0525-body.md](docs/validation/v0.5.25/open-v0525-body.md)), which cites the charter's commit
-`3c5cc1c71c90dcdacd266a1348968f2a44180013`.
-- **Change of approach** (OPEN-V0525, item 1; advance rule): after v0.5.22, v0.5.23 and v0.5.24, whose
-  records are below, a local, offline execution without a launcher, with limits declared and recorded,
-  and the printed numbers and the author's checks settled before any execution machinery.
-- **Charter:** [docs/plans/v0.5.25-charter-r2.md](docs/plans/v0.5.25-charter-r2.md), SHA-256
-  `4839735eeab63b97f629ec32ec67de7713fb5df0407e7a24df1e08a95eca454e`, 150 lines (OPEN-V0525, item 2).
-  The first version, `docs/plans/v0.5.25-charter.md`, is not approved. The approved text's header still
-  reads "Draft, not approved; the phase is not open"; this section records the approval, and the
-  approved blob is not edited.
-- **Conditions:** [docs/plans/v0.5.25-conditions-r2.md](docs/plans/v0.5.25-conditions-r2.md), SHA-256
-  `d002f0a2bdca9a16d18d0382b96074fecfe40d72848ae73f4487d176cf2a92f8`: 36 conditions, which the freeze
-  review checks (item 3).
-- **Item 0, the authority:** a C1 paper verdict in this phase only, as a direct replication on the
-  published files at the pin `5c1808b2979a8e8eb5b6e98c7fa8295d675609e2`, already read in v0.5.22's block
-  GA; no rule changed, and not a blind confirmation. Every verdict and report carries the three phases'
-  limits labels below, literally, and the disclosure "the author's files were read before the lock
-  (v0.5.22, block GA); the checks and printed values are the author's".
-- **Named executions** (item 4), each once, in order: E1 (the static audit of the author's 54 checks),
-  E2 (the input check), E3 (the page check) and, after the lock, E4 (the input check at the lock commit).
-- **The maintainer's readings** (item 5): the 54 rows on the rendered PDF, and the author's `check`
-  definition with the non-literal transformations; the lock stays stopped until both are recorded.
-- **Other choices** (items 6 to 9): 30 days of reply from the recorded sending if not `REPRODUCED`,
-  extended once by up to 14 days; C-13 as OPEN-V0524, item 4; Codex as adviser only in doubt, with one
-  Fable subagent per doubt and at most 2 doubts per block; inputs from the cache only; the embargo; the
-  notice and the e-mail by the maintainer.
-- **Caps** (item 10), recorded, not enforced by code: 4 agent blocks; E1 to E4 and 1 run; 0.5 CPU-h,
-  0.1 GB of downloads (0 planned), 2 GB of peak disk (raised there from the charter's 1 GB); per
-  execution, 10 minutes, a 100 MB folder and 4 MiB per output. Raised by RERUN-V0525, item (c), before
-  the work: 8 agent blocks, and the executions E1b, E2b and E3b (the second attempt, its item (a)).
-- **Stops** (charter, section 10; item 11): the `replicate` pack in `src/` and `pyproject.toml`; the
-  lock (b1); the run (b2); any rerun; any dependency change; the notice, the e-mail, the report, the
-  gate record and any other public text.
-- **Time box:** seven calendar days, to 2026-12-19T04:59:43Z; extended on 2026-12-13, before expiry,
-  to 2026-12-26T04:59:43Z, for the reason in item (e) of RERUN-V0525
-  ([#218, comment 7673938630](https://github.com/klucilla/refute/issues/218#issuecomment-7673938630), stored byte for byte in
-  [rerun-v0525-body.md](docs/validation/v0.5.25/rerun-v0525-body.md)); it shortens no reply period.
-- **Run log:** [docs/validation/v0.5.25/run-log.jsonl](docs/validation/v0.5.25/run-log.jsonl); errata:
-  [docs/validation/v0.5.25/errata.md](docs/validation/v0.5.25/errata.md).
+**No phase is open.** v0.5.25 closed on 2026-12-14 (record below). The next phase opens only when the
+maintainer approves its charter.
 
 **0.5.20:** an engineering release outside a phase; there was no phase v0.5.20
 ([docs/releases/v0.5.20-publication.md](docs/releases/v0.5.20-publication.md)).
@@ -154,6 +113,85 @@ items 1 and 2).
 ([PD3-HOLD](https://github.com/klucilla/refute/issues/218#issuecomment-7311276904)); commit 3 was
 not made, and `scripts/lane.py`, its tests and the `lane` job report only. Limits:
 [docs/plans/process-diet-3-impl/limits.md](docs/plans/process-diet-3-impl/limits.md).
+
+### Previous phase record: v0.5.25 Replicate C1 only, local offline, verdict first: the printed numbers of the TYC 7188-1606-1 search
+
+**Closed on 2026-12-14: 'closed with declared limits (lock not reached: freeze review NOT APPROVABLE, 14 blocking findings fixed, 3 new ones open after the one delta round, G1 to G3; gate REFUTED: criteria 1 and 2 met, criteria 3 to 5 not met (3: lock not reached; 4 and 5: not run); E1b and E3b 54 of 54 rows, none unresolved; no verdict for C1; findings tracked in docs/backlog/v0.5.25-freeze-review-findings.md)'**, by the maintainer's decision in
+[#218, comment 7696911762](https://github.com/klucilla/refute/issues/218#issuecomment-7696911762)
+(CLOSE-V0525, stored as
+[close-v0525-body.md](docs/validation/v0.5.25/close-v0525-body.md)), under the advance rule's
+amendment of 2026-11-21, case (c).
+- **Opening:** 2026-12-12T04:59:43Z
+  ([#218, comment 7644914696](https://github.com/klucilla/refute/issues/218#issuecomment-7644914696),
+  OPEN-V0525, stored as [open-v0525-body.md](docs/validation/v0.5.25/open-v0525-body.md)), citing the
+  charter's commit `3c5cc1c71c90dcdacd266a1348968f2a44180013`. A change of approach after v0.5.22,
+  v0.5.23 and v0.5.24: a local, offline execution without a launcher, with the printed numbers and the
+  author's checks settled first.
+- **The limits label:** the label above, literally. Every later result that uses this phase's work
+  carries it. This relaxes no target and changes no verdict. The report carries the labels of v0.5.22,
+  v0.5.23 and v0.5.24, literally (CLOSE-V0525, item 5).
+- **Charter:** [docs/plans/v0.5.25-charter-r2.md](docs/plans/v0.5.25-charter-r2.md), SHA-256
+  `4839735eeab63b97f629ec32ec67de7713fb5df0407e7a24df1e08a95eca454e`, 150 lines (OPEN-V0525, item 2).
+  The first version, `docs/plans/v0.5.25-charter.md`, is not approved. The approved text's header still
+  reads "Draft, not approved; the phase is not open"; this section records the approval, and the
+  approved blob is not edited. Its 36 conditions:
+  [docs/plans/v0.5.25-conditions-r2.md](docs/plans/v0.5.25-conditions-r2.md), SHA-256
+  `d002f0a2bdca9a16d18d0382b96074fecfe40d72848ae73f4487d176cf2a92f8`.
+- **Item 0** (OPEN-V0525): a C1 paper verdict authorized in this phase only, on the files at the pin
+  `5c1808b2979a8e8eb5b6e98c7fa8295d675609e2` already read in v0.5.22's block GA. Disclosure: "the
+  author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the
+  author's". Not a blind confirmation. No verdict was reached.
+- **The two attempts:** E1 (the audit of the author's 54 checks) and E2 (the input check) passed; E3
+  (the page check) left C1-33 `unresolved`. E1b, E2b and E3b, approved by RERUN-V0525
+  ([#218, comment 7673938630](https://github.com/klucilla/refute/issues/218#issuecomment-7673938630),
+  stored as [rerun-v0525-body.md](docs/validation/v0.5.25/rerun-v0525-body.md)), passed: 54 of 54 rows,
+  none unresolved. The maintainer read the 54 rows on the page and 58 items of the author's script, 112
+  "yes" ([record](docs/validation/v0.5.25/reads/README.md)).
+- **The `replicate` pack** is in `src/` since `0f8a3c4a86d3a4e1da935259ea6d9b17583536b0`, approved by
+  PACK-V0525
+  ([#218, comment 7682420576](https://github.com/klucilla/refute/issues/218#issuecomment-7682420576)).
+  The fixes of F10 and F11 changed `src/refute/core/claim.py` and `src/refute/core/codehash.py` beyond
+  it, in `f47373c06b466c8fe839b2e9f5f25860096da830`; the maintainer accepted them on `main` at the close
+  (CLOSE-V0525, item 6).
+- **Lock not reached** (charter, section 9; CLOSE-V0525, item 3). The freeze review, thread
+  `01a27212-672f-7ec3-be96-4e0dd0ba7c4b`, returned `NOT APPROVABLE` at `1bec8b49` with 14 blocking
+  findings, F1 to F14; the one delta round, at `f47373c0`, closed them and returned `NOT APPROVABLE` with
+  3 new ones, G1 to G3 ([records](docs/validation/v0.5.25/freeze-review/README.md)). The run log, line
+  19, records `lock_not_reached`. There is no lock, E4, run, verdict for C1, notice in issue #1 or
+  e-mail to the author.
+- **Caps** (OPEN-V0525, item 10; RERUN-V0525, item (c)): 8 agent blocks; E1 to E4, E1b to E3b and 1 run;
+  0.5 CPU-h, 0.1 GB of downloads and 2 GB of peak disk.
+  - **Used:** 8 of 8 blocks (HL to HR, and the closing block); 6 executions; 15.061 s of CPU recorded;
+    nothing downloaded; the other measures are in the report.
+- **Time box:** seven calendar days, extended before it ended to 2026-12-26T04:59:43Z (RERUN-V0525, item
+  (e)); the phase closed inside it.
+- **Run log:** [docs/validation/v0.5.25/run-log.jsonl](docs/validation/v0.5.25/run-log.jsonl); errata:
+  [docs/validation/v0.5.25/errata.md](docs/validation/v0.5.25/errata.md).
+- **Report:** [docs/reports/v0.5.25-report.md](docs/reports/v0.5.25-report.md), approved as committed at
+  `dd03003b498b4fc003b0f487a51e7e09448b447c` (CLOSE-V0525, item 1; SHA-256
+  `bfca337e0a091bd228d498506bc05205bc52311e981ab9c44258db2cfe1056c0`). The gate read its draft at `012563ac`
+  (SHA-256 `b21e22dcdaf8241524015f17dc6222ae56be030e3073148e12084c678f868df2`); the change is in the errata
+  log. It is not edited after this.
+- **The gate:** one new read-only Codex conversation (thread `01a273f4-426b-74f3-8361-814410c0ad7b`) on a
+  clean clone of `012563ac`.
+  - **Verdict:** `REFUTED` ([docs/gates/v0.5.25-review.md](docs/gates/v0.5.25-review.md), with
+    [its record](docs/gates/v0.5.25-review-record.md) and an English translation).
+  - **Findings:** three critical (G1 to G3), three important (G4 to G6) and two minor (G7, G8), none
+    new. They are tracked in
+    [docs/backlog/v0.5.25-freeze-review-findings.md](docs/backlog/v0.5.25-freeze-review-findings.md),
+    not in #59, with a proposal for the next charter that is recorded and not decided (CLOSE-V0525,
+    item 4).
+- **Exit criteria** (the charter, section 9; CLOSE-V0525, item 5):
+  - [x] 1. Printed numbers: **met**. E3b matched 54 of 54 rows, none unresolved; the maintainer's read
+    of the page, 54 "yes".
+  - [x] 2. The author's checks: **met**. E1b's correspondence is complete, 54 rows, none unresolved; the
+    maintainer's read of the script, 58 "yes".
+  - [ ] 3. Locked before running: **not met** (lock not reached).
+  - [ ] 4. Run under the lock, with a verdict: **not met** (not run; cause: criterion 3).
+  - [ ] 5. The author first: **not met** (not run; no result; nothing was sent).
+- **Records:** `docs/validation/v0.5.25/` holds the decisions stored byte for byte (OPEN, RERUN, the
+  reads, PACK, CLOSE), the executions, the freeze review and the gate. The bundle is in
+  `calibration/v0.5.25/`; it was rehearsed on synthetic data only.
 
 ### Previous phase record: v0.5.24 Replicate C1 only, second attempt: the printed numbers of the TYC 7188-1606-1 search, under Convergent reviews
 
@@ -1057,6 +1095,7 @@ is the one its record gives.
 | v0.5.22 Replicate: the TYC 7188-1606-1 search | 2026-12-10 | closed with declared limits (lock not reached: freeze review NOT APPROVABLE with 5 blocking findings, LOCKPREP-V0522, item 2; gate REFUTED: criteria 1, 2, 3 and 5 not met, criteria 4 and 6 met; no verdict for C1 to C3; census exploratory: 362 of 715 matched Gaia DR4 vari_planetary_transit sources with a SPOC 2-minute light curve; findings tracked in docs/backlog/v0.5.22-freeze-review-findings.md) | [record](#previous-phase-record-v0522-replicate-the-tyc-7188-1606-1-search) (in this file until it moves to the archive) | [report](docs/reports/v0.5.22-report.md) |
 | v0.5.23 Replicate C1 only: the printed numbers of the TYC 7188-1606-1 search | 2026-12-10 | closed with declared limits (lock not reached: lock-spec budget spent, 3 rounds NOT APPROVABLE, 7/7/6 blocking; gate REFUTED: criterion 1 UNVERIFIABLE (C1-33 exponent sign), criteria 2 to 5 not met; revalidation 54 of 54 unchanged; no verdict for C1; findings tracked in docs/backlog/v0.5.23-lock-spec-findings.md) | [record](#previous-phase-record-v0523-replicate-c1-only-the-printed-numbers-of-the-tyc-7188-1606-1-search) (in this file until it moves to the archive) | [report](docs/reports/v0.5.23-report.md) |
 | v0.5.24 Replicate C1 only, second attempt: the printed numbers of the TYC 7188-1606-1 search, under Convergent reviews | 2026-12-11 | closed with declared limits (lock not reached: lock-spec budget spent, 3 rounds NOT APPROVABLE, 12/10/8 blocking; gate REFUTED: criterion 1 UNVERIFIABLE (page match across a line break, G-2), criteria 2 to 5 not met (2: lock not reached; 3 to 5: not run); revalidation 54 of 54 unchanged (check-3); no verdict for C1; findings tracked in docs/backlog/v0.5.24-lock-spec-findings.md) | [record](#previous-phase-record-v0524-replicate-c1-only-second-attempt-the-printed-numbers-of-the-tyc-7188-1606-1-search-under-convergent-reviews) (in this file until it moves to the archive) | [report](docs/reports/v0.5.24-report.md) |
+| v0.5.25 Replicate C1 only, local offline, verdict first: the printed numbers of the TYC 7188-1606-1 search | 2026-12-14 | closed with declared limits (lock not reached: freeze review NOT APPROVABLE, 14 blocking findings fixed, 3 new ones open after the one delta round, G1 to G3; gate REFUTED: criteria 1 and 2 met, criteria 3 to 5 not met (3: lock not reached; 4 and 5: not run); E1b and E3b 54 of 54 rows, none unresolved; no verdict for C1; findings tracked in docs/backlog/v0.5.25-freeze-review-findings.md) | [record](#previous-phase-record-v0525-replicate-c1-only-local-offline-verdict-first-the-printed-numbers-of-the-tyc-7188-1606-1-search) (in this file until it moves to the archive) | [report](docs/reports/v0.5.25-report.md) |
 
 The engineering lane's changelog is `CHANGELOG.md`.
 
