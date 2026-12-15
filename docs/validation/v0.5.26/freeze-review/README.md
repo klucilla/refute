@@ -1,13 +1,13 @@
 # The freeze review of v0.5.26 and its one delta round (stored 2026-12-15)
 
 **The lock is not made.** The review of `85fc99cba0e96aea79f380957a7db02a76e83b83` found eight blocking points (F1 to F8). Each was corrected once, in
-`6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0`. The one delta round closed all eight and found one new blocking point within its scope: the raw-bytes inventory that the
+`6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0`. The one delta round closed all eight and found one new blocking point within its scope (its "G1", called D1 in these records so as not to confuse it with v0.5.25's G1): the raw-bytes inventory that the
 correction of F7 added to the lock check reads an unexpected file link in the bundle folder before the bundle is refused, so a file of the author's could be opened
 before E4. Under CLAUDE.md, Convergent reviews, item 4, "a blocking finding that remains, or a new one within that round's scope, means the lock is not made". It is **open**:
 [the backlog](../../../backlog/v0.5.26-freeze-review-findings.md).
 
 **Two conversations, not one.** The review ran in a new Codex conversation, `01a276d2-aa50-77a1-b173-8b7cd585089c`. The delta round was sent by mistake to
-`01a27452-c5b6-7cb0-bcb5-ef34465f9fb8`, the conversation of the consultation on this phase's scope and of the charter's review, and not to the review's own; the
+`01a27452-c5b6-7cb0-bcb5-ef34465f9fb8`, the conversation of the consultation on this phase's scope, and not to the review's own; the
 reviewer noticed it. It was not done again ([errata](../errata.md)). Both: gpt-6.3-astra, effort high, sandbox read-only, from a clean clone at the commit that each reviewed.
 
 | File | What it is | Bytes | SHA-256 |

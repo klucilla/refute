@@ -28,3 +28,16 @@ approved, published, locked or hashed records get a separate dated correction fi
   taken by other programs of the machine, not by the run, whose peak was 6 Python processes.
 - **Correction:** the same file was run again in two halves, 181 and 272 cases, all passed (`v26aa`, `v26ab`). No other run of the block was stopped.
 - **Impact:** none on any record: a test run is not a scientific execution, and the counts come from the JUnit XML of the two halves.
+
+## 2026-12-15: corrections to the three entries above, from the round's final review of block 2
+- **Source:** the three entries above, in `4940a98fb18a3fea64e53e9da7991d9e3995d886`; the review is [round-review-2](round-review-2/README.md), findings C1, C2 and C6.
+- **The delta round's conversation.** `01a27452-c5b6-7cb0-bcb5-ef34465f9fb8` is the conversation of the consultation on this phase's scope only. The charter's review ran in
+  `01a27465-773e-77f3-a7a2-4ecdc6b2efd5` ([record](../../plans/v0.5.26-charter-review/README.md)). The words "and of the charter's review" above are wrong; the freeze review's index
+  is corrected in place.
+- **`git clean -ffdx`.** The local runs gave pytest a temporary root inside the project, `.cache/hq/tmp-<run>` (the `--basetemp` of the agent's test launcher, which is not in git). In CI the
+  fixture runs in the runner's temporary folder on every push that runs the tests, and `World.fresh()` also deletes folders under that root without a guard. What is established is
+  narrower than the entry says: no loss of a project file was established. Both defects are in B1 in [the backlog](../../backlog/v0.5.26-freeze-review-findings.md).
+- **The memory guard.** The peak of 6 Python processes, the free memory of 20.0 GB and the fact that no other run of the block was stopped come from the guard's own record,
+  `.cache/hq/guard.jsonl`, which is not in git. That the memory was taken by other programs is the agent's observation, not a measurement. The source of the entry is the test run of
+  `tests/test_v0526_run.py` in the working tree that became `6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0`.
+- **Impact:** none on any outcome; the counts still come from the JUnit XML.
