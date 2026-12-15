@@ -3,3 +3,28 @@
 Append-only (Process diet 2, item 5): each entry is dated and gives the source commit, the
 correction and its impact. Working exploratory reports are corrected in place with an entry here;
 approved, published, locked or hashed records get a separate dated correction file instead.
+
+## 2026-12-15: the delta round in the wrong conversation
+- **Source:** the delta round of the freeze review, run on 2026-12-14 at `6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0`.
+- **What happened:** Convergent reviews, item 4, wants the one delta round in the freeze review's own conversation, `01a276d2-aa50-77a1-b173-8b7cd585089c`. It was sent to
+  `01a27452-c5b6-7cb0-bcb5-ef34465f9fb8`, the conversation of the consultation on this phase's scope and of the charter's review: the agent took the thread id from its notes
+  and not from the review's own record. The reviewer noticed it and judged F1 to F8 from the prompt, the diff and the evidence.
+- **Correction:** none. The delta round is one, and the maintainer decided that it is not done again. From now on the id is read from the review's own events file before a
+  conversation is resumed.
+- **Impact:** the round's outcome stands as given (F1 to F8 closed, one new blocking finding), with this limit: the reviewer of the delta round did not have its own first answer in the
+  conversation. Either way the lock is not made.
+
+## 2026-12-15: `git clean -ffdx` in a test fixture
+- **Source:** `tests/test_v0526_run.py`, `World.clone()`, from `7c94e87c2f6ac5c9c44c2953dcb24277342ce81c`.
+- **What happened:** the fixture runs `git clean -q -ffdx` in the clone of a synthetic repository that the test itself makes under pytest's temporary folder. CLAUDE.md says
+  "never with `git clean -x`", and the maintainer repeats it for this block. The round's final review found it (B1).
+- **Correction:** none in this phase: `calibration/` and the code stay as they are, and the finding is in
+  [the backlog](../../backlog/v0.5.26-freeze-review-findings.md).
+- **Impact:** no file of the project was affected: the command only ever ran in a repository made by the test, under `.cache/hq/` on this machine and in the runner's temporary folder in CI.
+
+## 2026-12-15: test runs stopped by the memory guard
+- **Source:** block 1, the local test runs through `.cache/hq/guard.py` (free virtual memory at least 20 GB).
+- **What happened:** on 2026-12-14 at 20:39 the guard stopped one run of `tests/test_v0526_run.py` (`v26z`) after 3.2 minutes, when free virtual memory reached 20.0 GB. The memory was
+  taken by other programs of the machine, not by the run, whose peak was 6 Python processes.
+- **Correction:** the same file was run again in two halves, 181 and 272 cases, all passed (`v26aa`, `v26ab`). No other run of the block was stopped.
+- **Impact:** none on any record: a test run is not a scientific execution, and the counts come from the JUnit XML of the two halves.

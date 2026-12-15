@@ -1,0 +1,133 @@
+case,bundle,commit,outcome,reason
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[no output inventory],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert 0 == 1
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[another output],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert 0 == 1
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[an added output],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert 0 == 1
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[another input],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert 0 == 1
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[no inputs],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert 0 == 1
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[another bundle],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert 0 == 1
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[another author commit],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert 0 == 1
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[two approvals],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert 0 == 1
+test_f1_the_run_does_not_start_after_such_an_e4[no output inventory],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,AssertionError: C1: recorded
+test_f1_the_run_does_not_start_after_such_an_e4[another output],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,AssertionError: C1: recorded
+test_f1_the_run_does_not_start_after_such_an_e4[an added output],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,AssertionError: C1: recorded
+test_f1_the_run_does_not_start_after_such_an_e4[another input],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,AssertionError: C1: recorded
+test_f1_the_run_does_not_start_after_such_an_e4[no inputs],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,AssertionError: C1: recorded
+test_f1_the_run_does_not_start_after_such_an_e4[another bundle],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,AssertionError: C1: recorded
+test_f1_the_run_does_not_start_after_such_an_e4[another author commit],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,AssertionError: C1: recorded
+test_f1_the_run_does_not_start_after_such_an_e4[two approvals],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,AssertionError: C1: recorded
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[no E4],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)"
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[E4 after the run],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)"
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[E4 ended after the run began],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)"
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[E4 of another lock],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)"
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[E4 of another commit],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)"
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[E4 without its output],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)"
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[the run on another bundle],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)"
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[the run on other inputs],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)"
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[the run under another approval],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)"
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[no E4],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert not True
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[E4 after the run],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert not True
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[E4 ended after the run began],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert not True
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[E4 of another lock],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert not True
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[E4 of another commit],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert not True
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[E4 without its output],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert not True
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[the run on another bundle],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert not True
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[the run on other inputs],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert not True
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[the run under another approval],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert not True
+test_f3_the_folder_alone_does_not_say_whether_it_started[started_and_its_folder_is_gone],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: {'claim': 'C1', 'commit': '3623504f0eef5d125be54eb762756700953ae6ce', 'lock_sha256': 'c1d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', 'state': 'not_run', ...}"
+test_f3_the_folder_alone_does_not_say_whether_it_started[not_started_beside_another_folder],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: {'claim': 'C1', 'commit': '3623504f0eef5d125be54eb762756700953ae6ce', 'lock_sha256': 'c1d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', 'state': 'incomplete', ...}"
+test_f3_a_record_that_contradicts_the_comparator[],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)"
+test_f3_a_record_that_contradicts_the_comparator[compare: starting],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)"
+test_f3_a_record_that_contradicts_the_comparator[compare: not started; x],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)"
+test_f4_a_completed_row_needs_its_file[not asked for-0],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert ([])
+test_f4_a_completed_row_needs_its_file[not asked for-1],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert ([])
+test_f4_a_completed_row_needs_its_file[asked for and not read-0],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert ([])
+test_f4_a_completed_row_needs_its_file[asked for and not read-1],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert ([])
+test_f5_a_root_file_changed_before_the_dossier_never_enters_it[pyproject.toml-more],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,AssertionError: assert b'[project]\n...800\n# more\n' == b'[project]\n...eout = 1800\n'
+test_f5_a_root_file_changed_before_the_dossier_never_enters_it[pyproject.toml-crlf],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,AssertionError: assert b'[project]\r...ut = 1800\r\n' == b'[project]\n...eout = 1800\n'
+test_f5_a_root_file_changed_before_the_dossier_never_enters_it[uv.lock-more],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"assert b'version = 1...\n]\n# more\n' == b'version = 1...616Z"" },\n]\n'"
+test_f5_a_root_file_changed_before_the_dossier_never_enters_it[uv.lock-crlf],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"assert b'version = 1..."" },\r\n]\r\n' == b'version = 1...616Z"" },\n]\n'"
+test_f5_a_root_file_changed_after_the_seal_spoils_no_recount[pyproject.toml-more],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert 4 == 0
+test_f5_a_root_file_changed_after_the_seal_spoils_no_recount[pyproject.toml-crlf],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert 4 == 0
+test_f5_a_root_file_changed_after_the_seal_spoils_no_recount[uv.lock-more],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert 4 == 0
+test_f5_a_root_file_changed_after_the_seal_spoils_no_recount[uv.lock-crlf],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,assert 4 == 0
+test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute[pyproject.toml-not_found],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,refute.core.codehash.CodeHashError: synthetic
+test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute[pyproject.toml-not_importable],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,ModuleNotFoundError: import of refute.core.lock halted; None in sys.modules
+test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute[uv.lock-not_found],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,refute.core.codehash.CodeHashError: synthetic
+test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute[uv.lock-not_importable],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,ModuleNotFoundError: import of refute.core.lock halted; None in sys.modules
+test_f6_the_running_root_files_are_compared_when_the_root_is_refused[pyproject.toml-more],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,refute.core.codehash.CodeHashError: synthetic
+test_f6_the_running_root_files_are_compared_when_the_root_is_refused[pyproject.toml-crlf],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,refute.core.codehash.CodeHashError: synthetic
+test_f6_the_running_root_files_are_compared_when_the_root_is_refused[pyproject.toml-<lambda>],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,refute.core.codehash.CodeHashError: synthetic
+test_f6_the_running_root_files_are_compared_when_the_root_is_refused[uv.lock-more],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,refute.core.codehash.CodeHashError: synthetic
+test_f6_the_running_root_files_are_compared_when_the_root_is_refused[uv.lock-crlf],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,refute.core.codehash.CodeHashError: synthetic
+test_f6_the_running_root_files_are_compared_when_the_root_is_refused[uv.lock-<lambda>],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,refute.core.codehash.CodeHashError: synthetic
+test_f7_a_change_of_line_ends_is_tampered_in_the_receipt[c1_manifest.csv],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert None == {'result': 'TAMPERED', 'files': {'c1_manifest.csv': 'TAMPERED'}}"
+test_f7_a_change_of_line_ends_is_tampered_in_the_receipt[compare/c1.py],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert None == {'result': 'TAMPERED', 'files': {'compare/c1.py': 'TAMPERED'}}"
+test_f7_a_change_of_line_ends_is_tampered_in_the_receipt[README.md],v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert None == {'result': 'TAMPERED', 'files': {'README.md': 'TAMPERED'}}"
+test_f7_what_cannot_be_read_is_not_called_tampered_and_hides_nothing,v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,"AssertionError: assert None == {'result': 'UNREADABLE', 'files': {'pins.json': 'UNREADABLE'}}"
+test_f8_the_recount_has_the_labels_and_a_failed_one_has_no_verdict,v0.5.26 as reviewed,85fc99cba0e96aea79f380957a7db02a76e83b83,failed,AssertionError: disclosure
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[no output inventory],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[another output],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[an added output],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[another input],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[no inputs],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[another bundle],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[another author commit],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[two approvals],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f1_the_run_does_not_start_after_such_an_e4[no output inventory],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f1_the_run_does_not_start_after_such_an_e4[another output],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f1_the_run_does_not_start_after_such_an_e4[an added output],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f1_the_run_does_not_start_after_such_an_e4[another input],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f1_the_run_does_not_start_after_such_an_e4[no inputs],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f1_the_run_does_not_start_after_such_an_e4[another bundle],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f1_the_run_does_not_start_after_such_an_e4[another author commit],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f1_the_run_does_not_start_after_such_an_e4[two approvals],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[no E4],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[E4 after the run],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[E4 ended after the run began],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[E4 of another lock],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[E4 of another commit],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[E4 without its output],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[the run on another bundle],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[the run on other inputs],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_a_run_whose_history_does_not_hold_has_no_verdict[the run under another approval],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[no E4],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[E4 after the run],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[E4 ended after the run began],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[E4 of another lock],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[E4 of another commit],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[E4 without its output],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[the run on another bundle],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[the run on other inputs],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[the run under another approval],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f3_the_folder_alone_does_not_say_whether_it_started[started_and_its_folder_is_gone],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f3_the_folder_alone_does_not_say_whether_it_started[not_started_beside_another_folder],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f3_a_record_that_contradicts_the_comparator[],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f3_a_record_that_contradicts_the_comparator[compare: starting],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f3_a_record_that_contradicts_the_comparator[compare: not started; x],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f4_a_completed_row_needs_its_file[not asked for-0],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f4_a_completed_row_needs_its_file[not asked for-1],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f4_a_completed_row_needs_its_file[asked for and not read-0],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f4_a_completed_row_needs_its_file[asked for and not read-1],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f5_a_root_file_changed_before_the_dossier_never_enters_it[pyproject.toml-more],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f5_a_root_file_changed_before_the_dossier_never_enters_it[pyproject.toml-crlf],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f5_a_root_file_changed_before_the_dossier_never_enters_it[uv.lock-more],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f5_a_root_file_changed_before_the_dossier_never_enters_it[uv.lock-crlf],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f5_a_root_file_changed_after_the_seal_spoils_no_recount[pyproject.toml-more],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f5_a_root_file_changed_after_the_seal_spoils_no_recount[pyproject.toml-crlf],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f5_a_root_file_changed_after_the_seal_spoils_no_recount[uv.lock-more],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f5_a_root_file_changed_after_the_seal_spoils_no_recount[uv.lock-crlf],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute[pyproject.toml-not_found],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute[pyproject.toml-not_importable],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute[uv.lock-not_found],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute[uv.lock-not_importable],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f6_the_running_root_files_are_compared_when_the_root_is_refused[pyproject.toml-more],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f6_the_running_root_files_are_compared_when_the_root_is_refused[pyproject.toml-crlf],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f6_the_running_root_files_are_compared_when_the_root_is_refused[pyproject.toml-<lambda>],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f6_the_running_root_files_are_compared_when_the_root_is_refused[uv.lock-more],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f6_the_running_root_files_are_compared_when_the_root_is_refused[uv.lock-crlf],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f6_the_running_root_files_are_compared_when_the_root_is_refused[uv.lock-<lambda>],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f7_a_change_of_line_ends_is_tampered_in_the_receipt[c1_manifest.csv],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f7_a_change_of_line_ends_is_tampered_in_the_receipt[compare/c1.py],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f7_a_change_of_line_ends_is_tampered_in_the_receipt[README.md],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f7_what_cannot_be_read_is_not_called_tampered_and_hides_nothing,v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_f8_the_recount_has_the_labels_and_a_failed_one_has_no_verdict,v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,

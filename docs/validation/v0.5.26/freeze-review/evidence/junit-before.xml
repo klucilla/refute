@@ -1,0 +1,1670 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="66" skipped="0" tests="66" time="44.841" timestamp="2026-12-14T20:49:20.031981-03:00" hostname="masked"><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[no output inventory]" time="4.779"><failure message="assert 0 == 1">m = &lt;test_v0526_run.Modules object at 0x00000191B5D697F0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f1_the_lock_check_refuses0')
+fault = 'no output inventory'
+
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock(m, made, tmp_path, fault):
+        after_this_e4(made, fault)
+        code, receipt = run.checked(m, made, tmp_path, "check", e4="yes")
+&gt;       assert code == 1
+E       assert 0 == 1
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:58: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[another output]" time="1.128"><failure message="assert 0 == 1">m = &lt;test_v0526_run.Modules object at 0x00000191B5DAFD90&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f1_the_lock_check_refuses1')
+fault = 'another output'
+
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock(m, made, tmp_path, fault):
+        after_this_e4(made, fault)
+        code, receipt = run.checked(m, made, tmp_path, "check", e4="yes")
+&gt;       assert code == 1
+E       assert 0 == 1
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:58: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[an added output]" time="1.092"><failure message="assert 0 == 1">m = &lt;test_v0526_run.Modules object at 0x00000191B53A11D0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f1_the_lock_check_refuses2')
+fault = 'an added output'
+
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock(m, made, tmp_path, fault):
+        after_this_e4(made, fault)
+        code, receipt = run.checked(m, made, tmp_path, "check", e4="yes")
+&gt;       assert code == 1
+E       assert 0 == 1
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:58: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[another input]" time="1.111"><failure message="assert 0 == 1">m = &lt;test_v0526_run.Modules object at 0x00000191B5376780&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f1_the_lock_check_refuses3')
+fault = 'another input'
+
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock(m, made, tmp_path, fault):
+        after_this_e4(made, fault)
+        code, receipt = run.checked(m, made, tmp_path, "check", e4="yes")
+&gt;       assert code == 1
+E       assert 0 == 1
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:58: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[no inputs]" time="1.065"><failure message="assert 0 == 1">m = &lt;test_v0526_run.Modules object at 0x00000191B53763F0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f1_the_lock_check_refuses4')
+fault = 'no inputs'
+
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock(m, made, tmp_path, fault):
+        after_this_e4(made, fault)
+        code, receipt = run.checked(m, made, tmp_path, "check", e4="yes")
+&gt;       assert code == 1
+E       assert 0 == 1
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:58: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[another bundle]" time="1.060"><failure message="assert 0 == 1">m = &lt;test_v0526_run.Modules object at 0x00000191B536A330&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f1_the_lock_check_refuses5')
+fault = 'another bundle'
+
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock(m, made, tmp_path, fault):
+        after_this_e4(made, fault)
+        code, receipt = run.checked(m, made, tmp_path, "check", e4="yes")
+&gt;       assert code == 1
+E       assert 0 == 1
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:58: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[another author commit]" time="1.084"><failure message="assert 0 == 1">m = &lt;test_v0526_run.Modules object at 0x00000191B513E8B0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f1_the_lock_check_refuses6')
+fault = 'another author commit'
+
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock(m, made, tmp_path, fault):
+        after_this_e4(made, fault)
+        code, receipt = run.checked(m, made, tmp_path, "check", e4="yes")
+&gt;       assert code == 1
+E       assert 0 == 1
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:58: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock[two approvals]" time="1.063"><failure message="assert 0 == 1">m = &lt;test_v0526_run.Modules object at 0x00000191B56B9480&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f1_the_lock_check_refuses7')
+fault = 'two approvals'
+
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_lock_check_refuses_an_e4_that_contradicts_the_lock(m, made, tmp_path, fault):
+        after_this_e4(made, fault)
+        code, receipt = run.checked(m, made, tmp_path, "check", e4="yes")
+&gt;       assert code == 1
+E       assert 0 == 1
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:58: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_run_does_not_start_after_such_an_e4[no output inventory]" time="0.661"><failure message="AssertionError: C1: recorded&#10;  &#10;assert (0 == 3)&#10; +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode">made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+fault = 'no output inventory'
+
+    @windows
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_run_does_not_start_after_such_an_e4(made, fault):
+        after_this_e4(made, fault)
+&gt;       assert "E4" in run.not_started(made, "C1")
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;, which = 'C1'
+patch = ''
+
+    def not_started(world, which, patch="") -&gt; str:
+        """Nothing starts: one ``refused`` entry more, and no folder."""
+        before = world.log.read_bytes()
+        ran = execute(world, which, patch)
+        top = world.main / ".cache/v0526/clone"
+&gt;       assert ran.returncode == 3 and "refused" in ran.stdout, ran.stdout + ran.stderr
+E       AssertionError: C1: recorded
+E         
+E       assert (0 == 3)
+E        +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode
+
+.cache\v0526\before\tests\test_v0526_run.py:2348: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_run_does_not_start_after_such_an_e4[another output]" time="0.654"><failure message="AssertionError: C1: recorded&#10;  &#10;assert (0 == 3)&#10; +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode">made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+fault = 'another output'
+
+    @windows
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_run_does_not_start_after_such_an_e4(made, fault):
+        after_this_e4(made, fault)
+&gt;       assert "E4" in run.not_started(made, "C1")
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;, which = 'C1'
+patch = ''
+
+    def not_started(world, which, patch="") -&gt; str:
+        """Nothing starts: one ``refused`` entry more, and no folder."""
+        before = world.log.read_bytes()
+        ran = execute(world, which, patch)
+        top = world.main / ".cache/v0526/clone"
+&gt;       assert ran.returncode == 3 and "refused" in ran.stdout, ran.stdout + ran.stderr
+E       AssertionError: C1: recorded
+E         
+E       assert (0 == 3)
+E        +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode
+
+.cache\v0526\before\tests\test_v0526_run.py:2348: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_run_does_not_start_after_such_an_e4[an added output]" time="0.650"><failure message="AssertionError: C1: recorded&#10;  &#10;assert (0 == 3)&#10; +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode">made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+fault = 'an added output'
+
+    @windows
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_run_does_not_start_after_such_an_e4(made, fault):
+        after_this_e4(made, fault)
+&gt;       assert "E4" in run.not_started(made, "C1")
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;, which = 'C1'
+patch = ''
+
+    def not_started(world, which, patch="") -&gt; str:
+        """Nothing starts: one ``refused`` entry more, and no folder."""
+        before = world.log.read_bytes()
+        ran = execute(world, which, patch)
+        top = world.main / ".cache/v0526/clone"
+&gt;       assert ran.returncode == 3 and "refused" in ran.stdout, ran.stdout + ran.stderr
+E       AssertionError: C1: recorded
+E         
+E       assert (0 == 3)
+E        +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode
+
+.cache\v0526\before\tests\test_v0526_run.py:2348: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_run_does_not_start_after_such_an_e4[another input]" time="0.680"><failure message="AssertionError: C1: recorded&#10;  &#10;assert (0 == 3)&#10; +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode">made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+fault = 'another input'
+
+    @windows
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_run_does_not_start_after_such_an_e4(made, fault):
+        after_this_e4(made, fault)
+&gt;       assert "E4" in run.not_started(made, "C1")
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;, which = 'C1'
+patch = ''
+
+    def not_started(world, which, patch="") -&gt; str:
+        """Nothing starts: one ``refused`` entry more, and no folder."""
+        before = world.log.read_bytes()
+        ran = execute(world, which, patch)
+        top = world.main / ".cache/v0526/clone"
+&gt;       assert ran.returncode == 3 and "refused" in ran.stdout, ran.stdout + ran.stderr
+E       AssertionError: C1: recorded
+E         
+E       assert (0 == 3)
+E        +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode
+
+.cache\v0526\before\tests\test_v0526_run.py:2348: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_run_does_not_start_after_such_an_e4[no inputs]" time="0.663"><failure message="AssertionError: C1: recorded&#10;  &#10;assert (0 == 3)&#10; +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode">made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;, fault = 'no inputs'
+
+    @windows
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_run_does_not_start_after_such_an_e4(made, fault):
+        after_this_e4(made, fault)
+&gt;       assert "E4" in run.not_started(made, "C1")
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;, which = 'C1'
+patch = ''
+
+    def not_started(world, which, patch="") -&gt; str:
+        """Nothing starts: one ``refused`` entry more, and no folder."""
+        before = world.log.read_bytes()
+        ran = execute(world, which, patch)
+        top = world.main / ".cache/v0526/clone"
+&gt;       assert ran.returncode == 3 and "refused" in ran.stdout, ran.stdout + ran.stderr
+E       AssertionError: C1: recorded
+E         
+E       assert (0 == 3)
+E        +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode
+
+.cache\v0526\before\tests\test_v0526_run.py:2348: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_run_does_not_start_after_such_an_e4[another bundle]" time="0.648"><failure message="AssertionError: C1: recorded&#10;  &#10;assert (0 == 3)&#10; +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode">made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+fault = 'another bundle'
+
+    @windows
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_run_does_not_start_after_such_an_e4(made, fault):
+        after_this_e4(made, fault)
+&gt;       assert "E4" in run.not_started(made, "C1")
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;, which = 'C1'
+patch = ''
+
+    def not_started(world, which, patch="") -&gt; str:
+        """Nothing starts: one ``refused`` entry more, and no folder."""
+        before = world.log.read_bytes()
+        ran = execute(world, which, patch)
+        top = world.main / ".cache/v0526/clone"
+&gt;       assert ran.returncode == 3 and "refused" in ran.stdout, ran.stdout + ran.stderr
+E       AssertionError: C1: recorded
+E         
+E       assert (0 == 3)
+E        +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode
+
+.cache\v0526\before\tests\test_v0526_run.py:2348: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_run_does_not_start_after_such_an_e4[another author commit]" time="0.699"><failure message="AssertionError: C1: recorded&#10;  &#10;assert (0 == 3)&#10; +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode">made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+fault = 'another author commit'
+
+    @windows
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_run_does_not_start_after_such_an_e4(made, fault):
+        after_this_e4(made, fault)
+&gt;       assert "E4" in run.not_started(made, "C1")
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;, which = 'C1'
+patch = ''
+
+    def not_started(world, which, patch="") -&gt; str:
+        """Nothing starts: one ``refused`` entry more, and no folder."""
+        before = world.log.read_bytes()
+        ran = execute(world, which, patch)
+        top = world.main / ".cache/v0526/clone"
+&gt;       assert ran.returncode == 3 and "refused" in ran.stdout, ran.stdout + ran.stderr
+E       AssertionError: C1: recorded
+E         
+E       assert (0 == 3)
+E        +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode
+
+.cache\v0526\before\tests\test_v0526_run.py:2348: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f1_the_run_does_not_start_after_such_an_e4[two approvals]" time="0.690"><failure message="AssertionError: C1: recorded&#10;  &#10;assert (0 == 3)&#10; +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode">made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+fault = 'two approvals'
+
+    @windows
+    @pytest.mark.parametrize("fault", E4_FAULTS)
+    def test_f1_the_run_does_not_start_after_such_an_e4(made, fault):
+        after_this_e4(made, fault)
+&gt;       assert "E4" in run.not_started(made, "C1")
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;, which = 'C1'
+patch = ''
+
+    def not_started(world, which, patch="") -&gt; str:
+        """Nothing starts: one ``refused`` entry more, and no folder."""
+        before = world.log.read_bytes()
+        ran = execute(world, which, patch)
+        top = world.main / ".cache/v0526/clone"
+&gt;       assert ran.returncode == 3 and "refused" in ran.stdout, ran.stdout + ran.stderr
+E       AssertionError: C1: recorded
+E         
+E       assert (0 == 3)
+E        +  where 0 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', '\nimport ctypes, sys\nsy...d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', ''], returncode=0, stdout='C1: recorded\n', stderr='').returncode
+
+.cache\v0526\before\tests\test_v0526_run.py:2348: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_a_run_whose_history_does_not_hold_has_no_verdict[no E4]" time="0.270"><failure message="AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)&#10;  &#10;  At index 0 diff: 0 != 4&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B5D87150&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do0')
+how = 'no E4'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_a_run_whose_history_does_not_hold_has_no_verdict(m, made, tmp_path, how):
+        top = run.ended(m, made)
+        made.log.write_bytes(lines(*HISTORIES[how](made.entries())))
+&gt;       run.no_dossier(m, made, top, "unresolved", tmp_path)
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = &lt;test_v0526_run.Modules object at 0x00000191B5D87150&gt;
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+top = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/world0/main/.cache/v0526/clone')
+state = 'unresolved'
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do0')
+outcome = None
+
+    def no_dossier(m, world, top, state, tmp_path, outcome=None):
+        """The state is a stop, and nothing is made of the run."""
+        code, record = effective(m, world, top, tmp_path)
+&gt;       assert (code, record["state"], record["outcome"]) == (4, state, outcome)
+E       AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)
+E         
+E         At index 0 diff: 0 != 4
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_run.py:1284: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_a_run_whose_history_does_not_hold_has_no_verdict[E4 after the run]" time="0.258"><failure message="AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)&#10;  &#10;  At index 0 diff: 0 != 4&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B5390950&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do1')
+how = 'E4 after the run'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_a_run_whose_history_does_not_hold_has_no_verdict(m, made, tmp_path, how):
+        top = run.ended(m, made)
+        made.log.write_bytes(lines(*HISTORIES[how](made.entries())))
+&gt;       run.no_dossier(m, made, top, "unresolved", tmp_path)
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = &lt;test_v0526_run.Modules object at 0x00000191B5390950&gt;
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+top = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/world0/main/.cache/v0526/clone')
+state = 'unresolved'
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do1')
+outcome = None
+
+    def no_dossier(m, world, top, state, tmp_path, outcome=None):
+        """The state is a stop, and nothing is made of the run."""
+        code, record = effective(m, world, top, tmp_path)
+&gt;       assert (code, record["state"], record["outcome"]) == (4, state, outcome)
+E       AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)
+E         
+E         At index 0 diff: 0 != 4
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_run.py:1284: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_a_run_whose_history_does_not_hold_has_no_verdict[E4 ended after the run began]" time="0.263"><failure message="AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)&#10;  &#10;  At index 0 diff: 0 != 4&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B56708C0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do2')
+how = 'E4 ended after the run began'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_a_run_whose_history_does_not_hold_has_no_verdict(m, made, tmp_path, how):
+        top = run.ended(m, made)
+        made.log.write_bytes(lines(*HISTORIES[how](made.entries())))
+&gt;       run.no_dossier(m, made, top, "unresolved", tmp_path)
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = &lt;test_v0526_run.Modules object at 0x00000191B56708C0&gt;
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+top = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/world0/main/.cache/v0526/clone')
+state = 'unresolved'
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do2')
+outcome = None
+
+    def no_dossier(m, world, top, state, tmp_path, outcome=None):
+        """The state is a stop, and nothing is made of the run."""
+        code, record = effective(m, world, top, tmp_path)
+&gt;       assert (code, record["state"], record["outcome"]) == (4, state, outcome)
+E       AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)
+E         
+E         At index 0 diff: 0 != 4
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_run.py:1284: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_a_run_whose_history_does_not_hold_has_no_verdict[E4 of another lock]" time="0.263"><failure message="AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)&#10;  &#10;  At index 0 diff: 0 != 4&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B5671F40&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do3')
+how = 'E4 of another lock'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_a_run_whose_history_does_not_hold_has_no_verdict(m, made, tmp_path, how):
+        top = run.ended(m, made)
+        made.log.write_bytes(lines(*HISTORIES[how](made.entries())))
+&gt;       run.no_dossier(m, made, top, "unresolved", tmp_path)
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = &lt;test_v0526_run.Modules object at 0x00000191B5671F40&gt;
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+top = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/world0/main/.cache/v0526/clone')
+state = 'unresolved'
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do3')
+outcome = None
+
+    def no_dossier(m, world, top, state, tmp_path, outcome=None):
+        """The state is a stop, and nothing is made of the run."""
+        code, record = effective(m, world, top, tmp_path)
+&gt;       assert (code, record["state"], record["outcome"]) == (4, state, outcome)
+E       AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)
+E         
+E         At index 0 diff: 0 != 4
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_run.py:1284: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_a_run_whose_history_does_not_hold_has_no_verdict[E4 of another commit]" time="0.253"><failure message="AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)&#10;  &#10;  At index 0 diff: 0 != 4&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B568FE70&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do4')
+how = 'E4 of another commit'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_a_run_whose_history_does_not_hold_has_no_verdict(m, made, tmp_path, how):
+        top = run.ended(m, made)
+        made.log.write_bytes(lines(*HISTORIES[how](made.entries())))
+&gt;       run.no_dossier(m, made, top, "unresolved", tmp_path)
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = &lt;test_v0526_run.Modules object at 0x00000191B568FE70&gt;
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+top = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/world0/main/.cache/v0526/clone')
+state = 'unresolved'
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do4')
+outcome = None
+
+    def no_dossier(m, world, top, state, tmp_path, outcome=None):
+        """The state is a stop, and nothing is made of the run."""
+        code, record = effective(m, world, top, tmp_path)
+&gt;       assert (code, record["state"], record["outcome"]) == (4, state, outcome)
+E       AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)
+E         
+E         At index 0 diff: 0 != 4
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_run.py:1284: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_a_run_whose_history_does_not_hold_has_no_verdict[E4 without its output]" time="0.262"><failure message="AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)&#10;  &#10;  At index 0 diff: 0 != 4&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B50A9710&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do5')
+how = 'E4 without its output'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_a_run_whose_history_does_not_hold_has_no_verdict(m, made, tmp_path, how):
+        top = run.ended(m, made)
+        made.log.write_bytes(lines(*HISTORIES[how](made.entries())))
+&gt;       run.no_dossier(m, made, top, "unresolved", tmp_path)
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = &lt;test_v0526_run.Modules object at 0x00000191B50A9710&gt;
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+top = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/world0/main/.cache/v0526/clone')
+state = 'unresolved'
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do5')
+outcome = None
+
+    def no_dossier(m, world, top, state, tmp_path, outcome=None):
+        """The state is a stop, and nothing is made of the run."""
+        code, record = effective(m, world, top, tmp_path)
+&gt;       assert (code, record["state"], record["outcome"]) == (4, state, outcome)
+E       AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)
+E         
+E         At index 0 diff: 0 != 4
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_run.py:1284: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_a_run_whose_history_does_not_hold_has_no_verdict[the run on another bundle]" time="0.258"><failure message="AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)&#10;  &#10;  At index 0 diff: 0 != 4&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B5232000&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do6')
+how = 'the run on another bundle'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_a_run_whose_history_does_not_hold_has_no_verdict(m, made, tmp_path, how):
+        top = run.ended(m, made)
+        made.log.write_bytes(lines(*HISTORIES[how](made.entries())))
+&gt;       run.no_dossier(m, made, top, "unresolved", tmp_path)
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = &lt;test_v0526_run.Modules object at 0x00000191B5232000&gt;
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+top = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/world0/main/.cache/v0526/clone')
+state = 'unresolved'
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do6')
+outcome = None
+
+    def no_dossier(m, world, top, state, tmp_path, outcome=None):
+        """The state is a stop, and nothing is made of the run."""
+        code, record = effective(m, world, top, tmp_path)
+&gt;       assert (code, record["state"], record["outcome"]) == (4, state, outcome)
+E       AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)
+E         
+E         At index 0 diff: 0 != 4
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_run.py:1284: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_a_run_whose_history_does_not_hold_has_no_verdict[the run on other inputs]" time="0.260"><failure message="AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)&#10;  &#10;  At index 0 diff: 0 != 4&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B5CB4650&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do7')
+how = 'the run on other inputs'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_a_run_whose_history_does_not_hold_has_no_verdict(m, made, tmp_path, how):
+        top = run.ended(m, made)
+        made.log.write_bytes(lines(*HISTORIES[how](made.entries())))
+&gt;       run.no_dossier(m, made, top, "unresolved", tmp_path)
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = &lt;test_v0526_run.Modules object at 0x00000191B5CB4650&gt;
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+top = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/world0/main/.cache/v0526/clone')
+state = 'unresolved'
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do7')
+outcome = None
+
+    def no_dossier(m, world, top, state, tmp_path, outcome=None):
+        """The state is a stop, and nothing is made of the run."""
+        code, record = effective(m, world, top, tmp_path)
+&gt;       assert (code, record["state"], record["outcome"]) == (4, state, outcome)
+E       AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)
+E         
+E         At index 0 diff: 0 != 4
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_run.py:1284: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_a_run_whose_history_does_not_hold_has_no_verdict[the run under another approval]" time="0.261"><failure message="AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)&#10;  &#10;  At index 0 diff: 0 != 4&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B56A31D0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do8')
+how = 'the run under another approval'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_a_run_whose_history_does_not_hold_has_no_verdict(m, made, tmp_path, how):
+        top = run.ended(m, made)
+        made.log.write_bytes(lines(*HISTORIES[how](made.entries())))
+&gt;       run.no_dossier(m, made, top, "unresolved", tmp_path)
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = &lt;test_v0526_run.Modules object at 0x00000191B56A31D0&gt;
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+top = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/world0/main/.cache/v0526/clone')
+state = 'unresolved'
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_a_run_whose_history_do8')
+outcome = None
+
+    def no_dossier(m, world, top, state, tmp_path, outcome=None):
+        """The state is a stop, and nothing is made of the run."""
+        code, record = effective(m, world, top, tmp_path)
+&gt;       assert (code, record["state"], record["outcome"]) == (4, state, outcome)
+E       AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)
+E         
+E         At index 0 diff: 0 != 4
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_run.py:1284: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[no E4]" time="0.592"><failure message="assert not True">m = &lt;test_v0526_run.Modules object at 0x00000191B5644100&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_the_recount_refuses_a_0')
+how = 'no E4'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold(m, made, tmp_path, how):
+        """The manifest and the seal are made anew after the change, and the seal is the pushed one."""
+        top = run.ended(m, made)
+        assert run.build(m, made, top) == 0
+        made.dossier.joinpath("logs/run-log.jsonl").write_bytes(lines(*HISTORIES[how](made.entries())))
+        write_manifest(made.dossier)
+&gt;       assert not run.sealed_and_counted(m, made, top, tmp_path)[1]["pass"]
+E       assert not True
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:98: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[E4 after the run]" time="0.605"><failure message="assert not True">m = &lt;test_v0526_run.Modules object at 0x00000191B50A5A70&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_the_recount_refuses_a_1')
+how = 'E4 after the run'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold(m, made, tmp_path, how):
+        """The manifest and the seal are made anew after the change, and the seal is the pushed one."""
+        top = run.ended(m, made)
+        assert run.build(m, made, top) == 0
+        made.dossier.joinpath("logs/run-log.jsonl").write_bytes(lines(*HISTORIES[how](made.entries())))
+        write_manifest(made.dossier)
+&gt;       assert not run.sealed_and_counted(m, made, top, tmp_path)[1]["pass"]
+E       assert not True
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:98: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[E4 ended after the run began]" time="0.603"><failure message="assert not True">m = &lt;test_v0526_run.Modules object at 0x00000191B50A55A0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_the_recount_refuses_a_2')
+how = 'E4 ended after the run began'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold(m, made, tmp_path, how):
+        """The manifest and the seal are made anew after the change, and the seal is the pushed one."""
+        top = run.ended(m, made)
+        assert run.build(m, made, top) == 0
+        made.dossier.joinpath("logs/run-log.jsonl").write_bytes(lines(*HISTORIES[how](made.entries())))
+        write_manifest(made.dossier)
+&gt;       assert not run.sealed_and_counted(m, made, top, tmp_path)[1]["pass"]
+E       assert not True
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:98: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[E4 of another lock]" time="0.583"><failure message="assert not True">m = &lt;test_v0526_run.Modules object at 0x00000191B4A441B0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_the_recount_refuses_a_3')
+how = 'E4 of another lock'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold(m, made, tmp_path, how):
+        """The manifest and the seal are made anew after the change, and the seal is the pushed one."""
+        top = run.ended(m, made)
+        assert run.build(m, made, top) == 0
+        made.dossier.joinpath("logs/run-log.jsonl").write_bytes(lines(*HISTORIES[how](made.entries())))
+        write_manifest(made.dossier)
+&gt;       assert not run.sealed_and_counted(m, made, top, tmp_path)[1]["pass"]
+E       assert not True
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:98: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[E4 of another commit]" time="0.567"><failure message="assert not True">m = &lt;test_v0526_run.Modules object at 0x00000191B4A44EC0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_the_recount_refuses_a_4')
+how = 'E4 of another commit'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold(m, made, tmp_path, how):
+        """The manifest and the seal are made anew after the change, and the seal is the pushed one."""
+        top = run.ended(m, made)
+        assert run.build(m, made, top) == 0
+        made.dossier.joinpath("logs/run-log.jsonl").write_bytes(lines(*HISTORIES[how](made.entries())))
+        write_manifest(made.dossier)
+&gt;       assert not run.sealed_and_counted(m, made, top, tmp_path)[1]["pass"]
+E       assert not True
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:98: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[E4 without its output]" time="0.594"><failure message="assert not True">m = &lt;test_v0526_run.Modules object at 0x00000191B4A44730&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_the_recount_refuses_a_5')
+how = 'E4 without its output'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold(m, made, tmp_path, how):
+        """The manifest and the seal are made anew after the change, and the seal is the pushed one."""
+        top = run.ended(m, made)
+        assert run.build(m, made, top) == 0
+        made.dossier.joinpath("logs/run-log.jsonl").write_bytes(lines(*HISTORIES[how](made.entries())))
+        write_manifest(made.dossier)
+&gt;       assert not run.sealed_and_counted(m, made, top, tmp_path)[1]["pass"]
+E       assert not True
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:98: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[the run on another bundle]" time="0.575"><failure message="assert not True">m = &lt;test_v0526_run.Modules object at 0x00000191B50A7AC0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_the_recount_refuses_a_6')
+how = 'the run on another bundle'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold(m, made, tmp_path, how):
+        """The manifest and the seal are made anew after the change, and the seal is the pushed one."""
+        top = run.ended(m, made)
+        assert run.build(m, made, top) == 0
+        made.dossier.joinpath("logs/run-log.jsonl").write_bytes(lines(*HISTORIES[how](made.entries())))
+        write_manifest(made.dossier)
+&gt;       assert not run.sealed_and_counted(m, made, top, tmp_path)[1]["pass"]
+E       assert not True
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:98: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[the run on other inputs]" time="0.578"><failure message="assert not True">m = &lt;test_v0526_run.Modules object at 0x00000191B50A7E30&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_the_recount_refuses_a_7')
+how = 'the run on other inputs'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold(m, made, tmp_path, how):
+        """The manifest and the seal are made anew after the change, and the seal is the pushed one."""
+        top = run.ended(m, made)
+        assert run.build(m, made, top) == 0
+        made.dossier.joinpath("logs/run-log.jsonl").write_bytes(lines(*HISTORIES[how](made.entries())))
+        write_manifest(made.dossier)
+&gt;       assert not run.sealed_and_counted(m, made, top, tmp_path)[1]["pass"]
+E       assert not True
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:98: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold[the run under another approval]" time="0.579"><failure message="assert not True">m = &lt;test_v0526_run.Modules object at 0x00000191B50409F0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f2_the_recount_refuses_a_8')
+how = 'the run under another approval'
+
+    @pytest.mark.parametrize("how", HISTORIES)
+    def test_f2_the_recount_refuses_a_sealed_history_that_does_not_hold(m, made, tmp_path, how):
+        """The manifest and the seal are made anew after the change, and the seal is the pushed one."""
+        top = run.ended(m, made)
+        assert run.build(m, made, top) == 0
+        made.dossier.joinpath("logs/run-log.jsonl").write_bytes(lines(*HISTORIES[how](made.entries())))
+        write_manifest(made.dossier)
+&gt;       assert not run.sealed_and_counted(m, made, top, tmp_path)[1]["pass"]
+E       assert not True
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:98: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f3_the_folder_alone_does_not_say_whether_it_started[started_and_its_folder_is_gone]" time="0.747"><failure message="AssertionError: {'claim': 'C1', 'commit': '3623504f0eef5d125be54eb762756700953ae6ce', 'lock_sha256': 'c1d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', 'state': 'not_run', ...}&#10;assert ('not_run', None) == ('incomplete', 'INCONCLUSIVE')&#10;  &#10;  At index 0 diff: 'not_run' != 'incomplete'&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B56473E0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+child = '\nimport os, sys\nsys.dont_write_bytecode = True\nsys.path[:0] = ["calibration/v0.5.26/compare", "calibration/v0.5.26...eal("run", "away")\n    raise OSError("synthetic")\nrun_c1.os.replace = failing\nsys.exit(run_c1.main(sys.argv[2:]))\n'
+state = 'incomplete', outcome = 'INCONCLUSIVE'
+
+    @windows
+    @pytest.mark.parametrize(
+        "child, state, outcome",
+        [(MOVED, "incomplete", "INCONCLUSIVE"), (APPEARS, "unresolved", None)],
+        ids=["started_and_its_folder_is_gone", "not_started_beside_another_folder"],
+    )
+    def test_f3_the_folder_alone_does_not_say_whether_it_started(m, made, child, state, outcome):
+        made.ready()
+        ran = run.execute(made, "C1", run.AS.format(child))
+        assert ran.returncode == 0, ran.stderr
+        found = run.outcome(m, made)
+&gt;       assert (found["state"], found["outcome"]) == (state, outcome), found
+E       AssertionError: {'claim': 'C1', 'commit': '3623504f0eef5d125be54eb762756700953ae6ce', 'lock_sha256': 'c1d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', 'state': 'not_run', ...}
+E       assert ('not_run', None) == ('incomplete', 'INCONCLUSIVE')
+E         
+E         At index 0 diff: 'not_run' != 'incomplete'
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:134: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f3_the_folder_alone_does_not_say_whether_it_started[not_started_beside_another_folder]" time="0.639"><failure message="AssertionError: {'claim': 'C1', 'commit': '3623504f0eef5d125be54eb762756700953ae6ce', 'lock_sha256': 'c1d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', 'state': 'incomplete', ...}&#10;assert ('incomplete', 'INCONCLUSIVE') == ('unresolved', None)&#10;  &#10;  At index 0 diff: 'incomplete' != 'unresolved'&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B4A45230&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+child = '\nimport os, sys\nsys.dont_write_bytecode = True\nsys.path[:0] = ["calibration/v0.5.26/compare", "calibration/v0.5.26"]\nimport run_c1\nos.mkdir("run")\nsys.exit(run_c1.main(sys.argv[2:]))\n'
+state = 'unresolved', outcome = None
+
+    @windows
+    @pytest.mark.parametrize(
+        "child, state, outcome",
+        [(MOVED, "incomplete", "INCONCLUSIVE"), (APPEARS, "unresolved", None)],
+        ids=["started_and_its_folder_is_gone", "not_started_beside_another_folder"],
+    )
+    def test_f3_the_folder_alone_does_not_say_whether_it_started(m, made, child, state, outcome):
+        made.ready()
+        ran = run.execute(made, "C1", run.AS.format(child))
+        assert ran.returncode == 0, ran.stderr
+        found = run.outcome(m, made)
+&gt;       assert (found["state"], found["outcome"]) == (state, outcome), found
+E       AssertionError: {'claim': 'C1', 'commit': '3623504f0eef5d125be54eb762756700953ae6ce', 'lock_sha256': 'c1d8fda7177d400b9c7ab25bfac669e6db9f903a7a68118708be254ea93906ce', 'state': 'incomplete', ...}
+E       assert ('incomplete', 'INCONCLUSIVE') == ('unresolved', None)
+E         
+E         At index 0 diff: 'incomplete' != 'unresolved'
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:134: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f3_a_record_that_contradicts_the_comparator[]" time="0.269"><failure message="AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)&#10;  &#10;  At index 0 diff: 0 != 4&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B4A441B0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f3_a_record_that_contradi0')
+said = ''
+
+    @pytest.mark.parametrize("said", ["", "compare: starting", "compare: not started; x"])
+    def test_f3_a_record_that_contradicts_the_comparator(m, made, tmp_path, said):
+        top = run.ended(m, made, stdout=said)
+&gt;       run.no_dossier(m, made, top, "unresolved", tmp_path)
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:140: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = &lt;test_v0526_run.Modules object at 0x00000191B4A441B0&gt;
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+top = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/world0/main/.cache/v0526/clone')
+state = 'unresolved'
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f3_a_record_that_contradi0')
+outcome = None
+
+    def no_dossier(m, world, top, state, tmp_path, outcome=None):
+        """The state is a stop, and nothing is made of the run."""
+        code, record = effective(m, world, top, tmp_path)
+&gt;       assert (code, record["state"], record["outcome"]) == (4, state, outcome)
+E       AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)
+E         
+E         At index 0 diff: 0 != 4
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_run.py:1284: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f3_a_record_that_contradicts_the_comparator[compare: starting]" time="0.259"><failure message="AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)&#10;  &#10;  At index 0 diff: 0 != 4&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B4A47E30&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f3_a_record_that_contradi1')
+said = 'compare: starting'
+
+    @pytest.mark.parametrize("said", ["", "compare: starting", "compare: not started; x"])
+    def test_f3_a_record_that_contradicts_the_comparator(m, made, tmp_path, said):
+        top = run.ended(m, made, stdout=said)
+&gt;       run.no_dossier(m, made, top, "unresolved", tmp_path)
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:140: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = &lt;test_v0526_run.Modules object at 0x00000191B4A47E30&gt;
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+top = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/world0/main/.cache/v0526/clone')
+state = 'unresolved'
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f3_a_record_that_contradi1')
+outcome = None
+
+    def no_dossier(m, world, top, state, tmp_path, outcome=None):
+        """The state is a stop, and nothing is made of the run."""
+        code, record = effective(m, world, top, tmp_path)
+&gt;       assert (code, record["state"], record["outcome"]) == (4, state, outcome)
+E       AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)
+E         
+E         At index 0 diff: 0 != 4
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_run.py:1284: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f3_a_record_that_contradicts_the_comparator[compare: not started; x]" time="0.267"><failure message="AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)&#10;  &#10;  At index 0 diff: 0 != 4&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B55550D0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f3_a_record_that_contradi2')
+said = 'compare: not started; x'
+
+    @pytest.mark.parametrize("said", ["", "compare: starting", "compare: not started; x"])
+    def test_f3_a_record_that_contradicts_the_comparator(m, made, tmp_path, said):
+        top = run.ended(m, made, stdout=said)
+&gt;       run.no_dossier(m, made, top, "unresolved", tmp_path)
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:140: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = &lt;test_v0526_run.Modules object at 0x00000191B55550D0&gt;
+world = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+top = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/world0/main/.cache/v0526/clone')
+state = 'unresolved'
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f3_a_record_that_contradi2')
+outcome = None
+
+    def no_dossier(m, world, top, state, tmp_path, outcome=None):
+        """The state is a stop, and nothing is made of the run."""
+        code, record = effective(m, world, top, tmp_path)
+&gt;       assert (code, record["state"], record["outcome"]) == (4, state, outcome)
+E       AssertionError: assert (0, 'complete', 'REPRODUCED') == (4, 'unresolved', None)
+E         
+E         At index 0 diff: 0 != 4
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_run.py:1284: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f4_a_completed_row_needs_its_file[not asked for-0]" time="0.323"><failure message="assert ([])">m = &lt;test_v0526_run.Modules object at 0x00000191B55560A0&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f4_a_completed_row_needs_0')
+how = 'not asked for', mismatch = 0
+
+    @pytest.mark.parametrize("mismatch", [0, 1])
+    @pytest.mark.parametrize("how", ["not asked for", "asked for and not read"])
+    def test_f4_a_completed_row_needs_its_file(m, tmp_path, how, mismatch):
+        """R1 is in error, and R3 and R4 read the other file. That file is taken out of the records,
+        with the counters, the verdict and every digest brought up to date."""
+        rows = [("R1", "J('s1_summary.json', 'absent')", "1", "exact", "12"), *ROWS[1:]]
+        listed = run.FILES | ({ONE: b"other"} if mismatch else {})
+        case = Case(m, tmp_path, rows=rows, sums=run.sums_of(listed)).run()
+        assert case.problems() == ([], case.record())
+        assert case.record()["verdict"] == ("NOT_REPRODUCIBLE" if mismatch else "INCONCLUSIVE")
+    
+        run.edited(case, "provenance.json", lambda data: data["files_read"].pop(LIST))
+        counters, errors = {"checked": 1, "total": 1}, {}
+        if how == "not asked for":
+            run.edited(case, "c1.json", lambda data: data["files_read"].remove(LIST))
+        else:
+            counters = {"checked": 1, "not_compared": 1}
+            errors = {"inputs": "an_input_was_refused", "integrity": "not_compared"}
+        run.edited(case, "integrity.json", lambda data: data.update(counters))
+        record = m.verdict.c1_verdict(
+            case.read("c1.json")["rows"], case.read("integrity.json"), errors, [r[0] for r in rows]
+        )
+        package = {"verdicts": {"C1": record}, "comparator_errors": errors}
+        run.edited(case, "verdicts.json", lambda data: data.update(package))
+        problems, rebuilt = case.problems()
+&gt;       assert problems and rebuilt is None
+E       assert ([])
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:171: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f4_a_completed_row_needs_its_file[not asked for-1]" time="0.326"><failure message="assert ([])">m = &lt;test_v0526_run.Modules object at 0x00000191B4A47960&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f4_a_completed_row_needs_1')
+how = 'not asked for', mismatch = 1
+
+    @pytest.mark.parametrize("mismatch", [0, 1])
+    @pytest.mark.parametrize("how", ["not asked for", "asked for and not read"])
+    def test_f4_a_completed_row_needs_its_file(m, tmp_path, how, mismatch):
+        """R1 is in error, and R3 and R4 read the other file. That file is taken out of the records,
+        with the counters, the verdict and every digest brought up to date."""
+        rows = [("R1", "J('s1_summary.json', 'absent')", "1", "exact", "12"), *ROWS[1:]]
+        listed = run.FILES | ({ONE: b"other"} if mismatch else {})
+        case = Case(m, tmp_path, rows=rows, sums=run.sums_of(listed)).run()
+        assert case.problems() == ([], case.record())
+        assert case.record()["verdict"] == ("NOT_REPRODUCIBLE" if mismatch else "INCONCLUSIVE")
+    
+        run.edited(case, "provenance.json", lambda data: data["files_read"].pop(LIST))
+        counters, errors = {"checked": 1, "total": 1}, {}
+        if how == "not asked for":
+            run.edited(case, "c1.json", lambda data: data["files_read"].remove(LIST))
+        else:
+            counters = {"checked": 1, "not_compared": 1}
+            errors = {"inputs": "an_input_was_refused", "integrity": "not_compared"}
+        run.edited(case, "integrity.json", lambda data: data.update(counters))
+        record = m.verdict.c1_verdict(
+            case.read("c1.json")["rows"], case.read("integrity.json"), errors, [r[0] for r in rows]
+        )
+        package = {"verdicts": {"C1": record}, "comparator_errors": errors}
+        run.edited(case, "verdicts.json", lambda data: data.update(package))
+        problems, rebuilt = case.problems()
+&gt;       assert problems and rebuilt is None
+E       assert ([])
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:171: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f4_a_completed_row_needs_its_file[asked for and not read-0]" time="0.317"><failure message="assert ([])">m = &lt;test_v0526_run.Modules object at 0x00000191B4A44470&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f4_a_completed_row_needs_2')
+how = 'asked for and not read', mismatch = 0
+
+    @pytest.mark.parametrize("mismatch", [0, 1])
+    @pytest.mark.parametrize("how", ["not asked for", "asked for and not read"])
+    def test_f4_a_completed_row_needs_its_file(m, tmp_path, how, mismatch):
+        """R1 is in error, and R3 and R4 read the other file. That file is taken out of the records,
+        with the counters, the verdict and every digest brought up to date."""
+        rows = [("R1", "J('s1_summary.json', 'absent')", "1", "exact", "12"), *ROWS[1:]]
+        listed = run.FILES | ({ONE: b"other"} if mismatch else {})
+        case = Case(m, tmp_path, rows=rows, sums=run.sums_of(listed)).run()
+        assert case.problems() == ([], case.record())
+        assert case.record()["verdict"] == ("NOT_REPRODUCIBLE" if mismatch else "INCONCLUSIVE")
+    
+        run.edited(case, "provenance.json", lambda data: data["files_read"].pop(LIST))
+        counters, errors = {"checked": 1, "total": 1}, {}
+        if how == "not asked for":
+            run.edited(case, "c1.json", lambda data: data["files_read"].remove(LIST))
+        else:
+            counters = {"checked": 1, "not_compared": 1}
+            errors = {"inputs": "an_input_was_refused", "integrity": "not_compared"}
+        run.edited(case, "integrity.json", lambda data: data.update(counters))
+        record = m.verdict.c1_verdict(
+            case.read("c1.json")["rows"], case.read("integrity.json"), errors, [r[0] for r in rows]
+        )
+        package = {"verdicts": {"C1": record}, "comparator_errors": errors}
+        run.edited(case, "verdicts.json", lambda data: data.update(package))
+        problems, rebuilt = case.problems()
+&gt;       assert problems and rebuilt is None
+E       assert ([])
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:171: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f4_a_completed_row_needs_its_file[asked for and not read-1]" time="0.316"><failure message="assert ([])">m = &lt;test_v0526_run.Modules object at 0x00000191B4A457B0&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f4_a_completed_row_needs_3')
+how = 'asked for and not read', mismatch = 1
+
+    @pytest.mark.parametrize("mismatch", [0, 1])
+    @pytest.mark.parametrize("how", ["not asked for", "asked for and not read"])
+    def test_f4_a_completed_row_needs_its_file(m, tmp_path, how, mismatch):
+        """R1 is in error, and R3 and R4 read the other file. That file is taken out of the records,
+        with the counters, the verdict and every digest brought up to date."""
+        rows = [("R1", "J('s1_summary.json', 'absent')", "1", "exact", "12"), *ROWS[1:]]
+        listed = run.FILES | ({ONE: b"other"} if mismatch else {})
+        case = Case(m, tmp_path, rows=rows, sums=run.sums_of(listed)).run()
+        assert case.problems() == ([], case.record())
+        assert case.record()["verdict"] == ("NOT_REPRODUCIBLE" if mismatch else "INCONCLUSIVE")
+    
+        run.edited(case, "provenance.json", lambda data: data["files_read"].pop(LIST))
+        counters, errors = {"checked": 1, "total": 1}, {}
+        if how == "not asked for":
+            run.edited(case, "c1.json", lambda data: data["files_read"].remove(LIST))
+        else:
+            counters = {"checked": 1, "not_compared": 1}
+            errors = {"inputs": "an_input_was_refused", "integrity": "not_compared"}
+        run.edited(case, "integrity.json", lambda data: data.update(counters))
+        record = m.verdict.c1_verdict(
+            case.read("c1.json")["rows"], case.read("integrity.json"), errors, [r[0] for r in rows]
+        )
+        package = {"verdicts": {"C1": record}, "comparator_errors": errors}
+        run.edited(case, "verdicts.json", lambda data: data.update(package))
+        problems, rebuilt = case.problems()
+&gt;       assert problems and rebuilt is None
+E       assert ([])
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:171: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f5_a_root_file_changed_before_the_dossier_never_enters_it[pyproject.toml-more]" time="0.378"><failure message="AssertionError: assert b'[project]\n...800\n# more\n' == b'[project]\n...eout = 1800\n'&#10;  &#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B56471D0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f5_a_root_file_changed_be0')
+name = 'pyproject.toml', change = &lt;function more at 0x00000191B5DA1EE0&gt;
+
+    @pytest.mark.parametrize("change", [more, crlf])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f5_a_root_file_changed_before_the_dossier_never_enters_it(m, made, tmp_path, name, change):
+        top = run.ended(m, made)
+        locked = (top / name).read_bytes()
+        change(top / name)
+        assert run.build(m, made, top) == 0
+&gt;       assert (made.dossier / "environment" / name).read_bytes() == locked
+E       AssertionError: assert b'[project]\n...800\n# more\n' == b'[project]\n...eout = 1800\n'
+E         
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:188: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f5_a_root_file_changed_before_the_dossier_never_enters_it[pyproject.toml-crlf]" time="0.405"><failure message="AssertionError: assert b'[project]\r...ut = 1800\r\n' == b'[project]\n...eout = 1800\n'&#10;  &#10;  At index 9 diff: b'\r' != b'\n'&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B50A6150&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f5_a_root_file_changed_be1')
+name = 'pyproject.toml', change = &lt;function crlf at 0x00000191B5D76020&gt;
+
+    @pytest.mark.parametrize("change", [more, crlf])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f5_a_root_file_changed_before_the_dossier_never_enters_it(m, made, tmp_path, name, change):
+        top = run.ended(m, made)
+        locked = (top / name).read_bytes()
+        change(top / name)
+        assert run.build(m, made, top) == 0
+&gt;       assert (made.dossier / "environment" / name).read_bytes() == locked
+E       AssertionError: assert b'[project]\r...ut = 1800\r\n' == b'[project]\n...eout = 1800\n'
+E         
+E         At index 9 diff: b'\r' != b'\n'
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:188: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f5_a_root_file_changed_before_the_dossier_never_enters_it[uv.lock-more]" time="0.432"><failure message="assert b'version = 1...\n]\n# more\n' == b'version = 1...616Z&quot; },\n]\n'&#10;  &#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B5555230&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f5_a_root_file_changed_be2')
+name = 'uv.lock', change = &lt;function more at 0x00000191B5DA1EE0&gt;
+
+    @pytest.mark.parametrize("change", [more, crlf])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f5_a_root_file_changed_before_the_dossier_never_enters_it(m, made, tmp_path, name, change):
+        top = run.ended(m, made)
+        locked = (top / name).read_bytes()
+        change(top / name)
+        assert run.build(m, made, top) == 0
+&gt;       assert (made.dossier / "environment" / name).read_bytes() == locked
+E       assert b'version = 1...\n]\n# more\n' == b'version = 1...616Z" },\n]\n'
+E         
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:188: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f5_a_root_file_changed_before_the_dossier_never_enters_it[uv.lock-crlf]" time="0.418"><failure message="assert b'version = 1...&quot; },\r\n]\r\n' == b'version = 1...616Z&quot; },\n]\n'&#10;  &#10;  At index 11 diff: b'\r' != b'\n'&#10;  Use -v to get more diff">m = &lt;test_v0526_run.Modules object at 0x00000191B55547E0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f5_a_root_file_changed_be3')
+name = 'uv.lock', change = &lt;function crlf at 0x00000191B5D76020&gt;
+
+    @pytest.mark.parametrize("change", [more, crlf])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f5_a_root_file_changed_before_the_dossier_never_enters_it(m, made, tmp_path, name, change):
+        top = run.ended(m, made)
+        locked = (top / name).read_bytes()
+        change(top / name)
+        assert run.build(m, made, top) == 0
+&gt;       assert (made.dossier / "environment" / name).read_bytes() == locked
+E       assert b'version = 1..." },\r\n]\r\n' == b'version = 1...616Z" },\n]\n'
+E         
+E         At index 11 diff: b'\r' != b'\n'
+E         Use -v to get more diff
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:188: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f5_a_root_file_changed_after_the_seal_spoils_no_recount[pyproject.toml-more]" time="0.625"><failure message="assert 4 == 0">m = &lt;test_v0526_run.Modules object at 0x00000191B55578B0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f5_a_root_file_changed_af0')
+name = 'pyproject.toml', change = &lt;function more at 0x00000191B5DA1EE0&gt;
+
+    @pytest.mark.parametrize("change", [more, crlf])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f5_a_root_file_changed_after_the_seal_spoils_no_recount(m, made, tmp_path, name, change):
+        top = run.ended(m, made)
+        assert run.build(m, made, top) == 0
+        core, receipt = run.sealed_and_counted(m, made, top, tmp_path)
+        assert receipt["pass"]
+        change(top / name)
+&gt;       assert run.recount(m, made, top, tmp_path, core, "later.json")[0] == 0
+E       assert 4 == 0
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:200: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f5_a_root_file_changed_after_the_seal_spoils_no_recount[pyproject.toml-crlf]" time="0.600"><failure message="assert 4 == 0">m = &lt;test_v0526_run.Modules object at 0x00000191B4BB8520&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f5_a_root_file_changed_af1')
+name = 'pyproject.toml', change = &lt;function crlf at 0x00000191B5D76020&gt;
+
+    @pytest.mark.parametrize("change", [more, crlf])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f5_a_root_file_changed_after_the_seal_spoils_no_recount(m, made, tmp_path, name, change):
+        top = run.ended(m, made)
+        assert run.build(m, made, top) == 0
+        core, receipt = run.sealed_and_counted(m, made, top, tmp_path)
+        assert receipt["pass"]
+        change(top / name)
+&gt;       assert run.recount(m, made, top, tmp_path, core, "later.json")[0] == 0
+E       assert 4 == 0
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:200: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f5_a_root_file_changed_after_the_seal_spoils_no_recount[uv.lock-more]" time="0.627"><failure message="assert 4 == 0">m = &lt;test_v0526_run.Modules object at 0x00000191B4BB85D0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f5_a_root_file_changed_af2')
+name = 'uv.lock', change = &lt;function more at 0x00000191B5DA1EE0&gt;
+
+    @pytest.mark.parametrize("change", [more, crlf])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f5_a_root_file_changed_after_the_seal_spoils_no_recount(m, made, tmp_path, name, change):
+        top = run.ended(m, made)
+        assert run.build(m, made, top) == 0
+        core, receipt = run.sealed_and_counted(m, made, top, tmp_path)
+        assert receipt["pass"]
+        change(top / name)
+&gt;       assert run.recount(m, made, top, tmp_path, core, "later.json")[0] == 0
+E       assert 4 == 0
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:200: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f5_a_root_file_changed_after_the_seal_spoils_no_recount[uv.lock-crlf]" time="0.616"><failure message="assert 4 == 0">m = &lt;test_v0526_run.Modules object at 0x00000191B5557E30&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f5_a_root_file_changed_af3')
+name = 'uv.lock', change = &lt;function crlf at 0x00000191B5D76020&gt;
+
+    @pytest.mark.parametrize("change", [more, crlf])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f5_a_root_file_changed_after_the_seal_spoils_no_recount(m, made, tmp_path, name, change):
+        top = run.ended(m, made)
+        assert run.build(m, made, top) == 0
+        core, receipt = run.sealed_and_counted(m, made, top, tmp_path)
+        assert receipt["pass"]
+        change(top / name)
+&gt;       assert run.recount(m, made, top, tmp_path, core, "later.json")[0] == 0
+E       assert 4 == 0
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:200: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute[pyproject.toml-not_found]" time="0.124"><failure message="refute.core.codehash.CodeHashError: synthetic">m = &lt;test_v0526_run.Modules object at 0x00000191B5E22830&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f6_the_clones_root_files_0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x00000191B57340C0&gt;
+name = 'pyproject.toml', damage = &lt;function not_found at 0x00000191B5DA20C0&gt;
+
+    @pytest.mark.parametrize("damage", [not_found, not_importable])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute(
+        m, made, tmp_path, monkeypatch, name, damage
+    ):
+        top = made.fresh()
+        locked = sha((top / name).read_bytes())
+        more(top / name)
+        with monkeypatch.context() as patch:
+            damage(patch)
+&gt;           code, receipt = run.checked(m, made, tmp_path, "damaged", top=top)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:230: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.cache\v0526\before\tests\test_v0526_run.py:1764: in checked
+    code = m.check_bundle.main([*argv, "--e4", e4, "--out", str(out)], top)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:334: in main
+    receipt = check_lock(top, opts["--commit"], opts["--frozen"], opts["--e4"] == "yes")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in check_lock
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:263: in tried
+    return how()
+           ^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in &lt;lambda&gt;
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+                                      ^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:229: in code_check
+    roots = {"the clone": top, "the running refute": codehash.project_root()}
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def failing():
+&gt;       raise codehash.CodeHashError("synthetic")
+E       refute.core.codehash.CodeHashError: synthetic
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:208: CodeHashError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute[pyproject.toml-not_importable]" time="0.122"><failure message="ModuleNotFoundError: import of refute.core.lock halted; None in sys.modules">m = &lt;test_v0526_run.Modules object at 0x00000191B5556200&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f6_the_clones_root_files_1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x00000191B4892270&gt;
+name = 'pyproject.toml'
+damage = &lt;function not_importable at 0x00000191B5DA2160&gt;
+
+    @pytest.mark.parametrize("damage", [not_found, not_importable])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute(
+        m, made, tmp_path, monkeypatch, name, damage
+    ):
+        top = made.fresh()
+        locked = sha((top / name).read_bytes())
+        more(top / name)
+        with monkeypatch.context() as patch:
+            damage(patch)
+&gt;           code, receipt = run.checked(m, made, tmp_path, "damaged", top=top)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:230: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.cache\v0526\before\tests\test_v0526_run.py:1764: in checked
+    code = m.check_bundle.main([*argv, "--e4", e4, "--out", str(out)], top)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:334: in main
+    receipt = check_lock(top, opts["--commit"], opts["--frozen"], opts["--e4"] == "yes")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+top = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/world0/main/.cache/v0526/clone')
+commit = '3623504f0eef5d125be54eb762756700953ae6ce'
+frozen = '6aee8b08692cc31a848338148bef7f0a09ac1ad9', e4 = False
+
+    def check_lock(top: Path, commit: str, frozen: str, e4: bool) -&gt; dict:
+        import gen_claim  # it needs PyYAML
+    
+&gt;       from refute.core.lock import verify_claim  # the project's environment
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ModuleNotFoundError: import of refute.core.lock halted; None in sys.modules
+
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:256: ModuleNotFoundError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute[uv.lock-not_found]" time="0.125"><failure message="refute.core.codehash.CodeHashError: synthetic">m = &lt;test_v0526_run.Modules object at 0x00000191B5554050&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f6_the_clones_root_files_2')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x00000191B495A660&gt;
+name = 'uv.lock', damage = &lt;function not_found at 0x00000191B5DA20C0&gt;
+
+    @pytest.mark.parametrize("damage", [not_found, not_importable])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute(
+        m, made, tmp_path, monkeypatch, name, damage
+    ):
+        top = made.fresh()
+        locked = sha((top / name).read_bytes())
+        more(top / name)
+        with monkeypatch.context() as patch:
+            damage(patch)
+&gt;           code, receipt = run.checked(m, made, tmp_path, "damaged", top=top)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:230: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.cache\v0526\before\tests\test_v0526_run.py:1764: in checked
+    code = m.check_bundle.main([*argv, "--e4", e4, "--out", str(out)], top)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:334: in main
+    receipt = check_lock(top, opts["--commit"], opts["--frozen"], opts["--e4"] == "yes")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in check_lock
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:263: in tried
+    return how()
+           ^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in &lt;lambda&gt;
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+                                      ^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:229: in code_check
+    roots = {"the clone": top, "the running refute": codehash.project_root()}
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def failing():
+&gt;       raise codehash.CodeHashError("synthetic")
+E       refute.core.codehash.CodeHashError: synthetic
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:208: CodeHashError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute[uv.lock-not_importable]" time="0.131"><failure message="ModuleNotFoundError: import of refute.core.lock halted; None in sys.modules">m = &lt;test_v0526_run.Modules object at 0x00000191B50A6D00&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f6_the_clones_root_files_3')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x00000191B4A63A80&gt;
+name = 'uv.lock', damage = &lt;function not_importable at 0x00000191B5DA2160&gt;
+
+    @pytest.mark.parametrize("damage", [not_found, not_importable])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f6_the_clones_root_files_are_on_record_whatever_happens_to_the_running_refute(
+        m, made, tmp_path, monkeypatch, name, damage
+    ):
+        top = made.fresh()
+        locked = sha((top / name).read_bytes())
+        more(top / name)
+        with monkeypatch.context() as patch:
+            damage(patch)
+&gt;           code, receipt = run.checked(m, made, tmp_path, "damaged", top=top)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:230: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.cache\v0526\before\tests\test_v0526_run.py:1764: in checked
+    code = m.check_bundle.main([*argv, "--e4", e4, "--out", str(out)], top)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:334: in main
+    receipt = check_lock(top, opts["--commit"], opts["--frozen"], opts["--e4"] == "yes")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+top = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/world0/main/.cache/v0526/clone')
+commit = '3623504f0eef5d125be54eb762756700953ae6ce'
+frozen = '6aee8b08692cc31a848338148bef7f0a09ac1ad9', e4 = False
+
+    def check_lock(top: Path, commit: str, frozen: str, e4: bool) -&gt; dict:
+        import gen_claim  # it needs PyYAML
+    
+&gt;       from refute.core.lock import verify_claim  # the project's environment
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ModuleNotFoundError: import of refute.core.lock halted; None in sys.modules
+
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:256: ModuleNotFoundError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f6_the_running_root_files_are_compared_when_the_root_is_refused[pyproject.toml-more]" time="0.347"><failure message="refute.core.codehash.CodeHashError: synthetic">m = &lt;test_v0526_run.Modules object at 0x00000191B5E23800&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f6_the_running_root_files0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x00000191B4B543D0&gt;
+name = 'pyproject.toml', how = &lt;function more at 0x00000191B5DA1EE0&gt;
+
+    @pytest.mark.parametrize("how", [more, crlf, lambda path: path.unlink()])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f6_the_running_root_files_are_compared_when_the_root_is_refused(
+        m, made, tmp_path, monkeypatch, name, how
+    ):
+        other = tmp_path / "other"
+        for path in code_files(made.main):
+            place = other / path.relative_to(made.main)
+            place.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, place)
+        how(other / name)
+        made.fresh()
+        with monkeypatch.context() as patch:
+            patch.setattr(codehash, "__file__", str(other / "src/refute/core/codehash.py"))
+            not_found(patch)
+&gt;           code, receipt = run.checked(m, made, tmp_path, "running")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:253: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.cache\v0526\before\tests\test_v0526_run.py:1764: in checked
+    code = m.check_bundle.main([*argv, "--e4", e4, "--out", str(out)], top)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:334: in main
+    receipt = check_lock(top, opts["--commit"], opts["--frozen"], opts["--e4"] == "yes")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in check_lock
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:263: in tried
+    return how()
+           ^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in &lt;lambda&gt;
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+                                      ^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:229: in code_check
+    roots = {"the clone": top, "the running refute": codehash.project_root()}
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def failing():
+&gt;       raise codehash.CodeHashError("synthetic")
+E       refute.core.codehash.CodeHashError: synthetic
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:208: CodeHashError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f6_the_running_root_files_are_compared_when_the_root_is_refused[pyproject.toml-crlf]" time="0.325"><failure message="refute.core.codehash.CodeHashError: synthetic">m = &lt;test_v0526_run.Modules object at 0x00000191B5555BD0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f6_the_running_root_files1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x00000191B495BA80&gt;
+name = 'pyproject.toml', how = &lt;function crlf at 0x00000191B5D76020&gt;
+
+    @pytest.mark.parametrize("how", [more, crlf, lambda path: path.unlink()])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f6_the_running_root_files_are_compared_when_the_root_is_refused(
+        m, made, tmp_path, monkeypatch, name, how
+    ):
+        other = tmp_path / "other"
+        for path in code_files(made.main):
+            place = other / path.relative_to(made.main)
+            place.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, place)
+        how(other / name)
+        made.fresh()
+        with monkeypatch.context() as patch:
+            patch.setattr(codehash, "__file__", str(other / "src/refute/core/codehash.py"))
+            not_found(patch)
+&gt;           code, receipt = run.checked(m, made, tmp_path, "running")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:253: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.cache\v0526\before\tests\test_v0526_run.py:1764: in checked
+    code = m.check_bundle.main([*argv, "--e4", e4, "--out", str(out)], top)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:334: in main
+    receipt = check_lock(top, opts["--commit"], opts["--frozen"], opts["--e4"] == "yes")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in check_lock
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:263: in tried
+    return how()
+           ^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in &lt;lambda&gt;
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+                                      ^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:229: in code_check
+    roots = {"the clone": top, "the running refute": codehash.project_root()}
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def failing():
+&gt;       raise codehash.CodeHashError("synthetic")
+E       refute.core.codehash.CodeHashError: synthetic
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:208: CodeHashError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f6_the_running_root_files_are_compared_when_the_root_is_refused[pyproject.toml-&lt;lambda&gt;]" time="0.344"><failure message="refute.core.codehash.CodeHashError: synthetic">m = &lt;test_v0526_run.Modules object at 0x00000191B5555DE0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f6_the_running_root_files2')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x00000191B4B58A60&gt;
+name = 'pyproject.toml', how = &lt;function &lt;lambda&gt; at 0x00000191B5DA22A0&gt;
+
+    @pytest.mark.parametrize("how", [more, crlf, lambda path: path.unlink()])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f6_the_running_root_files_are_compared_when_the_root_is_refused(
+        m, made, tmp_path, monkeypatch, name, how
+    ):
+        other = tmp_path / "other"
+        for path in code_files(made.main):
+            place = other / path.relative_to(made.main)
+            place.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, place)
+        how(other / name)
+        made.fresh()
+        with monkeypatch.context() as patch:
+            patch.setattr(codehash, "__file__", str(other / "src/refute/core/codehash.py"))
+            not_found(patch)
+&gt;           code, receipt = run.checked(m, made, tmp_path, "running")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:253: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.cache\v0526\before\tests\test_v0526_run.py:1764: in checked
+    code = m.check_bundle.main([*argv, "--e4", e4, "--out", str(out)], top)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:334: in main
+    receipt = check_lock(top, opts["--commit"], opts["--frozen"], opts["--e4"] == "yes")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in check_lock
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:263: in tried
+    return how()
+           ^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in &lt;lambda&gt;
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+                                      ^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:229: in code_check
+    roots = {"the clone": top, "the running refute": codehash.project_root()}
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def failing():
+&gt;       raise codehash.CodeHashError("synthetic")
+E       refute.core.codehash.CodeHashError: synthetic
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:208: CodeHashError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f6_the_running_root_files_are_compared_when_the_root_is_refused[uv.lock-more]" time="0.322"><failure message="refute.core.codehash.CodeHashError: synthetic">m = &lt;test_v0526_run.Modules object at 0x00000191B50A5390&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f6_the_running_root_files3')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x00000191B56C5C50&gt;
+name = 'uv.lock', how = &lt;function more at 0x00000191B5DA1EE0&gt;
+
+    @pytest.mark.parametrize("how", [more, crlf, lambda path: path.unlink()])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f6_the_running_root_files_are_compared_when_the_root_is_refused(
+        m, made, tmp_path, monkeypatch, name, how
+    ):
+        other = tmp_path / "other"
+        for path in code_files(made.main):
+            place = other / path.relative_to(made.main)
+            place.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, place)
+        how(other / name)
+        made.fresh()
+        with monkeypatch.context() as patch:
+            patch.setattr(codehash, "__file__", str(other / "src/refute/core/codehash.py"))
+            not_found(patch)
+&gt;           code, receipt = run.checked(m, made, tmp_path, "running")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:253: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.cache\v0526\before\tests\test_v0526_run.py:1764: in checked
+    code = m.check_bundle.main([*argv, "--e4", e4, "--out", str(out)], top)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:334: in main
+    receipt = check_lock(top, opts["--commit"], opts["--frozen"], opts["--e4"] == "yes")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in check_lock
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:263: in tried
+    return how()
+           ^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in &lt;lambda&gt;
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+                                      ^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:229: in code_check
+    roots = {"the clone": top, "the running refute": codehash.project_root()}
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def failing():
+&gt;       raise codehash.CodeHashError("synthetic")
+E       refute.core.codehash.CodeHashError: synthetic
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:208: CodeHashError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f6_the_running_root_files_are_compared_when_the_root_is_refused[uv.lock-crlf]" time="0.335"><failure message="refute.core.codehash.CodeHashError: synthetic">m = &lt;test_v0526_run.Modules object at 0x00000191B50A4730&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f6_the_running_root_files4')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x00000191B53E8280&gt;
+name = 'uv.lock', how = &lt;function crlf at 0x00000191B5D76020&gt;
+
+    @pytest.mark.parametrize("how", [more, crlf, lambda path: path.unlink()])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f6_the_running_root_files_are_compared_when_the_root_is_refused(
+        m, made, tmp_path, monkeypatch, name, how
+    ):
+        other = tmp_path / "other"
+        for path in code_files(made.main):
+            place = other / path.relative_to(made.main)
+            place.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, place)
+        how(other / name)
+        made.fresh()
+        with monkeypatch.context() as patch:
+            patch.setattr(codehash, "__file__", str(other / "src/refute/core/codehash.py"))
+            not_found(patch)
+&gt;           code, receipt = run.checked(m, made, tmp_path, "running")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:253: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.cache\v0526\before\tests\test_v0526_run.py:1764: in checked
+    code = m.check_bundle.main([*argv, "--e4", e4, "--out", str(out)], top)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:334: in main
+    receipt = check_lock(top, opts["--commit"], opts["--frozen"], opts["--e4"] == "yes")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in check_lock
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:263: in tried
+    return how()
+           ^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in &lt;lambda&gt;
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+                                      ^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:229: in code_check
+    roots = {"the clone": top, "the running refute": codehash.project_root()}
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def failing():
+&gt;       raise codehash.CodeHashError("synthetic")
+E       refute.core.codehash.CodeHashError: synthetic
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:208: CodeHashError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f6_the_running_root_files_are_compared_when_the_root_is_refused[uv.lock-&lt;lambda&gt;]" time="0.327"><failure message="refute.core.codehash.CodeHashError: synthetic">m = &lt;test_v0526_run.Modules object at 0x00000191B5556AF0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f6_the_running_root_files5')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x00000191B4B55400&gt;
+name = 'uv.lock', how = &lt;function &lt;lambda&gt; at 0x00000191B5DA22A0&gt;
+
+    @pytest.mark.parametrize("how", [more, crlf, lambda path: path.unlink()])
+    @pytest.mark.parametrize("name", ROOT_FILES)
+    def test_f6_the_running_root_files_are_compared_when_the_root_is_refused(
+        m, made, tmp_path, monkeypatch, name, how
+    ):
+        other = tmp_path / "other"
+        for path in code_files(made.main):
+            place = other / path.relative_to(made.main)
+            place.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, place)
+        how(other / name)
+        made.fresh()
+        with monkeypatch.context() as patch:
+            patch.setattr(codehash, "__file__", str(other / "src/refute/core/codehash.py"))
+            not_found(patch)
+&gt;           code, receipt = run.checked(m, made, tmp_path, "running")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:253: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.cache\v0526\before\tests\test_v0526_run.py:1764: in checked
+    code = m.check_bundle.main([*argv, "--e4", e4, "--out", str(out)], top)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:334: in main
+    receipt = check_lock(top, opts["--commit"], opts["--frozen"], opts["--e4"] == "yes")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in check_lock
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:263: in tried
+    return how()
+           ^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:271: in &lt;lambda&gt;
+    found = tried("the code", lambda: code_check(top, frozen)) or ({}, [])
+                                      ^^^^^^^^^^^^^^^^^^^^^^^
+.cache\v0526\before\calibration\v0.5.26\check_bundle.py:229: in code_check
+    roots = {"the clone": top, "the running refute": codehash.project_root()}
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def failing():
+&gt;       raise codehash.CodeHashError("synthetic")
+E       refute.core.codehash.CodeHashError: synthetic
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:208: CodeHashError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f7_a_change_of_line_ends_is_tampered_in_the_receipt[c1_manifest.csv]" time="1.926"><failure message="AssertionError: assert None == {'result': 'TAMPERED', 'files': {'c1_manifest.csv': 'TAMPERED'}}&#10; +  where None = &lt;built-in method get of dict object at 0x00000191B5DFF700&gt;('raw_bundle')&#10; +    where &lt;built-in method get of dict object at 0x00000191B5DFF700&gt; = {'e4_checked': False, 'files_equal_to_the_lock': 0, 'frozen_commit': '6aee8b08692cc31a848338148bef7f0a09ac1ad9', 'lock_commit': '3623504f0eef5d125be54eb762756700953ae6ce', ...}.get">m = &lt;test_v0526_run.Modules object at 0x00000191B5555700&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f7_a_change_of_line_ends_0')
+name = 'c1_manifest.csv'
+
+    @pytest.mark.parametrize("name", ["c1_manifest.csv", "compare/c1.py", "README.md"])
+    def test_f7_a_change_of_line_ends_is_tampered_in_the_receipt(m, made, tmp_path, name):
+        """``refute verify`` gives PASS, as it hashes text with LF."""
+        top = made.fresh()
+        good = run.checked(m, made, tmp_path, "good")[1]
+        crlf(top / FOLDER / name)
+        code, receipt = run.checked(m, made, tmp_path, "check", top=top)
+        assert code == 1 and receipt["refute_verify"] == "PASS"
+&gt;       assert receipt.get("raw_bundle") == {"result": "TAMPERED", "files": {name: "TAMPERED"}}
+E       AssertionError: assert None == {'result': 'TAMPERED', 'files': {'c1_manifest.csv': 'TAMPERED'}}
+E        +  where None = &lt;built-in method get of dict object at 0x00000191B5DFF700&gt;('raw_bundle')
+E        +    where &lt;built-in method get of dict object at 0x00000191B5DFF700&gt; = {'e4_checked': False, 'files_equal_to_the_lock': 0, 'frozen_commit': '6aee8b08692cc31a848338148bef7f0a09ac1ad9', 'lock_commit': '3623504f0eef5d125be54eb762756700953ae6ce', ...}.get
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:270: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f7_a_change_of_line_ends_is_tampered_in_the_receipt[compare/c1.py]" time="1.896"><failure message="AssertionError: assert None == {'result': 'TAMPERED', 'files': {'compare/c1.py': 'TAMPERED'}}&#10; +  where None = &lt;built-in method get of dict object at 0x00000191B5354480&gt;('raw_bundle')&#10; +    where &lt;built-in method get of dict object at 0x00000191B5354480&gt; = {'e4_checked': False, 'files_equal_to_the_lock': 0, 'frozen_commit': '6aee8b08692cc31a848338148bef7f0a09ac1ad9', 'lock_commit': '3623504f0eef5d125be54eb762756700953ae6ce', ...}.get">m = &lt;test_v0526_run.Modules object at 0x00000191B56454F0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f7_a_change_of_line_ends_1')
+name = 'compare/c1.py'
+
+    @pytest.mark.parametrize("name", ["c1_manifest.csv", "compare/c1.py", "README.md"])
+    def test_f7_a_change_of_line_ends_is_tampered_in_the_receipt(m, made, tmp_path, name):
+        """``refute verify`` gives PASS, as it hashes text with LF."""
+        top = made.fresh()
+        good = run.checked(m, made, tmp_path, "good")[1]
+        crlf(top / FOLDER / name)
+        code, receipt = run.checked(m, made, tmp_path, "check", top=top)
+        assert code == 1 and receipt["refute_verify"] == "PASS"
+&gt;       assert receipt.get("raw_bundle") == {"result": "TAMPERED", "files": {name: "TAMPERED"}}
+E       AssertionError: assert None == {'result': 'TAMPERED', 'files': {'compare/c1.py': 'TAMPERED'}}
+E        +  where None = &lt;built-in method get of dict object at 0x00000191B5354480&gt;('raw_bundle')
+E        +    where &lt;built-in method get of dict object at 0x00000191B5354480&gt; = {'e4_checked': False, 'files_equal_to_the_lock': 0, 'frozen_commit': '6aee8b08692cc31a848338148bef7f0a09ac1ad9', 'lock_commit': '3623504f0eef5d125be54eb762756700953ae6ce', ...}.get
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:270: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f7_a_change_of_line_ends_is_tampered_in_the_receipt[README.md]" time="1.957"><failure message="AssertionError: assert None == {'result': 'TAMPERED', 'files': {'README.md': 'TAMPERED'}}&#10; +  where None = &lt;built-in method get of dict object at 0x00000191B55C7F40&gt;('raw_bundle')&#10; +    where &lt;built-in method get of dict object at 0x00000191B55C7F40&gt; = {'e4_checked': False, 'files_equal_to_the_lock': 0, 'frozen_commit': '6aee8b08692cc31a848338148bef7f0a09ac1ad9', 'lock_commit': '3623504f0eef5d125be54eb762756700953ae6ce', ...}.get">m = &lt;test_v0526_run.Modules object at 0x00000191B5644470&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f7_a_change_of_line_ends_2')
+name = 'README.md'
+
+    @pytest.mark.parametrize("name", ["c1_manifest.csv", "compare/c1.py", "README.md"])
+    def test_f7_a_change_of_line_ends_is_tampered_in_the_receipt(m, made, tmp_path, name):
+        """``refute verify`` gives PASS, as it hashes text with LF."""
+        top = made.fresh()
+        good = run.checked(m, made, tmp_path, "good")[1]
+        crlf(top / FOLDER / name)
+        code, receipt = run.checked(m, made, tmp_path, "check", top=top)
+        assert code == 1 and receipt["refute_verify"] == "PASS"
+&gt;       assert receipt.get("raw_bundle") == {"result": "TAMPERED", "files": {name: "TAMPERED"}}
+E       AssertionError: assert None == {'result': 'TAMPERED', 'files': {'README.md': 'TAMPERED'}}
+E        +  where None = &lt;built-in method get of dict object at 0x00000191B55C7F40&gt;('raw_bundle')
+E        +    where &lt;built-in method get of dict object at 0x00000191B55C7F40&gt; = {'e4_checked': False, 'files_equal_to_the_lock': 0, 'frozen_commit': '6aee8b08692cc31a848338148bef7f0a09ac1ad9', 'lock_commit': '3623504f0eef5d125be54eb762756700953ae6ce', ...}.get
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:270: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f7_what_cannot_be_read_is_not_called_tampered_and_hides_nothing" time="0.522"><failure message="AssertionError: assert None == {'result': 'UNREADABLE', 'files': {'pins.json': 'UNREADABLE'}}&#10; +  where None = &lt;built-in method get of dict object at 0x00000191B5281A40&gt;('raw_bundle')&#10; +    where &lt;built-in method get of dict object at 0x00000191B5281A40&gt; = {'e4_checked': False, 'files_equal_to_the_lock': 0, 'frozen_commit': '6aee8b08692cc31a848338148bef7f0a09ac1ad9', 'lock_commit': '3623504f0eef5d125be54eb762756700953ae6ce', ...}.get">m = &lt;test_v0526_run.Modules object at 0x00000191B4A45FF0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f7_what_cannot_be_read_is0')
+
+    def test_f7_what_cannot_be_read_is_not_called_tampered_and_hides_nothing(m, made, tmp_path):
+        top = made.fresh()
+        (top / FOLDER / "pins.json").unlink()
+        (top / FOLDER / "pins.json").mkdir()
+        receipt = run.checked(m, made, tmp_path, "one", top=top)[1]
+&gt;       assert receipt.get("raw_bundle") == {
+            "result": "UNREADABLE",
+            "files": {"pins.json": "UNREADABLE"},
+        }
+E       AssertionError: assert None == {'result': 'UNREADABLE', 'files': {'pins.json': 'UNREADABLE'}}
+E        +  where None = &lt;built-in method get of dict object at 0x00000191B5281A40&gt;('raw_bundle')
+E        +    where &lt;built-in method get of dict object at 0x00000191B5281A40&gt; = {'e4_checked': False, 'files_equal_to_the_lock': 0, 'frozen_commit': '6aee8b08692cc31a848338148bef7f0a09ac1ad9', 'lock_commit': '3623504f0eef5d125be54eb762756700953ae6ce', ...}.get
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:280: AssertionError</failure></testcase><testcase classname="tests.test_v0526_freeze_findings" name="test_f8_the_recount_has_the_labels_and_a_failed_one_has_no_verdict" time="0.542"><failure message="AssertionError: disclosure&#10;assert None == &quot;the author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's&quot;&#10; +  where None = &lt;built-in method get of dict object at 0x00000191B588AF80&gt;('disclosure')&#10; +    where &lt;built-in method get of dict object at 0x00000191B588AF80&gt; = {'core_sha256': 'b1cf310684539054e14e361d018f9cb9a416bb998a606fce8a06bc6a6b8b9d26', 'coverage': '4/4', 'inputs_checked': '2 of 2', 'pass': True, ...}.get">m = &lt;test_v0526_run.Modules object at 0x00000191B56473E0&gt;
+made = &lt;test_v0526_run.World object at 0x00000191B5D68D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26before2/test_f8_the_recount_has_the_la0')
+
+    def test_f8_the_recount_has_the_labels_and_a_failed_one_has_no_verdict(m, made, tmp_path):
+        top = run.ended(m, made)
+        assert run.build(m, made, top) == 0
+        core, receipt = run.sealed_and_counted(m, made, top, tmp_path)
+        said = json.loads((made.dossier / "verdict.json").read_text(encoding="utf-8"))
+        for name in ("verdict", "coverage", "inputs_checked", *LABELS):
+&gt;           assert receipt.get(name) == said[name], name
+E           AssertionError: disclosure
+E           assert None == "the author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's"
+E            +  where None = &lt;built-in method get of dict object at 0x00000191B588AF80&gt;('disclosure')
+E            +    where &lt;built-in method get of dict object at 0x00000191B588AF80&gt; = {'core_sha256': 'b1cf310684539054e14e361d018f9cb9a416bb998a606fce8a06bc6a6b8b9d26', 'coverage': '4/4', 'inputs_checked': '2 of 2', 'pass': True, ...}.get
+
+.cache\v0526\before\tests\test_v0526_freeze_findings.py:302: AssertionError</failure></testcase></testsuite></testsuites>

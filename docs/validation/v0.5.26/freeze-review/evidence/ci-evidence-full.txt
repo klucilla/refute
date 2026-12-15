@@ -1,0 +1,5 @@
+commit 6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0
+command scripts/ci_evidence.py 6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0 --level full
+exit 0
+run 49422983286 (push): 32 jobs, all success
+evidence holds

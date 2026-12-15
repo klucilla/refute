@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="7" skipped="0" tests="14" time="12.275" timestamp="2026-12-14T20:48:41.230366-03:00" hostname="masked"><testcase classname="tests.test_v0526_regressions" name="test_g1_two_spellings_of_one_path[v0.5.25-false_author_defect]" time="0.318"><failure message="AssertionError: assert 'NOT_REPRODUCIBLE' == 'INCONCLUSIVE'&#10;  &#10;  - INCONCLUSIVE&#10;  + NOT_REPRODUCIBLE">run = &lt;module 'test_v0525_run' from 'C:\\Projetos\\refute\\tests\\test_v0525_run.py'&gt;
+m = &lt;test_v0525_run.Modules object at 0x000001C71E06ECF0&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26ac/test_g1_two_spellings_of_one_p0')
+lines = ('0000000000000000000000000000000000000000000000000000000000000000  candidates_final.csv', '8e8e9930ff1a88700975b27e74690c5ae56237b8fed658937d37507877169bbd  ./candidates_final.csv')
+verdict = 'INCONCLUSIVE'
+
+    @pytest.mark.parametrize(
+        "lines, verdict",
+        [
+            ((f"{WRONG}  {LIST}", f"{RIGHT}  ./{LIST}"), "INCONCLUSIVE"),
+            ((f"{RIGHT}  {LIST}", f"{WRONG}  ./{LIST}"), "INCONCLUSIVE"),
+            ((f"{WRONG}  ./{LIST}",), "NOT_REPRODUCIBLE"),
+        ],
+        ids=["false_author_defect", "hidden_contradiction", "hidden_mismatch"],
+    )
+    def test_g1_two_spellings_of_one_path(run, m, tmp_path, lines, verdict):
+        """One file has one name: two lines for it are no evidence of the author's, and one line that
+        differs is, however its name is written."""
+        listed = [f"{sha(FILES[ONE])}  {ONE}", *lines]
+        case = run.Case(m, tmp_path, sums="".join(f"{x}\n" for x in listed).encode()).run()
+        record = case.record()
+&gt;       assert record["verdict"] == verdict
+E       AssertionError: assert 'NOT_REPRODUCIBLE' == 'INCONCLUSIVE'
+E         
+E         - INCONCLUSIVE
+E         + NOT_REPRODUCIBLE
+
+tests\test_v0526_regressions.py:70: AssertionError</failure></testcase><testcase classname="tests.test_v0526_regressions" name="test_g1_two_spellings_of_one_path[v0.5.25-hidden_contradiction]" time="0.328"><failure message="AssertionError: assert 'REPRODUCED' == 'INCONCLUSIVE'&#10;  &#10;  - INCONCLUSIVE&#10;  + REPRODUCED">run = &lt;module 'test_v0525_run' from 'C:\\Projetos\\refute\\tests\\test_v0525_run.py'&gt;
+m = &lt;test_v0525_run.Modules object at 0x000001C71E835450&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26ac/test_g1_two_spellings_of_one_p1')
+lines = ('8e8e9930ff1a88700975b27e74690c5ae56237b8fed658937d37507877169bbd  candidates_final.csv', '0000000000000000000000000000000000000000000000000000000000000000  ./candidates_final.csv')
+verdict = 'INCONCLUSIVE'
+
+    @pytest.mark.parametrize(
+        "lines, verdict",
+        [
+            ((f"{WRONG}  {LIST}", f"{RIGHT}  ./{LIST}"), "INCONCLUSIVE"),
+            ((f"{RIGHT}  {LIST}", f"{WRONG}  ./{LIST}"), "INCONCLUSIVE"),
+            ((f"{WRONG}  ./{LIST}",), "NOT_REPRODUCIBLE"),
+        ],
+        ids=["false_author_defect", "hidden_contradiction", "hidden_mismatch"],
+    )
+    def test_g1_two_spellings_of_one_path(run, m, tmp_path, lines, verdict):
+        """One file has one name: two lines for it are no evidence of the author's, and one line that
+        differs is, however its name is written."""
+        listed = [f"{sha(FILES[ONE])}  {ONE}", *lines]
+        case = run.Case(m, tmp_path, sums="".join(f"{x}\n" for x in listed).encode()).run()
+        record = case.record()
+&gt;       assert record["verdict"] == verdict
+E       AssertionError: assert 'REPRODUCED' == 'INCONCLUSIVE'
+E         
+E         - INCONCLUSIVE
+E         + REPRODUCED
+
+tests\test_v0526_regressions.py:70: AssertionError</failure></testcase><testcase classname="tests.test_v0526_regressions" name="test_g1_two_spellings_of_one_path[v0.5.25-hidden_mismatch]" time="0.301"><failure message="AssertionError: assert 'REPRODUCED' == 'NOT_REPRODUCIBLE'&#10;  &#10;  - NOT_REPRODUCIBLE&#10;  + REPRODUCED">run = &lt;module 'test_v0525_run' from 'C:\\Projetos\\refute\\tests\\test_v0525_run.py'&gt;
+m = &lt;test_v0525_run.Modules object at 0x000001C71E837610&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26ac/test_g1_two_spellings_of_one_p2')
+lines = ('0000000000000000000000000000000000000000000000000000000000000000  ./candidates_final.csv',)
+verdict = 'NOT_REPRODUCIBLE'
+
+    @pytest.mark.parametrize(
+        "lines, verdict",
+        [
+            ((f"{WRONG}  {LIST}", f"{RIGHT}  ./{LIST}"), "INCONCLUSIVE"),
+            ((f"{RIGHT}  {LIST}", f"{WRONG}  ./{LIST}"), "INCONCLUSIVE"),
+            ((f"{WRONG}  ./{LIST}",), "NOT_REPRODUCIBLE"),
+        ],
+        ids=["false_author_defect", "hidden_contradiction", "hidden_mismatch"],
+    )
+    def test_g1_two_spellings_of_one_path(run, m, tmp_path, lines, verdict):
+        """One file has one name: two lines for it are no evidence of the author's, and one line that
+        differs is, however its name is written."""
+        listed = [f"{sha(FILES[ONE])}  {ONE}", *lines]
+        case = run.Case(m, tmp_path, sums="".join(f"{x}\n" for x in listed).encode()).run()
+        record = case.record()
+&gt;       assert record["verdict"] == verdict
+E       AssertionError: assert 'REPRODUCED' == 'NOT_REPRODUCIBLE'
+E         
+E         - NOT_REPRODUCIBLE
+E         + REPRODUCED
+
+tests\test_v0526_regressions.py:70: AssertionError</failure></testcase><testcase classname="tests.test_v0526_regressions" name="test_g2_a_log_from_before_the_run[v0.5.25]" time="2.818"><failure message="AssertionError: assert (('not_run', 0) == ('unresolved', 4)&#10;  &#10;  At index 0 diff: 'not_run' != 'unresolved'&#10;  Use -v to get more diff)">run = &lt;module 'test_v0525_run' from 'C:\\Projetos\\refute\\tests\\test_v0525_run.py'&gt;
+world = &lt;test_v0525_run.World object at 0x000001C720649D30&gt;
+m = &lt;test_v0525_run.Modules object at 0x000001C720589A70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26ac/test_g2_a_log_from_before_the_0')
+
+    def test_g2_a_log_from_before_the_run(run, world, m, tmp_path):
+        """The run happened, and its outputs and its after-record are there. Only the log is older: that
+        is never evidence that nothing ran."""
+        top, folder = started(run, world, tmp_path)
+        assert run.comparator(m, world, top, folder) == 0
+        argv = records(run, world, top, tmp_path, outputs_sha256=digests(folder, "results"))
+        log = world.log if run is test_v0526_run else tmp_path / "log.jsonl"
+        log.write_bytes(b'{"id": "E4", "kind": "before"}\n{"id": "E4", "kind": "after"}\n')
+        out = tmp_path / "effective.json"
+        code = m.effective.main([*argv, "--out", str(out)], top)
+        record = json.loads(out.read_text(encoding="utf-8"))
+&gt;       assert (record["state"], code) == ("unresolved", 4) and record["stop"]
+E       AssertionError: assert (('not_run', 0) == ('unresolved', 4)
+E         
+E         At index 0 diff: 'not_run' != 'unresolved'
+E         Use -v to get more diff)
+
+tests\test_v0526_regressions.py:113: AssertionError</failure></testcase><testcase classname="tests.test_v0526_regressions" name="test_g3_a_partial_output_is_lost_or_changed[v0.5.25-deleted]" time="0.998"><failure message="AssertionError: assert (not True)&#10; +  where True = exists()&#10; +    where exists = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26ac/test_g3_a_partial_output_is_lo0/dossier').exists">run = &lt;module 'test_v0525_run' from 'C:\\Projetos\\refute\\tests\\test_v0525_run.py'&gt;
+world = &lt;test_v0525_run.World object at 0x000001C720649D30&gt;
+m = &lt;test_v0525_run.Modules object at 0x000001C72074C640&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26ac/test_g3_a_partial_output_is_lo0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000001C7206B2140&gt;
+how = 'deleted'
+
+    @pytest.mark.parametrize("how", ["deleted", "changed", "provenance_substituted"])
+    def test_g3_a_partial_output_is_lost_or_changed(run, world, m, tmp_path, monkeypatch, how):
+        """The run stops right before its last act, and one of its outputs is then lost or changed. No
+        dossier is made, so none can be certified."""
+    
+        def failing(*_):
+            raise OSError("synthetic")
+    
+        top, folder = started(run, world, tmp_path)
+        with monkeypatch.context() as patch:
+            patch.setattr(m.run_c1.os, "replace", failing)
+            with pytest.raises(OSError, match="synthetic"):
+                run.comparator(m, world, top, folder)
+        left = digests(folder, "results.partial")
+        argv = records(run, world, top, tmp_path, exit_code=1, outputs_sha256=left)
+        if how == "deleted":
+            (folder / "results.partial/c1.json").unlink()
+        elif how == "changed":
+            (folder / "results.partial/c1.json").write_bytes(b"{}\n")
+        else:
+            invented = {"files_read": {"invented.csv": "0" * 64}}
+            (folder / "results.partial/provenance.json").write_bytes(dumps(invented))
+        if run is test_v0526_run:
+            dossier = world.dossier
+        else:
+            dossier = tmp_path / "dossier"
+            argv += ["--out", str(dossier)]
+        code = m.dossier.main(["build", *argv], top)
+&gt;       assert not dossier.exists() and code == 4
+E       AssertionError: assert (not True)
+E        +  where True = exists()
+E        +    where exists = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26ac/test_g3_a_partial_output_is_lo0/dossier').exists
+
+tests\test_v0526_regressions.py:144: AssertionError</failure></testcase><testcase classname="tests.test_v0526_regressions" name="test_g3_a_partial_output_is_lost_or_changed[v0.5.25-changed]" time="0.973"><failure message="AssertionError: assert (not True)&#10; +  where True = exists()&#10; +    where exists = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26ac/test_g3_a_partial_output_is_lo1/dossier').exists">run = &lt;module 'test_v0525_run' from 'C:\\Projetos\\refute\\tests\\test_v0525_run.py'&gt;
+world = &lt;test_v0525_run.World object at 0x000001C720649D30&gt;
+m = &lt;test_v0525_run.Modules object at 0x000001C7206A6C30&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26ac/test_g3_a_partial_output_is_lo1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000001C72074B750&gt;
+how = 'changed'
+
+    @pytest.mark.parametrize("how", ["deleted", "changed", "provenance_substituted"])
+    def test_g3_a_partial_output_is_lost_or_changed(run, world, m, tmp_path, monkeypatch, how):
+        """The run stops right before its last act, and one of its outputs is then lost or changed. No
+        dossier is made, so none can be certified."""
+    
+        def failing(*_):
+            raise OSError("synthetic")
+    
+        top, folder = started(run, world, tmp_path)
+        with monkeypatch.context() as patch:
+            patch.setattr(m.run_c1.os, "replace", failing)
+            with pytest.raises(OSError, match="synthetic"):
+                run.comparator(m, world, top, folder)
+        left = digests(folder, "results.partial")
+        argv = records(run, world, top, tmp_path, exit_code=1, outputs_sha256=left)
+        if how == "deleted":
+            (folder / "results.partial/c1.json").unlink()
+        elif how == "changed":
+            (folder / "results.partial/c1.json").write_bytes(b"{}\n")
+        else:
+            invented = {"files_read": {"invented.csv": "0" * 64}}
+            (folder / "results.partial/provenance.json").write_bytes(dumps(invented))
+        if run is test_v0526_run:
+            dossier = world.dossier
+        else:
+            dossier = tmp_path / "dossier"
+            argv += ["--out", str(dossier)]
+        code = m.dossier.main(["build", *argv], top)
+&gt;       assert not dossier.exists() and code == 4
+E       AssertionError: assert (not True)
+E        +  where True = exists()
+E        +    where exists = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26ac/test_g3_a_partial_output_is_lo1/dossier').exists
+
+tests\test_v0526_regressions.py:144: AssertionError</failure></testcase><testcase classname="tests.test_v0526_regressions" name="test_g3_a_partial_output_is_lost_or_changed[v0.5.25-provenance_substituted]" time="0.947"><failure message="AssertionError: assert (not True)&#10; +  where True = exists()&#10; +    where exists = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26ac/test_g3_a_partial_output_is_lo2/dossier').exists">run = &lt;module 'test_v0525_run' from 'C:\\Projetos\\refute\\tests\\test_v0525_run.py'&gt;
+world = &lt;test_v0525_run.World object at 0x000001C720649D30&gt;
+m = &lt;test_v0525_run.Modules object at 0x000001C7206B39B0&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26ac/test_g3_a_partial_output_is_lo2')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000001C720622990&gt;
+how = 'provenance_substituted'
+
+    @pytest.mark.parametrize("how", ["deleted", "changed", "provenance_substituted"])
+    def test_g3_a_partial_output_is_lost_or_changed(run, world, m, tmp_path, monkeypatch, how):
+        """The run stops right before its last act, and one of its outputs is then lost or changed. No
+        dossier is made, so none can be certified."""
+    
+        def failing(*_):
+            raise OSError("synthetic")
+    
+        top, folder = started(run, world, tmp_path)
+        with monkeypatch.context() as patch:
+            patch.setattr(m.run_c1.os, "replace", failing)
+            with pytest.raises(OSError, match="synthetic"):
+                run.comparator(m, world, top, folder)
+        left = digests(folder, "results.partial")
+        argv = records(run, world, top, tmp_path, exit_code=1, outputs_sha256=left)
+        if how == "deleted":
+            (folder / "results.partial/c1.json").unlink()
+        elif how == "changed":
+            (folder / "results.partial/c1.json").write_bytes(b"{}\n")
+        else:
+            invented = {"files_read": {"invented.csv": "0" * 64}}
+            (folder / "results.partial/provenance.json").write_bytes(dumps(invented))
+        if run is test_v0526_run:
+            dossier = world.dossier
+        else:
+            dossier = tmp_path / "dossier"
+            argv += ["--out", str(dossier)]
+        code = m.dossier.main(["build", *argv], top)
+&gt;       assert not dossier.exists() and code == 4
+E       AssertionError: assert (not True)
+E        +  where True = exists()
+E        +    where exists = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v26ac/test_g3_a_partial_output_is_lo2/dossier').exists
+
+tests\test_v0526_regressions.py:144: AssertionError</failure></testcase><testcase classname="tests.test_v0526_regressions" name="test_g1_two_spellings_of_one_path[v0.5.26-false_author_defect]" time="0.298" /><testcase classname="tests.test_v0526_regressions" name="test_g1_two_spellings_of_one_path[v0.5.26-hidden_contradiction]" time="0.290" /><testcase classname="tests.test_v0526_regressions" name="test_g1_two_spellings_of_one_path[v0.5.26-hidden_mismatch]" time="0.292" /><testcase classname="tests.test_v0526_regressions" name="test_g2_a_log_from_before_the_run[v0.5.26]" time="3.197" /><testcase classname="tests.test_v0526_regressions" name="test_g3_a_partial_output_is_lost_or_changed[v0.5.26-deleted]" time="0.277" /><testcase classname="tests.test_v0526_regressions" name="test_g3_a_partial_output_is_lost_or_changed[v0.5.26-changed]" time="0.264" /><testcase classname="tests.test_v0526_regressions" name="test_g3_a_partial_output_is_lost_or_changed[v0.5.26-provenance_substituted]" time="0.218" /></testsuite></testsuites>

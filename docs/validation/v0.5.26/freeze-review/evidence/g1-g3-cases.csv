@@ -1,0 +1,15 @@
+case,bundle,commit,outcome,reason
+test_g1_two_spellings_of_one_path[v0.5.25-false_author_defect],v0.5.25,703914d340c690ba66461c66833ae37c1828f36b,failed,AssertionError: assert 'NOT_REPRODUCIBLE' == 'INCONCLUSIVE'
+test_g1_two_spellings_of_one_path[v0.5.25-hidden_contradiction],v0.5.25,703914d340c690ba66461c66833ae37c1828f36b,failed,AssertionError: assert 'REPRODUCED' == 'INCONCLUSIVE'
+test_g1_two_spellings_of_one_path[v0.5.25-hidden_mismatch],v0.5.25,703914d340c690ba66461c66833ae37c1828f36b,failed,AssertionError: assert 'REPRODUCED' == 'NOT_REPRODUCIBLE'
+test_g2_a_log_from_before_the_run[v0.5.25],v0.5.25,703914d340c690ba66461c66833ae37c1828f36b,failed,"AssertionError: assert (('not_run', 0) == ('unresolved', 4)"
+test_g3_a_partial_output_is_lost_or_changed[v0.5.25-deleted],v0.5.25,703914d340c690ba66461c66833ae37c1828f36b,failed,AssertionError: assert (not True)
+test_g3_a_partial_output_is_lost_or_changed[v0.5.25-changed],v0.5.25,703914d340c690ba66461c66833ae37c1828f36b,failed,AssertionError: assert (not True)
+test_g3_a_partial_output_is_lost_or_changed[v0.5.25-provenance_substituted],v0.5.25,703914d340c690ba66461c66833ae37c1828f36b,failed,AssertionError: assert (not True)
+test_g1_two_spellings_of_one_path[v0.5.26-false_author_defect],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_g1_two_spellings_of_one_path[v0.5.26-hidden_contradiction],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_g1_two_spellings_of_one_path[v0.5.26-hidden_mismatch],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_g2_a_log_from_before_the_run[v0.5.26],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_g3_a_partial_output_is_lost_or_changed[v0.5.26-deleted],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_g3_a_partial_output_is_lost_or_changed[v0.5.26-changed],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
+test_g3_a_partial_output_is_lost_or_changed[v0.5.26-provenance_substituted],v0.5.26 corrected,6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0,passed,
