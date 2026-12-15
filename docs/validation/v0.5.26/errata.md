@@ -41,3 +41,9 @@ approved, published, locked or hashed records get a separate dated correction fi
   `.cache/hq/guard.jsonl`, which is not in git. That the memory was taken by other programs is the agent's observation, not a measurement. The source of the entry is the test run of
   `tests/test_v0526_run.py` in the working tree that became `6160b5c8ff2d010aa067cd4d356dfa5dba8b32f0`.
 - **Impact:** none on any outcome; the counts still come from the JUnit XML.
+
+## 2026-12-15: the limits report, from the draft that the gate read to the final text
+- **Source:** `docs/reports/v0.5.26-report.md` at `02d0be52d05078cb0acabb413f5beebea61fa23b` (SHA-256 `df3802f7f545bf4ca73bfd1b42395db7516a755dbdb9af423f27ad779b217d8f`), the draft that the gate read.
+- **Correction:** the gate's result added under "The gate", and `REFUTED` put in the proposed label; the header no longer says "draft"; and, from the gate's G-03, the words "no file of
+  the project was affected" removed from the declared limits, where "no loss of a project file was established" stays.
+- **Impact:** none on any criterion or finding. The report is not a working report after the maintainer approves it; a later correction goes in a separate dated file.
