@@ -21,17 +21,18 @@ reviewer noticed it. It was not done again ([errata](../errata.md)). Both: gpt-6
 | [`evidence/junit-after.xml`](evidence/junit-after.xml) | the same file, tests/test_v0526_regressions.py and tests/test_md_links.py at `6160b5c8` | 13,357 | `a88666724bc9731d0c7b8c20517211774031a81f40165695ba35d0be79bc6039` |
 | [`evidence/g1-g3-cases.csv`](evidence/g1-g3-cases.csv) | case by case: v0.5.25's G1 to G3 on the v0.5.25 code and at the corrected commit | 2,085 | `54f51850ca7589474745713e34e14a34eb9cac107644d1a7c335b9f581f0abcc` |
 | [`evidence/junit-g1-g3.xml`](evidence/junit-g1-g3.xml) | their JUnit, with `--runxfail` | 15,536 | `3944600d98152d447da61a767ed9072c95dada39682c505b2bc71d1159346bbd` |
-| [`evidence/ci-evidence-full.txt`](evidence/ci-evidence-full.txt) | `scripts/ci_evidence.py 6160b5c8 --level full`, with its commit, command and exit code | 201 | `eea91ca9c66580fe91ef82ed75eb2f45e4349722a59dabe9d0bdcb475ddafd00` |
+| [`evidence/ci-evidence-full.txt`](evidence/ci-evidence-full.txt) | `scripts/ci_evidence.py 6160b5c8 --level full`, with its commit, command and exit code | 200 | `982e3bfb840d7d090b69333f1e20c163b711bdd3e070fc9ba20124dfabf884fc` |
 | [`evidence/evidence-check.json`](evidence/evidence-check.json) | the receipt of the charter's section 4 check at the corrected commit | 641 | `d0dc3c44f3ec9173ff4d5e6f9a89445f03b3ebaa36fa35c8ecd873cf2f59b068` |
 
-The prompts, the answers, the two CSV files, the CI receipt and the evidence receipt are byte for byte as the reviewers received or gave them. The XML files differ from the originals in two
-things: the machine's name is replaced by `masked`, and the line ends are LF. The cases and their outcomes are the same.
+The prompts, the answers, the two CSV files and the evidence receipt are byte for byte as the reviewers received or gave them. The XML files differ from the originals in two
+things: the machine's name is replaced by `masked`, and the line ends are LF. The cases and their outcomes are the same. The CI receipt differs from the original only in its line ends, which are LF.
 
 | Stored | Original | SHA-256 of the original |
 |---|---|---|
 | `junit-before.xml` | `findings-before-85fc99cb.xml` | `c5783a24d7d0ffc4a82304ca0225e2825d2bf2aea43c14c95d5e1c35519b507e` |
 | `junit-after.xml` | `findings-regressions-links-after.xml` | `5b2d0d3a8078d98780c478250e09efe42669db03489ef15dcd163e88099fa86b` |
 | `junit-g1-g3.xml` | `g1-g3-before-and-after.xml` | `0f25fa2e15bc4cbfe5592d315201e2652b59c937e799a05bb6ad78b36fc334a1` |
+| `ci-evidence-full.txt` | `ci-evidence-full.txt` | `eea91ca9c66580fe91ef82ed75eb2f45e4349722a59dabe9d0bdcb475ddafd00` |
 
 ## F1 to F8, before and after
 Counts from the JUnit XML: on the bundle of `85fc99cb`, 66 cases, all 66 failed, each for the reason of its finding; at `6160b5c8`, the same 66 passed, none skipped. For the first run the
