@@ -24,6 +24,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from conftest import CACHE, cache_test_dir
 from refute.cli import app
 from refute.core.claim import load_claim
 from refute.core.codehash import code_files
@@ -867,10 +868,14 @@ def test_states_of_a_run(m, log, after, there, state):
 
 
 def remove_inside(root: Path, place: Path) -> None:
-    """Delete ``place`` only when it lies inside ``root``, the test's own temporary folder (B1 of
-    the v0.5.26 freeze-review backlog). A link is removed, never followed; ``root`` itself and any
-    path outside it are refused."""
+    """Delete ``place`` only when it lies inside ``root``, the test's own folder (B1 of the v0.5.26
+    freeze-review backlog). ``root`` must be a folder of :func:`conftest.cache_test_dir`, inside the
+    project (``.cache/test-<name>/<uuid>``), never pytest's temporary folder, which in CI lies
+    outside it. A link is removed, never followed; ``root`` itself and any path outside it are
+    refused."""
     base = root.resolve(strict=True)
+    if base.parent.parent != CACHE.resolve(strict=True) or not base.parent.name.startswith("test-"):
+        raise AssertionError(f"refused: {base} is not a .cache/test-<name>/<uuid> folder")
     if place.is_symlink() or place.is_junction():
         if not place.parent.resolve(strict=True).is_relative_to(base):
             raise AssertionError(f"refused: {place} is outside {base}")
@@ -1039,9 +1044,9 @@ class World:
         return [json.loads(x) for x in self.log.read_text(encoding="utf-8").splitlines()]
 
 
-def test_remove_inside_deletes_only_inside_the_test_folder(tmp_path):
-    """B1: the fixture's deletions stay inside the test's own temporary folder."""
-    root, other = tmp_path / "root", tmp_path / "other"
+def test_remove_inside_deletes_only_inside_the_test_folder(tmp_path, request):
+    """B1: the fixture's deletions stay inside the test's own folder in the project's ``.cache``."""
+    root, other = cache_test_dir("v0526-remove", request), tmp_path / "other"
     (root / "a" / "b").mkdir(parents=True)
     (root / "a" / "b" / "f").write_bytes(b"x")
     (root / "g").write_bytes(b"y")
@@ -1051,10 +1056,15 @@ def test_remove_inside_deletes_only_inside_the_test_folder(tmp_path):
     remove_inside(root, root / "g")
     remove_inside(root, root / "absent")
     assert sorted(p.name for p in root.iterdir()) == []
-    for refused in (root, other, other / "kept", root / ".." / "other", tmp_path):
+    for refused in (root, other, other / "kept", root / "x" / ".." / ".." / root.name, tmp_path):
         with pytest.raises(AssertionError, match="refused"):
             remove_inside(root, refused)
     assert (other / "kept").read_bytes() == b"z"
+    (tmp_path / "root" / "f").parent.mkdir()
+    (tmp_path / "root" / "f").write_bytes(b"w")
+    with pytest.raises(AssertionError, match="refused"):  # pytest's folder is not a root
+        remove_inside(tmp_path / "root", tmp_path / "root" / "f")
+    assert (tmp_path / "root" / "f").read_bytes() == b"w"
 
 
 def test_no_git_clean_in_the_phase_tests():
@@ -1065,10 +1075,10 @@ def test_no_git_clean_in_the_phase_tests():
 
 
 @pytest.fixture(scope="module")
-def made(tmp_path_factory):
+def made(request):
     """One locked world. Each test takes its clone anew, and changes nothing else of ``main`` but
     the log and the private records."""
-    return World(tmp_path_factory.mktemp("world"))
+    return World(cache_test_dir("v0526-world", request))
 
 
 def test_bundle_that_is_the_locked_one(m, made):
@@ -1206,7 +1216,9 @@ def link(target: Path, at: Path) -> None:
 
 def moved(at: Path) -> None:
     """``at`` goes to another place, and a link to it takes its name."""
-    away = at.parents[len(at.parts) - 1 - at.parts.index("w")] / "away"
+    # beside the world's checkout: in a World's own folder (``main``), or beside a bare ``w``
+    anchor = "main" if "main" in at.parts else "w"
+    away = at.parents[len(at.parts) - 1 - at.parts.index(anchor)] / "away"
     at.rename(away)
     link(away, at)
 
@@ -1351,11 +1363,11 @@ def test_a_complete_run(m, made, tmp_path, capsys):
     assert m.effective.main([*made.ids, "--out", str(tmp_path / "other.json")], made.main) == 3
 
 
-def test_a_complete_run_that_is_inconclusive_is_sealed_like_any_other(m, tmp_path):
+def test_a_complete_run_that_is_inconclusive_is_sealed_like_any_other(m, tmp_path, request):
     """Charter, section 5.3: what is complete is the package, whatever its verdict."""
-    world = World(tmp_path / "w")
+    world = World(cache_test_dir("v0526-world", request))
     oid = blob_id(FILES[LIST])
-    (world.repo / ".git/objects" / oid[:2] / oid[2:]).rename(tmp_path / "object")
+    (world.repo / ".git/objects" / oid[:2] / oid[2:]).rename(world.root / "object")
     top = ended(m, world)
     code, record = effective(m, world, top, tmp_path)
     assert (code, record["state"], record["outcome"]) == (0, "complete", "INCONCLUSIVE")
@@ -1842,10 +1854,10 @@ def test_check_of_a_good_lock_and_of_a_missing_e4(m, made, tmp_path):
     assert made.entries() == made.records.e4()  # the check writes no entry
 
 
-def test_check_refuses_a_lock_of_other_code(m, tmp_path):
+def test_check_refuses_a_lock_of_other_code(m, tmp_path, request):
     """The lock was made with the code of another checkout, the one whose ``refute`` runs here: the
     code of K is not the one it records."""
-    world = World(tmp_path / "w", lock_code_of=ROOT)
+    world = World(cache_test_dir("v0526-world", request), lock_code_of=ROOT)
     code, receipt = checked(m, world, tmp_path, "code")
     assert code == 1 and "the code of the clone is not the one in the lock" in receipt["problems"]
     assert not any("running" in p for p in receipt["problems"])
@@ -2004,8 +2016,8 @@ def test_check_refuses_another_frozen_commit_and_a_commit_not_pushed(m, made, tm
     assert code == 1 and "not on origin/main" in receipt["problems"][0]
 
 
-def test_check_refuses_a_lock_commit_that_changes_more(m, tmp_path):
-    world = World(tmp_path / "w")
+def test_check_refuses_a_lock_commit_that_changes_more(m, tmp_path, request):
+    world = World(cache_test_dir("v0526-world", request))
     run_git(world.main, "reset", "-q", "--soft", world.frozen)
     world.put("docs/record.md", b"a record\n")
     world.commit = commit_all(world.main)
@@ -2152,12 +2164,12 @@ WORDS = ("REPRODUCED", "REPRODUCIBLE", "INCONCLUSIVE", "FRAGILE", "verdict", "pi
 
 
 @windows
-def test_e4_then_the_run_and_nothing_of_the_result_in_public(m, tmp_path):
+def test_e4_then_the_run_and_nothing_of_the_result_in_public(m, tmp_path, request):
     """Two worlds that differ only in one number of the author's: one is reproduced and the other is
     not, and what is printed and logged in public does not tell which is which."""
     public, outcomes = [], []
     for k, files in enumerate((FILES, FILES | {ONE: b'{"n": 13, "frac": 0.9961}'})):
-        world = World(tmp_path / str(k), files)
+        world = World(cache_test_dir("v0526-world", request), files)
         top = world.fresh()
         code, receipt = checked(m, world, tmp_path, f"first-{k}")
         assert code == 0 and receipt["lock_sha256"] == world.lock, receipt
@@ -2339,10 +2351,10 @@ def test_starts_of_the_run_that_fail(m, made, patch, state):
 
 
 @windows
-def test_an_input_that_is_gone_is_found_by_the_run_itself(m, tmp_path):
+def test_an_input_that_is_gone_is_found_by_the_run_itself(m, tmp_path, request):
     """No one reads the inputs before the comparator does, so the run starts; its package is
     complete, and inconclusive."""
-    world = World(tmp_path / "w")
+    world = World(cache_test_dir("v0526-world", request))
     world.ready()
     oid = blob_id(FILES[LIST])
     path = world.repo / ".git" / "objects" / oid[:2] / oid[2:]
@@ -2419,8 +2431,8 @@ def test_nothing_starts_or_is_written_on_a_log_that_is_not_whole(made, fault):
 @windows
 @pytest.mark.parametrize("which", ["E4", "C1"])
 @pytest.mark.parametrize("how", ["its .git", "the objects", "a .git file", "alternates"])
-def test_the_recorder_refuses_a_repository_that_leads_elsewhere(tmp_path, which, how):
-    world = World(tmp_path / "w")
+def test_the_recorder_refuses_a_repository_that_leads_elsewhere(tmp_path, which, how, request):
+    world = World(cache_test_dir("v0526-world", request))
     world.ready() if which == "C1" else world.fresh()
     REDIRECTED[how](world.repo)
     assert "InputError" in not_started(world, which)
@@ -2450,8 +2462,8 @@ def test_a_run_whose_cpu_time_is_not_known_is_sealed_and_then_stops(m, made, tmp
 
 
 @windows
-def test_e4_that_does_not_give_the_locked_inputs(tmp_path):
-    world = World(tmp_path / "w")
+def test_e4_that_does_not_give_the_locked_inputs(tmp_path, request):
+    world = World(cache_test_dir("v0526-world", request))
     world.fresh()
     world.pdf.write_bytes(b"%PDF-1.5 another")
     ran = execute(world, "E4")

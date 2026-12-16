@@ -13,3 +13,13 @@ it. This is a separate, dated record; the errata log, the report and the backlog
 - **Tests:** `tests/test_v0526_run.py`, 455 passed, 0 failed, 0 errors, 0 skipped, from the JUnit XML of the local run `v27a` (2026-12-16).
 - **Impact:** none on any record, criterion or verdict of v0.5.26: the fixture only ever ran on repositories made by the test, and no loss of a project file was established. Nothing
   in `calibration/` or `src/` changes. B1 stays listed in the backlog as found; this record shows it fixed in the tests.
+
+## Addendum, the same day: the folder itself moved into the project
+- **Why:** the round's final review of the v0.5.27 charter draft ([its record](../../plans/v0.5.27-charter-review/README.md), finding B1) showed that the first correction kept
+  the deletions inside pytest's temporary folder, which in CI lies outside the project; the fix that the backlog names allocates the folder inside the project.
+- **Correction (the commit that adds this section):** every `World` of `tests/test_v0526_run.py` now lives in a folder of `conftest.cache_test_dir()`
+  (`.cache/test-v0526-world/<uuid>`), which conftest's guarded removal deletes when its test or module ends; `remove_inside()` refuses any root that is not such a folder, so a
+  root in pytest's temporary folder is refused too (a new assertion of its test). The test that redirects a repository puts its moved folder beside the world's checkout, inside
+  that root. A synthetic folder left by a failed local run (`.cache/test-v0526-world/away`) was removed through `scripts/cache_guard.py`.
+- **Tests:** `tests/test_v0526_run.py`, 455 passed, 0 failed, 0 errors, 0 skipped, from the JUnit XML of the local run `v27d` (2026-12-16); no `.cache/test-*` folder was left.
+- **Impact:** as above, none on any record, criterion or verdict.
