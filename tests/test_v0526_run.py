@@ -866,6 +866,27 @@ def test_states_of_a_run(m, log, after, there, state):
 # ------------------------------------------------------------- a synthetic lock, from end to end
 
 
+def remove_inside(root: Path, place: Path) -> None:
+    """Delete ``place`` only when it lies inside ``root``, the test's own temporary folder (B1 of
+    the v0.5.26 freeze-review backlog). A link is removed, never followed; ``root`` itself and any
+    path outside it are refused."""
+    base = root.resolve(strict=True)
+    if place.is_symlink() or place.is_junction():
+        if not place.parent.resolve(strict=True).is_relative_to(base):
+            raise AssertionError(f"refused: {place} is outside {base}")
+        place.unlink()
+        return
+    if not place.exists():
+        return
+    target = place.resolve(strict=True)
+    if target == base or not target.is_relative_to(base):
+        raise AssertionError(f"refused: {place} is outside {base}")
+    if target.is_dir():
+        shutil.rmtree(target)
+    else:
+        target.unlink()
+
+
 def run_git(at: Path, *args) -> str:
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
     env |= {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
@@ -892,6 +913,7 @@ class World:
     are two commits of the earlier attempt: its tools as they ran, and its records."""
 
     def __init__(self, root: Path, files=FILES, lock_code_of=None):
+        self.root = root
         self.main, self.folder = root / "main", root / "main" / FOLDER
         self.repo = self.main / ".cache/v0522/inputs/repo"
         self.pdf = self.main / ".cache/v0522/inputs/pdf/tyc7188.pdf"
@@ -993,14 +1015,18 @@ class World:
             run_git(self.main, "clone", "-q", "--no-local", str(self.main), str(top))
         run_git(top, "update-ref", "refs/remotes/origin/main", self.commit)
         run_git(top, "checkout", "-q", "-f", "--detach", self.commit)
-        run_git(top, "clean", "-q", "-ffdx")
+        # What git does not track, ignored files included, is removed one path at a time, each
+        # inside this test's temporary folder; never ``git clean`` (B1).
+        for name in run_git(top, "ls-files", "-z", "--others", "--directory").split("\0"):
+            if name:
+                remove_inside(self.root, top / name.rstrip("/"))
         return top
 
     def fresh(self) -> Path:
         """That clone, with nothing recorded of any execution."""
         self.log.write_bytes(b"")
         for place in (self.after.parent, self.dossier):
-            shutil.rmtree(place, ignore_errors=True)
+            remove_inside(self.root, place)
         return self.clone()
 
     def ready(self) -> Path:
@@ -1011,6 +1037,31 @@ class World:
 
     def entries(self) -> list[dict]:
         return [json.loads(x) for x in self.log.read_text(encoding="utf-8").splitlines()]
+
+
+def test_remove_inside_deletes_only_inside_the_test_folder(tmp_path):
+    """B1: the fixture's deletions stay inside the test's own temporary folder."""
+    root, other = tmp_path / "root", tmp_path / "other"
+    (root / "a" / "b").mkdir(parents=True)
+    (root / "a" / "b" / "f").write_bytes(b"x")
+    (root / "g").write_bytes(b"y")
+    other.mkdir()
+    (other / "kept").write_bytes(b"z")
+    remove_inside(root, root / "a")
+    remove_inside(root, root / "g")
+    remove_inside(root, root / "absent")
+    assert sorted(p.name for p in root.iterdir()) == []
+    for refused in (root, other, other / "kept", root / ".." / "other", tmp_path):
+        with pytest.raises(AssertionError, match="refused"):
+            remove_inside(root, refused)
+    assert (other / "kept").read_bytes() == b"z"
+
+
+def test_no_git_clean_in_the_phase_tests():
+    """B1: no test of this file asks git to clean."""
+    text = Path(__file__).read_text(encoding="utf-8")
+    asked = '"' + "clean" + '", "-q"'
+    assert asked not in text and "-ff" + "dx" not in text
 
 
 @pytest.fixture(scope="module")
