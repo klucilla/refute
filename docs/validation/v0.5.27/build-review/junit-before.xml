@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="18" skipped="0" tests="38" time="37.070" timestamp="2026-12-17T18:00:32.399476-03:00" hostname="AMDR732GB"><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows0-integrity0-errors0-REPRODUCED]" time="0.115" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows1-integrity1-errors1-NOT_REPRODUCED]" time="0.027" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows2-integrity2-errors2-INCONCLUSIVE]" time="0.025" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows3-integrity3-errors3-INCONCLUSIVE]" time="0.025" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows4-integrity4-errors4-INCONCLUSIVE]" time="0.024" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows5-integrity5-errors5-INCONCLUSIVE]" time="0.025" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows6-integrity6-errors6-INCONCLUSIVE]" time="0.025" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows7-integrity7-errors7-INCONCLUSIVE]" time="0.023" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows8-integrity8-errors8-INCONCLUSIVE]" time="0.024" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows9-integrity9-errors9-NOT_REPRODUCIBLE]" time="0.024" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows10-integrity10-errors10-NOT_REPRODUCIBLE]" time="0.028" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows11-integrity11-errors11-NOT_REPRODUCIBLE]" time="0.024" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows12-integrity12-errors12-NOT_REPRODUCIBLE]" time="0.023" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows13-integrity13-errors13-INCONCLUSIVE]" time="0.023" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows14-integrity14-errors14-INCONCLUSIVE]" time="0.025" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows15-integrity15-errors15-INCONCLUSIVE]" time="0.023" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows16-integrity16-errors16-REPRODUCED]" time="0.023" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows17-integrity17-errors17-INCONCLUSIVE]" time="0.023" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows18-integrity18-errors18-INCONCLUSIVE]" time="0.024" /><testcase classname="tests.test_v0527_review" name="test_verdict_table[rows19-integrity19-errors19-INCONCLUSIVE]" time="0.023" /><testcase classname="tests.test_v0527_review" name="test_b1_the_whole_lock_check_opens_nothing_behind_a_link[compare]" time="7.705"><failure message="AssertionError: assert [WindowsPath(.../verdict.py')] == []&#10;  &#10;  Left contains 5 more items, first extra item: WindowsPath('C:/Projetos/refute/.cache/v0527b/clone/.cache/test-v0527-world/9f4f1258a0844bfeba63a0da2bba4e2f/main/.cache/v0527/e4/calibration/v0.5.27/compare/bundle.py')&#10;  Use -v to get more diff">m = &lt;test_v0527_review.Modules object at 0x000002520560BD90&gt;
+made = &lt;test_v0527_review.World object at 0x00000252060512B0&gt;
+tmp_path = WindowsPath('TEMP/bt-o27m/test_b1_the_whole_lock_check_o0')
+where = 'compare'
+
+    @pytest.mark.parametrize("where", ["compare", "."])
+    def test_b1_the_whole_lock_check_opens_nothing_behind_a_link(m, made, tmp_path, where):
+        """D1 through the whole lock check, not only its inventory: a folder of the bundle that is a
+        junction, and a name the lock does not know, are refused, and no reader of the check opens
+        anything in them or behind them, the lock file of a bundle that is a stand-in included."""
+        top = made.fresh("e4")
+        folder, away = Path(os.path.abspath(top / FOLDER)), made.root / "away"
+        try:
+            (folder / "stray.txt").write_bytes(b"x")
+            moved(folder / where)
+            WATCH.update(on=True, opened=[])
+            try:
+                code, receipt = checked(m, made, tmp_path, "linked", top=top)
+            finally:
+                WATCH["on"] = False
+        finally:
+            remove_inside(made.root, folder / where)
+            remove_inside(made.root, away)
+        assert code == 1 and receipt["raw_bundle"]["result"] != "SAME"
+        hidden = [folder] if where == "." else [folder / "compare", folder / "stray.txt"]
+        behind = [p for p in WATCH["opened"] if any(p.is_relative_to(h) for h in [*hidden, away])]
+&gt;       assert behind == []
+E       AssertionError: assert [WindowsPath(.../verdict.py')] == []
+E         
+E         Left contains 5 more items, first extra item: WindowsPath('C:/Projetos/refute/.cache/v0527b/clone/.cache/test-v0527-world/9f4f1258a0844bfeba63a0da2bba4e2f/main/.cache/v0527/e4/calibration/v0.5.27/compare/bundle.py')
+E         Use -v to get more diff
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2091: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b1_the_whole_lock_check_opens_nothing_behind_a_link[.]" time="0.746"><failure message="AssertionError: assert [WindowsPath(...dle.py'), ...] == []&#10;  &#10;  Left contains 20 more items, first extra item: WindowsPath('C:/Projetos/refute/.cache/v0527b/clone/.cache/test-v0527-world/9f4f1258a0844bfeba63a0da2bba4e2f/main/.cache/v0527/e4/calibration/v0.5.27/claim.lock.json')&#10;  Use -v to get more diff">m = &lt;test_v0527_review.Modules object at 0x0000025205680EB0&gt;
+made = &lt;test_v0527_review.World object at 0x00000252060512B0&gt;
+tmp_path = WindowsPath('TEMP/bt-o27m/test_b1_the_whole_lock_check_o1')
+where = '.'
+
+    @pytest.mark.parametrize("where", ["compare", "."])
+    def test_b1_the_whole_lock_check_opens_nothing_behind_a_link(m, made, tmp_path, where):
+        """D1 through the whole lock check, not only its inventory: a folder of the bundle that is a
+        junction, and a name the lock does not know, are refused, and no reader of the check opens
+        anything in them or behind them, the lock file of a bundle that is a stand-in included."""
+        top = made.fresh("e4")
+        folder, away = Path(os.path.abspath(top / FOLDER)), made.root / "away"
+        try:
+            (folder / "stray.txt").write_bytes(b"x")
+            moved(folder / where)
+            WATCH.update(on=True, opened=[])
+            try:
+                code, receipt = checked(m, made, tmp_path, "linked", top=top)
+            finally:
+                WATCH["on"] = False
+        finally:
+            remove_inside(made.root, folder / where)
+            remove_inside(made.root, away)
+        assert code == 1 and receipt["raw_bundle"]["result"] != "SAME"
+        hidden = [folder] if where == "." else [folder / "compare", folder / "stray.txt"]
+        behind = [p for p in WATCH["opened"] if any(p.is_relative_to(h) for h in [*hidden, away])]
+&gt;       assert behind == []
+E       AssertionError: assert [WindowsPath(...dle.py'), ...] == []
+E         
+E         Left contains 20 more items, first extra item: WindowsPath('C:/Projetos/refute/.cache/v0527b/clone/.cache/test-v0527-world/9f4f1258a0844bfeba63a0da2bba4e2f/main/.cache/v0527/e4/calibration/v0.5.27/claim.lock.json')
+E         Use -v to get more diff
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2091: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b3_the_recount_checks_the_order_and_the_completion_evidence[no E4]" time="4.750"><failure message="assert (0 == 4)">m = &lt;test_v0527_review.Modules object at 0x00000252060D80F0&gt;
+made = &lt;test_v0527_review.World object at 0x00000252060512B0&gt;
+tmp_path = WindowsPath('TEMP/bt-o27m/test_b3_the_recount_checks_the0')
+what = 'no E4'
+
+    @pytest.mark.parametrize("what", HISTORIES)
+    def test_b3_the_recount_checks_the_order_and_the_completion_evidence(m, made, tmp_path, what):
+        """5.2 and 5.6: the recount reads the log as verification: E4, C1 and V1 each began once, in
+        that order, under K and D, complete, each after-entry citing its private after-record, and V1
+        citing a pushed commit that holds the core's hash."""
+        made.fresh()
+        given, changed = HISTORIES[what]
+        core, annex = through(made, **given)
+        if changed:
+            flip(made.after(changed))
+        code, receipt = recount(m, made, made.main / PHASE / "c1", tmp_path, core, annex)
+&gt;       assert code == 4 and receipt["verdict"] is None
+E       assert (0 == 4)
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2137: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b3_the_recount_checks_the_order_and_the_completion_evidence[a seal commit that does not hold the core]" time="3.474"><failure message="assert (0 == 4)">m = &lt;test_v0527_review.Modules object at 0x0000025205054870&gt;
+made = &lt;test_v0527_review.World object at 0x00000252060512B0&gt;
+tmp_path = WindowsPath('TEMP/bt-o27m/test_b3_the_recount_checks_the1')
+what = 'a seal commit that does not hold the core'
+
+    @pytest.mark.parametrize("what", HISTORIES)
+    def test_b3_the_recount_checks_the_order_and_the_completion_evidence(m, made, tmp_path, what):
+        """5.2 and 5.6: the recount reads the log as verification: E4, C1 and V1 each began once, in
+        that order, under K and D, complete, each after-entry citing its private after-record, and V1
+        citing a pushed commit that holds the core's hash."""
+        made.fresh()
+        given, changed = HISTORIES[what]
+        core, annex = through(made, **given)
+        if changed:
+            flip(made.after(changed))
+        code, receipt = recount(m, made, made.main / PHASE / "c1", tmp_path, core, annex)
+&gt;       assert code == 4 and receipt["verdict"] is None
+E       assert (0 == 4)
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2137: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b3_the_recount_checks_the_order_and_the_completion_evidence[a private record changed]" time="3.229"><failure message="assert (0 == 4)">m = &lt;test_v0527_review.Modules object at 0x000002520504B6B0&gt;
+made = &lt;test_v0527_review.World object at 0x00000252060512B0&gt;
+tmp_path = WindowsPath('TEMP/bt-o27m/test_b3_the_recount_checks_the2')
+what = 'a private record changed'
+
+    @pytest.mark.parametrize("what", HISTORIES)
+    def test_b3_the_recount_checks_the_order_and_the_completion_evidence(m, made, tmp_path, what):
+        """5.2 and 5.6: the recount reads the log as verification: E4, C1 and V1 each began once, in
+        that order, under K and D, complete, each after-entry citing its private after-record, and V1
+        citing a pushed commit that holds the core's hash."""
+        made.fresh()
+        given, changed = HISTORIES[what]
+        core, annex = through(made, **given)
+        if changed:
+            flip(made.after(changed))
+        code, receipt = recount(m, made, made.main / PHASE / "c1", tmp_path, core, annex)
+&gt;       assert code == 4 and receipt["verdict"] is None
+E       assert (0 == 4)
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2137: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b3_the_recount_checks_the_order_and_the_completion_evidence[E4's private record changed]" time="3.074"><failure message="assert (0 == 4)">m = &lt;test_v0527_review.Modules object at 0x0000025205048870&gt;
+made = &lt;test_v0527_review.World object at 0x00000252060512B0&gt;
+tmp_path = WindowsPath('TEMP/bt-o27m/test_b3_the_recount_checks_the3')
+what = "E4's private record changed"
+
+    @pytest.mark.parametrize("what", HISTORIES)
+    def test_b3_the_recount_checks_the_order_and_the_completion_evidence(m, made, tmp_path, what):
+        """5.2 and 5.6: the recount reads the log as verification: E4, C1 and V1 each began once, in
+        that order, under K and D, complete, each after-entry citing its private after-record, and V1
+        citing a pushed commit that holds the core's hash."""
+        made.fresh()
+        given, changed = HISTORIES[what]
+        core, annex = through(made, **given)
+        if changed:
+            flip(made.after(changed))
+        code, receipt = recount(m, made, made.main / PHASE / "c1", tmp_path, core, annex)
+&gt;       assert code == 4 and receipt["verdict"] is None
+E       assert (0 == 4)
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2137: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b4_the_recount_checks_the_whole_receipt[a receipt with no files]" time="3.543"><failure message="assert (0 == 4)">m = &lt;test_v0527_review.Modules object at 0x00000252050E1C70&gt;
+made = &lt;test_v0527_review.World object at 0x00000252060512B0&gt;
+annexed = ('7e47d9e2934f8d4a2dc9ed253d94596bb2b1b6568600e3dc8426865886d9b648', 'ce80a78351b626756341852333698e87164f5e4ef5c3ed14...WindowsPath('C:/Projetos/refute/.cache/v0527b/clone/.cache/test-v0527-world/9f4f1258a0844bfeba63a0da2bba4e2f/annexed'))
+tmp_path = WindowsPath('TEMP/bt-o27m/test_b4_the_recount_checks_the0')
+request = &lt;FixtureRequest for &lt;Function test_b4_the_recount_checks_the_whole_receipt[a receipt with no files]&gt;&gt;
+what = 'a receipt with no files'
+
+    @pytest.mark.parametrize("what", ANNEX_CHANGED)
+    def test_b4_the_recount_checks_the_whole_receipt(m, made, annexed, tmp_path, request, what):
+        """5.6: the annex is made anew with its ``ANNEX.json`` after the change, so that only what it
+        says can be refused: the whole equality receipt, and V1's own ``equal``."""
+        from refute.core import seal
+    
+        core, _, kept = annexed
+        top = restored(made, kept)
+        staged = cache_test_dir("v0527-annex", request)
+        ignored = shutil.ignore_patterns("ANNEX.json")
+        shutil.copytree(made.dossier / "annexes/v1", staged, ignore=ignored)
+        ANNEX_CHANGED[what](staged)
+        remove_inside(made.root, made.dossier / "annexes")
+        seal.add_annex(made.dossier, "v1", staged)
+        annex = sha((made.dossier / "annexes/v1/ANNEX.json").read_bytes())
+        code, receipt = recount(m, made, top, tmp_path, core, annex)
+&gt;       assert code == 4 and receipt["verdict"] is None
+E       assert (0 == 4)
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2181: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b4_the_recount_checks_the_whole_receipt[a receipt with another digest]" time="0.475"><failure message="assert (0 == 4)">m = &lt;test_v0527_review.Modules object at 0x00000252050E3D90&gt;
+made = &lt;test_v0527_review.World object at 0x00000252060512B0&gt;
+annexed = ('7e47d9e2934f8d4a2dc9ed253d94596bb2b1b6568600e3dc8426865886d9b648', 'ce80a78351b626756341852333698e87164f5e4ef5c3ed14...WindowsPath('C:/Projetos/refute/.cache/v0527b/clone/.cache/test-v0527-world/9f4f1258a0844bfeba63a0da2bba4e2f/annexed'))
+tmp_path = WindowsPath('TEMP/bt-o27m/test_b4_the_recount_checks_the1')
+request = &lt;FixtureRequest for &lt;Function test_b4_the_recount_checks_the_whole_receipt[a receipt with another digest]&gt;&gt;
+what = 'a receipt with another digest'
+
+    @pytest.mark.parametrize("what", ANNEX_CHANGED)
+    def test_b4_the_recount_checks_the_whole_receipt(m, made, annexed, tmp_path, request, what):
+        """5.6: the annex is made anew with its ``ANNEX.json`` after the change, so that only what it
+        says can be refused: the whole equality receipt, and V1's own ``equal``."""
+        from refute.core import seal
+    
+        core, _, kept = annexed
+        top = restored(made, kept)
+        staged = cache_test_dir("v0527-annex", request)
+        ignored = shutil.ignore_patterns("ANNEX.json")
+        shutil.copytree(made.dossier / "annexes/v1", staged, ignore=ignored)
+        ANNEX_CHANGED[what](staged)
+        remove_inside(made.root, made.dossier / "annexes")
+        seal.add_annex(made.dossier, "v1", staged)
+        annex = sha((made.dossier / "annexes/v1/ANNEX.json").read_bytes())
+        code, receipt = recount(m, made, top, tmp_path, core, annex)
+&gt;       assert code == 4 and receipt["verdict"] is None
+E       assert (0 == 4)
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2181: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b4_the_recount_checks_the_whole_receipt[a receipt without its files]" time="0.475"><failure message="assert (0 == 4)">m = &lt;test_v0527_review.Modules object at 0x0000025205AA5D10&gt;
+made = &lt;test_v0527_review.World object at 0x00000252060512B0&gt;
+annexed = ('7e47d9e2934f8d4a2dc9ed253d94596bb2b1b6568600e3dc8426865886d9b648', 'ce80a78351b626756341852333698e87164f5e4ef5c3ed14...WindowsPath('C:/Projetos/refute/.cache/v0527b/clone/.cache/test-v0527-world/9f4f1258a0844bfeba63a0da2bba4e2f/annexed'))
+tmp_path = WindowsPath('TEMP/bt-o27m/test_b4_the_recount_checks_the2')
+request = &lt;FixtureRequest for &lt;Function test_b4_the_recount_checks_the_whole_receipt[a receipt without its files]&gt;&gt;
+what = 'a receipt without its files'
+
+    @pytest.mark.parametrize("what", ANNEX_CHANGED)
+    def test_b4_the_recount_checks_the_whole_receipt(m, made, annexed, tmp_path, request, what):
+        """5.6: the annex is made anew with its ``ANNEX.json`` after the change, so that only what it
+        says can be refused: the whole equality receipt, and V1's own ``equal``."""
+        from refute.core import seal
+    
+        core, _, kept = annexed
+        top = restored(made, kept)
+        staged = cache_test_dir("v0527-annex", request)
+        ignored = shutil.ignore_patterns("ANNEX.json")
+        shutil.copytree(made.dossier / "annexes/v1", staged, ignore=ignored)
+        ANNEX_CHANGED[what](staged)
+        remove_inside(made.root, made.dossier / "annexes")
+        seal.add_annex(made.dossier, "v1", staged)
+        annex = sha((made.dossier / "annexes/v1/ANNEX.json").read_bytes())
+        code, receipt = recount(m, made, top, tmp_path, core, annex)
+&gt;       assert code == 4 and receipt["verdict"] is None
+E       assert (0 == 4)
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2181: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b4_the_recount_checks_the_whole_receipt[V1 not equal in its own entry]" time="0.492"><failure message="assert (0 == 4)">m = &lt;test_v0527_review.Modules object at 0x000002520564B930&gt;
+made = &lt;test_v0527_review.World object at 0x00000252060512B0&gt;
+annexed = ('7e47d9e2934f8d4a2dc9ed253d94596bb2b1b6568600e3dc8426865886d9b648', 'ce80a78351b626756341852333698e87164f5e4ef5c3ed14...WindowsPath('C:/Projetos/refute/.cache/v0527b/clone/.cache/test-v0527-world/9f4f1258a0844bfeba63a0da2bba4e2f/annexed'))
+tmp_path = WindowsPath('TEMP/bt-o27m/test_b4_the_recount_checks_the3')
+request = &lt;FixtureRequest for &lt;Function test_b4_the_recount_checks_the_whole_receipt[V1 not equal in its own entry]&gt;&gt;
+what = 'V1 not equal in its own entry'
+
+    @pytest.mark.parametrize("what", ANNEX_CHANGED)
+    def test_b4_the_recount_checks_the_whole_receipt(m, made, annexed, tmp_path, request, what):
+        """5.6: the annex is made anew with its ``ANNEX.json`` after the change, so that only what it
+        says can be refused: the whole equality receipt, and V1's own ``equal``."""
+        from refute.core import seal
+    
+        core, _, kept = annexed
+        top = restored(made, kept)
+        staged = cache_test_dir("v0527-annex", request)
+        ignored = shutil.ignore_patterns("ANNEX.json")
+        shutil.copytree(made.dossier / "annexes/v1", staged, ignore=ignored)
+        ANNEX_CHANGED[what](staged)
+        remove_inside(made.root, made.dossier / "annexes")
+        seal.add_annex(made.dossier, "v1", staged)
+        annex = sha((made.dossier / "annexes/v1/ANNEX.json").read_bytes())
+        code, receipt = recount(m, made, top, tmp_path, core, annex)
+&gt;       assert code == 4 and receipt["verdict"] is None
+E       assert (0 == 4)
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2181: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b5_a_package_whose_rows_or_errors_cannot_be_the_comparators[a fail with an integer it did not record]" time="0.347"><failure message="assert ([])">finished = &lt;test_v0527_review.Case object at 0x0000025205BA1A90&gt;
+request = &lt;FixtureRequest for &lt;Function test_b5_a_package_whose_rows_or_errors_cannot_be_the_comparators[a fail with an integer it did not record]&gt;&gt;
+what = 'a fail with an integer it did not record'
+
+    @pytest.mark.parametrize("what", CONTRADICTIONS)
+    def test_b5_a_package_whose_rows_or_errors_cannot_be_the_comparators(finished, request, what):
+        case = copied(finished, cache_test_dir("v0527-case", request))
+        assert case.problems()[0] == []
+        agreeing(case, CONTRADICTIONS[what])
+        problems, rebuilt = case.problems()
+&gt;       assert problems and rebuilt is None
+E       assert ([])
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2239: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b5_a_package_whose_rows_or_errors_cannot_be_the_comparators[a completed row with an error token]" time="0.026"><failure message="assert ([])">finished = &lt;test_v0527_review.Case object at 0x0000025205BA1A90&gt;
+request = &lt;FixtureRequest for &lt;Function test_b5_a_package_whose_rows_or_errors_cannot_be_the_comparators[a completed row with an error token]&gt;&gt;
+what = 'a completed row with an error token'
+
+    @pytest.mark.parametrize("what", CONTRADICTIONS)
+    def test_b5_a_package_whose_rows_or_errors_cannot_be_the_comparators(finished, request, what):
+        case = copied(finished, cache_test_dir("v0527-case", request))
+        assert case.problems()[0] == []
+        agreeing(case, CONTRADICTIONS[what])
+        problems, rebuilt = case.problems()
+&gt;       assert problems and rebuilt is None
+E       assert ([])
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2239: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b5_a_package_whose_rows_or_errors_cannot_be_the_comparators[an error token the comparator never writes]" time="0.031"><failure message="assert ([])">finished = &lt;test_v0527_review.Case object at 0x0000025205BA1A90&gt;
+request = &lt;FixtureRequest for &lt;Function test_b5_a_package_whose_rows_or_errors_cannot_be_the_comparators[an error token the comparator never writes]&gt;&gt;
+what = 'an error token the comparator never writes'
+
+    @pytest.mark.parametrize("what", CONTRADICTIONS)
+    def test_b5_a_package_whose_rows_or_errors_cannot_be_the_comparators(finished, request, what):
+        case = copied(finished, cache_test_dir("v0527-case", request))
+        assert case.problems()[0] == []
+        agreeing(case, CONTRADICTIONS[what])
+        problems, rebuilt = case.problems()
+&gt;       assert problems and rebuilt is None
+E       assert ([])
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2239: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b5_a_package_whose_rows_or_errors_cannot_be_the_comparators[an unverified tree with verified inputs]" time="0.036"><failure message="assert ([])">finished = &lt;test_v0527_review.Case object at 0x0000025205BA1A90&gt;
+request = &lt;FixtureRequest for &lt;Function test_b5_a_package_whose_rows_or_errors_cannot_be_the_comparators[an unverified tree with verified inputs]&gt;&gt;
+what = 'an unverified tree with verified inputs'
+
+    @pytest.mark.parametrize("what", CONTRADICTIONS)
+    def test_b5_a_package_whose_rows_or_errors_cannot_be_the_comparators(finished, request, what):
+        case = copied(finished, cache_test_dir("v0527-case", request))
+        assert case.problems()[0] == []
+        agreeing(case, CONTRADICTIONS[what])
+        problems, rebuilt = case.problems()
+&gt;       assert problems and rebuilt is None
+E       assert ([])
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2239: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b5_the_row_tokens_are_those_the_comparator_writes" time="0.041"><failure message="AttributeError: module 'package' has no attribute 'ROW_ERRORS'">m = &lt;test_v0527_review.Modules object at 0x0000025205682D50&gt;
+
+    def test_b5_the_row_tokens_are_those_the_comparator_writes(m):
+        """Every error token a row can hold, read from the calls of the comparator's own sources."""
+        said: dict[str, set] = {"EvalError": set(), "InputError": set()}
+        for name in ("compare/c1.py", "compare/run_c1.py", "inputs.py", "compare/bundle.py"):
+            for n in ast.walk(ast.parse((BUNDLE / name).read_text(encoding="utf-8"))):
+                kind = getattr(
+                    getattr(n, "func", None), "attr", getattr(getattr(n, "func", None), "id", "")
+                )
+                if isinstance(n, ast.Call) and kind in said and n.args:
+                    if isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str):
+                        said[kind].add(n.args[0].value)
+        reasons = said["InputError"] | {"unreadable"}  # ``run_c1.Source`` names an OSError so
+&gt;       assert m.package.ROW_ERRORS == said["EvalError"] | {f"input_{r}" for r in reasons}
+               ^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'package' has no attribute 'ROW_ERRORS'
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2254: AttributeError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b7_v1_in_another_effective_environment_did_not_run_as_c1" time="2.749"><failure message="AssertionError: assert {'.venv/Scripts/python.exe'} == {'C:/Projetos...s/python.exe'}&#10;  &#10;  Extra items in the left set:&#10;  '.venv/Scripts/python.exe'&#10;  Extra items in the right set:&#10;  'C:/Projetos/refute/.venv/Scripts/python.exe'&#10;  Use -v to get more diff">m = &lt;test_v0527_review.Modules object at 0x00000252060E8050&gt;
+made = &lt;test_v0527_review.World object at 0x00000252060512B0&gt;
+tmp_path = WindowsPath('TEMP/bt-o27m/test_b7_v1_in_another_effectiv0')
+
+    def test_b7_v1_in_another_effective_environment_did_not_run_as_c1(m, made, tmp_path):
+        """OPEN-V0527, item 5: the same names with another value (here the executable search path) are
+        another environment; and the command is the interpreter that ran."""
+        made.fresh()
+        env = dict(os.environ) | {"PATH": str(made.root) + os.pathsep + os.environ["PATH"]}
+        core, annex = through(made, v1_env=env)
+        before = [e for e in made.entries() if e["kind"] == "before"]
+&gt;       assert {e["command"][0] for e in before} == {m.logger.shown(sys.executable, made.main)}
+E       AssertionError: assert {'.venv/Scripts/python.exe'} == {'C:/Projetos...s/python.exe'}
+E         
+E         Extra items in the left set:
+E         '.venv/Scripts/python.exe'
+E         Extra items in the right set:
+E         'C:/Projetos/refute/.venv/Scripts/python.exe'
+E         Use -v to get more diff
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2264: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b8_the_private_records_carry_the_labels_and_v1_gives_no_outcome" time="2.773"><failure message="assert {'disclosure'...limits': None} == {'disclosure'...525, item 6']}&#10;  &#10;  Differing items:&#10;  {'disclosure': None} != {'disclosure': &quot;the author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's&quot;}&#10;  {'not_blind': None} != {'not_blind': 'This is not a blind confirmation. The comparison rule was itself fixed on 2026-12-12, after that reading.'}&#10;  {'limits': None} != {'limits': {'v0.5.22': 'closed with declared limits (lock not reached: freeze review NOT APPROVABLE with 5 blocking fi...4 rows, none unresolved; no verdict for C1; findings tracked in docs/backlog/v0.5.25-freeze-review-findings.md)', ...}}&#10;  {...&#10;  &#10;  ...Full output truncated (2 lines hidden), use '-vv' to show">m = &lt;test_v0527_review.Modules object at 0x0000025205AD2DF0&gt;
+made = &lt;test_v0527_review.World object at 0x00000252060512B0&gt;
+
+    def test_b8_the_private_records_carry_the_labels_and_v1_gives_no_outcome(m, made):
+        made.fresh()
+        through(made)
+        records = {w: json.loads(made.after(w).read_text(encoding="utf-8")) for w in ("C1", "V1")}
+&gt;       assert {k: records["C1"].get(k) for k in m.verdict.LABELS} == m.verdict.LABELS
+E       assert {'disclosure'...limits': None} == {'disclosure'...525, item 6']}
+E         
+E         Differing items:
+E         {'disclosure': None} != {'disclosure': "the author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's"}
+E         {'not_blind': None} != {'not_blind': 'This is not a blind confirmation. The comparison rule was itself fixed on 2026-12-12, after that reading.'}
+E         {'limits': None} != {'limits': {'v0.5.22': 'closed with declared limits (lock not reached: freeze review NOT APPROVABLE with 5 blocking fi...4 rows, none unresolved; no verdict for C1; findings tracked in docs/backlog/v0.5.25-freeze-review-findings.md)', ...}}
+E         {...
+E         
+E         ...Full output truncated (2 lines hidden), use '-vv' to show
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2273: AssertionError</failure></testcase><testcase classname="tests.test_v0527_review" name="test_b9_a_start_with_too_little_of_its_bound_left_begins_nothing" time="0.637"><failure message="AssertionError: Traceback (most recent call last):&#10;    File &quot;&lt;string&gt;&quot;, line 2, in &lt;module&gt;&#10;      logger.STARTED -= logger.BOUND&#10;      ^^^^^^^^^^^^^^&#10;  AttributeError: module 'logger' has no attribute 'STARTED'&#10;  &#10;assert (1 == 3)&#10; +  where 1 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', &quot;import sys; sys.path.ins... logger.STARTED -= logger.BOUND\n    ^^^^^^^^^^^^^^\nAttributeError: module \'logger\' has no attribute \'STARTED\'\n').returncode">m = &lt;test_v0527_review.Modules object at 0x0000025205AA5770&gt;
+made = &lt;test_v0527_review.World object at 0x00000252060512B0&gt;
+
+    def test_b9_a_start_with_too_little_of_its_bound_left_begins_nothing(m, made):
+        """Section 10: the bound counts from the logger's first line; a start that could not give the
+        child most of it begins nothing, and its entry says how long the logger ran."""
+        made.fresh()
+        ran = logged(made, "C1", patch="logger.STARTED -= logger.BOUND")
+&gt;       assert ran.returncode == 3 and "bound" in ran.stdout, ran.stdout + ran.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "&lt;string&gt;", line 2, in &lt;module&gt;
+E             logger.STARTED -= logger.BOUND
+E             ^^^^^^^^^^^^^^
+E         AttributeError: module 'logger' has no attribute 'STARTED'
+E         
+E       assert (1 == 3)
+E        +  where 1 = CompletedProcess(args=['C:\\Projetos\\refute\\.venv\\Scripts\\python.exe', '-I', '-B', '-c', "import sys; sys.path.ins... logger.STARTED -= logger.BOUND\n    ^^^^^^^^^^^^^^\nAttributeError: module \'logger\' has no attribute \'STARTED\'\n').returncode
+
+.cache\v0527b\clone\tests\test_v0527_review.py:2287: AssertionError</failure></testcase></testsuite></testsuites>

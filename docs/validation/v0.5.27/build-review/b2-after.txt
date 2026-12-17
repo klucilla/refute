@@ -1,0 +1,1 @@
+file=tests/test_v0527_run.py remove_inside_defined=True deleting_calls_outside=[]

@@ -1,0 +1,1 @@
+file=.cache/v0527b/clone/tests/test_v0527_run.py remove_inside_defined=True deleting_calls_outside=[698, 967, 973, 1010, 1013, 1049, 1411, 1412, 1520, 1521, 1536, 1554, 1555, 1667, 1777, 1783, 1804]
