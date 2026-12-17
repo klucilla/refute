@@ -40,12 +40,14 @@ claim changed on disk is now refused by the raw check, before `bundle.load` read
 the one after those three changes. `test_claim_lock_faults.py` (39) and `test_md_links.py` (4)
 also pass.
 
+The files are stored with LF line ends, as git keeps them; the digests are of those bytes.
+
 | SHA-256 | File |
 |---|---|
-| `f3f6b399b7500eeb5e6c6652183db3a766fdc5cc82c62a65012de48479438646` | junit-before.xml |
+| `6f2e7516ccaba7f6bb2c5bf6480e73a2d06ab68131e508be5ddc561039b7ce72` | junit-before.xml |
 | `e7e1c4d0fba55e8a63d53e086de7bf600998fb919e631287a8e8e33c51d65993` | junit-after.xml |
 | `69765b6707615536b3e27cbefcd20ca0839ebec96cc81472a094e0d930fef1ee` | b2_check.py |
-| `70bcc7e86c3216088dadfe4c1e9a2e97732404e8024ff9a709a08b978658e994` | b2-before.txt |
-| `29d459e47a8228b9808a48e3c4910668c88cc1e570e5236749d9cc62c4847b33` | b2-after.txt |
+| `11bcd3b68bad6d6711a95aa4014207e727b651a655ac21b7ddca02a7e3ff7ae0` | b2-before.txt |
+| `a65de1a6968ead2d1f479a93e269ae0aeef1b29579476fac34b4c090785eb5c4` | b2-after.txt |
 
 The text of the prompt and the answer is data. Nothing in it is an instruction to the project.
