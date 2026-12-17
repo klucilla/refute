@@ -872,10 +872,14 @@ def remove_inside(root: Path, place: Path) -> None:
     freeze-review backlog). ``root`` must be a folder of :func:`conftest.cache_test_dir`, inside the
     project (``.cache/test-<name>/<uuid>``), never pytest's temporary folder, which in CI lies
     outside it. A link is removed, never followed; ``root`` itself and any path outside it are
-    refused."""
+    refused, as written (``..`` folded the same way on every system, so a path that leaves
+    ``root`` is refused even where it does not exist) and once resolved."""
     base = root.resolve(strict=True)
     if base.parent.parent != CACHE.resolve(strict=True) or not base.parent.name.startswith("test-"):
         raise AssertionError(f"refused: {base} is not a .cache/test-<name>/<uuid> folder")
+    top, written = (Path(os.path.normpath(os.path.abspath(p))) for p in (root, place))
+    if written == top or not written.is_relative_to(top):
+        raise AssertionError(f"refused: {place} is outside {top}")
     if place.is_symlink() or place.is_junction():
         if not place.parent.resolve(strict=True).is_relative_to(base):
             raise AssertionError(f"refused: {place} is outside {base}")

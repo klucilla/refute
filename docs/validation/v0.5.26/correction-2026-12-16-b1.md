@@ -36,3 +36,13 @@ it. This is a separate, dated record; the errata log, the report and the backlog
   after, `v27g`, `tests/test_v0526_regressions.py` and `tests/test_v0526_freeze_findings.py`: 80 tests, 73 passed, 0 failed, 7 skipped (the same `xfail` cases), 0 errors;
   and `v27h`, `tests/test_v0526_run.py`: 455 passed, 0 failed, 0 errors, 0 skipped. No `.cache/test-*` folder was left.
 - **Impact:** as above, none on any record, criterion or verdict.
+
+## Addendum, the same day: the `..` case on Linux
+- **Failure and cause:** on Linux, `remove_inside()` did not refuse `root/x/../../<uuid>` when `x` does not exist (the path does not exist there; Windows folds `..` in the
+  text), so a case of `test_remove_inside_deletes_only_inside_the_test_folder` failed in the Linux jobs of runs 49933988499 and 49944447713. Nothing was deleted.
+  [The maintenance record of the Linux case](../../maintenance/2026-12-16-ci-red-runs-linux.md) gives the details.
+- **Correction (the commit that adds this section):** `remove_inside()` also refuses, as written and with `..` folded the same way on every system, `root` itself and any path
+  that leaves it, whether it exists or not; the check of the resolved path stays, and the test is unchanged.
+- **Tests:** local runs `v27k` (`tests/test_v0526_run.py`, 455 passed, 0 failed, 0 errors, 0 skipped) and `v27l` (`tests/test_v0526_regressions.py` and
+  `tests/test_v0526_freeze_findings.py`, 80 tests, 73 passed, 0 failed, 7 skipped, 0 errors), from their JUnit XML; Linux in the full CI run of that commit.
+- **Impact:** as above, none on any record, criterion or verdict.
