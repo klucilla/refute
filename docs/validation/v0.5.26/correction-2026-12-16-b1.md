@@ -23,3 +23,16 @@ it. This is a separate, dated record; the errata log, the report and the backlog
   that root. A synthetic folder left by a failed local run (`.cache/test-v0526-world/away`) was removed through `scripts/cache_guard.py`.
 - **Tests:** `tests/test_v0526_run.py`, 455 passed, 0 failed, 0 errors, 0 skipped, from the JUnit XML of the local run `v27d` (2026-12-16); no `.cache/test-*` folder was left.
 - **Impact:** as above, none on any record, criterion or verdict.
+
+## Addendum, the same day: a regression of the second correction, and its fix
+- **Regression:** CI run 49933988499 (`8077cf48`, Linux and Windows) failed in four cases of `tests/test_v0526_regressions.py`: its module fixture `world` still built a v0.5.26
+  `World` in pytest's temporary folder (`tmp_path_factory.mktemp("world")`), and `remove_inside()` refused that root, as the second correction made it do. Only
+  `tests/test_v0526_run.py` had been run locally; the files that import its worlds had not. The cause and the runs are in
+  [the maintenance record of the day](../../maintenance/2026-12-16-ci-red-runs.md).
+- **Correction (the commit that adds this section):** that fixture builds the world in `cache_test_dir("v0526-regressions", request)`. No other world of v0.5.26 is built
+  outside `cache_test_dir()` (`git grep -n "World(" -- tests`); the refusal of any other root is kept.
+- **Tests,** from the JUnit XML of local runs of 2026-12-16 with pytest's temporary folder outside the project (`--basetemp`), as in CI:
+  before, `v27f`, `tests/test_v0526_regressions.py`: 14 tests, 3 passed, 4 failed (the four cases of CI), 7 skipped (the strict `xfail` cases of v0.5.25), 0 errors;
+  after, `v27g`, `tests/test_v0526_regressions.py` and `tests/test_v0526_freeze_findings.py`: 80 tests, 73 passed, 0 failed, 7 skipped (the same `xfail` cases), 0 errors;
+  and `v27h`, `tests/test_v0526_run.py`: 455 passed, 0 failed, 0 errors, 0 skipped. No `.cache/test-*` folder was left.
+- **Impact:** as above, none on any record, criterion or verdict.

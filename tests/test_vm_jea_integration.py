@@ -439,26 +439,75 @@ def test_the_imported_commands_cannot_be_called_from_the_session(result, name):
     assert "CommandNotFound" in c["ErrorId"] or "is not recognized" in c["Error"], c
 
 
+def discovery_problems(
+    observed: set[str], computed: set[str], relative: bool, fixed: str
+) -> list[str]:
+    """What is wrong between the folders a session searches (``observed``) and the discovery
+    set the registration computes (``computed``), all lower case without a trailing slash.
+
+    The security invariant: every folder the session searches is in the computed set, whose
+    writers the registration checks. The computed set adds one folder of its own, ``fixed``:
+    the relative user entry ``WindowsPowerShell\\Modules`` resolved against
+    %SystemRoot%\\system32. When the session's module path has a relative entry, the two sets
+    are equal, as before. When it has none (windows-2025 image 20261213.340.1 on, see
+    ``docs/maintenance/2026-12-16-ci-red-runs.md``), ``fixed`` is the only folder the session
+    does not search, and it is still checked. Pure."""
+    problems = [f"searched but not checked: {p}" for p in sorted(observed - computed)]
+    extra = computed - observed
+    allowed = set() if relative else {fixed}
+    problems += [f"checked but never searched: {p}" for p in sorted(extra - allowed)]
+    if not relative and fixed not in computed:
+        problems.append(f"the fixed folder is not checked: {fixed}")
+    return problems
+
+
 def test_the_discovery_set_is_exactly_the_folders_the_session_searches(result, sessions, request):
     """Codex review of #114: the effective discovery set the registration computes
     (Get-RefuteJeaDiscoveryRoots: machine PSModulePath, Program Files, $PSHOME\\Modules and
-    the relative user entry resolved against %SystemRoot%\\system32) must be EQUAL to the
-    folders a real RefuteVm-shaped session searches (every entry of its module path,
-    resolved where the session resolves it), existing or not. The difference is recorded
-    in the JUnit file. This is evidence for the GitHub runner only."""
+    the relative user entry resolved against %SystemRoot%\\system32) must hold every folder a
+    real RefuteVm-shaped session searches (every entry of its module path, resolved where
+    the session resolves it), existing or not, and nothing else apart from that fixed
+    folder when the session has no relative entry (``discovery_problems``). The difference
+    is recorded in the JUnit file. This is evidence for the GitHub runner only."""
     _, session = _session_roots(sessions["PathWithNetworkAccess"]["Roots"])
     observed = {r["Full"].rstrip("\\").lower() for r in session if r["Full"]}
+    relative = any(r["Entry"] and not FULLY_QUALIFIED.match(r["Entry"]) for r in session)
     discovery = result["Roots"]["Discovery"]
     discovery = [discovery] if isinstance(discovery, str) else list(discovery)
     computed = {p.rstrip("\\").lower() for p in discovery}
+    fixed = os.path.join(os.environ["SystemRoot"], "system32", "WindowsPowerShell", "Modules")
+    fixed = fixed.rstrip("\\").lower()
     evidence = {
         "session": sorted(observed),
         "computed": sorted(computed),
+        "session_has_relative_entry": relative,
         "missing_from_computed": sorted(observed - computed),
         "not_searched_by_the_session": sorted(computed - observed),
     }
     request.node.user_properties.append(("discovery_set", json.dumps(evidence)))
-    assert observed == computed, evidence
+    assert discovery_problems(observed, computed, relative, fixed) == [], evidence
+
+
+R = "c:\\windows\\system32\\windowspowershell\\modules"
+V1 = "c:\\windows\\system32\\windowspowershell\\v1.0\\modules"
+PF = "c:\\program files\\windowspowershell\\modules"
+
+
+@pytest.mark.parametrize(
+    ("observed", "computed", "relative", "problems"),
+    [
+        ({PF, V1, R}, {PF, V1, R}, True, 0),  # image 20261207.335.1: equal
+        ({PF, V1}, {PF, V1, R}, False, 0),  # image 20261213.340.1: no relative entry
+        ({PF, V1}, {PF, V1, R}, True, 1),  # a relative entry the session did not resolve there
+        ({PF, V1, "c:\\elsewhere"}, {PF, V1, R}, False, 1),  # searched, not checked
+        ({PF, V1}, {PF, V1, R, "c:\\extra"}, False, 1),  # checked, never searched
+        ({PF, V1}, {PF, V1}, False, 1),  # the fixed folder left out of the check
+    ],
+)
+def test_the_discovery_check_runs_everywhere(observed, computed, relative, problems):
+    """The comparison of the integration test above on synthetic sets (it needs no
+    endpoint): the image change passes, and each kind of drift still fails."""
+    assert len(discovery_problems(observed, computed, relative, R)) == problems
 
 
 @pytest.mark.parametrize(

@@ -18,6 +18,7 @@ import pytest
 
 import test_v0525_run
 import test_v0526_run
+from conftest import cache_test_dir
 from test_v0526_run import FILES, LIST, ONE, OUTPUTS, dumps, sha
 
 RIGHT, WRONG = sha(FILES[LIST]), "0" * 64
@@ -37,8 +38,10 @@ def run(request):
 
 
 @pytest.fixture(scope="module")
-def world(run, tmp_path_factory):
-    return run.World(tmp_path_factory.mktemp("world"))
+def world(run, request):
+    """Inside the project, in a ``.cache/test-*`` folder (B1 of v0.5.26): the world of v0.5.26
+    refuses to delete under any other root, pytest's temporary folder included."""
+    return run.World(cache_test_dir("v0526-regressions", request))
 
 
 @pytest.fixture
