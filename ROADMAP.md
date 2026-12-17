@@ -91,8 +91,53 @@ how later work is done.
 
 ## Current phase
 
-**No phase is open.** v0.5.26 closed on 2026-12-15 (record below). The next phase opens only when the
-maintainer approves its charter.
+**v0.5.27 Replicate C1, verified by recomputation: the printed numbers of the TYC 7188-1606-1 search.**
+Open since 2026-12-17T11:05:33Z, the timestamp of the maintainer's approval
+([#218, comment 7803884543](https://github.com/klucilla/refute/issues/218#issuecomment-7803884543),
+OPEN-V0527, stored byte for byte in
+[open-v0527-body.md](docs/validation/v0.5.27/open-v0527-body.md)), which cites the charter's commit
+`8077cf48dbe15c5c7963aed9c244563b6ac28f8a`.
+- **Charter:** [docs/plans/v0.5.27-charter.md](docs/plans/v0.5.27-charter.md), SHA-256
+  `e67bef8efa7d7aa15f11d49143d578165649dbca586ec1a5de6d6ce6dd0e8206`, 142 lines (item 1). Its header
+  still reads "Draft, not approved; the phase is not open"; this section records the approval, and the
+  approved blob is not edited. It had one review, `NOT APPROVABLE` with 11 blocking findings, each
+  corrected once; no second review read the corrections
+  ([record](docs/plans/v0.5.27-charter-review/README.md)).
+- **Going on after five attempts** (item 2; advance rule): the sixth attempt, a change of approach chosen
+  on the consultation of 2026-12-15: verify by recomputing the comparison, not by recording the
+  execution. The recorder, the admission and the reconstruction of an interrupted run are removed, not
+  fixed; `compare/c1.py`, `inputs.py`, the verdict algorithm and `src/` do not change.
+- **The authority** (item 4): a C1 paper verdict in this phase only, as a direct replication on the
+  published files at the pin `5c1808b2979a8e8eb5b6e98c7fa8295d675609e2`, already read in v0.5.22's block
+  GA; no rule changed. This is not a blind confirmation, and the comparison rule was itself fixed on
+  2026-12-12, after that reading. The claim, the verdict and every report, a limits report included,
+  carry the five phases' limits labels (charter, section 2), literally, and the disclosure "the author's
+  files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's".
+  They also say that F10 and F11 changed `src/` beyond PACK-V0525, accepted in CLOSE-V0525, item 6.
+  Before E4, no file of the author's is opened, `SHA256SUMS` in particular.
+- **V1** (item 5): one named verification rerun of C1, after C1's seal commit is pushed, from another
+  fresh clean clone of K; the four outputs must equal the sealed core's byte for byte. It yields no
+  result of its own, and no third execution runs without its own approval.
+- **The pause rule** (item 6): if v0.5.27 does not reach the lock, C1 is paused; resuming it needs the
+  maintainer's decision recorded in #218.
+- **Time box** (item 7): seven calendar days, to 2026-12-24T11:05:33Z; it shortens no reply period.
+- **Caps** (items 8 and 9), recorded, not enforced by code: E4, C1 and V1, failed and abandoned ones
+  included; in all 2.4 CPU-h, 0 bytes of downloads and 2 GB of peak disk; per execution, 120 seconds of
+  wall time, a 100 MB folder and 4 MiB per output; 8 agent blocks, the gate outside.
+- **Exit criteria** (charter, section 11, which has the table of what follows each failure):
+  - [ ] 1. **Printed numbers:** E3b and the read of the page, 54 of 54, carried by the check of the
+    charter's section 4.
+  - [ ] 2. **The author's checks:** E1b and the read of the script, 54 of 54, carried by the same check.
+  - [ ] 3. **Locked before running:** no known blocking freeze finding open, then a pushed lock whose
+    order git proves.
+  - [ ] 4. **Run under the lock, with a verdict:** a complete C1 package bound to K, sealed at once; V1
+    equal byte for byte; and the locked table's verdict with its coverage, which the recount gives again.
+  - [ ] 5. **The author first:** the notice and the e-mail sent, with the complete reply annex, before
+    any public text on the result.
+- **Stops:** the lock (b1); the run C1 (b2); the notice; the e-mail; the close, with each public text
+  and each publication; any rerun other than E4 and V1; any change in `src/` or of a dependency.
+- **Run log:** [docs/validation/v0.5.27/run-log.jsonl](docs/validation/v0.5.27/run-log.jsonl); errata:
+  [docs/validation/v0.5.27/errata.md](docs/validation/v0.5.27/errata.md).
 
 **0.5.20:** an engineering release outside a phase; there was no phase v0.5.20
 ([docs/releases/v0.5.20-publication.md](docs/releases/v0.5.20-publication.md)).
