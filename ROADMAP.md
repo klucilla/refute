@@ -91,53 +91,8 @@ how later work is done.
 
 ## Current phase
 
-**v0.5.27 Replicate C1, verified by recomputation: the printed numbers of the TYC 7188-1606-1 search.**
-Open since 2026-12-17T11:05:33Z, the timestamp of the maintainer's approval
-([#218, comment 7803884543](https://github.com/klucilla/refute/issues/218#issuecomment-7803884543),
-OPEN-V0527, stored byte for byte in
-[open-v0527-body.md](docs/validation/v0.5.27/open-v0527-body.md)), which cites the charter's commit
-`8077cf48dbe15c5c7963aed9c244563b6ac28f8a`.
-- **Charter:** [docs/plans/v0.5.27-charter.md](docs/plans/v0.5.27-charter.md), SHA-256
-  `e67bef8efa7d7aa15f11d49143d578165649dbca586ec1a5de6d6ce6dd0e8206`, 142 lines (item 1). Its header
-  still reads "Draft, not approved; the phase is not open"; this section records the approval, and the
-  approved blob is not edited. It had one review, `NOT APPROVABLE` with 11 blocking findings, each
-  corrected once; no second review read the corrections
-  ([record](docs/plans/v0.5.27-charter-review/README.md)).
-- **Going on after five attempts** (item 2; advance rule): the sixth attempt, a change of approach chosen
-  on the consultation of 2026-12-15: verify by recomputing the comparison, not by recording the
-  execution. The recorder, the admission and the reconstruction of an interrupted run are removed, not
-  fixed; `compare/c1.py`, `inputs.py`, the verdict algorithm and `src/` do not change.
-- **The authority** (item 4): a C1 paper verdict in this phase only, as a direct replication on the
-  published files at the pin `5c1808b2979a8e8eb5b6e98c7fa8295d675609e2`, already read in v0.5.22's block
-  GA; no rule changed. This is not a blind confirmation, and the comparison rule was itself fixed on
-  2026-12-12, after that reading. The claim, the verdict and every report, a limits report included,
-  carry the five phases' limits labels (charter, section 2), literally, and the disclosure "the author's
-  files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's".
-  They also say that F10 and F11 changed `src/` beyond PACK-V0525, accepted in CLOSE-V0525, item 6.
-  Before E4, no file of the author's is opened, `SHA256SUMS` in particular.
-- **V1** (item 5): one named verification rerun of C1, after C1's seal commit is pushed, from another
-  fresh clean clone of K; the four outputs must equal the sealed core's byte for byte. It yields no
-  result of its own, and no third execution runs without its own approval.
-- **The pause rule** (item 6): if v0.5.27 does not reach the lock, C1 is paused; resuming it needs the
-  maintainer's decision recorded in #218.
-- **Time box** (item 7): seven calendar days, to 2026-12-24T11:05:33Z; it shortens no reply period.
-- **Caps** (items 8 and 9), recorded, not enforced by code: E4, C1 and V1, failed and abandoned ones
-  included; in all 2.4 CPU-h, 0 bytes of downloads and 2 GB of peak disk; per execution, 120 seconds of
-  wall time, a 100 MB folder and 4 MiB per output; 8 agent blocks, the gate outside.
-- **Exit criteria** (charter, section 11, which has the table of what follows each failure):
-  - [ ] 1. **Printed numbers:** E3b and the read of the page, 54 of 54, carried by the check of the
-    charter's section 4.
-  - [ ] 2. **The author's checks:** E1b and the read of the script, 54 of 54, carried by the same check.
-  - [ ] 3. **Locked before running:** no known blocking freeze finding open, then a pushed lock whose
-    order git proves.
-  - [ ] 4. **Run under the lock, with a verdict:** a complete C1 package bound to K, sealed at once; V1
-    equal byte for byte; and the locked table's verdict with its coverage, which the recount gives again.
-  - [ ] 5. **The author first:** the notice and the e-mail sent, with the complete reply annex, before
-    any public text on the result.
-- **Stops:** the lock (b1); the run C1 (b2); the notice; the e-mail; the close, with each public text
-  and each publication; any rerun other than E4 and V1; any change in `src/` or of a dependency.
-- **Run log:** [docs/validation/v0.5.27/run-log.jsonl](docs/validation/v0.5.27/run-log.jsonl); errata:
-  [docs/validation/v0.5.27/errata.md](docs/validation/v0.5.27/errata.md).
+**No phase is open.** v0.5.27 closed on 2026-12-18 (record below). The next phase opens only when the
+maintainer approves its charter.
 
 **0.5.20:** an engineering release outside a phase; there was no phase v0.5.20
 ([docs/releases/v0.5.20-publication.md](docs/releases/v0.5.20-publication.md)).
@@ -158,6 +113,63 @@ items 1 and 2).
 ([PD3-HOLD](https://github.com/klucilla/refute/issues/218#issuecomment-7311276904)); commit 3 was
 not made, and `scripts/lane.py`, its tests and the `lane` job report only. Limits:
 [docs/plans/process-diet-3-impl/limits.md](docs/plans/process-diet-3-impl/limits.md).
+
+### Previous phase record: v0.5.27 Replicate C1, verified by recomputation: the printed numbers of the TYC 7188-1606-1 search
+
+**Closed on 2026-12-18: 'closed with declared limits (lock not reached: build review 9 blocking findings, corrections attempted for 8 and B6 kept as approved, 4 still open at the freeze; freeze review NOT APPROVABLE with 8 blocking findings (F1 to F8), no correction or delta round by the maintainer's decision; gate REFUTED: criteria 1 and 2 met, criteria 3 to 5 not met (3: lock not reached; 4 and 5: not run); no scientific execution; no verdict for C1; C1 paused (OPEN-V0527, item 6); findings tracked in docs/backlog/v0.5.27-freeze-review-findings.md)'**, by the maintainer's decision in
+[#218, comment 7841237682](https://github.com/klucilla/refute/issues/218#issuecomment-7841237682)
+(CLOSE-V0527 and OPEN-V0528, item (a), stored as
+[close-v0527-body.md](docs/validation/v0.5.27/close-v0527-body.md)), under the advance rule's
+amendment of 2026-11-21, case (c).
+- **Opening:** 2026-12-17T11:05:33Z
+  ([#218, comment 7803884543](https://github.com/klucilla/refute/issues/218#issuecomment-7803884543),
+  OPEN-V0527, stored as [open-v0527-body.md](docs/validation/v0.5.27/open-v0527-body.md)), citing the
+  charter's commit `8077cf48dbe15c5c7963aed9c244563b6ac28f8a`. The sixth attempt and a change of approach:
+  verify by recomputing the comparison, not by recording the execution.
+- **The limits label:** the label above, literally. Every later result that uses this phase's work
+  carries it. This relaxes no target and changes no verdict. The report carries the labels of v0.5.22 to
+  v0.5.26, literally.
+- **Charter:** [docs/plans/v0.5.27-charter.md](docs/plans/v0.5.27-charter.md), SHA-256
+  `e67bef8efa7d7aa15f11d49143d578165649dbca586ec1a5de6d6ce6dd0e8206`, 142 lines. Its header still reads
+  "Draft, not approved; the phase is not open"; the approved blob is not edited.
+- **The bundle:** `calibration/v0.5.27/` at `V` = `6d48396fd5898c5aa0f6ee4aeb39ba52a3b539b1`, 16 files and
+  3,482 lines; nothing changed in `src/` or in a dependency. Full CI at `V`: 32 jobs
+  ([run 50158536073](https://github.com/klucilla/refute/actions/runs/50158536073)).
+- **Lock not reached.** The build review found 9 blocking points (corrections attempted for 8, B6 kept
+  as approved, 4 still open at the freeze). The freeze review, thread
+  `01a28605-362c-7341-aebd-d1eab5b30dde`, returned `NOT APPROVABLE` at `V` with 8 blocking findings, F1 to
+  F8; by the maintainer's decision there was no correction and no delta round
+  ([records](docs/validation/v0.5.27/freeze-review/README.md)). The round's final review, thread
+  `01a28902-1757-71a3-a9fb-8f8f0c6cf301`, found 2 blocking and 7 non-blocking documentary findings, all
+  corrected in `37338d4f` ([record](docs/validation/v0.5.27/round-review/README.md)). The run log holds two
+  notes and no execution. There is no lock, E4, run, V1, verdict for C1, notice or e-mail to the author.
+- **C1 paused** (OPEN-V0527, item 6; CLOSE-V0527 and OPEN-V0528, item (b)). It may be looked at again only
+  as exploration, with no lock, verdict or claim (item (c)).
+- **Caps:** 2 of 8 agent blocks; no execution; 0 CPU-h; nothing downloaded.
+- **Time box:** to 2026-12-24T11:05:33Z; the phase closed inside it.
+- **Run log:** [docs/validation/v0.5.27/run-log.jsonl](docs/validation/v0.5.27/run-log.jsonl), two notes;
+  errata: [docs/validation/v0.5.27/errata.md](docs/validation/v0.5.27/errata.md).
+- **Report:** [docs/reports/v0.5.27-report.md](docs/reports/v0.5.27-report.md), the limits report,
+  approved as committed at `cdd9d74de368f3bba5a37cefdf4349aa9be66618` (item (a); SHA-256
+  `1a6edf6e662695ea6e21291fbf1d5bcd17fb2c348c9e96c6ce09fb93ae2acf68`). The closing commit changes only its status line, as item (e) says.
+  The gate read its draft at `70c45e90`; the changes after it are in the errata log.
+- **The gate:** one new read-only Codex conversation (thread `01a28927-0d43-73c0-89c4-637a35054fd1`) on a
+  clean clone of `70c45e90`.
+  - **Verdict:** `REFUTED` ([docs/gates/v0.5.27-review.md](docs/gates/v0.5.27-review.md), with
+    [its record](docs/gates/v0.5.27-review-record.md) and an English translation).
+  - **Findings:** F1 to F8, still open; G-01 (important), the untested push of `37338d4f`, a declared
+    limit; G-02 to G-05 (minor), corrected in `cdd9d74d`. They are tracked in
+    [docs/backlog/v0.5.27-freeze-review-findings.md](docs/backlog/v0.5.27-freeze-review-findings.md), not in #59.
+- **Exit criteria** (the charter, section 11; item (a)):
+  - [x] 1. Printed numbers: **met**. E3b and the maintainer's read of the page, 54 of 54, carried by the
+    check of the charter's section 4.
+  - [x] 2. The author's checks: **met**. E1b and the maintainer's read of the script, 54 of 54, carried
+    by the same check.
+  - [ ] 3. Locked before running: **not met** (lock not reached; F1 to F8 open).
+  - [ ] 4. Run under the lock, with a verdict: **not met** (not run; cause: criterion 3).
+  - [ ] 5. The author first: **not met** (not run; no result; nothing was sent).
+- **Records:** `docs/validation/v0.5.27/` holds the decisions stored byte for byte (OPEN, CLOSE), the
+  build review, the freeze review, the round's final review and the gate.
 
 ### Previous phase record: v0.5.26 Replicate C1, complete packages only: the printed numbers of the TYC 7188-1606-1 search
 
@@ -1210,6 +1222,7 @@ is the one its record gives.
 | v0.5.24 Replicate C1 only, second attempt: the printed numbers of the TYC 7188-1606-1 search, under Convergent reviews | 2026-12-11 | closed with declared limits (lock not reached: lock-spec budget spent, 3 rounds NOT APPROVABLE, 12/10/8 blocking; gate REFUTED: criterion 1 UNVERIFIABLE (page match across a line break, G-2), criteria 2 to 5 not met (2: lock not reached; 3 to 5: not run); revalidation 54 of 54 unchanged (check-3); no verdict for C1; findings tracked in docs/backlog/v0.5.24-lock-spec-findings.md) | [record](#previous-phase-record-v0524-replicate-c1-only-second-attempt-the-printed-numbers-of-the-tyc-7188-1606-1-search-under-convergent-reviews) (in this file until it moves to the archive) | [report](docs/reports/v0.5.24-report.md) |
 | v0.5.25 Replicate C1 only, local offline, verdict first: the printed numbers of the TYC 7188-1606-1 search | 2026-12-14 | closed with declared limits (lock not reached: freeze review NOT APPROVABLE, 14 blocking findings fixed, 3 new ones open after the one delta round, G1 to G3; gate REFUTED: criteria 1 and 2 met, criteria 3 to 5 not met (3: lock not reached; 4 and 5: not run); E1b and E3b 54 of 54 rows, none unresolved; no verdict for C1; findings tracked in docs/backlog/v0.5.25-freeze-review-findings.md) | [record](#previous-phase-record-v0525-replicate-c1-only-local-offline-verdict-first-the-printed-numbers-of-the-tyc-7188-1606-1-search) (in this file until it moves to the archive) | [report](docs/reports/v0.5.25-report.md) |
 | v0.5.26 Replicate C1, complete packages only: the printed numbers of the TYC 7188-1606-1 search | 2026-12-15 | closed with declared limits (lock not reached: freeze review NOT APPROVABLE, 8 blocking findings fixed once, 1 new one open after the one delta round (D1) and 4 more found by the round's final review (B1 to B4); gate REFUTED: criteria 1 and 2 met, criteria 3 to 5 not met (3: lock not reached; 4 and 5: not run); no scientific execution; no verdict for C1; findings tracked in docs/backlog/v0.5.26-freeze-review-findings.md) | [record](#previous-phase-record-v0526-replicate-c1-complete-packages-only-the-printed-numbers-of-the-tyc-7188-1606-1-search) (in this file until it moves to the archive) | [report](docs/reports/v0.5.26-report.md) |
+| v0.5.27 Replicate C1, verified by recomputation: the printed numbers of the TYC 7188-1606-1 search | 2026-12-18 | closed with declared limits (lock not reached: build review 9 blocking findings, corrections attempted for 8 and B6 kept as approved, 4 still open at the freeze; freeze review NOT APPROVABLE with 8 blocking findings (F1 to F8), no correction or delta round by the maintainer's decision; gate REFUTED: criteria 1 and 2 met, criteria 3 to 5 not met (3: lock not reached; 4 and 5: not run); no scientific execution; no verdict for C1; C1 paused (OPEN-V0527, item 6); findings tracked in docs/backlog/v0.5.27-freeze-review-findings.md) | [record](#previous-phase-record-v0527-replicate-c1-verified-by-recomputation-the-printed-numbers-of-the-tyc-7188-1606-1-search) (in this file until it moves to the archive) | [report](docs/reports/v0.5.27-report.md) |
 
 The engineering lane's changelog is `CHANGELOG.md`.
 
