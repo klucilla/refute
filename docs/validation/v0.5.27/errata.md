@@ -67,3 +67,12 @@ approved, published, locked or hashed records get a separate dated correction fi
 - **C9.** The local JUnit runs started before `V` was committed (18:05 and 18:08 local time; `V` at 18:10). They ran on the build that was then committed as `V`; the CI receipt is
   the evidence on the exact commit. The two JUnit originals had no CR, so masking the machine's name was the only change to their bytes, not "and the line ends".
 - **Impact:** none on any criterion's status. The proposed label changes in the words on the build review.
+
+## 2026-12-18: a commit and push that went on although the memory guard had stopped the link test
+- **Source:** `37338d4f1a31dc20726f88b345d8591f9bdd7551`, the round review's fixes.
+- **What happened:** the commit's command ran `tests/test_md_links.py` under the memory guard and then committed and pushed. The guard stopped the test at once (free virtual
+  memory 19.4 GB, below its 20 GB floor), so the test did not run. The chain went on because its only check was a search of the output that the guard's own line matched. The
+  agent's link checker had passed on the same files before. The rule is that a step after a stopped one does not go on.
+- **Correction:** the test ran again on the same tree after the maintainer's message of 2026-12-18, under the guard with the 10 GB floor that the maintainer set that day for a
+  one-process task: 4 tests, 4 passed, 0 failed, 0 errors, 0 skipped (`.cache/hq/junit-o27u.xml`, not in git). From now on the chain checks the counts of the JUnit XML before a commit.
+- **Impact:** none on any record: the test passes on `37338d4f`.
