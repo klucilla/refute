@@ -91,8 +91,40 @@ how later work is done.
 
 ## Current phase
 
-**No phase is open.** v0.5.27 closed on 2026-12-18 (record below). The next phase opens only when the
-maintainer approves its charter.
+**v0.5.28 C1 explored: one run of the comparison of v0.5.27, exploratory only.**
+Open since 2026-12-18T13:06:21Z, the timestamp of the maintainer's approval
+([#218, comment 7841237682](https://github.com/klucilla/refute/issues/218#issuecomment-7841237682),
+CLOSE-V0527 and OPEN-V0528, items (c) to (e), stored byte for byte in
+[open-v0528-body.md](docs/validation/v0.5.28/open-v0528-body.md)), which cites the charter's commit
+`0372b322641f0878e8131ba6743e98caa7f50f22`.
+- **Charter:** [docs/plans/v0.5.28-charter.md](docs/plans/v0.5.28-charter.md), SHA-256
+  `b3fd81ef29c4c29d3f90eefd447bcec6353addf61b2782b19a07dbd6009ea35e`, 31 lines. Its header still reads
+  "Draft, not approved; the phase is not open"; this section records the approval, and the approved
+  blob is not edited. It had one review, 3 blocking findings, each corrected once, no second pass
+  ([record](docs/plans/v0.5.28-charter-review/README.md)).
+- **Exploratory only** (item (c)): C1 is looked at again as exploration only: no lock, no verdict, no
+  claim, no publication and nothing to the author. Outputs are labelled `exploratory`,
+  `method_status: not_validated`, with the labels of v0.5.22 to v0.5.27 and the disclosure (charter,
+  section 1). C1 stays paused for confirmatory work (CLOSE-V0527, item (b)); any later confirmatory
+  attempt on C1 cites this run in its pre-registration.
+- **The single execution** (item (d)): RR1, a named rerun of E2b (the input check), once, from
+  `.cache/v0528/rr1/`; then X1, the one comparison, once: `compare/run_c1.py`'s `compare()` of
+  `calibration/v0.5.27/` at `6d48396fd5898c5aa0f6ee4aeb39ba52a3b539b1`, unchanged, called by the
+  external driver `docs/validation/v0.5.28/drive_c1.py`, from a clean clone, offline, with R and F
+  from the cache. X1 is not run if RR1's `inputs.json` differs from `expected_inputs.json`.
+- **Caps:** 0.5 CPU-h, 0 downloads, 1 GB of disk at the peak. **Time box:** 3 days, to
+  2026-12-21T13:06:21Z. **Blocks:** 2. **Codex:** one pass in the round, on the driver before X1; the
+  gate at the close.
+- **Exit criteria** (charter, section 5), each assessed on its own:
+  - [ ] 1. RR1 ran once, with both log entries; X1 ran once, with both log entries, or is recorded as
+    skipped because RR1 failed.
+  - [ ] 2. The summary `docs/reports/v0.5.28-exploratory-summary.md` is in git, whatever happened.
+    Zero coverage is `INCONCLUSIVE`, never agreement.
+- **Stops:** before X1 if RR1 fails; before any second execution; before anything public; before any
+  change to `src/`, `calibration/`, `pyproject.toml` or `uv.lock`; on reaching a cap, the time box or
+  the Codex budget; before the approval of the phase report.
+- **Run log:** [docs/validation/v0.5.28/run-log.jsonl](docs/validation/v0.5.28/run-log.jsonl); errata:
+  [docs/validation/v0.5.28/errata.md](docs/validation/v0.5.28/errata.md).
 
 **0.5.20:** an engineering release outside a phase; there was no phase v0.5.20
 ([docs/releases/v0.5.20-publication.md](docs/releases/v0.5.20-publication.md)).

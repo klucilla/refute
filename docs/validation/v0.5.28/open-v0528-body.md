@@ -1,0 +1,22 @@
+**CLOSE-V0527 and OPEN-V0528** (one decision, five separate approvals)
+
+Records: limits report [`docs/reports/v0.5.27-report.md`](https://github.com/klucilla/refute/blob/cdd9d74de368f3bba5a37cefdf4349aa9be66618/docs/reports/v0.5.27-report.md) at `cdd9d74de368f3bba5a37cefdf4349aa9be66618`, SHA-256 `1a6edf6e662695ea6e21291fbf1d5bcd17fb2c348c9e96c6ce09fb93ae2acf68`, 163 lines. Gate: one pass, a new Codex conversation `01a28927-0d43-73c0-89c4-637a35054fd1`, on `70c45e90`: **REFUTED** (criteria 1 and 2 met, 3 to 5 not met; [record](https://github.com/klucilla/refute/blob/cdd9d74de368f3bba5a37cefdf4349aa9be66618/docs/validation/v0.5.27/gate/README.md)). Charter [`docs/plans/v0.5.28-charter.md`](https://github.com/klucilla/refute/blob/0372b322641f0878e8131ba6743e98caa7f50f22/docs/plans/v0.5.28-charter.md) at `0372b322641f0878e8131ba6743e98caa7f50f22`, SHA-256 `b3fd81ef29c4c29d3f90eefd447bcec6353addf61b2782b19a07dbd6009ea35e`, 31 lines.
+
+**(a) Close v0.5.27.** I accept the limits report above and close v0.5.27 under the advance rule, case (c), with the label:
+'closed with declared limits (lock not reached: build review 9 blocking findings, corrections attempted for 8 and B6 kept as approved, 4 still open at the freeze; freeze review NOT APPROVABLE with 8 blocking findings (F1 to F8), no correction or delta round by the maintainer's decision; gate REFUTED: criteria 1 and 2 met, criteria 3 to 5 not met (3: lock not reached; 4 and 5: not run); no scientific execution; no verdict for C1; C1 paused (OPEN-V0527, item 6); findings tracked in docs/backlog/v0.5.27-freeze-review-findings.md)'
+**Approved.**
+
+**(b) C1 paused.** I record that C1 is paused under OPEN-V0527, item 6: v0.5.27 did not reach the lock. No confirmatory attempt on C1 runs without a new decision of mine in #218.
+**Approved.**
+
+**(c) C1 resumed as exploration only, by this decision.** C1 may be looked at again only as exploratory work: no lock, no verdict, no claim, no publication and nothing to the author. Outputs are labelled `exploratory`, `method_status: not_validated`, with the labels of v0.5.22 to v0.5.27 and the disclosure. This does not lift (b) for confirmatory work. Any later confirmatory attempt on C1 cites the v0.5.28 run in its pre-registration.
+**Approved.**
+
+**(d) The v0.5.28 charter** at the commit, SHA-256 and line count above, as approved, with its single execution: RR1, a named rerun of E2b (the input check), once, from `.cache/v0528/rr1/`; then X1, the one comparison, once: `compare/run_c1.py`'s `compare()` of `calibration/v0.5.27/` at `6d48396fd5898c5aa0f6ee4aeb39ba52a3b539b1`, unchanged, called by an external driver `docs/validation/v0.5.28/drive_c1.py`, from a clean clone, offline, with R and F from the cache. Caps: 0.5 CPU-h, 0 downloads, 1 GB of disk. Time box: 3 days from this comment. Blocks: 2. One Codex pass in the round, on the driver before X1; the gate at the close. The charter had one review, 3 blocking findings, each corrected once, no second pass ([record](https://github.com/klucilla/refute/blob/0372b322641f0878e8131ba6743e98caa7f50f22/docs/plans/v0.5.28-charter-review/README.md)); the consultation on how to run without a lock is [here](https://github.com/klucilla/refute/blob/0372b322641f0878e8131ba6743e98caa7f50f22/docs/plans/v0.5.28-consult/README.md).
+**Approved.**
+
+**(e) The two commits**, each with `Lane-Approval: <this comment's id>` in its last trailer block:
+1. **Closing v0.5.27:** `ROADMAP.md`: v0.5.27 moves to a previous-phase record with the label of (a), criteria 1 and 2 ticked with their evidence, 3 to 5 not; C1 paused as in (b). `docs/gates/v0.5.27-review.md` (the gate's answer, the bytes stored at `cdd9d74d`, SHA-256 `508ea21c7a7fc3691cf0eaed5bd48b3eff32ddfb633f818f55689761dfdca0c1`), with its prompt, a record and an English translation, as for v0.5.26. This comment stored as `docs/validation/v0.5.27/close-v0527-body.md`. `docs/STATUS.md`. The report's status line from draft to accepted. No other record changes.
+2. **Opening v0.5.28:** `ROADMAP.md`'s current phase: v0.5.28, exploratory only, with the charter's commit and SHA-256, (c), the single execution, the caps, the time box and the exit criteria. This comment stored again as `docs/validation/v0.5.28/open-v0528-body.md`. An empty run log `docs/validation/v0.5.28/run-log.jsonl` and an errata log. `docs/STATUS.md`. Nothing in `src/`, `calibration/`, `pyproject.toml` or `uv.lock`, and nothing runs in this commit.
+
+**Approved.**
