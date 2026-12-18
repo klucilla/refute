@@ -1,7 +1,7 @@
 # The freeze review of v0.5.27 (stored 2026-12-18)
 
-**The lock is not made.** The review of `V` = `6d48396fd5898c5aa0f6ee4aeb39ba52a3b539b1` found eight blocking points (F1 to F8). Correcting F1 to F6 would need far
-more than 60 new non-test lines, and F7 and F8 needed the maintainer's decision. So, under the charter's section 9, the work stopped for the maintainer and did not go to the delta
+**The lock is not made.** The review of `V` = `6d48396fd5898c5aa0f6ee4aeb39ba52a3b539b1` found eight blocking points (F1 to F8). By the agent's estimate (no correction was
+drafted), correcting F1 to F6 would need far more than 60 new non-test lines, and F7 and F8 needed the maintainer's decision. So, under the charter's section 9, the work stopped for the maintainer and did not go to the delta
 round. The maintainer decided on 2026-12-18: lock not reached, no amendment, no larger correction, no delta round. C1 is paused under OPEN-V0527, item 6. The findings are
 **open**: [the backlog](../../../backlog/v0.5.27-freeze-review-findings.md).
 
@@ -19,8 +19,9 @@ effort high and sandbox read-only, on 2026-12-17. It ran from a clean clone at `
 
 The reviewer also read the JUnit of the build review's "before" run, which is stored as [`../build-review/junit-before.xml`](../build-review/junit-before.xml) (the same bytes).
 
-The prompt, the answer and the evidence receipt are byte for byte as the reviewer received or gave them. The two XML files differ from the originals only in two things: the machine's name
-is replaced by `masked`, and the line ends are LF. The cases and their outcomes are the same. The CI receipt differs from the original only in its line ends, which are LF.
+The prompt, the answer and the evidence receipt are byte for byte as the reviewer received or gave them. The two XML files differ from the originals only in the machine's name, which is
+replaced by `masked` (the originals had no CR). The cases and their outcomes are the same. They were run locally on the build that was then committed as `V`; the CI receipt is
+the evidence on the exact commit. The CI receipt differs from the original only in its line ends, which are LF.
 
 | Stored | Original | SHA-256 of the original |
 |---|---|---|
@@ -38,4 +39,5 @@ stored as it was sent.
   protected paths; the full CI receipt of `V` is exact.
 - It found B2 and B4 of the build review closed, B6 consistent with the charter's section 5.3 and OPEN-V0527, item 2 (the comparison precedence is the approved one), B7 closed in
   the implementation and B8 closed for its original defect. B1, B3, B5 and B9 are open in F1, F4, F2 and F5.
-- Its table of the 36 conditions: 16 met, 5 not met (C-04, C-05, C-22, C-26, C-35), 15 due later.
+- Its summary of the 36 conditions says 16 met, 5 not met (C-04, C-05, C-22, C-26, C-35) and 15 due later. Its own rows count 17 met, the same 5 not met and 14 due later
+  (the round's final review, C3; [errata](../errata.md)). No condition's status changes.

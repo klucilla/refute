@@ -48,3 +48,22 @@ approved, published, locked or hashed records get a separate dated correction fi
   taken by the maintainer's programs during the day. The maintainer paused the block until the machine was free.
 - **Correction:** the same run started again at 18:00 and finished (`o27m-before`, 38 cases); the guard's own record is `.cache/hq/guard.jsonl`, which is not in git.
 - **Impact:** none: a test run is not a scientific execution, and the counts come from the JUnit XML.
+
+## 2026-12-18: corrections from the round's final review of block 2
+- **Source:** `ef3b7af02d56b67b8ab29bd5060770c2e2a7d922` (the report, the backlog, the freeze review's index, the errata and the log's note); the review is
+  [round-review](round-review/README.md), conversation `01a28902-1757-71a3-a9fb-8f8f0c6cf301`, findings C1 to C9, all documentary.
+- **C1.** The report omitted a limit that the charter's section 2 carries: the two read comments of v0.5.25 were edited before they were final. Added to its declared limits.
+- **C2.** The report and the proposed label said that 8 of the build review's findings were fixed. The freeze review found B1, B3, B5 and B9 still open. The text now says
+  "corrections attempted for 8", names the four, and qualifies the evidence. The entry on F7 above missed one more case: B5's token test failed on `ROW_ERRORS`, a name that
+  only the correction added (`build-review/junit-before.xml`, the case `test_b5_the_row_tokens_are_those_the_comparator_writes`). B5's other four tests did fail for its defect.
+- **C3.** The freeze review's summary of the 36 conditions (16 met, 5 not met, 15 due later) does not match its own rows: 17, 5 and 14. The index now gives both. The answer is stored as given.
+- **C4, C5.** In the backlog, F1's and F4's reasons said that only a planted link or forged entries could trigger them. Both can happen by accident; the reasons now tell the risk to the
+  verdict's numbers from the risk to the rules and to acceptance. F5 is raised from low to medium: by the backlog's own rule, a path to losing the one execution is not low.
+- **C6.** F3's origin: the row construction comes from v0.5.25 and v0.5.26, whose checker accepted it; v0.5.27's stricter checker refuses it. `logger.py` is new in v0.5.27.
+- **C7.** "More than 60 new non-test lines" is the agent's estimate; no correction was drafted, and the freeze reviewer did not give the figure. The report, the backlog and the
+  index now say so. The log is append-only, so a clarification note follows its first entry.
+- **C8.** The report now says that v0.5.26's delta round ran in the wrong conversation, that the gate closes nothing by itself, that a later execution needs its own approvals, caps
+  and any amendment, and that the right-of-reply procedure does not apply, since no verdict exists.
+- **C9.** The local JUnit runs started before `V` was committed (18:05 and 18:08 local time; `V` at 18:10). They ran on the build that was then committed as `V`; the CI receipt is
+  the evidence on the exact commit. The two JUnit originals had no CR, so masking the machine's name was the only change to their bytes, not "and the line ends".
+- **Impact:** none on any criterion's status. The proposed label changes in the words on the build review.
