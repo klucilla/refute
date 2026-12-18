@@ -1,0 +1,22 @@
+{
+ "what": "The two untracked logs above 5 MB of this cleanup, deleted by literal path with a guard that each is inside the project folder, after checking that the SHA-256 of the Drive copy equals the local file (K:/Meu Drive/Pessoal/Projetos/refute/cache-archive-2026-12-18-v0527/). Approved by the maintainer in the block message of 2026-12-18 (v0.5.28, block 1); script .cache/v0528/del_logs.py, not tracked.",
+ "date": "2026-12-18",
+ "deleted": [
+  {
+   "path": "docs/maintenance/cache-archive-2026-12-18-v0527/inventory-v0527.jsonl",
+   "bytes": 11727072,
+   "sha256_local": "2c4e2b1b916a6dc61bf6f082a48e04b459e3e934e0e630e376ccc8a8f15ba132",
+   "sha256_drive": "2c4e2b1b916a6dc61bf6f082a48e04b459e3e934e0e630e376ccc8a8f15ba132",
+   "drive_bytes": 11727072,
+   "deleted": true
+  },
+  {
+   "path": "docs/maintenance/cache-archive-2026-12-18-v0527/deleted-v0527.jsonl",
+   "bytes": 8921900,
+   "sha256_local": "a07dbb11ccf093ad421716b85a64abe1417795ddeb232382c495ca8a1e96f11f",
+   "sha256_drive": "a07dbb11ccf093ad421716b85a64abe1417795ddeb232382c495ca8a1e96f11f",
+   "drive_bytes": 8921900,
+   "deleted": true
+  }
+ ]
+}
