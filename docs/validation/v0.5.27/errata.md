@@ -76,3 +76,10 @@ approved, published, locked or hashed records get a separate dated correction fi
 - **Correction:** the test ran again on the same tree after the maintainer's message of 2026-12-18, under the guard with the 10 GB floor that the maintainer set that day for a
   one-process task: 4 tests, 4 passed, 0 failed, 0 errors, 0 skipped (`.cache/hq/junit-o27u.xml`, not in git). From now on the chain checks the counts of the JUnit XML before a commit.
 - **Impact:** none on any record: the test passes on `37338d4f`.
+
+## 2026-12-18: the gate's documentary corrections (G-02 to G-05)
+- **Source:** `70c45e902a3804cffd15535502f28ece799a3f5f`, read by the gate ([record](gate/README.md)).
+- **Correction:** the report now says the run log holds two notes (G-02); its list of corrections names the untested push and the round review's corrections (G-03); the backlog's
+  F7 names B5's failure on `ROW_ERRORS` (G-04); the report says that the table of build-review findings in the bundle's README at `V` is the assessment before the freeze (G-05). The
+  report also gains the gate's section, the label with `REFUTED`, and G-01 among its declared limits.
+- **Impact:** documentary; no record of an execution exists or changed, and no byte of `V` changed.
