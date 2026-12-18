@@ -1,0 +1,17 @@
+{
+ "carried": {
+  "c1_manifest.csv": "9d7ec59c77eeb3852e3447938ce781e0cd876fb45ff850eb3bc24f963a294225",
+  "compare/c1.py": "d8188ecd0fc5cb47c5180a4a6827fa846fe5fe8c155ca2845d6f6165aeaa3b68",
+  "expected_inputs.json": "89dcd9b9cc63ba63058c84f249931ee54d1c644fa91d2a693cccbbf66c79f5b3",
+  "inputs.py": "07c66e7c7f368c686498c4460377b8e71d148459ad0976fc5fc40fb93a74bfc3",
+  "pins.json": "cc2e89d34d7436f89f15d39f59b78cbd17f0bce511c27fb55f1da5e8be9f4d50"
+ },
+ "checked": {
+  "private": 1,
+  "records": 13,
+  "tools": 12
+ },
+ "evidence_sha256": "1b0797d3b78e7cf254ddd81d290921384f50df8911265dbe42306ac6828ccee2",
+ "pass": true,
+ "problems": []
+}
