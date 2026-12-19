@@ -38,3 +38,19 @@ Recorded for the maintainer's decision; nothing here changes the final text.
   in the consultation; under it, findings such as F1, F4 and F5 of v0.5.27 could again block by
   trace. The sentence that keeps "a scenario with no test" non-blocking now applies only to a
   scenario that does not meet that route.
+
+## Final text v2 (2026-12-19)
+
+The maintainer did not post ADOPT-RA1: edit 2 of the blind review reopened, without the exclusions of
+route (b), the limb that stopped the earlier phases. On the maintainer's instruction,
+[`final-text-v2.md`](final-text-v2.md) is the final text with two changes, each recorded there with
+its reason; [`final-text.md`](final-text.md) is unchanged.
+
+- **Change 1:** the text that edit 2 put in is replaced, word for word, by the maintainer's text. The
+  trace route now applies "only where a (b) test cannot be written without real, protected or
+  unexposed data", and the trace starts from the reviewed commit and from inputs the documented
+  procedure accepts, with the same excluded starts as (b).
+- **Change 2, formatting only:** item 7's marker is written `7\.` after a blank line, so that Markdown
+  renders it as 7 and not as 2 (the diff review's note). No word changes.
+
+v2 goes to a second blind review, as in ADOPT-CR. PR #233 is updated only after it.
