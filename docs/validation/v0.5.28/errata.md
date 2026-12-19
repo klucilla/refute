@@ -17,3 +17,17 @@ approved, published, locked or hashed records get a separate dated correction fi
   what CLOSE-V0527, item (e)1, approved. The agent's commit script now uses the 20 GB floor for those
   tests; the opening commit of v0.5.28 waited until free memory was above 20 GB.
 - **Impact:** a breach of a machine rule, recorded here; no record, test result or verdict changes.
+
+## 2026-12-18: the disk peak during RR1
+
+- **Source commit:** `1141aa7e639567fe0b20afcc5d5b9b2e0073bb95` (RR1 and X1 recorded).
+- **What happened:** the round's one Codex pass on the driver ran in its own clean clone of the
+  repository, `.cache/v0528/codex-drv` (about 540 MB). That clone was still on disk when RR1 ran,
+  beside the clone of `V` used by RR1 and X1 (about 540 MB), so `.cache/v0528` held about 1.08 GB
+  during RR1. The review clone was deleted through `scripts/cache_guard.py` before X1; during X1 the
+  phase's disk was the clone of `V` and 11,724 bytes of outputs. RR1's after-entry in the run log
+  gives the machine figures but not this peak.
+- **Correction:** none to any record. On the conservative reading, in which the review clone counts
+  toward the charter's cap of 1 GB of disk at the peak (section 4), the cap was exceeded during RR1.
+  It is a declared limit of the phase, named in the exploratory summary.
+- **Impact:** no output, count or log entry changes; RR1's and X1's results are as recorded.
