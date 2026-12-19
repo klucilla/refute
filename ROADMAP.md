@@ -91,8 +91,48 @@ how later work is done.
 
 ## Current phase
 
-**No phase is open.** v0.5.28 closed on 2026-12-19 (record below). The next phase opens only when the
-maintainer approves its charter.
+**v0.5.29 Replicate C1, the last attempt: the printed numbers of the TYC 7188-1606-1 search, under
+Amendment 1.** Open since 2026-12-19T16:06:20Z, the timestamp of the maintainer's approval
+([#218, comment 7870234194](https://github.com/klucilla/refute/issues/218#issuecomment-7870234194),
+OPEN-V0529, items (a) to (f), stored byte for byte in
+[open-v0529-body.md](docs/validation/v0.5.29/open-v0529-body.md)), which cites the charter's commit
+`93ac53cffb920f2a0c04e7334db272b27bb215b8`.
+- **Charter:** [docs/plans/v0.5.29-charter-final.md](docs/plans/v0.5.29-charter-final.md), SHA-256
+  `298a7ce869dbf4e05b4bebebaf9c4394aa4097709068f7ea85a0418651c51cb1`, 106 lines: the draft of
+  `d9c36e10df2b3b47c2d76f8af4c8896fbba4e1e4` with the blind review's edits 3 to 5. Its header still
+  reads "Draft, not approved"; this section records the approval, and the approved blob is not edited.
+  Its round's final review: [record](docs/plans/v0.5.29-charter-review/README.md). The builder's
+  classification under Amendment 1: [docs/plans/v0.5.29-findings-under-amendment-1.md](docs/plans/v0.5.29-findings-under-amendment-1.md)
+  (F1 in its junction form and F3 blocking under (b), the other 15 non-blocking).
+- **The last attempt** (items (b) and (e)): the pause of CLOSE-V0528, item (b), is lifted for this phase
+  only; this is the seventh and last confirmatory attempt on C1. If the lock is not reached, C1 is
+  paused with no end date, and resuming it needs the maintainer's decision in #218.
+- **Eligibility after X1** (item (c)): a narrow exception to Process diet 2, item 4, adopted after one
+  blind review ([record](docs/plans/v0.5.29-eligibility/blind-review/README.md)), as written in
+  [determination-final.md](docs/plans/v0.5.29-eligibility/determination-final.md) (SHA-256
+  `1ed77f7fe5e98c0d9dd51d17857d9a4e251b7c38a4f37ea8dac0a853cef85323`), with its conditions of
+  withdrawal; this phase only, no precedent, no rule text changed, the advance rule not waived. Every
+  verdict and report carries the declared limit of the charter's section 3: "This is not a blind
+  confirmation", with X1's result and X-01.
+- **Named reruns, each once** (item (c), charter section 7): E4, the input check, a rerun of E2b; C1,
+  the locked run, a rerun of X1's comparison; V1, the verification rerun of C1.
+- **Authority** (item (d)): a C1 paper verdict in this phase on the author's published files at the pin
+  `5c1808b2979a8e8eb5b6e98c7fa8295d675609e2`, as a direct replication, for this phase only; before
+  E4, nobody opens a file of the author's; no author code runs.
+- **Caps** (item (f)): E4, C1 and V1, 120 s each; 2.4 CPU-h; 0 downloads; 4 GB of disk at the physical
+  peak, every clone counted. **Time box:** 7 days, to 2026-12-26T16:06:20Z (the notice and the e-mail).
+  **Blocks:** 8, the gate outside. **Codex:** 20 rounds, the reviews of the charter's section 9 outside.
+- **Exit criteria** (charter, section 11), each assessed on its own:
+  - [ ] 1. Printed numbers: E3b and the read of the page, 54 of 54, carried by the hash check.
+  - [ ] 2. The author's checks: E1b and the read of the script, 54 of 54, the same way.
+  - [ ] 3. Locked before running: no known blocking finding open, then a pushed lock whose order git
+    proves.
+  - [ ] 4. Run under the lock, with a verdict: a complete C1 package bound to K, sealed at once; V1
+    equal byte for byte; the locked table's verdict with its coverage, given again by the recount.
+  - [ ] 5. The author first: the notice and the e-mail sent, with the complete reply annex, before any
+    public text on the result.
+- **Stops** (charter, section 12): the lock (b1), with `scripts/ci_evidence.py V' --level full`; the
+  run (b2), after E4; the notice and the e-mail, each on its own; the close.
 
 **0.5.20:** an engineering release outside a phase; there was no phase v0.5.20
 ([docs/releases/v0.5.20-publication.md](docs/releases/v0.5.20-publication.md)).
