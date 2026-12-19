@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="3" time="9.026" timestamp="2026-12-19T13:25:55.183503-03:00" hostname="&lt;host&gt;"><testcase classname="tests.test_v0529_f1_reproduced" name="test_f1_a_junction_in_the_e4_clone_is_never_a_passing_lock_check[compare]" time="6.028"><failure message="AssertionError: the lock check passed a clone whose compare is a junction to another clone&#10;assert (True is False)">made = &lt;test_v0527_run.World object at 0x000001C0426B0D70&gt;
+tmp_path = WindowsPath('&lt;temp&gt;/pytest-of-&lt;user&gt;/pytest-755/test_f1_a_junction_in_the_e4_c0')
+where = 'compare'
+
+    @pytest.mark.parametrize("where", ["compare", "."])
+    def test_f1_a_junction_in_the_e4_clone_is_never_a_passing_lock_check(made, tmp_path, where):  # noqa: F811
+        e4 = made.fresh("e4")
+        other = made.clone("c1")  # another fresh clean clone of K
+        place = Path(os.path.abspath(e4 / FOLDER / where))
+        remove_inside(made.root, place)
+        link(Path(os.path.abspath(other / FOLDER / where)), place)
+        out = tmp_path / "lock.json"
+        try:
+            ran = program(e4, "check_bundle.py", "lock", "--commit", made.commit,
+                          "--frozen", made.frozen, "--out", out)  # fmt: skip
+        finally:
+            remove_inside(made.root, place)  # the junction only; its target is not followed
+            made.clone("e4")
+        receipt = json.loads(out.read_bytes())
+&gt;       assert receipt["pass"] is False and ran.returncode == 1, (
+            f"the lock check passed a clone whose {where} is a junction to another clone"
+        )
+E       AssertionError: the lock check passed a clone whose compare is a junction to another clone
+E       assert (True is False)
+
+.cache\v0529\v\tests\test_v0529_f1_reproduced.py:45: AssertionError</failure></testcase><testcase classname="tests.test_v0529_f1_reproduced" name="test_f1_a_junction_in_the_e4_clone_is_never_a_passing_lock_check[.]" time="1.931"><failure message="AssertionError: the lock check passed a clone whose . is a junction to another clone&#10;assert (True is False)">made = &lt;test_v0527_run.World object at 0x000001C0426B0D70&gt;
+tmp_path = WindowsPath('&lt;temp&gt;/pytest-of-&lt;user&gt;/pytest-755/test_f1_a_junction_in_the_e4_c1')
+where = '.'
+
+    @pytest.mark.parametrize("where", ["compare", "."])
+    def test_f1_a_junction_in_the_e4_clone_is_never_a_passing_lock_check(made, tmp_path, where):  # noqa: F811
+        e4 = made.fresh("e4")
+        other = made.clone("c1")  # another fresh clean clone of K
+        place = Path(os.path.abspath(e4 / FOLDER / where))
+        remove_inside(made.root, place)
+        link(Path(os.path.abspath(other / FOLDER / where)), place)
+        out = tmp_path / "lock.json"
+        try:
+            ran = program(e4, "check_bundle.py", "lock", "--commit", made.commit,
+                          "--frozen", made.frozen, "--out", out)  # fmt: skip
+        finally:
+            remove_inside(made.root, place)  # the junction only; its target is not followed
+            made.clone("e4")
+        receipt = json.loads(out.read_bytes())
+&gt;       assert receipt["pass"] is False and ran.returncode == 1, (
+            f"the lock check passed a clone whose {where} is a junction to another clone"
+        )
+E       AssertionError: the lock check passed a clone whose . is a junction to another clone
+E       assert (True is False)
+
+.cache\v0529\v\tests\test_v0529_f1_reproduced.py:45: AssertionError</failure></testcase><testcase classname="tests.test_v0529_f3_reproduced" name="test_f3_an_exact_list_with_an_integer_valued_float_leaves_a_complete_package" time="0.357"><failure message="AssertionError: the comparator's own package is refused: ['row R5: its error does not agree']&#10;assert ['row R5: its...es not agree'] == []&#10;  &#10;  Left contains one more item: 'row R5: its error does not agree'&#10;  Use -v to get more diff">m = &lt;test_v0527_run.Modules object at 0x000001C0426B1A90&gt;
+tmp_path = WindowsPath('&lt;temp&gt;/pytest-of-&lt;user&gt;/pytest-755/test_f3_an_exact_list_with_an_0')
+
+    def test_f3_an_exact_list_with_an_integer_valued_float_leaves_a_complete_package(m, tmp_path):  # noqa: F811
+        files = FILES | {ONE: json.dumps({"n": 12, "frac": 0.9961, "one": 253.0}).encode()}
+        case = Case(m, tmp_path, files=files, rows=[*ROWS, ROW]).run()
+        row = case.read("c1.json")["rows"][4]
+        assert row["status"] == "error" and row["error_class"] == "not_recordable"
+        assert case.record()["verdict"] == "INCONCLUSIVE"
+        problems, rebuilt = case.problems()
+&gt;       assert problems == [], f"the comparator's own package is refused: {problems}"
+E       AssertionError: the comparator's own package is refused: ['row R5: its error does not agree']
+E       assert ['row R5: its...es not agree'] == []
+E         
+E         Left contains one more item: 'row R5: its error does not agree'
+E         Use -v to get more diff
+
+.cache\v0529\v\tests\test_v0529_f3_reproduced.py:34: AssertionError</failure></testcase></testsuite></testsuites>

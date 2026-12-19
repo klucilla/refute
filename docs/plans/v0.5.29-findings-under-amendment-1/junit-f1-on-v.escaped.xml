@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="7.513" timestamp="2026-12-19T12:36:56.191963-03:00" hostname="&lt;host&gt;"><testcase classname="tests.test_v0529_f1_reproduced" name="test_f1_a_junction_in_the_e4_clone_is_never_a_passing_lock_check[compare]" time="5.521"><failure message="AssertionError: the lock check passed a clone whose compare is a junction to another clone&#10;assert (True is False)">made = &lt;test_v0527_run.World object at 0x000001C5F4CB8D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v0529f1b/test_f1_a_junction_in_the_e4_c0')
+where = 'compare'
+
+    @pytest.mark.parametrize("where", ["compare", "."])
+    def test_f1_a_junction_in_the_e4_clone_is_never_a_passing_lock_check(made, tmp_path, where):  # noqa: F811
+        e4 = made.fresh("e4")
+        other = made.clone("c1")  # another fresh clean clone of K
+        place = Path(os.path.abspath(e4 / FOLDER / where))
+        remove_inside(made.root, place)
+        link(Path(os.path.abspath(other / FOLDER / where)), place)
+        out = tmp_path / "lock.json"
+        try:
+            ran = program(e4, "check_bundle.py", "lock", "--commit", made.commit,
+                          "--frozen", made.frozen, "--out", out)  # fmt: skip
+        finally:
+            remove_inside(made.root, place)  # the junction only; its target is not followed
+            made.clone("e4")
+        receipt = json.loads(out.read_bytes())
+&gt;       assert receipt["pass"] is False and ran.returncode == 1, (
+            f"the lock check passed a clone whose {where} is a junction to another clone"
+        )
+E       AssertionError: the lock check passed a clone whose compare is a junction to another clone
+E       assert (True is False)
+
+.cache\v0529\v\tests\test_v0529_f1_reproduced.py:45: AssertionError</failure></testcase><testcase classname="tests.test_v0529_f1_reproduced" name="test_f1_a_junction_in_the_e4_clone_is_never_a_passing_lock_check[.]" time="1.538"><failure message="AssertionError: the lock check passed a clone whose . is a junction to another clone&#10;assert (True is False)">made = &lt;test_v0527_run.World object at 0x000001C5F4CB8D70&gt;
+tmp_path = WindowsPath('C:/Projetos/refute/.cache/hq/tmp-v0529f1b/test_f1_a_junction_in_the_e4_c1')
+where = '.'
+
+    @pytest.mark.parametrize("where", ["compare", "."])
+    def test_f1_a_junction_in_the_e4_clone_is_never_a_passing_lock_check(made, tmp_path, where):  # noqa: F811
+        e4 = made.fresh("e4")
+        other = made.clone("c1")  # another fresh clean clone of K
+        place = Path(os.path.abspath(e4 / FOLDER / where))
+        remove_inside(made.root, place)
+        link(Path(os.path.abspath(other / FOLDER / where)), place)
+        out = tmp_path / "lock.json"
+        try:
+            ran = program(e4, "check_bundle.py", "lock", "--commit", made.commit,
+                          "--frozen", made.frozen, "--out", out)  # fmt: skip
+        finally:
+            remove_inside(made.root, place)  # the junction only; its target is not followed
+            made.clone("e4")
+        receipt = json.loads(out.read_bytes())
+&gt;       assert receipt["pass"] is False and ran.returncode == 1, (
+            f"the lock check passed a clone whose {where} is a junction to another clone"
+        )
+E       AssertionError: the lock check passed a clone whose . is a junction to another clone
+E       assert (True is False)
+
+.cache\v0529\v\tests\test_v0529_f1_reproduced.py:45: AssertionError</failure></testcase></testsuite></testsuites>
