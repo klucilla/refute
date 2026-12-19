@@ -104,6 +104,13 @@ OPEN-V0529, items (a) to (f), stored byte for byte in
   Its round's final review: [record](docs/plans/v0.5.29-charter-review/README.md). The builder's
   classification under Amendment 1: [docs/plans/v0.5.29-findings-under-amendment-1.md](docs/plans/v0.5.29-findings-under-amendment-1.md)
   (F1 in its junction form and F3 blocking under (b), the other 15 non-blocking).
+- **Amendment 1** ([#218, comment 7873080770](https://github.com/klucilla/refute/issues/218#issuecomment-7873080770),
+  AMEND-V0529-1, stored in [amend-v0529-1-body.md](docs/validation/v0.5.29/amend-v0529-1-body.md)):
+  [docs/plans/v0.5.29-charter-amendment-1.md](docs/plans/v0.5.29-charter-amendment-1.md), SHA-256
+  `ee14086f6dd715e69421e4012ca0323d5397a40baa66866f70c9e7c16f600c79`, after one blind review
+  (ACCEPTABLE AS WRITTEN, [record](docs/plans/v0.5.29-charter-amendment-1/blind-review/README.md)).
+  Section 5, item 3: `DECLARED` carries the declared limit of section 3 and the X-01 sentence of
+  section 2, literally (A1 of the [build review](docs/validation/v0.5.29/build-review/README.md)).
 - **The last attempt** (items (b) and (e)): the pause of CLOSE-V0528, item (b), is lifted for this phase
   only; this is the seventh and last confirmatory attempt on C1. If the lock is not reached, C1 is
   paused with no end date, and resuming it needs the maintainer's decision in #218.
