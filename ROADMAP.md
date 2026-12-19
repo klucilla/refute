@@ -91,40 +91,8 @@ how later work is done.
 
 ## Current phase
 
-**v0.5.28 C1 explored: one run of the comparison of v0.5.27, exploratory only.**
-Open since 2026-12-18T13:06:21Z, the timestamp of the maintainer's approval
-([#218, comment 7841237682](https://github.com/klucilla/refute/issues/218#issuecomment-7841237682),
-CLOSE-V0527 and OPEN-V0528, items (c) to (e), stored byte for byte in
-[open-v0528-body.md](docs/validation/v0.5.28/open-v0528-body.md)), which cites the charter's commit
-`0372b322641f0878e8131ba6743e98caa7f50f22`.
-- **Charter:** [docs/plans/v0.5.28-charter.md](docs/plans/v0.5.28-charter.md), SHA-256
-  `b3fd81ef29c4c29d3f90eefd447bcec6353addf61b2782b19a07dbd6009ea35e`, 31 lines. Its header still reads
-  "Draft, not approved; the phase is not open"; this section records the approval, and the approved
-  blob is not edited. It had one review, 3 blocking findings, each corrected once, no second pass
-  ([record](docs/plans/v0.5.28-charter-review/README.md)).
-- **Exploratory only** (item (c)): C1 is looked at again as exploration only: no lock, no verdict, no
-  claim, no publication and nothing to the author. Outputs are labelled `exploratory`,
-  `method_status: not_validated`, with the labels of v0.5.22 to v0.5.27 and the disclosure (charter,
-  section 1). C1 stays paused for confirmatory work (CLOSE-V0527, item (b)); any later confirmatory
-  attempt on C1 cites this run in its pre-registration.
-- **The single execution** (item (d)): RR1, a named rerun of E2b (the input check), once, from
-  `.cache/v0528/rr1/`; then X1, the one comparison, once: `compare/run_c1.py`'s `compare()` of
-  `calibration/v0.5.27/` at `6d48396fd5898c5aa0f6ee4aeb39ba52a3b539b1`, unchanged, called by the
-  external driver `docs/validation/v0.5.28/drive_c1.py`, from a clean clone, offline, with R and F
-  from the cache. X1 is not run if RR1's `inputs.json` differs from `expected_inputs.json`.
-- **Caps:** 0.5 CPU-h, 0 downloads, 1 GB of disk at the peak. **Time box:** 3 days, to
-  2026-12-21T13:06:21Z. **Blocks:** 2. **Codex:** one pass in the round, on the driver before X1; the
-  gate at the close.
-- **Exit criteria** (charter, section 5), each assessed on its own:
-  - [ ] 1. RR1 ran once, with both log entries; X1 ran once, with both log entries, or is recorded as
-    skipped because RR1 failed.
-  - [ ] 2. The summary `docs/reports/v0.5.28-exploratory-summary.md` is in git, whatever happened.
-    Zero coverage is `INCONCLUSIVE`, never agreement.
-- **Stops:** before X1 if RR1 fails; before any second execution; before anything public; before any
-  change to `src/`, `calibration/`, `pyproject.toml` or `uv.lock`; on reaching a cap, the time box or
-  the Codex budget; before the approval of the phase report.
-- **Run log:** [docs/validation/v0.5.28/run-log.jsonl](docs/validation/v0.5.28/run-log.jsonl); errata:
-  [docs/validation/v0.5.28/errata.md](docs/validation/v0.5.28/errata.md).
+**No phase is open.** v0.5.28 closed on 2026-12-19 (record below). The next phase opens only when the
+maintainer approves its charter.
 
 **0.5.20:** an engineering release outside a phase; there was no phase v0.5.20
 ([docs/releases/v0.5.20-publication.md](docs/releases/v0.5.20-publication.md)).
@@ -145,6 +113,58 @@ items 1 and 2).
 ([PD3-HOLD](https://github.com/klucilla/refute/issues/218#issuecomment-7311276904)); commit 3 was
 not made, and `scripts/lane.py`, its tests and the `lane` job report only. Limits:
 [docs/plans/process-diet-3-impl/limits.md](docs/plans/process-diet-3-impl/limits.md).
+
+### Previous phase record: v0.5.28 C1 explored: one run of the comparison of v0.5.27, exploratory only
+
+**Closed on 2026-12-19: 'closed, exploratory only (exit criteria 1 and 2 met: RR1 ran once, inputs equal byte for byte; X1 ran once, exit 0, 54 of 54 rows evaluated: 53 agree, 1 disagrees (C1-45), 0 not decided; integrity 10 of 10; comparator_errors empty; gate SURVIVED, 2 minor documentary findings corrected; declared limit: a physical disk peak of about 1.08 GB during RR1 with the driver review's clone present, above the 1 GB cap on the conservative reading, about 540 MB for the scientific executions alone; post hoc, method_status: not_validated; no lock, no verdict, no claim; C1 paused for confirmatory work; finding tracked in docs/backlog/v0.5.28-exploratory-findings.md)'**, by the maintainer's decision in
+[#218, comment 7858778373](https://github.com/klucilla/refute/issues/218#issuecomment-7858778373)
+(CLOSE-V0528, item (a), 2026-12-19T01:52:52Z, stored as
+[close-v0528-body.md](docs/validation/v0.5.28/close-v0528-body.md)), under the advance rule, case (a).
+- **Opening:** 2026-12-18T13:06:21Z
+  ([#218, comment 7841237682](https://github.com/klucilla/refute/issues/218#issuecomment-7841237682),
+  CLOSE-V0527 and OPEN-V0528, items (c) to (e), stored as
+  [open-v0528-body.md](docs/validation/v0.5.28/open-v0528-body.md)), citing the charter's commit
+  `0372b322641f0878e8131ba6743e98caa7f50f22`.
+- **The label:** the label above, literally. It is exploratory and post hoc: no lock, no verdict, no
+  claim. Every later result that uses this phase's work carries it, with the labels of v0.5.22 to
+  v0.5.27, which the summary and the run log's note carry literally.
+- **Charter:** [docs/plans/v0.5.28-charter.md](docs/plans/v0.5.28-charter.md), SHA-256
+  `b3fd81ef29c4c29d3f90eefd447bcec6353addf61b2782b19a07dbd6009ea35e`, 31 lines. Its header still reads
+  "Draft, not approved; the phase is not open"; the approved blob is not edited.
+- **The single execution:** RR1 (the input check, a named rerun of E2b) and X1 (`compare()` of
+  `calibration/v0.5.27/` at `6d48396fd5898c5aa0f6ee4aeb39ba52a3b539b1`, unchanged, through the external
+  driver [drive_c1.py](docs/validation/v0.5.28/drive_c1.py), reviewed once by Codex, no blocking
+  finding), once each. RR1: `inputs.json` equal to `expected_inputs.json` byte for byte. X1: exit 0,
+  54 of 54 rows evaluated, 53 agree, 1 disagrees (C1-45), 0 not decided; integrity 10 of 10;
+  `comparator_errors` empty. The row values stay private in `.cache/v0528/`, bound by SHA-256 in the
+  run log; nothing about C1 is public or sent to the author.
+- **C1 paused** for confirmatory work (CLOSE-V0528, item (b)): any later confirmatory attempt cites this
+  run in its pre-registration; X-01 (C1-45 disagrees) stays recorded and not decided in
+  [docs/backlog/v0.5.28-exploratory-findings.md](docs/backlog/v0.5.28-exploratory-findings.md), and any
+  change of the comparison rule made after this result is declared as such.
+- **Caps:** 0.84 s and 0.12 s of CPU, of 0.5 CPU-h; nothing downloaded; disk: about 540 MB for the
+  scientific executions, a physical peak of about 1.08 GB during RR1 with the driver review's clone
+  present, above the 1 GB cap on the conservative reading (a declared limit,
+  [errata](docs/validation/v0.5.28/errata.md)).
+- **Time box:** to 2026-12-21T13:06:21Z; the phase closed inside it.
+- **Run log:** [docs/validation/v0.5.28/run-log.jsonl](docs/validation/v0.5.28/run-log.jsonl), two
+  executions with their entries and one note; errata:
+  [docs/validation/v0.5.28/errata.md](docs/validation/v0.5.28/errata.md).
+- **Report:** [docs/reports/v0.5.28-exploratory-summary.md](docs/reports/v0.5.28-exploratory-summary.md),
+  accepted as committed at `2ddcfebd0a09b80fe8a27021871ad140226785e8` (item (a); SHA-256
+  `e257c5bdfa55da72696397cca03fa10bafee29055a0f62c2df381f8a31abefdc`). The closing commit changes only its status sentence, as item (c) says.
+  The gate read it at `6c9335b2`; the changes after it are in the errata log.
+- **The gate:** one new read-only Codex conversation (thread `01a28bcd-d626-7b41-81b3-9587736dfb3f`) on a
+  clean clone of `6c9335b2`.
+  - **Verdict:** `SURVIVED` ([docs/gates/v0.5.28-review.md](docs/gates/v0.5.28-review.md), with
+    [its record](docs/gates/v0.5.28-review-record.md) and an English translation).
+  - **Findings:** G-01 and G-02 (minor), documentary, corrected once in `2ddcfebd`.
+- **Exit criteria** (the charter, section 5; item (a)):
+  - [x] 1. RR1 ran once, with both log entries; X1 ran once, with both log entries: **met** (the run
+    log, entries 1 to 4).
+  - [x] 2. The summary is in git: **met** (`6c9335b2`, accepted at `2ddcfebd`); coverage 54 of 54.
+- **Records:** `docs/validation/v0.5.28/` holds the decisions stored byte for byte (OPEN, CLOSE), the
+  driver, its review, the gate and the run log.
 
 ### Previous phase record: v0.5.27 Replicate C1, verified by recomputation: the printed numbers of the TYC 7188-1606-1 search
 
@@ -1255,6 +1275,7 @@ is the one its record gives.
 | v0.5.25 Replicate C1 only, local offline, verdict first: the printed numbers of the TYC 7188-1606-1 search | 2026-12-14 | closed with declared limits (lock not reached: freeze review NOT APPROVABLE, 14 blocking findings fixed, 3 new ones open after the one delta round, G1 to G3; gate REFUTED: criteria 1 and 2 met, criteria 3 to 5 not met (3: lock not reached; 4 and 5: not run); E1b and E3b 54 of 54 rows, none unresolved; no verdict for C1; findings tracked in docs/backlog/v0.5.25-freeze-review-findings.md) | [record](#previous-phase-record-v0525-replicate-c1-only-local-offline-verdict-first-the-printed-numbers-of-the-tyc-7188-1606-1-search) (in this file until it moves to the archive) | [report](docs/reports/v0.5.25-report.md) |
 | v0.5.26 Replicate C1, complete packages only: the printed numbers of the TYC 7188-1606-1 search | 2026-12-15 | closed with declared limits (lock not reached: freeze review NOT APPROVABLE, 8 blocking findings fixed once, 1 new one open after the one delta round (D1) and 4 more found by the round's final review (B1 to B4); gate REFUTED: criteria 1 and 2 met, criteria 3 to 5 not met (3: lock not reached; 4 and 5: not run); no scientific execution; no verdict for C1; findings tracked in docs/backlog/v0.5.26-freeze-review-findings.md) | [record](#previous-phase-record-v0526-replicate-c1-complete-packages-only-the-printed-numbers-of-the-tyc-7188-1606-1-search) (in this file until it moves to the archive) | [report](docs/reports/v0.5.26-report.md) |
 | v0.5.27 Replicate C1, verified by recomputation: the printed numbers of the TYC 7188-1606-1 search | 2026-12-18 | closed with declared limits (lock not reached: build review 9 blocking findings, corrections attempted for 8 and B6 kept as approved, 4 still open at the freeze; freeze review NOT APPROVABLE with 8 blocking findings (F1 to F8), no correction or delta round by the maintainer's decision; gate REFUTED: criteria 1 and 2 met, criteria 3 to 5 not met (3: lock not reached; 4 and 5: not run); no scientific execution; no verdict for C1; C1 paused (OPEN-V0527, item 6); findings tracked in docs/backlog/v0.5.27-freeze-review-findings.md) | [record](#previous-phase-record-v0527-replicate-c1-verified-by-recomputation-the-printed-numbers-of-the-tyc-7188-1606-1-search) (in this file until it moves to the archive) | [report](docs/reports/v0.5.27-report.md) |
+| v0.5.28 C1 explored: one run of the comparison of v0.5.27, exploratory only | 2026-12-19 | closed, exploratory only (exit criteria 1 and 2 met: RR1 ran once, inputs equal byte for byte; X1 ran once, exit 0, 54 of 54 rows evaluated: 53 agree, 1 disagrees (C1-45), 0 not decided; integrity 10 of 10; comparator_errors empty; gate SURVIVED, 2 minor documentary findings corrected; declared limit: a physical disk peak of about 1.08 GB during RR1 with the driver review's clone present, above the 1 GB cap on the conservative reading, about 540 MB for the scientific executions alone; post hoc, method_status: not_validated; no lock, no verdict, no claim; C1 paused for confirmatory work; finding tracked in docs/backlog/v0.5.28-exploratory-findings.md) | [record](#previous-phase-record-v0528-c1-explored-one-run-of-the-comparison-of-v0527-exploratory-only) (in this file until it moves to the archive) | [report](docs/reports/v0.5.28-exploratory-summary.md) |
 
 The engineering lane's changelog is `CHANGELOG.md`.
 
