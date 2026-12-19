@@ -1,0 +1,18 @@
+**ADOPT-RA1: Convergent reviews, Amendment 1 (reproduced blockers), adoption of the final text (#218)**
+
+I approve the adoption of **Amendment 1 (reproduced blockers)** of **Convergent reviews**, as follows.
+
+1. **The adopted text** is [`docs/plans/review-amendment-1/final-text-v3.md`](https://github.com/klucilla/refute/blob/45cabbb7abc5367522eba81d45464c084f0cf288/docs/plans/review-amendment-1/final-text-v3.md), committed at `45cabbb7abc5367522eba81d45464c084f0cf288`, SHA-256 `19893bf45b835c7170809abcf03ee72b0695b9cd59a01e894ad0a86b157867d7`; the block it inserts in `CLAUDE.md` has SHA-256 `d11a0f205d8ab967ec22824dbfa42fd5a5620352b90900c7bfe9247fea5c22bb`. It is the proposal's text with the six edits of the first blind review, edit 2 then narrowed by my text and item 7's marker escaped (`final-text-v2.md`), and the three edits of the second blind review applied exactly as written, and nothing more. I accept v3 as the final text, with no third blind review. By its own text it replaces item 1 and adds item 7; items 2 to 6 stay.
+2. **Sources**, by SHA-256:
+   - the proposal (`proposal.md`): `cf5a9f3aeab6002c1face51045f928daff697a399ddfbaaed5bf0ea34c478482`;
+   - the first blind review (`blind-review-answer.md`): `e82b1bde210c93bb79dab5b4a396a280276305b806d87a9e45ecd18a440f6223`, and its prompt (`blind-review-prompt.md`): `a0245ca6117bd5d7823500acf7fc2af684921570356ae669f87c64842ebaed6f`;
+   - final text v2 (`final-text-v2.md`): `cf7113aa70150b0fba1848395520088e863108fa427abbb99b009b61c9345576`;
+   - the second blind review (`blind-review-2-answer.md`): `de1e8b69e263de02268c73086bffb1d784bcacb6b1793c49f401a0dfa4e765d8`, and its prompt (`blind-review-2-prompt.md`): `5ea08d93731e3a75393b38d8a648d846548f996d26bd5badab2b448544efb4e7`;
+   - the Codex review of the pull request's diff (`pr-diff-review-2-answer.md`): `ef459c8d88110b8f32b004b85790261c992a9f4875610de5cc00061b98a8b121`, and its prompt (`pr-diff-review-2-prompt.md`): `5debecfa535e712dbe96f5a8ec60f68f52976b413343a154d62b61934cd4641d`. It reviewed the same patch as the pull request below: `git patch-id --stable` of both diffs against `main` is `edd8884944396074d9149b55bd745c33c22c5e56`, so it holds for that pull request.
+3. **The pull request** is https://github.com/klucilla/refute/pull/234, with head `9543253e90accfb1bbc78c487c3c60971d2ea820`, one commit whose parent is `a2cd82e07d4d427a77f26147131fa0ba28441e33`, the tip of `main`. I approve exactly the tree `5d1fc7db73b755996fac7f605c2f0243b77cba66` (`git rev-parse 9543253e90accfb1bbc78c487c3c60971d2ea820^{tree}`).
+4. **Scope.** It applies only to phases opened after this adoption. Existing phase authorizations, verdicts and records keep their force; no earlier verdict or record changes.
+5. **Order after this approval** (no force push of any branch):
+   1. Amend the message only of the head commit to add the trailer `Lane-Approval: <the id of this comment>`. The tree must stay `5d1fc7db73b755996fac7f605c2f0243b77cba66`, and its parent must stay `a2cd82e07d4d427a77f26147131fa0ba28441e33`, the tip of `main`.
+   2. Run `scripts/ci_evidence.py` on the amended commit, at the level `scripts/ci_plan.py` gives for it. For this change it gives `docs`, with no test job, and that is recorded; if it gives `fast` or `full`, the evidence must hold at that level.
+   3. Push the amended commit directly to `main` as a fast-forward, with no other change. If `main` has moved, stop: a rebase or any change of the tree needs a new approval.
+   4. Close pull request #234 with a comment that names the commit on `main`, and delete the branch `amendment-1-v3` (its tree is the approved one). **Approved.**
