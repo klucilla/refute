@@ -1,0 +1,39 @@
+{
+ "deleted": [
+  {
+   "path": ".cache/v0528/bt-o28a",
+   "entries": 4336,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/v0528/bt-o28b",
+   "entries": 4334,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/v0528/bt-o28c",
+   "entries": 4328,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/v0528/bt-o28d",
+   "entries": 4337,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/v0528/gate-wd",
+   "entries": 8748,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/v0528/src",
+   "entries": 3,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/v0528/x1cwd",
+   "entries": 0,
+   "exists_after": false
+  }
+ ]
+}

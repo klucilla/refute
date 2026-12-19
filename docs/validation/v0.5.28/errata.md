@@ -31,3 +31,18 @@ approved, published, locked or hashed records get a separate dated correction fi
   toward the charter's cap of 1 GB of disk at the peak (section 4), the cap was exceeded during RR1.
   It is a declared limit of the phase, named in the exploratory summary.
 - **Impact:** no output, count or log entry changes; RR1's and X1's results are as recorded.
+
+## 2026-12-18: corrections after the gate
+
+- **Source commit:** `6c9335b2db6f3b0313f4a5a5f26dc5637e50878a` (the summary the gate read).
+- **G-01 (minor):** the summary treated the clone of the driver's Codex review as a possible breach of
+  the disk cap, though CLAUDE.md meters scientific executions only and never Codex or reviews.
+  Corrected in place: the summary keeps the physical peak (about 1.08 GB during RR1), gives the
+  disk that counts (about 540 MB), and keeps the conservative reading the maintainer asked to record
+  as a declared limit; the proposed label says the same.
+- **G-02 (minor):** the six limits labels were literal in the summary only. A note appended to the
+  run log (its fifth entry; no execution) carries them literally and binds them to the private
+  outputs by SHA-256; the backlog points to it. No earlier entry changed.
+- **Also:** the summary's proposed label now has the gate's result, a section on the gate, and the
+  run log's fifth entry named.
+- **Impact:** no result, count, output or earlier log entry changes.
