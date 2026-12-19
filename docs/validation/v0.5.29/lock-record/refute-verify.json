@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "exit_code": 0,
+  "claim_path": "claim.yaml",
+  "messages": [
+    "claim ed11b5cec0403c89f6a0d708507bb43bf82a95ce719efad2c56c3cc77655416c, code b6ecfb35ff3cc147e2aad39cdc6582028a66e96c7c6dd084b4c58595e0c06438, 16 attachment(s): all hashes match the lock"
+  ],
+  "tampered_components": [],
+  "changed_files": [],
+  "locked_claim_sha256": "ed11b5cec0403c89f6a0d708507bb43bf82a95ce719efad2c56c3cc77655416c",
+  "locked_code_sha256": "b6ecfb35ff3cc147e2aad39cdc6582028a66e96c7c6dd084b4c58595e0c06438",
+  "current_claim_sha256": "ed11b5cec0403c89f6a0d708507bb43bf82a95ce719efad2c56c3cc77655416c",
+  "current_code_sha256": "b6ecfb35ff3cc147e2aad39cdc6582028a66e96c7c6dd084b4c58595e0c06438",
+  "claim_projection": null,
+  "projected_claim_sha256": null,
+  "verified_at_utc": "2026-12-19T23:31:48Z"
+}
