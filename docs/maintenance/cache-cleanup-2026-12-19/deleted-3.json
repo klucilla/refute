@@ -1,0 +1,383 @@
+{
+ "deleted": [
+  {
+   "path": ".cache/hp/full1",
+   "result": "deleted",
+   "entries": 58041,
+   "bytes": 5027709176,
+   "links_removed_unfollowed": 26,
+   "links_dangling_before": 1,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hp/full3",
+   "result": "deleted",
+   "entries": 58127,
+   "bytes": 5027494659,
+   "links_removed_unfollowed": 26,
+   "links_dangling_before": 1,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hp/full4",
+   "result": "deleted",
+   "entries": 44915,
+   "bytes": 3562946016,
+   "links_removed_unfollowed": 23,
+   "links_dangling_before": 1,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hp/packclone",
+   "result": "deleted",
+   "entries": 29092,
+   "bytes": 1114396706,
+   "links_removed_unfollowed": 0,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp",
+   "result": "deleted",
+   "entries": 18289,
+   "bytes": 443720704,
+   "links_removed_unfollowed": 3,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-aff7",
+   "result": "deleted",
+   "entries": 16762,
+   "bytes": 296717917,
+   "links_removed_unfollowed": 6,
+   "links_dangling_before": 1,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-before1",
+   "result": "deleted",
+   "entries": 47177,
+   "bytes": 518574030,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-before2",
+   "result": "deleted",
+   "entries": 48845,
+   "bytes": 534716678,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-final1",
+   "result": "deleted",
+   "entries": 60209,
+   "bytes": 620932701,
+   "links_removed_unfollowed": 10,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-hr1",
+   "result": "deleted",
+   "entries": 64196,
+   "bytes": 622822347,
+   "links_removed_unfollowed": 10,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-hr3",
+   "result": "deleted",
+   "entries": 63889,
+   "bytes": 622701145,
+   "links_removed_unfollowed": 10,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-hs1",
+   "result": "deleted",
+   "entries": 64186,
+   "bytes": 622822484,
+   "links_removed_unfollowed": 10,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-run3",
+   "result": "deleted",
+   "entries": 17442,
+   "bytes": 52595925,
+   "links_removed_unfollowed": 1,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-run6",
+   "result": "deleted",
+   "entries": 47835,
+   "bytes": 550214515,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-run7",
+   "result": "deleted",
+   "entries": 51998,
+   "bytes": 591870006,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-run8",
+   "result": "deleted",
+   "entries": 51916,
+   "bytes": 595741299,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v26aa",
+   "result": "deleted",
+   "entries": 10388,
+   "bytes": 88811226,
+   "links_removed_unfollowed": 4,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v26ab",
+   "result": "deleted",
+   "entries": 10884,
+   "bytes": 59028523,
+   "links_removed_unfollowed": 5,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v26c",
+   "result": "deleted",
+   "entries": 20070,
+   "bytes": 139201904,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v26h",
+   "result": "deleted",
+   "entries": 23014,
+   "bytes": 170347605,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v26i",
+   "result": "deleted",
+   "entries": 19775,
+   "bytes": 139221663,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v26l",
+   "result": "deleted",
+   "entries": 20097,
+   "bytes": 139332501,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v26n",
+   "result": "deleted",
+   "entries": 7838,
+   "bytes": 24961121,
+   "links_removed_unfollowed": 1,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v26o",
+   "result": "deleted",
+   "entries": 51380,
+   "bytes": 595618436,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v26s",
+   "result": "deleted",
+   "entries": 52022,
+   "bytes": 595861421,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v26t",
+   "result": "deleted",
+   "entries": 20095,
+   "bytes": 139330963,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v26x",
+   "result": "deleted",
+   "entries": 20408,
+   "bytes": 139915181,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v26z",
+   "result": "deleted",
+   "entries": 11796,
+   "bytes": 60723077,
+   "links_removed_unfollowed": 5,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v27a",
+   "result": "deleted",
+   "entries": 19449,
+   "bytes": 139682407,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v27b",
+   "result": "deleted",
+   "entries": 6444,
+   "bytes": 11101621,
+   "links_removed_unfollowed": 5,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v27c",
+   "result": "deleted",
+   "entries": 6446,
+   "bytes": 11101622,
+   "links_removed_unfollowed": 5,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-v27d",
+   "result": "deleted",
+   "entries": 6446,
+   "bytes": 11101622,
+   "links_removed_unfollowed": 5,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-xm1",
+   "result": "deleted",
+   "entries": 7918,
+   "bytes": 24477915,
+   "links_removed_unfollowed": 5,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-xm11",
+   "result": "deleted",
+   "entries": 19765,
+   "bytes": 139223328,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-xm12",
+   "result": "deleted",
+   "entries": 9926,
+   "bytes": 42246098,
+   "links_removed_unfollowed": 5,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-xm2",
+   "result": "deleted",
+   "entries": 20099,
+   "bytes": 139325011,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-xm3",
+   "result": "deleted",
+   "entries": 8480,
+   "bytes": 32202793,
+   "links_removed_unfollowed": 5,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-xm4",
+   "result": "deleted",
+   "entries": 9056,
+   "bytes": 34420918,
+   "links_removed_unfollowed": 5,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-xm5",
+   "result": "deleted",
+   "entries": 20437,
+   "bytes": 139430924,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-xm7",
+   "result": "deleted",
+   "entries": 7555,
+   "bytes": 20238092,
+   "links_removed_unfollowed": 5,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-xm8",
+   "result": "deleted",
+   "entries": 20417,
+   "bytes": 139431896,
+   "links_removed_unfollowed": 9,
+   "links_dangling_before": 0,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hq/tmp-xm9",
+   "result": "deleted",
+   "entries": 7702,
+   "bytes": 21972526,
+   "links_removed_unfollowed": 5,
+   "links_dangling_before": 0,
+   "exists_after": false
+  }
+ ],
+ "held_by_lock_2": []
+}
