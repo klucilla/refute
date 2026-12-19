@@ -38,3 +38,41 @@ Recorded for the maintainer's decision; nothing here changes the final text.
   in the consultation; under it, findings such as F1, F4 and F5 of v0.5.27 could again block by
   trace. The sentence that keeps "a scenario with no test" non-blocking now applies only to a
   scenario that does not meet that route.
+
+## Final text v2 (2026-12-19)
+
+The maintainer did not post ADOPT-RA1: edit 2 of the blind review reopened, without the exclusions of
+route (b), the limb that stopped the earlier phases. On the maintainer's instruction,
+[`final-text-v2.md`](final-text-v2.md) is the final text with two changes, each recorded there with
+its reason; [`final-text.md`](final-text.md) is unchanged.
+
+- **Change 1:** the text that edit 2 put in is replaced, word for word, by the maintainer's text. The
+  trace route now applies "only where a (b) test cannot be written without real, protected or
+  unexposed data", and the trace starts from the reviewed commit and from inputs the documented
+  procedure accepts, with the same excluded starts as (b).
+- **Change 2, formatting only:** item 7's marker is written `7\.` after a blank line, so that Markdown
+  renders it as 7 and not as 2 (the diff review's note). No word changes.
+
+v2 goes to a second blind review, as in ADOPT-CR. PR #233 is updated only after it.
+
+## The second blind review and final text v3 (2026-12-19)
+
+- **One pass:** Codex (the configured default model, `gpt-6.3-astra`, reasoning `high`), a new
+  conversation (no earlier thread resumed), sandbox read-only, CPU affinity 8 to 31, thread
+  `01a28ea3-ba8a-7530-9119-0b6dc29ff9bc`. It ran in a clean, shallow, sparse clone of `main` at
+  `f667872db8dfcbd684a22ed19b6d08e610a71db6` holding only `CLAUDE.md`, `ROADMAP.md` and
+  `final-text-v2.md`, each checked equal by SHA-256 to `main`; it did not receive the proposal, the
+  first blind review or the consultations. Its events show only reads, and the clone was unchanged.
+- [`blind-review-2-prompt.md`](blind-review-2-prompt.md): SHA-256
+  `5ea08d93731e3a75393b38d8a648d846548f996d26bd5badab2b448544efb4e7`.
+- [`blind-review-2-answer.md`](blind-review-2-answer.md): SHA-256
+  `de1e8b69e263de02268c73086bffb1d784bcacb6b1793c49f401a0dfa4e765d8`. **Verdict:** `ADOPT WITH
+  THESE EDITS`, three edits.
+- [`final-text-v3.md`](final-text-v3.md): v2 with the three edits applied once, exactly as written,
+  by a script that takes the strings from the answer and checks each old phrase occurs exactly once.
+
+As the author reads them, for the maintainer's decision (nothing here changes v3): edit 1 removes
+v2's condition "only where a (b) test cannot be written without real, protected or unexposed data"
+("whether or not a (b) test can be written"); the trace keeps v2's required start and the exclusions
+of (b). Edits 2 and 3 admit, in both routes, the post-lock edit that the lock must detect, even when
+that edit is a planted link or another excluded start, and keep "No second independent fault".
