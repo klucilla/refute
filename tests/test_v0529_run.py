@@ -207,14 +207,40 @@ def test_the_labels_and_the_disclosure_are_the_roadmaps_and_the_charters(m):
     assert list(m.verdict.LIMITS) == [f"v0.5.2{n}" for n in range(2, 9)]
     for label in m.verdict.LIMITS.values():
         assert f"'{label}'" in roadmap and f"'{label}'" in " ".join(charter.split())
-    assert m.verdict.DISCLOSURE in " ".join(charter.split()) and len(m.verdict.DECLARED) == 6
+    assert m.verdict.DISCLOSURE in " ".join(charter.split()) and len(m.verdict.DECLARED) == 7
     for said in ("F10 and F11 changed", "PACK-V0525", "CLOSE-V0525, item 6"):
         assert said in m.verdict.DECLARED[4] and said.split(",")[0] in roadmap
-    assert m.verdict.DECLARED[5] in " ".join(charter.split())  # the X1 sentence of section 3
+    assert m.verdict.DECLARED[5:] == list(amended_texts())  # AMEND-V0529-1
     claim = load_claim(BUNDLE / "claim.yaml").claim.definitions
     assert [claim[f"limits of {name}"] for name in m.verdict.LIMITS] == [*m.verdict.LIMITS.values()]
     assert claim["declared_limits"] == "; ".join(m.verdict.DECLARED)
     assert claim["not_blind"] == m.verdict.NOT_BLIND
+
+
+def amended_texts() -> tuple[str, str]:
+    """AMEND-V0529-1: the declared limit of the charter's section 3, without its markdown bold, and
+    the X-01 sentence of its section 2, both taken from the charter, not retyped."""
+    charter = (ROOT / "docs/plans/v0.5.29-charter-final.md").read_text(encoding="utf-8")
+    head = "- **The declared limit, in every verdict and report:** "
+    line = next(x for x in charter.splitlines() if x.startswith(head))
+    limit = line.removeprefix(head).replace("**", "")
+    x01 = re.search(r"X-01 \(C1-45 disagrees in X1\) stays recorded and not decided", charter)
+    assert limit[0] == limit[-1] == '"' and x01
+    return limit[1:-1], x01.group()
+
+
+def test_a1_the_declared_limit_and_x01_are_literal_in_the_verdict_and_the_claim(m, tmp_path):
+    """A1 of the build review: both texts, literally, in the comparator's verdict, its rebuilt
+    record and the claim (its parsed value: the file itself quotes YAML's way, ``''`` for ``'``)."""
+    limit, x01 = amended_texts()
+    assert "This is not a blind confirmation. The comparison rule was fixed on 2026-12-12" in limit
+    case = Case(m, tmp_path).run()
+    problems, rebuilt = case.problems()
+    for record in (case.record(), rebuilt):
+        assert problems == [] and limit in record["declared_limits"]
+        assert x01 in record["declared_limits"]
+    claim = load_claim(BUNDLE / "claim.yaml").claim.definitions["declared_limits"]
+    assert limit in claim and x01 in claim
 
 
 # --------------------------------------------------------------------------------- the comparator
@@ -1297,6 +1323,9 @@ def test_from_the_lock_check_to_the_recount_and_a_reproduction(m, made, tmp_path
     readme = (made.dossier / "README.md").read_text(encoding="utf-8")
     for said in (made.commit, made.lock, m.verdict.DISCLOSURE, *m.verdict.LIMITS.values()):
         assert said in readme
+    for said in amended_texts():  # A1 of the build review: literally, in the dossier
+        assert said in readme and said in verdict["declared_limits"]
+        assert said in receipt["declared_limits"]
     log = made.log.read_bytes()
     assert (made.dossier / "logs/run-log.jsonl").read_bytes() == b"".join(log.splitlines(True)[:4])
     assert (made.dossier / "annexes/v1/logs/run-log.jsonl").read_bytes() == log

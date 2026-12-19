@@ -13,7 +13,7 @@ this charter's section 8. Standard library and `git` only for what evaluates; no
 | `c1_manifest.csv`, `pins.json`, `expected_inputs.json`, `inputs.py`, `compare/c1.py` | **byte for byte** | the five carried files (as at v0.5.25) |
 | `compare/run_c1.py` | **byte for byte** (its docstring keeps V's path) | the comparison |
 | `evidence.json` | **byte for byte** | the records of v0.5.25 that this phase reuses, by SHA-256 and source commit |
-| `compare/verdict.py` | **byte for byte** in the docstring and from `COUNTERS =` to the end (the table and its precedence) | `LIMITS` gains v0.5.27's and v0.5.28's labels, literally as in ROADMAP.md; `DECLARED` gains the X1 sentence of the charter's section 3 (change 3) |
+| `compare/verdict.py` | **byte for byte** in the docstring and from `COUNTERS =` to the end (the table and its precedence) | `LIMITS` gains v0.5.27's and v0.5.28's labels, literally as in ROADMAP.md; `DECLARED` gains the declared limit of the charter's section 3 and the X-01 sentence of its section 2, both literally (change 3, as AMEND-V0529-1 amends it) |
 | `compare/package.py` | `row_problem`: an error row with the token `not_recordable` may name its `value_type` (not `int` or `float`) | **F3 (b)**: the comparator writes that form (`run_c1.rows_of`), and V refused its own package (change 1) |
 | `check_bundle.py` | `main`'s default `top` is the clone the checker was started from, `Path(os.path.abspath(__file__)).parents[2]`, not the resolved `bundle.TOP` | **F1 (b)**: a junction in the clone is then refused by the existing inventory (change 2) |
 | `compare/bundle.py` | `FOLDER`, `PHASE` and the docstring's folder | phase names (change 4) |
@@ -24,7 +24,8 @@ this charter's section 8. Standard library and `git` only for what evaluates; no
 
 Tests: [`tests/test_v0529_run.py`](../../tests/test_v0529_run.py), from `tests/test_v0527_run.py` at V with this phase's folders (change 5). `test_what_is_carried_is_byte_for_byte_that_of_v0527`
 compares the byte-for-byte files and the verdict table with `calibration/v0.5.27/`; the two (b) tests of [step 2](../../docs/plans/v0.5.29-findings-under-amendment-1.md) are
-ported as `test_f1_*` and `test_f3_*`; `test_a3_*` runs the reproduction command taken from a synthetic dossier.
+ported as `test_f1_*` and `test_f3_*`; `test_a3_*` runs the reproduction command taken from a synthetic dossier; `test_a1_*` and the dossier flow check the two
+literal texts of AMEND-V0529-1, taken from the charter, in the verdict, the claim and the dossier.
 
 | File | What it is |
 |---|---|
@@ -99,9 +100,10 @@ There is no retry, resume or other mode. **Reproduce it,** as a third party: `do
 - **Downloads: 0 bytes.**
 
 ## What this result will not show
-"The author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's. **This is not a blind confirmation.** The comparison
+"the author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's. **This is not a blind confirmation.** The comparison
 rule was fixed on 2026-12-12, after that reading; v0.5.28 (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes of F1 and F3 were chosen after
-X1." C1 says whether the printed numbers follow from the published files, nothing about the data behind them or the system itself. Its eligibility as a confirmation rests
+X1." X-01 (C1-45 disagrees in X1) stays recorded and not decided. **Every report of the phase, generated or written, carries these two texts literally** (the
+determination's conditions of withdrawal; AMEND-V0529-1): the verdict, the claim and the dossier take them from `DECLARED`, and a report written by hand quotes them. C1 says whether the printed numbers follow from the published files, nothing about the data behind them or the system itself. Its eligibility as a confirmation rests
 on the narrow exception of `determination-final.md`, with its conditions of withdrawal.
 
 ## The findings of the earlier attempts (C-04)

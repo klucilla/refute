@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="3" time="9.963" timestamp="2026-12-19T16:18:44.816320-03:00" hostname="&lt;host&gt;"><testcase classname="tests.test_v0529_run" name="test_the_labels_and_the_disclosure_are_the_roadmaps_and_the_charters" time="0.028"><failure message="assert (&quot;the author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's&quot; in '# v0.5.29 Replicate C1, the last attempt: the printed numbers of the TYC 7188-1606-1 search, under Amendment 1: chart...tep 2; a recorder, admission or state machine; C2 to C5, `check1/`, Gaia, the census, Part B, #224, v0.6 and releases.' and 6 == 7)&#10; +  where &quot;the author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's&quot; = &lt;module 'verdict' from 'C:\\Projetos\\refute\\.cache\\v0529\\br\\calibration\\v0.5.29\\compare\\verdict.py'&gt;.DISCLOSURE&#10; +    where &lt;module 'verdict' from 'C:\\Projetos\\refute\\.cache\\v0529\\br\\calibration\\v0.5.29\\compare\\verdict.py'&gt; = &lt;test_v0529_run.Modules object at 0x0000014F9A17D2B0&gt;.verdict&#10; +  and   '# v0.5.29 Replicate C1, the last attempt: the printed numbers of the TYC 7188-1606-1 search, under Amendment 1: chart...tep 2; a recorder, admission or state machine; C2 to C5, `check1/`, Gaia, the census, Part B, #224, v0.6 and releases.' = &lt;built-in method join of str object at 0x00007FF8939923B0&gt;(['#', 'v0.5.29', 'Replicate', 'C1,', 'the', 'last', ...])&#10; +    where &lt;built-in method join of str object at 0x00007FF8939923B0&gt; = ' '.join&#10; +    and   ['#', 'v0.5.29', 'Replicate', 'C1,', 'the', 'last', ...] = &lt;built-in method split of str object at 0x0000014FFF2646B0&gt;()&#10; +      where &lt;built-in method split of str object at 0x0000014FFF2646B0&gt; = '# v0.5.29 Replicate C1, the last attempt: the printed numbers of the TYC 7188-1606-1 search, under Amendment 1: chart...p 2; a recorder, admission or state machine; C2 to C5, `check1/`, Gaia, the census, Part B, #224, v0.6 and releases.\n'.split&#10; +  and   6 = len(['C1-33 matched under a rule written with its layout known', &quot;C1-49's 0.17 is printed, not compared&quot;, &quot;the form of the...8 (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes of F1 and F3 were chosen after X1'])&#10; +    where ['C1-33 matched under a rule written with its layout known', &quot;C1-49's 0.17 is printed, not compared&quot;, &quot;the form of the...8 (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes of F1 and F3 were chosen after X1'] = &lt;module 'verdict' from 'C:\\Projetos\\refute\\.cache\\v0529\\br\\calibration\\v0.5.29\\compare\\verdict.py'&gt;.DECLARED&#10; +      where &lt;module 'verdict' from 'C:\\Projetos\\refute\\.cache\\v0529\\br\\calibration\\v0.5.29\\compare\\verdict.py'&gt; = &lt;test_v0529_run.Modules object at 0x0000014F9A17D2B0&gt;.verdict">m = &lt;test_v0529_run.Modules object at 0x0000014F9A17D2B0&gt;
+
+    def test_the_labels_and_the_disclosure_are_the_roadmaps_and_the_charters(m):
+        roadmap = " ".join((ROOT / "ROADMAP.md").read_text(encoding="utf-8").split())
+        charter = (ROOT / "docs/plans/v0.5.29-charter-final.md").read_text(encoding="utf-8")
+        assert list(m.verdict.LIMITS) == [f"v0.5.2{n}" for n in range(2, 9)]
+        for label in m.verdict.LIMITS.values():
+            assert f"'{label}'" in roadmap and f"'{label}'" in " ".join(charter.split())
+&gt;       assert m.verdict.DISCLOSURE in " ".join(charter.split()) and len(m.verdict.DECLARED) == 7
+E       assert ("the author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's" in '# v0.5.29 Replicate C1, the last attempt: the printed numbers of the TYC 7188-1606-1 search, under Amendment 1: chart...tep 2; a recorder, admission or state machine; C2 to C5, `check1/`, Gaia, the census, Part B, #224, v0.6 and releases.' and 6 == 7)
+E        +  where "the author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's" = &lt;module 'verdict' from 'C:\\Projetos\\refute\\.cache\\v0529\\br\\calibration\\v0.5.29\\compare\\verdict.py'&gt;.DISCLOSURE
+E        +    where &lt;module 'verdict' from 'C:\\Projetos\\refute\\.cache\\v0529\\br\\calibration\\v0.5.29\\compare\\verdict.py'&gt; = &lt;test_v0529_run.Modules object at 0x0000014F9A17D2B0&gt;.verdict
+E        +  and   '# v0.5.29 Replicate C1, the last attempt: the printed numbers of the TYC 7188-1606-1 search, under Amendment 1: chart...tep 2; a recorder, admission or state machine; C2 to C5, `check1/`, Gaia, the census, Part B, #224, v0.6 and releases.' = &lt;built-in method join of str object at 0x00007FF8939923B0&gt;(['#', 'v0.5.29', 'Replicate', 'C1,', 'the', 'last', ...])
+E        +    where &lt;built-in method join of str object at 0x00007FF8939923B0&gt; = ' '.join
+E        +    and   ['#', 'v0.5.29', 'Replicate', 'C1,', 'the', 'last', ...] = &lt;built-in method split of str object at 0x0000014FFF2646B0&gt;()
+E        +      where &lt;built-in method split of str object at 0x0000014FFF2646B0&gt; = '# v0.5.29 Replicate C1, the last attempt: the printed numbers of the TYC 7188-1606-1 search, under Amendment 1: chart...p 2; a recorder, admission or state machine; C2 to C5, `check1/`, Gaia, the census, Part B, #224, v0.6 and releases.\n'.split
+E        +  and   6 = len(['C1-33 matched under a rule written with its layout known', "C1-49's 0.17 is printed, not compared", "the form of the...8 (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes of F1 and F3 were chosen after X1'])
+E        +    where ['C1-33 matched under a rule written with its layout known', "C1-49's 0.17 is printed, not compared", "the form of the...8 (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes of F1 and F3 were chosen after X1'] = &lt;module 'verdict' from 'C:\\Projetos\\refute\\.cache\\v0529\\br\\calibration\\v0.5.29\\compare\\verdict.py'&gt;.DECLARED
+E        +      where &lt;module 'verdict' from 'C:\\Projetos\\refute\\.cache\\v0529\\br\\calibration\\v0.5.29\\compare\\verdict.py'&gt; = &lt;test_v0529_run.Modules object at 0x0000014F9A17D2B0&gt;.verdict
+
+.cache\v0529\br\tests\test_v0529_run.py:210: AssertionError</failure></testcase><testcase classname="tests.test_v0529_run" name="test_a1_the_declared_limit_and_x01_are_literal_in_the_verdict_and_the_claim" time="0.305"><failure message="assert ([] == []&#10;  &#10;  Use -v to get more diff and &quot;the author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's. Thi...8 (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes of F1 and F3 were chosen after X1.&quot; in ['C1-33 matched under a rule written with its layout known', &quot;C1-49's 0.17 is printed, not compared&quot;, &quot;the form of the...8 (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes of F1 and F3 were chosen after X1'])">m = &lt;test_v0529_run.Modules object at 0x0000014F9A177ED0&gt;
+tmp_path = WindowsPath('&lt;temp&gt;/pytest-of-&lt;user&gt;/pytest-765/test_a1_the_declared_limit_and0')
+
+    def test_a1_the_declared_limit_and_x01_are_literal_in_the_verdict_and_the_claim(m, tmp_path):
+        """A1 of the build review: both texts, literally, in the comparator's verdict, its rebuilt
+        record and the claim (its parsed value: the file itself quotes YAML's way, ``''`` for ``'``)."""
+        limit, x01 = amended_texts()
+        assert "This is not a blind confirmation. The comparison rule was fixed on 2026-12-12" in limit
+        case = Case(m, tmp_path).run()
+        problems, rebuilt = case.problems()
+        for record in (case.record(), rebuilt):
+&gt;           assert problems == [] and limit in record["declared_limits"]
+E           assert ([] == []
+E             
+E             Use -v to get more diff and "the author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's. Thi...8 (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes of F1 and F3 were chosen after X1." in ['C1-33 matched under a rule written with its layout known', "C1-49's 0.17 is printed, not compared", "the form of the...8 (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes of F1 and F3 were chosen after X1'])
+
+.cache\v0529\br\tests\test_v0529_run.py:240: AssertionError</failure></testcase><testcase classname="tests.test_v0529_run" name="test_from_the_lock_check_to_the_recount_and_a_reproduction" time="9.028"><failure message="assert (&quot;the author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's. Thi...8 (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes of F1 and F3 were chosen after X1.&quot; in '# Dossier of claim C1 (v0.5.29)\n\n- `verdict.json`: **the authoritative verdict**, with coverage and the status of e... (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes of F1 and F3 were chosen after X1\n')">m = &lt;test_v0529_run.Modules object at 0x0000014F99725810&gt;
+made = &lt;test_v0529_run.World object at 0x0000014F9971C2F0&gt;
+tmp_path = WindowsPath('&lt;temp&gt;/pytest-of-&lt;user&gt;/pytest-765/test_from_the_lock_check_to_th0')
+
+    def test_from_the_lock_check_to_the_recount_and_a_reproduction(m, made, tmp_path):
+        """Sections 5 and 7 in their order: the lock check and E4 from ``e4``, C1 and its core from
+        ``c1``, V1 and its annex from ``v1``, then the recount; and the one-command reproduction
+        (N8)."""
+        e4 = made.fresh("e4")
+        assert program(e4, "check_bundle.py", "evidence", "--out", tmp_path / "e.json").returncode == 0
+        ran = program(e4, "check_bundle.py", "lock", "--commit", made.commit, "--frozen", made.frozen,
+                      "--out", tmp_path / "lock.json")  # fmt: skip
+        assert ran.returncode == 0, ran.stdout
+        assert json.loads((tmp_path / "lock.json").read_bytes())["lock_sha256"] == made.lock
+        ran = logged(made, "E4")
+        assert (ran.returncode, ran.stdout) == (0, "E4: ended; complete True\n"), ran.stderr
+        e4_out = (made.main / PHASE / "e4-out/inputs.json").read_bytes()
+        assert e4_out == (made.folder / "expected_inputs.json").read_bytes()
+        core, annex = through(made, e4=False)
+        entries = made.entries()
+        assert [(e["id"], e["kind"]) for e in entries] == [
+            (which, kind) for which in ("E4", "C1", "V1") for kind in ("before", "after")
+        ]
+        for before, after in zip(entries[::2], entries[1::2], strict=True):
+            assert set(after) &lt;= m.logger.PUBLIC and after["complete"] is True
+            assert after["exit_code"] == 0 and after["timed_out"] is False
+            assert set(before) - {"seal_commit", "core_sha256"} == BEFORE
+            assert (before["commit"], before["lock_sha256"]) == (made.commit, made.lock)
+            assert before["environment"]["flags"] == {"isolated": 1, "dont_write_bytecode": True}
+            assert after["record_sha256"] == sha(made.after(after["id"]).read_bytes())
+        assert entries[5]["equal"] is True and entries[4]["core_sha256"] == core
+        c1 = m.bundle.load(made.main / PHASE / "c1", made.commit, made.lock)
+        assert entries[2]["bundle_sha256"] == c1.digests()
+        private = json.loads(made.after("C1").read_text(encoding="utf-8"))
+        assert (private["outcome"], private["problems"]) == ("REPRODUCED", [])
+        assert private["coverage"] == {"expected": 4, "completed": 4, "failed": 0}
+        text = made.log.read_text(encoding="utf-8")
+        assert str(Path.home()) not in text and "REPRODUCED" not in text
+    
+        top = made.main / PHASE / "c1"
+        code, receipt = recount(m, made, top, tmp_path, core, annex)
+        assert code == 0 and receipt["verdict"] == "REPRODUCED", receipt["problems"]
+        assert (receipt["coverage"], receipt["inputs_checked"]) == ("4/4", "2 of 2")
+        assert (
+            receipt["limits"] == m.verdict.LIMITS and receipt["declared_limits"] == m.verdict.DECLARED
+        )
+        verdict = json.loads((made.dossier / "verdict.json").read_text(encoding="utf-8"))
+        assert (verdict["verdict"], verdict["coverage"]) == ("REPRODUCED", "4/4")
+        readme = (made.dossier / "README.md").read_text(encoding="utf-8")
+        for said in (made.commit, made.lock, m.verdict.DISCLOSURE, *m.verdict.LIMITS.values()):
+            assert said in readme
+        for said in amended_texts():  # A1 of the build review: literally, in the dossier
+&gt;           assert said in readme and said in verdict["declared_limits"]
+E           assert ("the author's files were read before the lock (v0.5.22, block GA); the checks and printed values are the author's. Thi...8 (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes of F1 and F3 were chosen after X1." in '# Dossier of claim C1 (v0.5.29)\n\n- `verdict.json`: **the authoritative verdict**, with coverage and the status of e... (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes of F1 and F3 were chosen after X1\n')
+
+.cache\v0529\br\tests\test_v0529_run.py:1327: AssertionError</failure></testcase></testsuite></testsuites>

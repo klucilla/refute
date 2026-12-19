@@ -63,8 +63,11 @@ definitions:
   declared_limits: 'C1-33 matched under a rule written with its layout known; C1-49''s 0.17 is printed,
     not compared; the form of the author''s real SHA256SUMS is not known; the two read comments were edited
     before they were final; the fixes of F10 and F11 changed src/ beyond PACK-V0525, accepted in CLOSE-V0525,
-    item 6; v0.5.28 (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes
-    of F1 and F3 were chosen after X1'
+    item 6; the author''s files were read before the lock (v0.5.22, block GA); the checks and printed
+    values are the author''s. This is not a blind confirmation. The comparison rule was fixed on 2026-12-12,
+    after that reading; v0.5.28 (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees;
+    the fixes of F1 and F3 were chosen after X1.; X-01 (C1-45 disagrees in X1) stays recorded and not
+    decided'
   evidence: 'The audit of the author''s 54 checks, the input check and the page check of v0.5.25 (E1b,
     E2b, E3b) and the maintainer''s two reads are reused, unchanged and by SHA-256: evidence.json.'
 data_sources:

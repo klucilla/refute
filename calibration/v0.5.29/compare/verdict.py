@@ -85,8 +85,12 @@ DECLARED = [
     "the form of the author's real SHA256SUMS is not known",
     "the two read comments were edited before they were final",
     "the fixes of F10 and F11 changed src/ beyond PACK-V0525, accepted in CLOSE-V0525, item 6",
-    "v0.5.28 (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes "
-    "of F1 and F3 were chosen after X1",
+    # AMEND-V0529-1: the declared limit of section 3 and the X-01 sentence of section 2, literally
+    "the author's files were read before the lock (v0.5.22, block GA); the checks and printed "
+    "values are the author's. This is not a blind confirmation. The comparison rule was fixed on "
+    "2026-12-12, after that reading; v0.5.28 (X1) evaluated the 54 rows before this lock: 53 "
+    "agree, C1-45 disagrees; the fixes of F1 and F3 were chosen after X1.",
+    "X-01 (C1-45 disagrees in X1) stays recorded and not decided",
 ]
 # what goes with every result, wherever it is written
 LABELS = {
