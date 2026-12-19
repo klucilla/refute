@@ -1,0 +1,52 @@
+{
+ "deleted": [
+  {
+   "path": ".cache/consult-1219/wd",
+   "class": "c",
+   "clean_clone_at": "5cb4c19326bcd42bf4be5571e7e59a109c4796dd",
+   "entries": 8827,
+   "bytes": 567315185,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/consult1215/clone-codex",
+   "class": "c",
+   "clean_clone_at": "55caa92e7d43849b7ed8e71ff233e94e96662bec",
+   "entries": 8577,
+   "bytes": 565130768,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/consult1215/clone-fable",
+   "class": "c",
+   "clean_clone_at": "55caa92e7d43849b7ed8e71ff233e94e96662bec",
+   "entries": 8577,
+   "bytes": 565130768,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/hl/clone",
+   "class": "c",
+   "clean_clone_at": "02d0be52d05078cb0acabb413f5beebea61fa23b",
+   "entries": 8714,
+   "bytes": 565687267,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/v0528/bt-o28g",
+   "class": "c",
+   "clean_clone_at": null,
+   "entries": 4338,
+   "bytes": 2000658,
+   "exists_after": false
+  },
+  {
+   "path": ".cache/gb",
+   "class": "c",
+   "clean_clone_at": null,
+   "entries": 0,
+   "bytes": 0,
+   "exists_after": false
+  }
+ ]
+}
