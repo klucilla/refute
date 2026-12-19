@@ -1,0 +1,128 @@
+# The claim of v0.5.29, written by gen_claim.py.
+id: v0.5.29-tyc7188-c1
+kind: replicate
+pack: replicate
+title: 'TYC 7188-1606-1 in Gaia DR4: the preprint''s printed numbers against the published files (C1)'
+hypothesis: Each of the 54 numbers that the author's check_paper_numbers.py checks, as printed in the
+  preprint, follows from the author's published files at the pinned commit.
+created: '2026-12-19'
+authors:
+- refute
+definitions:
+  scope: One paper claim, C1, judged by the table of compare/verdict.py with the paper verdicts REPRODUCED,
+    NOT_REPRODUCED, NOT_REPRODUCIBLE and INCONCLUSIVE. FRAGILE is not assigned. No code of the author
+    runs.
+  comparison: Each printed number is compared with the value that its expression in c1_manifest.csv gives
+    on the author's files, under the predicate of its row. The rule that fixed the predicates is that
+    of the v0.5.25 charter, section 4.3.
+  run: 'Local and offline: compare/run_c1.py, once, through logger.py, from a fresh clean clone of the
+    lock commit, on the pinned commit''s objects read once into memory. Only a complete package has a
+    verdict: the one dossier.py rebuilds from its rows, sealed at once, then confirmed byte for byte by
+    V1, the one verification rerun, and recounted. Any other C1 is INCONCLUSIVE.'
+  disclosure: the author's files were read before the lock (v0.5.22, block GA); the checks and printed
+    values are the author's
+  not_blind: This is not a blind confirmation. The comparison rule was itself fixed on 2026-12-12, after
+    that reading.
+  earlier_attempts: Six confirmatory attempts (v0.5.22 to v0.5.27), without a lock and without a verdict
+    for C1, and one exploratory run of this comparison (v0.5.28, X1); this seventh confirmatory attempt
+    is the last (OPEN-V0529). It may count as a confirmation after X1 only under the narrow exception
+    of docs/plans/v0.5.29-eligibility/determination-final.md, with its conditions of withdrawal. Their
+    labels and the declared limits below go with every result.
+  limits of v0.5.22: 'closed with declared limits (lock not reached: freeze review NOT APPROVABLE with
+    5 blocking findings, LOCKPREP-V0522, item 2; gate REFUTED: criteria 1, 2, 3 and 5 not met, criteria
+    4 and 6 met; no verdict for C1 to C3; census exploratory: 362 of 715 matched Gaia DR4 vari_planetary_transit
+    sources with a SPOC 2-minute light curve; findings tracked in docs/backlog/v0.5.22-freeze-review-findings.md)'
+  limits of v0.5.23: 'closed with declared limits (lock not reached: lock-spec budget spent, 3 rounds
+    NOT APPROVABLE, 7/7/6 blocking; gate REFUTED: criterion 1 UNVERIFIABLE (C1-33 exponent sign), criteria
+    2 to 5 not met; revalidation 54 of 54 unchanged; no verdict for C1; findings tracked in docs/backlog/v0.5.23-lock-spec-findings.md)'
+  limits of v0.5.24: 'closed with declared limits (lock not reached: lock-spec budget spent, 3 rounds
+    NOT APPROVABLE, 12/10/8 blocking; gate REFUTED: criterion 1 UNVERIFIABLE (page match across a line
+    break, G-2), criteria 2 to 5 not met (2: lock not reached; 3 to 5: not run); revalidation 54 of 54
+    unchanged (check-3); no verdict for C1; findings tracked in docs/backlog/v0.5.24-lock-spec-findings.md)'
+  limits of v0.5.25: 'closed with declared limits (lock not reached: freeze review NOT APPROVABLE, 14
+    blocking findings fixed, 3 new ones open after the one delta round, G1 to G3; gate REFUTED: criteria
+    1 and 2 met, criteria 3 to 5 not met (3: lock not reached; 4 and 5: not run); E1b and E3b 54 of 54
+    rows, none unresolved; no verdict for C1; findings tracked in docs/backlog/v0.5.25-freeze-review-findings.md)'
+  limits of v0.5.26: 'closed with declared limits (lock not reached: freeze review NOT APPROVABLE, 8 blocking
+    findings fixed once, 1 new one open after the one delta round (D1) and 4 more found by the round''s
+    final review (B1 to B4); gate REFUTED: criteria 1 and 2 met, criteria 3 to 5 not met (3: lock not
+    reached; 4 and 5: not run); no scientific execution; no verdict for C1; findings tracked in docs/backlog/v0.5.26-freeze-review-findings.md)'
+  limits of v0.5.27: 'closed with declared limits (lock not reached: build review 9 blocking findings,
+    corrections attempted for 8 and B6 kept as approved, 4 still open at the freeze; freeze review NOT
+    APPROVABLE with 8 blocking findings (F1 to F8), no correction or delta round by the maintainer''s
+    decision; gate REFUTED: criteria 1 and 2 met, criteria 3 to 5 not met (3: lock not reached; 4 and
+    5: not run); no scientific execution; no verdict for C1; C1 paused (OPEN-V0527, item 6); findings
+    tracked in docs/backlog/v0.5.27-freeze-review-findings.md)'
+  limits of v0.5.28: 'closed, exploratory only (exit criteria 1 and 2 met: RR1 ran once, inputs equal
+    byte for byte; X1 ran once, exit 0, 54 of 54 rows evaluated: 53 agree, 1 disagrees (C1-45), 0 not
+    decided; integrity 10 of 10; comparator_errors empty; gate SURVIVED, 2 minor documentary findings
+    corrected; declared limit: a physical disk peak of about 1.08 GB during RR1 with the driver review''s
+    clone present, above the 1 GB cap on the conservative reading, about 540 MB for the scientific executions
+    alone; post hoc, method_status: not_validated; no lock, no verdict, no claim; C1 paused for confirmatory
+    work; finding tracked in docs/backlog/v0.5.28-exploratory-findings.md)'
+  declared_limits: 'C1-33 matched under a rule written with its layout known; C1-49''s 0.17 is printed,
+    not compared; the form of the author''s real SHA256SUMS is not known; the two read comments were edited
+    before they were final; the fixes of F10 and F11 changed src/ beyond PACK-V0525, accepted in CLOSE-V0525,
+    item 6; v0.5.28 (X1) evaluated the 54 rows before this lock: 53 agree, C1-45 disagrees; the fixes
+    of F1 and F3 were chosen after X1'
+  evidence: 'The audit of the author''s 54 checks, the input check and the page check of v0.5.25 (E1b,
+    E2b, E3b) and the maintainer''s two reads are reused, unchanged and by SHA-256: evidence.json.'
+data_sources:
+- name: Author repository at the pinned commit
+  url: https://github.com/ipaulsmith/tyc7188-gaia-dr4-search/tree/5c1808b2979a8e8eb5b6e98c7fa8295d675609e2
+  retrieved: '2026-12-09'
+  notes: docs/plans/v0.5.22-charter-sources.md at 2081d8fe, section 3
+- name: Preprint (Zenodo 10.5281/zenodo.24843857)
+  url: https://zenodo.org/records/24843857
+  retrieved: '2026-12-09'
+  notes: tyc7188.pdf, SHA-256 cd8457178bd7e6fc05220e70a590d826c42a20414163771785a53bab71eef8c5
+attachments:
+- path: README.md
+  role: readme
+- path: c1_manifest.csv
+  role: c1-manifest
+- path: check_bundle.py
+  role: bundle-check
+- path: claim.yaml
+  role: claim
+- path: compare/bundle.py
+  role: comparator
+- path: compare/c1.py
+  role: comparator
+- path: compare/package.py
+  role: comparator
+- path: compare/run_c1.py
+  role: comparator
+- path: compare/verdict.py
+  role: comparator
+- path: dossier.py
+  role: dossier
+- path: evidence.json
+  role: evidence
+- path: expected_inputs.json
+  role: fixed-inputs
+- path: gen_claim.py
+  role: claim-generator
+- path: inputs.py
+  role: inputs-check
+- path: logger.py
+  role: logger
+- path: pins.json
+  role: pins
+test_plan:
+  runner: local
+  inputs: inputs.py
+  comparator: compare/run_c1.py
+  pins: pins.json
+  author_commit: 5c1808b2979a8e8eb5b6e98c7fa8295d675609e2
+targets:
+- key: C1
+  statement: Each of the 54 numbers that check_paper_numbers.py checks, as printed in the preprint, follows
+    from the published files at the pinned commit under its manifest predicate.
+  source: c1_manifest.csv
+  units: 54
+  verdicts:
+  - REPRODUCED
+  - NOT_REPRODUCED
+  - NOT_REPRODUCIBLE
+  - INCONCLUSIVE
