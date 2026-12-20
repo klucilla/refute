@@ -1,0 +1,6 @@
+**SENT-V0529: v0.5.29, the sendings of NOTICE-V0529.**
+
+- **(b) The e-mail** to the corresponding address printed in the preprint was sent from my own account (klucilla@gmail.com) on **2026-12-20T00:22:22Z** (2026-12-19, 21:22:22 UTC-03:00), with the text of `email.md` (SHA-256 `f2a4c04fcfdb492e5c0b669c5821c930f13cbf65ff9654d90e93c9537de85761`) as its body, without its three header lines, which became the e-mail's fields, and the dossier `refute-v0.5.29-tyc7188-c1-dossier.zip` (SHA-256 `7864b55616c1bef21303d158995f6ada3242510e9180aafaa4a6a4923659956b`) attached. Gmail message id `1a290d403dfb100f`. No bounce or delivery failure so far.
+- **(a) The notice** was posted in https://github.com/ipaulsmith/tyc7188-gaia-dr4-search/issues/1 (comment 7877422935) on **2026-12-20T00:24:07Z** (2026-12-19, 21:24:07 UTC-03:00), with the text of `issue1-notice.md` (SHA-256 `620dadec7c2c8b64a7e6f9b1d0137ed48726b04fa357b098651c3bfa0f0e1ea7`); GitHub stored it without its final line break.
+- The reply period runs 30 days from the e-mail's sending, to **2027-01-19T00:22:22Z**, as NOTICE-V0529, item 4, says.
+- This comment was first posted with the two times left blank and was then edited to fill them; nothing else changed.
