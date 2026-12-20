@@ -14,3 +14,4 @@
   "Period ended" and "reply received" will be recorded as their own states, each with its date. No reply does not mean agreement.
 - **Next:** the `reply` annex of the dossier (`docs/right-of-reply.md`, item 5), its `ANNEX.json` SHA-256 pushed at once; then the phase waits for the author's reply or the end of
   the period; then the gate and (d). Nothing is published before both.
+- **The `reply` annex** (`docs/right-of-reply.md`, item 5): added to the sealed dossier with `refute.core.seal.add_annex`; it holds `reply.json` (SHA-256 `5f7fe2b2bff6fe28034460b9cee5e6ab9ed53cf4001d61d80e0eb6581d00f722`): the claim id, X, both states with their dates, the Gmail message id, both drafts' SHA-256 and the attachment's, the stored notice's SHA-256, the deadline and the approvals. The core and the `v1` annex verify unchanged. **`ANNEX.json` SHA-256 = `bb1220566aeea597bf586dd60965c6243e544146e04fc83bf138f5031e0b8d3f`**, pushed at once in this commit's message.
