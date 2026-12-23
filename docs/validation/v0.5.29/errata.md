@@ -12,3 +12,13 @@
 - **Checked before V1:** S is on `origin/main`, its one parent is `0b56d549`, it changes no file, and its message carries X; the sealed core at `.cache/v0529/dossier` gives the same X
   again (`refute.core.seal.core_sha256`) and `verify_seal` reports no problem. The core was not changed between the seal and the push.
 - **Impact:** none on any output, row, coverage or verdict; the order E4, C1, seal, S, V1 holds. The C1 entries of the log are committed with this erratum, after S.
+
+## 2026-12-23: the CPU affinity and priority of E4, C1 and V1 (erratum)
+
+- **What:** the charter (section 7), LOCK-V0529 (item 4, [body](lock-v0529-body.md)) and RUN-V0529 ([body](run-v0529-body.md)) ask that E4, C1 and V1 run on CPUs 8 to 31 at
+  BelowNormal. The three "before" entries of [run-log.jsonl](run-log.jsonl) show CPUs 0 to 31 and priority "other". The [lock record](lock-record/README.md), row (iv), states the asked values for E4.
+- **Cause:** the wrapper set both on the interpreter's launcher after it had already started its child process.
+- **Approval:** ERRATA-V0529 ([body](errata-v0529-body.md), #218 comment 7991642634, 2026-12-23T11:57:40Z), for this entry only.
+- **Impact:** none on any output, row, coverage or verdict. Each ran for at most 1.2 s, and C1 and V1 ran under equal conditions. The affinity in the log was not checked between the runs.
+- **Later runs** set both before the interpreter starts and check them from inside it.
+- No locked, sealed or published file changes, and nothing was run again. The records above keep their bytes; this entry corrects them.
