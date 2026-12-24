@@ -403,7 +403,14 @@ def numbers(data: dict) -> dict[str, str]:
     n["same_pairs"] = str(data["stability"]["flips_same"]["pairs"])
     again = [r["content"] for r in data["reruns"]["records"] if r["content"]["status"] == "OK"]
     n["stable_finished"] = str(len(again))
-    n["stable_left"] = str(sum(r["identity"]["matched"] is False for r in again))
+    left = [r["ephemeris"] for r in again if r["identity"]["matched"] is False]
+    n["stable_left"] = str(len(left))
+    off = [(abs(e["final_epoch_offset_hours"]), e["toi_duration_hours"]) for e in left]
+    far = [(hours, hours / long) for hours, long in off if hours > long]
+    n["left_far"] = str(len(far))
+    for key, values in zip(("hours", "durations"), zip(*far, strict=True), strict=True):
+        n[f"left_far_{key}"] = f"{min(values):.1f} to {max(values):.1f}"
+    n["left_near_hours"] = f"{max(hours for hours, long in off if hours <= long):.1f}"
     row = doors["door_1"]["rate"]
     n["stable_changed"], n["stable_decided"] = str(row["k"]), str(row["n"])
     n["stable_rate"], n["stable_ci"] = percent(row["rate"], 0), span(row["wilson95"])

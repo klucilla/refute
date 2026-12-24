@@ -65,7 +65,7 @@ A single transit counts if at least half of its expected cadences exist, inside 
 | `secondary_eclipse` | Is there a dip or a brightening at phase 0.5? | a dip of 3 `e`; or a brightening of 3 `e` and 10 % of the depth | warning |
 | `nearby_contamination` | Could a TIC neighbour within 21 arcseconds cause the dip by eclipsing? | yes for at least one; or `CROWDSAP` below 0.8 | warning |
 | `systematics` | Do the dips follow momentum dumps, the background, or the correction of the flux? | half of the events near dumps (at least three events; near means within half of `T` plus one hour); or the `SAP` depth off by 50 % and 3 `e`; or a background rise of 50 % of the depth and 3 `e` | warning |
-| `edge_events` | Do the events sit next to gaps in the data? | at least half within 2 `T` of the start or end of a stretch of data (split at gaps of 0.3 days or more), and at a depth 3 `e` away from the others. Undecided if the others do not reach a ratio of 7.1 | warning |
+| `edge_events` | Do the events sit next to gaps in the data? | at least half within 2 `T` of the start or end of a stretch of data (split at gaps of 0.3 days or more), and at a depth 3 `e` away from the others. With fewer than half near an edge it passes at once; otherwise it is undecided if there are no others, or if they do not reach a ratio of 7.1 | warning |
 | `sinusoid` | Is there a strong sinusoid at `P/2`, `P` or `2P`? | amplitude above 15 of its errors and at least half of the depth | warning |
 
 `edge_events`, `sinusoid` and `duty_cycle` follow ideas of LEO-Vetter (Kunimoto et al. 2025), and
@@ -157,10 +157,10 @@ There is no score and no probability of being a planet. A signal is "kept" when 
   group was designed to be found at half its period); counting the weakened ones too, 72 and 44 were
   kept. Of the 75 that survived, 73 had been found at half their period.
 - **The odd-even error bar.** Its noise terms are measured outside the transits, after detrending,
-  which changes the noise there. The scatter between transits can enlarge it, but only with three or
-  more of each kind. A later version of the test, with another error bar, met its limits on
-  synthetic noise, with four declared limits, and then rejected 51 of 1,000 equal-depth signals
-  injected into quiet real stars ([report, section
+  which changes the noise there. The scatter between transits can enlarge the error of the odd or of
+  the even group, each on its own, and only in a group of three or more. A later version of the
+  test, with another error bar, met its limits on synthetic noise, with four declared limits, and
+  then rejected 51 of 1,000 equal-depth signals injected into quiet real stars ([report, section
   7](technical-report/README.md#7-an-odd-even-test-that-held-on-synthetic-noise-and-failed-on-real-light-curves)).
 - **Close blends** cannot be refuted, only flagged, and only if the neighbour is in the TIC and
   within 21 arcseconds (about one pixel). Between about 1 and 1.5 pixels it may not even be flagged.

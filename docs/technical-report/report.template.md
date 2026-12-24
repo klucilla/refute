@@ -3,7 +3,7 @@
 **What a locked, deterministic vetting battery could and could not decide about TESS transit signals**
 
 Klauber Lucilla ([ORCID 0009-0002-4519-5457](https://orcid.org/0009-0002-4519-5457)). Technical
-report of the open-source project [Refute](../../README.md). Version 1.1, December 2026 ([what
+report of the open-source project [Refute](../../README.md). Version 1.2, December 2026 ([what
 changed](#13-corrections)).
 
 > **Read this first.** This is a self-published report. It has had no peer review, and no astronomer
@@ -421,9 +421,11 @@ and 60 drawn from the undecided ones.*
   count how often unchanged tests were that close, so we cannot say whether closeness raises the
   risk.
 - Of the [[fp_events]] events of section 5, [[events_stay]] stayed `REFUTED`.
-- In [[stable_left]] of the [[stable_finished]] runs that finished, the final fit moved away from
-  the catalogued ephemeris, so it no longer described the same signal. Two of these are among the
-  [[stable_ran]] changes ([correction of the
+- In [[stable_left]] of the [[stable_finished]] runs that finished, the final fit left the catalogued
+  ephemeris: by our rule, its transits must stay within half a transit duration of the catalogued
+  ones. In [[left_far]] of them they were [[left_far_hours]] hours away, which is
+  [[left_far_durations]] durations; in the other, [[left_near_hours]] hour, just over the limit. Two of
+  the [[stable_left]] are among the [[stable_ran]] changes ([correction of the
   record](../reports/v0.5.8-report-correction-2026-11-23.md)).
 - Among the objects with files shown to be identical, the picture was the same: [[same_ran]] of
   [[same_done]] decided outcomes changed in runs that finished. We do not attribute the changes to
@@ -458,7 +460,11 @@ with it wherever it is cited:
    estimate, and by the project's own reckoning one part of the estimate would then see 0.69 of the
    variance it needs;
 2. the seven families with white noise only were not measured again after the correction;
-3. the estimate has a cap, and the cap has limits of its own;
+3. the weight of a single point in the estimate has a cap, and [the cap has limits of its
+   own](../plans/v0.5.13-spec-correction-3-r4.md): with many capped points the error comes out too
+   small and the test rejects too often; one capped point can still hold much of the weight when the
+   baseline is short (17 % at 500 points); and nothing shows that the error is right with more than
+   one capped point;
 4. the error bar is not shown to be right for noise in blocks with another phase than those tried.
 
 We then injected transits of **equal** depth into 40 real TESS light curves, 20 quiet and 20
@@ -667,6 +673,24 @@ made use of Lightkurve (Lightkurve Collaboration 2018), Astropy (Astropy Collabo
 
 ## 13. Corrections
 
+**Version 1.2** answers the review of version 1.1 by the same AI model (24 December 2026), and a
+reading of that answer by a fresh AI session. No number that was in the text changed. What version
+1.1 got wrong:
+
+- **An interpretation in place of the numbers (section 6).** It said that four final fits "no longer
+  described the same signal". The text now says how far they went ([the
+  record](../validation/v0.5.8/stability-records.json)). For the one that went just over the limit,
+  the old sentence was too strong.
+- **A limit without its content (section 7).** It said that the cap in the error estimate has limits,
+  and did not say which.
+- **Values that ignored a step (the white-noise check).** For the run without the clipped points, the
+  program also wrote three summaries of variance made with every point. The report never used them,
+  and they are gone. The numbers of rejections were right.
+
+The methods page said, wrongly, that the scatter between transits counts in the odd-even error only
+with three or more transits of each kind: it counts for each kind on its own. It also did not say
+that the edge-event test passes at once when fewer than half of the events are near an edge.
+
 **Version 1.1** answers an internal review of version 1 (24 December 2026), made by an AI model of
 another family (OpenAI's Codex), and a second reading of the corrected text by two fresh AI
 sessions. No count of a recorded result changed. What version 1 got wrong:
@@ -689,7 +713,7 @@ sessions. No count of a recorded result changed. What version 1 got wrong:
   plain threshold and the white-noise check (abstract), nor for the five planets of section 5.
 - **What it left out:** the known gap in the lock (section 2); the 130 injections reported apart,
   and where the simulated neighbours were placed (section 4); the five runs that ended in an error
-  (section 5, only in the figure); the four fits that moved to another ephemeris (section 6); the
+  (section 5, only in the figure); the four fits that no longer matched the catalogue (section 6); the
   count of changes by the rule fixed in advance (abstract); and the injections not assessed after
   the later correction (section 7).
 

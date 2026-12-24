@@ -64,11 +64,12 @@ def case(index: int) -> dict:
         ("after_clip", flux / trend, error / trend, keep),
     ):
         test = f1_box(TIME[ok], series[ok], err[ok], period, t0, BOX)
-        out[name] = {
-            "state": test["state"],
-            "windows": scatter(series[inside], epoch[inside])[0],
-            "baseline": scatter(series[~masked], (TIME[~masked] / BOX).astype(int))[0],
-        }
+        out[name] = {"state": test["state"]}
+        if name != "after_clip":  # there, only the outcome is asked for
+            out[name] |= {
+                "windows": scatter(series[inside], epoch[inside])[0],
+                "baseline": scatter(series[~masked], (TIME[~masked] / BOX).astype(int))[0],
+            }
     return out
 
 
@@ -87,10 +88,13 @@ def main() -> None:
         result[name] = {
             "rejected": sum(r["state"] == "fail" for r in seen),
             "not_assessed": sum(r["state"] == "not_assessed" for r in seen),
-            "windows_median": round(float(np.median([r["windows"] for r in seen])), 3),
-            "windows_mean": round(float(np.mean([r["windows"] for r in seen])), 3),
-            "baseline_median": round(float(np.median([r["baseline"] for r in seen])), 3),
         }
+        if name != "after_clip":
+            result[name] |= {
+                "windows_median": round(float(np.median([r["windows"] for r in seen])), 3),
+                "windows_mean": round(float(np.mean([r["windows"] for r in seen])), 3),
+                "baseline_median": round(float(np.median([r["baseline"] for r in seen])), 3),
+            }
     text = json.dumps(result, indent=1) + "\n"
     Path(__file__).with_name("white-noise-check.json").write_text(text, "utf-8", newline="\n")
     print(text)
