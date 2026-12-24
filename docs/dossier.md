@@ -61,7 +61,8 @@ analysis, the verdict and the reports cannot change unnoticed after a review.
 
 Use the uv version that `pyproject.toml` pins at the run's commit (`required-version` in
 `[tool.uv]`: `==0.12.24` from tag `v0.3.0-main-lock` on; earlier tags pin none). Any other uv
-exits with an error; the README's Quickstart shows how to install that version.
+exits with an error; [step 1 of the demo page](demo.md#1-install-uv-once-needs-internet) shows how to
+install that version.
 
 `REPRODUCE.md` lists the commands: clone the repository, check out the run's commit,
 `uv sync --frozen`,

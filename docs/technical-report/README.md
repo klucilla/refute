@@ -1,0 +1,638 @@
+# No pass without the power to fail
+
+**What a locked, deterministic vetting battery could and could not decide about TESS transit signals**
+
+Klauber Lucilla ([ORCID 0009-0002-4519-5457](https://orcid.org/0009-0002-4519-5457)). Technical
+report of the open-source project [Refute](../../README.md). Version 1, December 2026.
+
+> **Read this first.** This is a self-published report. It has had no peer review, and no
+> astronomer has reviewed the method yet. Refute's method is not validated
+> (`method_status: not_validated`), and the battery described here failed four of the targets set
+> for it in advance (section 4). Nothing here is a statement about any single star or planet
+> candidate. A program writes most of the measured values into this text from the project's
+> committed records ([how](#11-check-it-yourself)).
+
+## Abstract
+
+Automated vetting separates planet candidates from false alarms by asking a signal to pass a list
+of tests. A test can also be passed for a poor reason: the data were too weak for it to fail. We
+report what happened when an open-source vetting pipeline for TESS light curves was made to state,
+for each passed test that measures an effect, whether it could have failed, and to answer
+"undecided" when it could not.
+Several tests changed at the same time, so the figures are for the whole change. On the same
+synthetic signals, survivors among noise, stellar variability and instrumental effects went from
+9 to 0 of 457, and full survivors among
+eclipsing binaries from 48 % to 20 %. The price was high:
+among the signals that the search found, the share of synthetic planets kept fell from
+96.8 % to 53.8 %, and of transits injected into real light curves from
+99.7 % to 42.4 %. **A recount made for this report compares
+this with simply asking for a stronger signal.** At the same number of planets kept, the older
+battery with a higher threshold lets through about as many binaries (101 against
+116 of 376) and no noise signal either; the newer one is ahead only among full
+survivors (75 against 100). Part of the reason is arithmetic: when the effect to
+catch is a fixed fraction of the depth, a rule on power is itself a threshold on signal-to-noise. We
+then locked one claim, drew 300 TESS Objects of Interest with a public random beacon, and ran once:
+the battery rejected the catalogued signal of 17 of 150 objects dispositioned as
+false positives and of 1 of 150 matched to known planets (one-sided
+Fisher exact p = 4.7e-5). That is agreement with existing dispositions, not independent
+detection, and most objects ended undecided. Two further results may help other groups. Starting the
+same fit from another ephemeris changed 13 of 105 decided outcomes. And our
+own version of a published odd-even depth test, which met its limits on synthetic correlated noise,
+wrongly rejected 51 of 1,000 equal-depth transits injected into quiet real stars and
+79 of 1,000 in active ones, where Gaussian noise would give about 3. Pure white noise
+passed through our detrending already gives 16.
+
+## 1. The question
+
+TESS (Ricker et al. 2015) has produced thousands of transit-like signals (Guerrero et al. 2021).
+Eclipsing binaries, light from neighbouring stars, instrumental effects and correlated noise all
+imitate planets. Mature tools already vet such signals, and several have measured performance:
+the Kepler Robovetter (Thompson et al. 2018), DAVE (Kostov et al. 2019), TRICERATOPS (Giacalone et
+al. 2021), LEO-Vetter (Kunimoto et al. 2025) and exoVetter (Dallas et al. 2026). Refute is not a
+better one; section 9 says where those tools are ahead.
+
+This report is about a narrower question, which any vetting pipeline faces: **when a signal passes
+a test, how often is that because the test could not have failed?** It also reports, with the same
+weight, what went wrong.
+
+## 2. How Refute works
+
+1. **The claim is written first.** The hypothesis, the targets or the rule that draws them, the
+   tests, the thresholds and the pass/fail criteria go into one file.
+2. **The claim and the code are locked.** Both are hashed (SHA-256) and published before the data
+   that decide are read. If any value in the claim, or any line of the code, changes later,
+   verification reports it.
+3. **Fixed tests attack the signal.** They are versioned, deterministic code. AI agents wrote much
+   of that code, but no language-model output sets the outcome of a claim.
+4. **There are four outcomes.** `SURVIVED`: every required test was decided and none failed.
+   `WEAKENED`: a warning test failed. `REFUTED`: a fatal test failed. `INCONCLUSIVE`: the signal
+   was too weak, or a required test could not be decided. No outcome means "true", and
+   `SURVIVED` does not mean "planet".
+
+We call the set of tests a *battery*. A signal is *kept* when it ends `SURVIVED` or `WEAKENED`, and
+a *full survivor* when it ends `SURVIVED`.
+
+Pre-registration (Nosek et al. 2018) and blind analysis (Klein & Roodman 2005; MacCoun &
+Perlmutter 2015) are established ideas, and astronomers have used blinding before (Conley et al.
+2006; Muir et al. 2020). Refute puts three mechanical pieces together: a public lock over claim and
+code, targets drawn by a public random beacon, and a record of failures that is kept in place. We do
+not claim that any of them is new.
+
+The search is a box least-squares search (Kovács et al. 2002) on two-minute light curves from the
+SPOC pipeline (Jenkins et al. 2016). The tests are described one by one, with thresholds, in the
+[methods page](../methods-tess.md).
+
+## 3. Two claims about ourselves, and both failed
+
+Before attacking anyone else's signals, Refute locked a claim about its own accuracy, twice, on
+bright and easy targets: single planets with periods of 0.5 to 10 days and depths of at least
+1,000 ppm, around stars of TESS magnitude 12 or brighter.
+
+| Criterion | First claim (v0.1): needed | Obtained | Second claim (v0.2): needed | Obtained |
+|---|---|---|---|---|
+| Known planets whose period was recovered | at least 9 | 10 of 10 | at least 9 | 10 of 10 |
+| Known false positives flagged | at least 2 | **0 of 3** | at least 6 | 7 of 10 |
+| Known planets wrongly refuted | at most 1 | 1 of 10 | at most 1 | **4 of 10** |
+
+The two failures are opposite. The first battery flagged no false positive: two survived, and one
+could not be decided. The second flagged most of them, but two of its seven flags are doubtful: one
+attacked a different signal, and one came only from the hidden-year test described below. Without
+them, five of ten would remain, below the six required. The second battery also refuted four real
+planets: 3 through a test that hides one year of data and predicts it, and
+1 because our rule trusted a listing in the TESS Eclipsing Binary catalogue (Prša
+et al. 2022) without checking it against the data.
+
+The hidden-year test had no check of its own power. For one planet, a single year gave a
+signal-to-noise ratio of 4.97 against a threshold of 5.0, while the other four years passed, and
+that was enough to refute it. **Not seeing a signal counts against it only if the test could have
+seen it.** The samples are small and the targets easy, so these are failures of a claim, not
+measured error rates. The [first](../../calibration/POSTMORTEM.md) and
+[second](../../calibration/v0.2/POSTMORTEM.md) post-mortems give every case.
+
+## 4. A pass must have been able to fail
+
+### The rule
+
+The idea is not new. In statistics, a missing effect counts as evidence only if the test could have
+found it (Altman & Bland 1995; Mayo & Spanos 2006). In transit vetting, the last Kepler catalogue
+stopped giving weak signals the benefit of the doubt, and tuned its thresholds on simulated planets
+and false alarms (Thompson et al. 2018). What we tried is to ask the question of each test, on each
+star.
+
+From version 0.5 on, a test that looks for an effect declares how large that effect would be under
+the alternative explanation. The code then asks whether, with the errors measured on that light
+curve, the test would detect it with a probability of at least 0.95. (One test needs 45 of 50
+simulations.) If not, a pass becomes `INCONCLUSIVE`. A failure is never changed. The 0.95 is a
+convention, fixed before the code was written.
+
+**The promise is weaker than it sounds.** For the odd-even test, the effect is a difference as large
+as the whole folded depth. The binaries of the second family below, found at half their period,
+differ by only 11 to 67 % of it, and in the first family the two depths can be equal, so such a
+binary can pass a test that had the required power. Checks that are bounds or look-ups, such as the
+companion's radius, have no power requirement at all.
+
+### The comparison
+
+Two complete batteries attacked the same signals: v0.4, where every pass counts, and v0.5, which
+applies the rule. The synthetic stars came from 13 families with a design frozen in advance, with
+random seeds taken from a public beacon after the code was locked, and the run was made once. The
+expected signal-to-noise ratio of the planets and the binaries was uniform between 7.1 and 30 (10 to
+30 for planets with a pixel artifact). The real light curves are 87 stars in which the search had
+found no signal above its threshold, into which transits were injected.
+
+**The comparison does not isolate the rule.** v0.5 also gives the odd-even test a new error bar, which
+counts correlated noise. It has three new tests (sinusoid, duty cycle, edge events) and a two-sided
+check for secondary eclipses that only warns, and it no longer lets the centroid test decide. The
+figure shows the effect of the whole change.
+
+![Outcomes of the two batteries on the same signals, by family](figures/fig1-power-to-fail.svg)
+
+*Figure 1. Outcomes on the same signals under the two batteries. In brackets, the number of signals
+attacked: those that the search found and, for planets, matched to the injected one. Transits
+injected into real stars met the light-curve tests only, not the pixel tests. White noise is left
+out: only 4 of 200 such stars gave a signal to attack.*
+
+**What improved.** Among correlated noise, two kinds of stellar variability, single-event
+systematics and ramps at orbit edges, 9 of 457 signals (2 %)
+survived before and 0 after; all of them became undecided. Full survivors among
+synthetic eclipsing binaries fell from 182 to 75 of 376
+(48 % to 20 %). On the real light curves of 100 stars
+(these 87, and 13 that carry a signal) turned upside down, detections kept fell from
+8 to 0, and on curves shifted in time from 9 to
+0 in 200. These last two are not false-alarm rates, because we have not
+shown that such curves behave like noise.
+
+**What it cost.** Of 200 synthetic planets, the search found 186. The share of those that
+was kept fell from 96.8 % to 53.8 % (95 % interval 46.6 to 60.8 %), and full
+survivors fell from 95.2 % to 49.5 %, almost as fast as among
+binaries. Of 870 transits injected into real light curves, the search found
+637; the share of those that was kept fell from 99.7 % to 42.4 %
+(38.6 to 46.3 %; injections in one star are not independent, so the true uncertainty is
+larger). Counting the transits that were not found, 31 % of all injected ones
+were kept. Almost no planet was refuted: they became undecided.
+
+**What it did not solve.** Counted as the planets are, 72 of 190
+binaries with a secondary eclipse and 44 of 186 found at half their
+period were kept, 31 % in all, against 53.8 % of the planets. In the first
+family the older battery kept 79, so by that count little changed. Fewer of them
+were refuted than before (62 against 110), mainly because a
+secondary eclipse now only raises a warning: 36 went from `REFUTED` to
+`WEAKENED`.
+
+**Nearly every binary that survived had been found at half its period.** That is
+33 of the 35 full survivors of the first family and
+40 of the 40 of the second. Both eclipses then fall on phase 0,
+a test at phase 0.5 has nothing to see, and only the odd-even test, or a depth too large for a planet,
+can catch the binary. In these
+73 the two depths differed by 1 to 50 % of
+the folded depth (median 18 %). The rule had only asked whether the test could see a
+difference of 100 %.
+
+### Which test left the planets undecided
+
+83 of the 186 synthetic planets ended undecided. The comparison of depths
+in different apertures was undecided in 65 of them, and the only reason in
+28. The test for a smooth wave was undecided in
+33, and the only reason in 17. The odd-even test was
+undecided in 23, and the only reason in 1. The test for
+momentum dumps, background and flux correction was undecided in 28, but the
+only reason in 0.
+
+Not all of this is lack of power. The wave test is not defined for periods of 10 days or more, and an
+undecided test is enough to leave a signal undecided, so 11 of the 11
+planets found at such periods had no chance. We built that gap into the battery and did not see its
+size until this recount. Without it, 6 more planets would have been kept
+(106 of 186, 57 %), and 28.6 % of the strong ones would have
+been undecided, inside the limit of 30 % in the table of targets below. The target stays failed:
+this is a recount made after the results.
+
+### Would a plain higher threshold do the same?
+
+It is the first question to ask of any stricter battery, and we had not asked it. For this report we
+took the older battery and raised the threshold on the signal-to-noise ratio of the search, which is
+7.1, until it kept as many planets as the newer one.
+
+![Planets kept against false signals kept, for a rising threshold and for the newer battery](figures/fig2-plain-threshold.svg)
+
+*Figure 2. The older battery with a rising threshold on signal-to-noise (line, with the threshold at
+each dot) and the newer battery (diamond). Lower and further to the right is better. "Kept" is
+`SURVIVED` or `WEAKENED`. A recount made after the results were known.*
+
+| The same number of planets kept by both | Threshold needed | Binaries that get through: older battery with that threshold | Newer battery | Difference, 95 % interval |
+|---|---|---|---|---|
+| 100 of 186 kept | 25.5 | 101 of 376 | 116 | −8 to +36 |
+| 92 of 186, full survivors only | 26.1 | 100 of 376 | 75 | −41 to −6 |
+
+Each difference is the newer battery minus the older one. The intervals come from 4,000 resamplings
+of the signals, with the threshold chosen again each time. The planets are the plain family of 200
+only, not the three difficult ones.
+
+- **Against binaries it is close to a draw.** The newer battery is ahead only if a warning counts as
+  a catch.
+- **Against noise it is a draw at the same number of planets.** At the first threshold of the table
+  the older battery keeps 0 of the 457 false signals, and the newer one
+  keeps 0. If noise were the only worry, a lower threshold would do. The older battery
+  kept 10 of them, the strongest at a ratio of 17.9. Just above that it still
+  keeps 143 of the 186 planets (77 %), but also
+  142 of the 376 binaries.
+- **A better signal-to-noise ratio favours the plain threshold.** The ratio of the search ignores
+  correlated noise. With one that counts it, which here is known only because the signals were
+  injected, the first row of the table becomes 87 against 116 (+7 to +51) and
+  the second 74 against 75 (−20 to +16). About half of our
+  synthetic stars had correlated noise. There the ratio of the search was typically 2.7 times
+  the one that counts it, against 1.0 on the others.
+
+**Part of the reason is arithmetic.** Suppose that a test compares two depths. The error of their difference
+is `k` times the error of the signal's depth, and the test must be able to see a difference of a
+fraction `f` of that depth. With a limit of 3 sigma and a probability of 0.95, a pass can count only
+if the signal-to-noise ratio is at least 4.65 `k` / `f`. Our odd-even rule has `k` = 2 and `f` = 1, so
+its floor is 9.3. Our aperture rule has `f` = 0.5 and, for two apertures with the same
+noise, `k` = 1.41, so its floor is 13.1, and higher when the larger aperture is noisier.
+These are the lowest possible floors, in units of the error that each test measures, and they are
+not the whole explanation. Of the 65 planets that the aperture test left
+undecided, 53 had a search ratio above 13.1 (40
+by the ratio that counts correlated noise), and the plain threshold that matches the newer battery is
+25.5. **Anyone who plans a rule like ours can compute its lowest possible floor before running
+anything.** The real one has to be measured with injections.
+
+The thresholds were chosen with the answers in view, which favours them, and the result depends on
+the signals we injected. Still, **most of what the stricter battery gained on these signals could
+have been had by asking for a stronger signal.** What the rule adds is an explanation: it says which
+test could not decide, on which star. That may be useful. We have not shown that it is better
+vetting.
+
+### The targets fixed in advance
+
+| Target | Limit | Result | Met |
+|---|---|---|---|
+| Eclipsing binaries injected with a secondary eclipse, found at any period: few full survivors (D1) | upper end of the 95 % interval at most 10 % | 35 of 190; upper end 24.5 % | **no** |
+| Eclipsing binaries found at half the period (D1) | the same | 40 of 186; upper end 28.0 % | **no** |
+| Correlated noise, variability and systematics, five families (D1) | the same | 0 of 457; highest upper end 7.0 % | yes |
+| Synthetic planets kept (D2) | at least 86.8 %, which is v0.4 minus 10 points | 53.8 % of 186 | **no** |
+| Grazing planets, and planets on a variable star or with a pixel artifact, refuted: three families (D3) | at most 10 % | at most 0.6 % | yes |
+| Synthetic planets with an expected signal-to-noise ratio of 15 or more left undecided (D4) | at most 30 % | 32.7 % of 147 | **no** |
+| Eclipses of a neighbouring star refuted (D5) | at least 80 % | 90 of 93 (96.8 %) | yes |
+| Transits injected into real stars kept (T2a) | at least 89.7 %, which is v0.4 minus 10 points | 42.4 % of 637 | **no** |
+
+Below a ratio of 15, 35 of 39 planets were left undecided. Three targets
+had a second condition, and all of those were met: no more full survivors than v0.4 in any family
+(D1); at most 5 % of the planets refuted, with an upper end of at most 10 % (D2:
+1.6 %, upper end 4.6 %); and an upper end of at most 20 % (D3:
+3.7 %). Left out of the table: white noise (D1), which could not be decided with
+4 signals; the turned and shifted curves (T2b) and the original curves (T2c), which
+were met; and a small test on real controls (T3), which was also met: 0 of 8 known
+planets were refuted, and 0 of 8 known false positives survived (4
+weakened, 1 refuted, 3 undecided). Counted as kept, that is 4
+of 8 planets and 4 of 8 false positives, all of them eclipsing binaries, so this test does
+not show that the battery separates the two.
+
+No limit was relaxed. Three later rounds of corrections did not repair the failures, and every
+result of this battery carries the four names as a label: "does not meet D1, D2, D4, T2a".
+
+## 5. One locked claim on 300 real objects
+
+An exploratory look at 240 TESS Objects of Interest (TOIs) suggested a pattern, so it could not be
+tested on the same objects. We wrote it as a claim about targets not yet drawn: the battery refutes
+**the TOI's own signal** more often among TOIs dispositioned as false positives by the TESS
+Follow-up Observing Program Working Group (TFOPWG) than among TOIs matched to known planets, and it
+does so for at most 5 % of the planets (with the upper end of the interval at most 10 %).
+
+| Step | Time (UTC) |
+|---|---|
+| Claim, code and the number of a future beacon round locked and public | 2026-11-22T23:56:20Z |
+| The beacon publishes round 6665418 | 2026-11-23T00:26:00Z |
+| 300 targets drawn from that round and recorded | 2026-11-23T01:02:59Z |
+| The single run starts | 2026-11-23T01:03:25Z |
+| The single run ends, after 8.15 CPU-hours | 2026-11-23T04:12:39Z |
+
+The beacon is [drand](https://docs.drand.love/docs/specification/), a network that publishes signed
+random values on a fixed schedule (for the general idea see Syta et al. 2017). Unless enough of its
+operators had worked together to compute the value early, nobody, the author included, could know the
+targets when the claim was locked.
+
+![Rates of refuted catalogued signals, and all outcomes](figures/fig3-locked-run.svg)
+
+*Figure 3. Left: how often the battery refuted the catalogued signal, with 95 % Wilson intervals.
+Right: every outcome of the 300 objects.*
+
+The claim survived: 17 of 150 false positives (11.3 %, 7.2 to 17.4 %) against
+1 of 150 planets (0.7 %, 0.1 to 3.7 %), one-sided Fisher
+exact p = 4.7e-5. The first fatal failure was the depth in different apertures in
+9 cases, the odd-even depths in 7, and a smooth wave at the
+same period in 1.
+
+The search found the TOI's own signal in only 87 of the false positives and 100 of
+the planets; the others could not count as events, whatever the tests did. Of those signals,
+30 and 24 were decided. Among the false positives,
+17 were refuted and 13 kept. Among the planets, 1 was refuted
+and 23 kept.
+
+For at least 20 planets and 7 false positives, the missing signal was
+certain in advance: their catalogued period is 20 days or more, and our search stops at 20.
+
+What this result does **not** show:
+
+- **Independent detection.** TFOPWG dispositions rest in part on the same TESS photometry. TOI
+  vetting also uses odd-even and aperture-depth checks (Guerrero et al. 2021), the two kinds of test
+  that gave nearly all of our refutations. Known planets have already passed such checks, so
+  1 of 150 is not the rate to expect on new candidates.
+- **A clean contrast.** The two groups differ: median depth 1810 ppm for the false
+  positives against 1410 ppm, and median period 2.22 against
+  5.29 days. The claim does not adjust for that.
+- **Usefulness as a classifier.** 108 of the planets
+  (72 %) and 93 of the false positives
+  (62 %) ended undecided. We have not compared the battery with a simple cut on
+  depth and odd-even difference, or with another tool, on these objects.
+- **A low rate of wrong refutations overall.** 13 planets ended `REFUTED`
+  (8.7 %, 5.1 to 14.3 %). In 12 of them, the signal attacked
+  did not match the catalogued one, because the battery attacks the strongest signal it finds. One of
+  those was the eclipse of the binary star that the planet orbits, so that refutation was right about
+  the signal attacked.
+
+**Five of those planets were refuted because our search had the wrong period.** A recount made for
+this report shows it. In 5 of the 13, the search had locked on a
+half, a quarter or two thirds of the catalogued period, with its transits in place. Some of the
+predicted transits were then empty, and the odd-even test failed in 5 of
+5. At a half or a quarter of the period, the test did its job: it showed that the
+period was too short. That happens to a binary, whose other eclipse is shallower, and to a planet,
+whose other transits are empty. (At two thirds, the real transits fall as often on odd as on even
+ones, so that failure was partly chance.) Our mistake was to refute the signal at that point.
+**After an odd-even failure, first measure each predicted transit by itself.** Call one empty only if
+its error was small enough to show the full depth. If some are empty, the period was wrong: find the
+spacing of the real ones, and test again there, secondary eclipse included. If none is empty, the
+failure stands. If the real ones fit no period, the signal is not periodic. If single transits are too
+weak to judge, the answer is "undecided". Folding at twice the
+period is enough only when the search found a half. In 3 of the
+5 the catalogued period is longer than 20 days, so our search could only find a
+fraction of it.
+
+**Long periods could not survive here either.** The search found 50 signals with periods
+of 10 days or more: 40 ended undecided, 10 refuted, and 0
+was kept, for the reason given in section 4.
+
+## 6. Repeatable is not the same as stable
+
+The battery is deterministic: in a check on two objects, the same input gave the same output every
+time. We asked another question on 167 objects already used: what if the fit starts from
+the catalogued ephemeris instead of from the search? This was an exploratory study, with its
+counting rules fixed before the run.
+
+![Outcome before and after changing the starting point of the fit](figures/fig4-stability.svg)
+
+*Figure 4. Outcomes from the search (rows) and from the catalogued ephemeris (columns), for
+167 TOIs whose attacked signal matched the catalogued one: all 107 that had been decided,
+and 60 drawn from the undecided ones.*
+
+- In runs that finished, 13 of 105 decided outcomes changed
+  (12 %, 7.4 to 20.0 %), and 12 of the 13
+  became undecided. None moved from `SURVIVED` or `WEAKENED` to `REFUTED`. By the rule fixed in
+  advance, two reruns that did not finish (one crashed, one ran out of time) also count as changes,
+  which gives 15 of 107 (8.7 to 21.8 %).
+- **Most changes did not start close to a threshold.** Of the 80 changes in the status of a single
+  test, in runs that finished, only 11 had been close to a threshold the first time. We did not count
+  how often unchanged tests were that close, so we cannot say whether closeness raises the risk.
+- Of the 17 events of section 5, 14 stayed `REFUTED`.
+- Where the files could be checked as identical, the picture was the same: 9 of
+  53 decided outcomes changed in runs that finished. We do not attribute the changes to one
+  cause.
+
+A single deterministic run says nothing about this kind of fragility. Reporting how an outcome
+moves under a small change of the fit costs one more run.
+
+## 7. An odd-even test that held on synthetic noise and failed on real light curves
+
+If a "planet" is really an eclipsing binary seen at half its period, odd and even transits have
+different depths. We implemented one of the three depth comparisons that LEO-Vetter uses, the box
+form (Kunimoto et al. 2025, equation 11). In LEO-Vetter's public code its error bar allows for
+correlated noise; Pont et al. (2006) explain why that matters. We used our own noise estimate and our
+own detrending, so what follows is a result about our version, not about LEO-Vetter.
+
+**This is a later test, not the one of sections 4 and 5.** That one takes the larger of a red-noise
+error and the scatter between transits. Of the 637 transits injected into real light curves
+and found in section 4, only 1 ended `REFUTED`, by any test. The stars and the
+injections differ, so the two rates cannot be compared directly, but the false alarm rates below
+should not be carried over to section 5.
+
+An earlier form failed in six of ten synthetic settings of correlated noise. After a third
+correction of its specification it met its limits in all ten, with 7 to 13 false rejections in 3,000,
+where at most 19 were allowed. The synthetic curves had no trend to remove, so they were not
+detrended.
+
+We then injected transits of **equal** depth into 40 real TESS light curves, 20 quiet and 20
+active, 50 per star, before detrending. A rejection here is a false alarm. The limit fixed in
+advance for real stars was stricter: 3 per 1,000.
+
+![Distribution of the odd-even statistic, and scatter inside and outside the transit windows](figures/fig5-odd-even.svg)
+
+*Figure 5. Left: share of the assessed equal-depth injections whose statistic exceeds a given value;
+above 3 it is 5.1 % for quiet and 8.1 % for active stars, against
+0.27 % for a Gaussian. Right: one point per star, the scatter of transit-window means against
+the scatter of baseline bins of the same width, both relative to white noise. The black diamond is
+pure white noise passed through the same detrending. The right panel is a post hoc diagnostic.*
+
+| Per 1,000 planned injections | Limit | 20 quiet stars | 20 active stars |
+|---|---|---|---|
+| Equal depths rejected (false alarms) | at most 3 | **51** | **79** |
+| 95 % interval of that share, resampling stars | | 3.6 to 6.8 % | 5.8 to 10.1 % |
+| Depths that differ by 5 reference errors, measured before detrending, rejected (sensitivity) | at least 937 | 972 | 976 |
+| Not assessed | 0 | 2 | 21 |
+| *After a later correction, same stars:* equal depths rejected | at most 3 | 4 | 27 |
+| *After a later correction, same stars:* different depths rejected | at least 937 | 852 | 957 |
+
+- **It is not a few bad stars.** 17 of 20 quiet and 17 of 20
+  active stars had at least one false alarm.
+- **In quiet stars most of it appears with the detrending.** Measured in white-noise errors,
+  18 of 998 equal-depth injections had an odd-even contrast above 3
+  before the trend was removed, already several times the Gaussian share, and 51
+  after. Active stars are different. There, 591 of 979 injections had
+  such a contrast before, because the star itself varies. Detrending cut that to
+  332, and all 79 false alarms are among them. We cannot say how much
+  comes from what the detrending leaves and how much from what it adds.
+- **Part of the cause is the detrending itself.** The trend is fitted to the baseline, so it follows
+  some of the baseline's noise and removes it. Under a transit window the trend is not fitted but
+  interpolated, so its error is added. Our error bar was taken from the baseline and contains neither
+  effect. We checked this for the report with 3,000 sectors of pure white noise. Before
+  detrending, the test rejected 10 equal-depth signals; after it, 47, or
+  16 per 1,000. The median scatter of the baseline fell to 0.74 of the
+  white noise and that of the windows rose to 1.36. In the quiet stars the medians
+  are 0.77 and 1.65.
+- **In white noise the windows alone explain the number.** Their mean variance is
+  1.55 times the expected one. That turns a limit of 3 sigma into one of
+  2.4 sigma, which a Gaussian passes 1.6 % of the time. The low baseline does harm in
+  another way: real correlated noise must first fill that gap before our error bar grows at all.
+- **It is not the whole cause.** White noise alone gives 31 % of the rate seen in quiet
+  stars (roughly 20 to 47 %, given both uncertainties). The false alarms were also more frequent near the gap between orbits in quiet stars (7.0
+  against 3.9 %) and near flares in active ones (11.9 against
+  4.8 %).
+- **A wider error bar did not solve it.** We tried two. One widened the error with the scatter of the
+  windows themselves, and it met the limits at no setting: in quiet stars, 6 to 24 false alarms and 848
+  to 949 detections in 998. The one in the table takes the covariance of the noise into account. It cut
+  the false alarms and lost sensitivity in quiet stars. It was designed with these stars in view, so
+  this is not independent evidence, and it met the limits in neither group. The test on new stars was
+  never run.
+- **Our first limit was too tight for one run.** A perfect 3-sigma test gives 2.7 false alarms per
+  1,000, so it would break that limit in 29 % of runs. The second limit was within reach
+  in a typical case. The depth difference was five times a reference error measured before
+  detrending, and in quiet stars the measured contrast has a typical spread of 1.05 of those
+  errors. With Gaussian noise, a 3-sigma test with a correct error bar would then catch about
+  96 %. The real tails are much wider (standard deviation 1.73), so the true figure is
+  lower. We have not shown why our correction caught only 852.
+
+**The lesson is about our test plan.** The synthetic acceptance skipped the one processing step that
+breaks the error bar. A run of white noise through the same detrending takes about a minute on our
+computer and would have shown the problem before any real star was read.
+
+The 40 stars were already known to the project and are not a random sample, so this is not a
+population rate. It says nothing about other tools that use a similar statistic: we did not run
+them. The data are public (doi:[10.5281/zenodo.24697706](https://doi.org/10.5281/zenodo.24697706)).
+
+## 8. What we would tell another pipeline
+
+Some of this is already normal practice. The Kepler Robovetter and LEO-Vetter measure their losses
+with injected transits and their false alarms with scrambled data (Thompson et al. 2018; Kunimoto et
+al. 2025). We list what we learned by getting it wrong.
+
+1. **Compare any stricter rule with a plain higher threshold**, at the same number of planets kept. It
+   is a short recount, and it changed how we read our own result.
+2. **Report power beside every pass, with the effect it refers to.** Use the effect that a real false
+   positive would show, not the largest one possible. Work out first the signal-to-noise floor that
+   the rule implies (section 4).
+3. **Pass synthetic tests through the whole pipeline**, detrending included. Start with white noise.
+4. **Check the error bar of a masked window on masked windows.** Put empty windows away from the
+   transits, mask them in the same way, and compare their scatter with the error bar. This shows the
+   problem. It is not yet a cure: neither of our two corrections met our limits.
+5. **After an odd-even failure, check the period before refuting anything.** Measure each predicted
+   transit by itself. If some are empty, and could have shown the depth, correct the period and test
+   again.
+6. **Look at the odd-even test on its own.** Injections usually measure the whole pipeline. Count also
+   how often this one test rejects equal depths, and count the uncertainty by star, not by injection.
+7. **Rerun with another starting ephemeris**, and report how outcomes move.
+8. **Fix a limit on wrong refutations of known planets in advance.** Ours is what exposed the failure
+   of the second claim, which had passed its other two criteria.
+
+## 9. Where other tools are ahead
+
+- **LEO-Vetter** reports 91 % completeness, on transits injected into real TESS light curves, and
+  97 % reliability against noise and systematics. It was run on about 200,000 M dwarfs (172,486 with
+  data) and, in a second test, on 300,000 FGK dwarfs, where the reliability was 88 % (Kunimoto et al.
+  2025). Refute has no comparable figures. Our closest one is the 42.4 % of section 4, also
+  on real light curves, but the samples and the meaning of "kept" differ.
+- **exoVetter** was tested on the events found in 324,530 TESS light curves of stars that Kepler also
+  observed, with the Kepler results as the reference. For signals with a signal-to-noise ratio above 7
+  and periods up to 12 days it kept 89 % of the known events and rejected 99.9 % of the control events,
+  and 81 % of what remained was a known event (Dallas et al. 2026). The paper notes that the thresholds were chosen and measured on the same
+  sample.
+- **TRICERATOPS** gives a false positive probability, with scenarios for nearby stars (Giacalone et
+  al. 2021). Refute computes no probability.
+- **DAVE** has a published benchmark on 772 K2 candidates (Kostov et al. 2019).
+- **WATSON** produces reports made for an astronomer's eye and has a neural-network classifier with
+  reported precision and recall (Dévora-Pajares et al. 2025, preprint).
+- **tess-vetter** ([repository](https://github.com/bittr-ai/tess-vetter)) is the closest neighbour we
+  know: a library with structured output, documented for use by AI agents, with more checks than
+  Refute.
+
+Refute's contribution, if any, is procedural: the public lock, the beacon draw, and a public record
+of its own failures. The tools above also publish their losses and limits. Outside astronomy, POPPER
+(Huang et al. 2025) uses language-model agents to design falsification experiments with a controlled
+error rate. In Refute the agents write code, and fixed code decides.
+
+## 10. Limits
+
+- **Scope.** One mission, one data product (two-minute light curves), periods from 0.5 to 20 days
+  at most, one signal per star, no radial velocities. A neighbour within 21 arcseconds, about one
+  pixel, can only be flagged; between about 1 and 1.5 pixels it may not even be flagged. Eclipses
+  away from phase 0.5 are not searched for. The [methods page](../methods-tess.md#4-blind-spots)
+  lists the blind spots of each test.
+- **No entry for a user's own candidate.** Refute vets the signal that its search finds. There is no
+  supported way yet to give it a star with a period and an epoch.
+- **No comparison** with another tool on the same objects. The comparison with a plain threshold is
+  post hoc and on synthetic signals only.
+- **Small or reused samples**, as stated in each section. The stars of section 7 and the real curves
+  of section 4 had been used in the project before.
+- **The hidden-year test took no part in section 5.** The locked claim lists it as a diagnostic, but
+  the program that ran the 300 objects never called it. Where it does run, it is not perfectly blind:
+  the whole hidden year goes through detrending before the predicted windows are read, and that step
+  is not logged ([details](../gauntlet-tess-v0.2.1.md)).
+
+## 11. Check it yourself
+
+- **The figures and most measured values of this page:**
+  `uv run python docs/technical-report/build.py` (with `--check`, it only says whether the text still
+  matches the records). The program reads the files listed in [sources.json](sources.json), with
+  their SHA-256, and writes the values into this text ([numbers.json](numbers.json)). A few values are
+  typed by hand from the linked records: those of the two post-mortems, the synthetic odd-even runs,
+  the single tests of section 6 and the design values and limits, which come from the
+  [targets of section 4](../plans/v0.5-acceptance.md),
+  [rules for the real light curves](../../calibration/v0.5/PROTOCOL.md),
+  [the locked claim of section 5](../../calibration/v0.5.6/claim.yaml),
+  [section 6](../reports/v0.5.8-report.md) and
+  [section 7](../validation/v0.5.14/note/f1-real-noise-note.md).
+- **The synthetic stars of section 4, one line each:** [signals.csv](signals.csv). The program
+  recounts from it the published totals of the planets, the binaries and the five false-signal
+  families, and stops if they differ. It is copied from the archived
+  record of the locked run by [signals_table.py](signals_table.py).
+- **The white-noise check of section 7:** `uv run python docs/technical-report/white_noise_check.py`
+  (about a minute on our computer, with 8 processes).
+- **The lock and the draw of section 5:** the commands are in
+  [the page of that result](../showcase/v0.5.6.md#check-it-yourself).
+- **A first look at Refute, offline, in under a minute:** `uv run refute demo` attacks five synthetic
+  stars and compares the outcomes with answers written in advance. It uses an earlier, faster set of
+  tests, without the rule of section 4, and it locks nothing.
+
+If you find an error, please [open an issue](https://github.com/klucilla/refute/issues). A
+well-founded attack on this report is as welcome as a feature.
+
+## 12. Authorship, use of AI, data and thanks
+
+**Author.** Klauber Lucilla set the questions and the rules, took the decisions and answers for the
+content.
+
+**Use of AI.** AI agents (Anthropic's Claude, mostly the Opus 5.5 and Opus 5.6 models) wrote most of
+the code, the programs that make the numbers and the figures, and this text, under the author's
+direction. A second model family (OpenAI's Codex) reviewed plans and code. The project's internal
+reviews were made by separate AI sessions, not by human referees. AI tools are not authors. No
+language-model output sets the outcome of a claim: outcomes come from versioned, deterministic code.
+
+**Data.** This research has made use of the NASA Exoplanet Archive (Christiansen et al. 2025), which
+is operated by the California Institute of Technology, under contract with the National Aeronautics
+and Space Administration under the Exoplanet Exploration Program. This research has made use of the
+Exoplanet Follow-up Observation Program (ExoFOP; DOI: 10.26134/ExoFOP5) website, which is operated by
+the California Institute of Technology, under contract with the National Aeronautics and Space
+Administration under the Exoplanet Exploration Program. This report includes data collected with the
+TESS mission, obtained from the MAST data archive at the Space Telescope Science Institute (STScI).
+Funding for US Institutions for the TESS mission is provided by the NASA Explorer Program. STScI is
+operated by the Association of Universities for Research in Astronomy, Inc., under NASA contract
+NAS5-26555. Star parameters come from the TESS Input Catalog (Stassun et al. 2019). This research
+made use of Lightkurve (Lightkurve Collaboration 2018), Astropy (Astropy Collaboration 2013, 2018,
+2022) and Astroquery (Ginsburg et al. 2019).
+
+## References
+
+- Altman, D. G., & Bland, J. M. 1995, BMJ, 311, 485. [doi:10.1136/bmj.311.7003.485](https://doi.org/10.1136/bmj.311.7003.485)
+- Astropy Collaboration 2013, A&A, 558, A33. [doi:10.1051/0004-6361/201322068](https://doi.org/10.1051/0004-6361/201322068)
+- Astropy Collaboration 2018, AJ, 156, 123. [doi:10.3847/1538-3881/aabc4f](https://doi.org/10.3847/1538-3881/aabc4f)
+- Astropy Collaboration 2022, ApJ, 935, 167. [doi:10.3847/1538-4357/ac7c74](https://doi.org/10.3847/1538-4357/ac7c74)
+- Christiansen, J. L., et al. 2025, PSJ, 6, 186. [doi:10.3847/PSJ/ade3c2](https://doi.org/10.3847/PSJ/ade3c2)
+- Conley, A., et al. 2006, ApJ, 644, 1. [doi:10.1086/503533](https://doi.org/10.1086/503533)
+- Dallas, M. M., et al. 2026, PASP, 138, 104504. [doi:10.1088/1538-3873/aeab34](https://doi.org/10.1088/1538-3873/aeab34)
+- Dévora-Pajares, M., et al. 2025, preprint. [arXiv:2511.08768](https://arxiv.org/abs/2511.08768)
+- Giacalone, S., et al. 2021, AJ, 161, 24. [doi:10.3847/1538-3881/abc6af](https://doi.org/10.3847/1538-3881/abc6af)
+- Ginsburg, A., et al. 2019, AJ, 157, 98. [doi:10.3847/1538-3881/aafc33](https://doi.org/10.3847/1538-3881/aafc33)
+- Guerrero, N. M., et al. 2021, ApJS, 254, 39. [doi:10.3847/1538-4365/abefe1](https://doi.org/10.3847/1538-4365/abefe1)
+- Huang, K., et al. 2025, Proceedings of ICML 2025, PMLR 267, 25372. [arXiv:2502.09858](https://arxiv.org/abs/2502.09858)
+- Jenkins, J. M., et al. 2016, Proc. SPIE, 9913, 99133E. [doi:10.1117/12.2233418](https://doi.org/10.1117/12.2233418)
+- Klein, J. R., & Roodman, A. 2005, Annu. Rev. Nucl. Part. Sci., 55, 141. [doi:10.1146/annurev.nucl.55.090704.151521](https://doi.org/10.1146/annurev.nucl.55.090704.151521)
+- Kostov, V. B., et al. 2019, AJ, 157, 124. [doi:10.3847/1538-3881/ab0110](https://doi.org/10.3847/1538-3881/ab0110)
+- Kovács, G., Zucker, S., & Mazeh, T. 2002, A&A, 391, 369. [doi:10.1051/0004-6361:20020802](https://doi.org/10.1051/0004-6361:20020802)
+- Kunimoto, M., et al. 2025, AJ, 170, 280. [doi:10.3847/1538-3881/ae070a](https://doi.org/10.3847/1538-3881/ae070a)
+- Lightkurve Collaboration 2018, Astrophysics Source Code Library. [ascl:1812.013](https://ascl.net/1812.013)
+- MacCoun, R., & Perlmutter, S. 2015, Nature, 526, 187. [doi:10.1038/526187a](https://doi.org/10.1038/526187a)
+- Mayo, D. G., & Spanos, A. 2006, Br. J. Philos. Sci., 57, 323. [doi:10.1093/bjps/axl003](https://doi.org/10.1093/bjps/axl003)
+- Muir, J., et al. 2020, MNRAS, 494, 4454. [doi:10.1093/mnras/staa965](https://doi.org/10.1093/mnras/staa965)
+- Nosek, B. A., et al. 2018, PNAS, 115, 2600. [doi:10.1073/pnas.1708274114](https://doi.org/10.1073/pnas.1708274114)
+- Pont, F., Zucker, S., & Queloz, D. 2006, MNRAS, 373, 231. [doi:10.1111/j.1365-2966.2006.11012.x](https://doi.org/10.1111/j.1365-2966.2006.11012.x)
+- Prša, A., et al. 2022, ApJS, 258, 16. [doi:10.3847/1538-4365/ac324a](https://doi.org/10.3847/1538-4365/ac324a)
+- Ricker, G. R., et al. 2015, JATIS, 1, 014003. [doi:10.1117/1.JATIS.1.1.014003](https://doi.org/10.1117/1.JATIS.1.1.014003)
+- Stassun, K. G., et al. 2019, AJ, 158, 138. [doi:10.3847/1538-3881/ab3467](https://doi.org/10.3847/1538-3881/ab3467)
+- Syta, E., et al. 2017, IEEE Symposium on Security and Privacy, 444. [doi:10.1109/SP.2017.45](https://doi.org/10.1109/SP.2017.45)
+- Thompson, S. E., et al. 2018, ApJS, 235, 38. [doi:10.3847/1538-4365/aab4f9](https://doi.org/10.3847/1538-4365/aab4f9)

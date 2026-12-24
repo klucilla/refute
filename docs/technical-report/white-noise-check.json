@@ -1,0 +1,19 @@
+{
+ "what": "white noise, equal-depth transits, before and after the detrending; exploratory",
+ "seed": 20261223,
+ "cases": 3000,
+ "before": {
+  "rejected": 10,
+  "not_assessed": 0,
+  "windows_median": 0.935,
+  "windows_mean": 1.008,
+  "baseline_median": 0.998
+ },
+ "after": {
+  "rejected": 47,
+  "not_assessed": 0,
+  "windows_median": 1.364,
+  "windows_mean": 1.552,
+  "baseline_median": 0.739
+ }
+}

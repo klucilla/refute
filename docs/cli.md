@@ -1,13 +1,16 @@
 # Command-line interface
 
-All commands are run with `uv run refute ...` from a source checkout.
+From a source checkout, run the commands with `uv run refute ...`. After `pip install refute`, type
+`refute ...`.
 
 | Command | What it does | Exit codes |
 |---|---|---|
 | `refute --version` | Print the version. | 0 |
+| `refute demo [--out DIR] [--seed N] [--open]` | Attack five synthetic stars, offline, and write a report and an animation, in English and Portuguese, to `DIR` (default `refute-demo`), which must be new or empty. `--open` opens `report.html` in the browser. See the [step-by-step page](demo.md). | 0 classes as expected (or not compared, with a seed other than 3), 1 a class differs, 2 refused |
 | `refute packs` | List installed domain packs (entry-point group `refute.packs`). | 0, 1 if none |
 | `refute lock CLAIM [--force --reason TEXT]` | Hash the resolved claim, its attachments and the code; write `CLAIM.lock.json`; append to `LOCK_HISTORY.md`. Calibration claims need a clean, committed git tree. | 0 locked, 1 refused |
 | `refute verify CLAIM [--json]` | Recompute every hash and compare with the lock. | 0 PASS, 1 FAIL, 2 TAMPERED |
+| `refute prepare-inputs CLAIM` | Verify a locked claim, then download the input files it declares, check their hashes and install them under `.cache/frozen/` (network). | 0 ready or none declared, 1 refused |
 | `refute fetch CLAIM [--target T]... [--cache-dir DIR] [--stage S [--promotion FILE]]` | Download and cache the claim-level data (for example a reference catalog that is not redistributed, checked against its locked hash) and the targets' public data (network), one file at a time; incomplete FITS files are deleted and retried. A `discover` claim needs `--stage`: stage 1 downloads no target pixel file, and stage 2 of a funnel star needs its promotion record, as `refute discover`. | 0, 1 if any target failed or a hash does not match |
 | `refute replicate CLAIM [options]` | Verify, fetch, analyze every target in parallel, write dossiers and a summary. Needs a `replicate` claim. | 0 run completed, 1 not verified or invalid, 2 TAMPERED |
 | `refute calibrate [--claim CLAIM] [options]` | Same for a `calibration` claim (default `calibration/self_claim.yaml`); evaluates the self-claim. | as `replicate` |

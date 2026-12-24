@@ -14,322 +14,223 @@
   <a href="https://github.com/klucilla/refute/blob/main/docs/STATUS.md"><img alt="method_status: not_validated" src="https://img.shields.io/badge/method__status-not__validated-orange.svg"></a>
 </p>
 
-**Refute tries to break a scientific claim before anyone believes it.** An agent may propose a
-signal; deterministic, versioned tests attack it, after the claim and its code are locked. Only
-what survives is kept, and even that is a candidate, never a discovery.
+**Refute tries to break a scientific claim before anyone believes it.** The claim and the code are
+locked first. Then fixed, versioned tests attack the claim, and the result is published whether it is
+good or bad.
+
+Today it works on data from TESS, NASA's planet-hunting satellite. A planet that passes in front of its
+star dims it a little, at regular intervals: this is a transit, and the record of the star's brightness
+is its light curve. Two stars that eclipse each other (an eclipsing binary), a neighbouring star or plain
+noise can look the same.
 
 > [!IMPORTANT]
-> **Status, honestly.** No method of Refute is validated (`method_status: not_validated`). Which
-> phase is open, and why, is in [ROADMAP.md](https://github.com/klucilla/refute/blob/main/ROADMAP.md) ("Current phase").
-> - The last closed phase, v0.5.19, closed on 2026-12-05 **with declared limits** (gate
->   `REFUTED`): its measurement was not run.
-> - [#224](https://github.com/klucilla/refute/issues/224) (the odd-even test F1 under correlated
->   noise) is paused after its three correction rounds: one failed at derivation and two ended
->   without a measurement; F1 stays off real data.
-> - The TESS battery's results carry the label 'WEAKENED; does not meet D1, D2, D4, T2a'.
-> - The v0.1 and v0.2 self-claims **failed**, and their post-mortems are published.
->
-> Every phase, with every failure, is in [docs/STATUS.md](https://github.com/klucilla/refute/blob/main/docs/STATUS.md). The plan is in
-> [ROADMAP.md](https://github.com/klucilla/refute/blob/main/ROADMAP.md).
+> **This is research software, and its method is not validated** (`method_status: not_validated`).
+> It failed four of the targets set for it in advance, and no astronomer has reviewed it yet. Do
+> not use it to accept or reject a planet candidate. We are looking for people who can
+> [show us where it is wrong](#how-you-can-help).
 
-## The problem it works on today
+**Who it is for.** People who build or study tests for planet signals, and anyone curious about how a
+claim can be locked and then attacked in public. It cannot yet check a candidate that you bring. If you
+need that today, use one of [these tools](#how-it-relates-to-other-tools).
 
-The TESS satellite produces thousands of transit-like signals: a star dims a little, at regular
-intervals. Many are planets. Many others are look-alikes:
-- two stars eclipsing each other;
-- a neighbouring star leaking into the aperture;
-- instrument systematics;
-- noise.
+## The idea: a test that could not have failed is not a pass
 
-Refute's current job is **auditable falsification of TESS transit candidates**:
+A vetting tool checks a signal against a list of tests. In our own older set of tests, some passes meant
+nothing: the data were too weak for the test to fail. From version 0.5 on, when a test that measures an
+effect passes, Refute asks whether it could have failed. If it could not, the answer is "undecided".
 
-1. **Claim.** The hypothesis, the targets and the pass/fail criteria are written to `claim.yaml`
-   ([spec](https://github.com/klucilla/refute/blob/main/docs/claim-spec.md)).
-2. **Lock.** The claim, its attachments and the source tree are hashed (SHA-256) before the data
-   are read. Any later edit makes `refute verify` return `TAMPERED` ([lock format](https://github.com/klucilla/refute/blob/main/docs/lock-format.md)).
-3. **Gauntlet.** Deterministic tests try to explain the signal away: odd and even depths, a
-   secondary eclipse, centroid shifts, aliases, systematics, red noise.
-   - A test that could not have failed says so: zero coverage is `INCONCLUSIVE`, never a pass.
-4. **Blind holdout.** A year of data is hidden. The transits are predicted from the other years,
-   and the hidden year is read only inside the predicted windows. Every read is logged.
-   - In the current TESS battery (v0.5 line), the blind holdout and the centroid-shift test are
-     diagnostics: they are recorded in the dossier but do not change the verdict.
-5. **Dossier and verdict.** The dossier holds the data hashes, the plots, the environment and the
-   commands to reproduce it. The verdict is one of `SURVIVED`, `WEAKENED`, `REFUTED` and
-   `INCONCLUSIVE` ([verdicts](https://github.com/klucilla/refute/blob/main/docs/verdicts.md)).
+We ran the older and the newer set of tests on the same signals:
 
-**Agents propose. Deterministic tests decide.** No language-model output is ever a verdict.
+![Outcomes of the two sets of tests on the same signals. With the newer set no false signal from noise survives, fewer binaries do, and nearly half of the synthetic planets become undecided](https://raw.githubusercontent.com/klucilla/refute/main/docs/technical-report/figures/fig1-power-to-fail.svg)
 
-## v0.5.6 part B: a locked confirmation on public TOIs
+`SURVIVED`: every required test was decided and none failed. `WEAKENED`: a warning test failed.
+`REFUTED`: a fatal test failed. `INCONCLUSIVE`: undecided. A "battery" is a set of tests, and a signal is
+"kept" when it ends `SURVIVED` or `WEAKENED`.
 
-In phase v0.5.6 Refute locked one claim, drew its 300 targets from one frame's confirmation half
-with a public random beacon after the lock, and ran once. On those TESS Objects of Interest, the
-battery recorded matched `REFUTED` events (on the TOI's own signal) for 17 of 150 TOIs
-dispositioned false positive by the TFOPWG and for 1 of 150 TOIs matched to confirmed planets
-(one-sided Fisher exact p = 4.7e-05). The claim, an aggregate statement about that sample,
-**survived**; it says nothing about any single TOI.
+- **The gain:** false signals from noise, variability and instruments that survive went from 9 to 0 of
+  457, and binaries from 182 to 75 of 376. (Counting the weakened ones too, 116 of those binaries are
+  still kept.)
+- **The price:** the share of synthetic planets kept fell from 96.8 % to 53.8 %. Almost all the others
+  became undecided.
+- **The surprise:** at the same number of planets kept, the older set with a
+  [plain, higher threshold](https://github.com/klucilla/refute/blob/main/docs/technical-report/README.md#would-a-plain-higher-threshold-do-the-same)
+  on the strength of the signal lets through about as many binaries, and no noise signal either. The
+  newer set is ahead only if a warning counts as a catch. What the rule adds is to say which test could
+  not decide.
+- **The caution:** the newer set has other new tests too, so the figure shows the whole change, not this
+  rule alone.
 
-Read it with its limits: it is **agreement** with the TFOPWG on overlapping photometry, not an
-independent finding of false positives; the two strata differ in depth and period; 108 of 150 in
-the planet stratum and 93 of 150 in the FP stratum ended `INCONCLUSIVE`; the rates describe a
-sample, not the TOI population; and the battery carries the label 'WEAKENED; does not meet D1, D2,
-D4, T2a' with `method_status: not_validated`. The full page, with every number's source:
-[docs/showcase/v0.5.6.md](https://github.com/klucilla/refute/blob/main/docs/showcase/v0.5.6.md).
+The [technical report](https://github.com/klucilla/refute/blob/main/docs/technical-report/README.md) tells the whole story, failures included. It also
+shows an odd-even test that met its limits on synthetic noise and then failed on real light curves, and
+part of the reason.
 
-## Quick start
+## Try it
 
-From a clean clone, after `uv sync --frozen`, see the idea work on synthetic data, offline, in
-about 20 seconds (18.2 s on CI's ubuntu job and 20.3 s on the maintainer's PC, with two workers):
-
-```bash
-uv run refute demo        # five synthetic scenarios; writes ./refute-demo/report.md and report.html
-```
-
-It generates five light curves: four with a known injected signal (a transit-like dip, two
-eclipsing binaries, a blended neighbour) and one control with noise and a slow trend only. It runs
-the search and the tests on each and shows every test with its status and its coverage. It is a
-synthetic demonstration (`exploratory`, `method_status: not_validated`), not a verdict on any real
-star. It prints `DEMO MISMATCH` and exits 1 if a class differs from the committed expectation.
-
-To try the released package from [PyPI](https://pypi.org/project/refute/) (Python 3.12 or later):
+With Python 3.12 or later:
 
 ```bash
 pip install refute
-refute demo         # the same five synthetic scenarios (from 0.5.20 on)
-refute packs        # the installed domain packs: tess and ml
 ```
-
-The examples below read claims and dossiers kept in the repository, so they need a clone.
-
-Refute uses [uv](https://docs.astral.sh/uv/) 0.12.24 and Python 3.12 or later; CI tests 3.12 and
-3.13. `pyproject.toml` pins that uv version, and any other version exits with an error
-([uv settings](https://docs.astral.sh/uv/reference/settings/#required-version), read 2026-11-03).
-To install it ([uv installation](https://docs.astral.sh/uv/getting-started/installation/), read
-2026-11-03):
 
 ```bash
-curl -LsSf https://astral.sh/uv/0.12.24/install.sh | sh    # macOS and Linux
+refute demo
 ```
 
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/0.12.24/install.ps1 | iex"    # Windows
-```
+The demo attacks five made-up stars, offline, in under a minute. It shows every test with its result and
+how much data it examined, and compares the outcomes with answers written in advance.
 
-Then, from a clean clone:
+![One scene of the demo: a made-up pair of eclipsing stars. Five of the six tests in view held, and the test that looks for a second dip halfway broke](https://raw.githubusercontent.com/klucilla/refute/main/docs/assets/demo-tests.png)
+
+The version on PyPI (0.5.20) writes one report. The [step-by-step page](https://github.com/klucilla/refute/blob/main/docs/demo.md) installs the newer
+code from GitHub, which also draws the story in pictures like the one above, in English and Portuguese.
+It is written for people who never opened a terminal. The demo uses an earlier and faster set of tests,
+without the rule above, and locks nothing.
+
+**To check a real, locked claim** you need the repository and [uv](https://docs.astral.sh/uv/) 0.12.24.
+Any other version of uv stops with an error;
+[step 1 of the demo page](https://github.com/klucilla/refute/blob/main/docs/demo.md#1-install-uv-once-needs-internet) installs the right one.
 
 ```bash
 git clone https://github.com/klucilla/refute.git
 cd refute
-uv sync --frozen                     # install exactly what uv.lock pins
-uv run refute packs                  # the installed domain packs: tess and ml
-uv run refute verify calibration/v0.5.6/claim.yaml
-uv run refute check-dossier calibration/v0.3/main/dossiers/2302.12465/dossier
-```
-
-**What you should see:**
-
-- **`refute verify` returns `TAMPERED` (exit code 2) on `main`.** That is the lock doing its job.
-  - The claim was locked with the code of tag `v0.5.6-partb-lock`, and the code changed later.
-  - The output says that only the code component differs, and names the changed files.
-  - At the tag, the same claim returns `PASS`:
-
-    ```bash
-    git checkout v0.5.6-partb-lock && uv sync --frozen
-    uv run refute verify calibration/v0.5.6/claim.yaml    # PASS (exit code 0)
-    git checkout main && uv sync --frozen
-    ```
-
-- **`refute check-dossier`** checks a published, sealed dossier against its manifest and seal, and
-  ends with `OK: manifest intact`. This dossier comes from the v0.3 paper-replication pack, and it
-  is in the repository. The TESS dossiers of v0.4 are on Zenodo
-  ([10.5281/zenodo.23898648](https://doi.org/10.5281/zenodo.23898648)), so checking one needs a
-  download.
-- **The timing.** On a clean local clone, with uv's package cache already filled and no network
-  (`UV_OFFLINE=1`), every command above took 20 s in total on 2026-11-26, and the check at the
-  tag took 3 s. A first install downloads about 100 packages.
-- **The tests:** `uv run pytest`. They use synthetic data only, never the network.
-- **Every command** is documented in [docs/cli.md](https://github.com/klucilla/refute/blob/main/docs/cli.md).
-
-## See the demo as pages (no astronomy or Python needed)
-
-`refute demo` also writes four web pages that tell, in pictures, what happened to five made-up
-stars. You open them in your browser like any file; they need no internet and load nothing.
-
-**What the pages are, and what they are not.** Every star in them is **synthetic**: the computer
-made each light curve. Four carry a signal put there on purpose, so the answer is known (in one,
-the dimming comes from a neighbouring star); the fifth holds only noise and a slow trend. The
-classes the default run should give are written in advance in `expected.json`, and the demo checks
-its classes against that file. The output is
-`exploratory`, and Refute's methods are not validated (`method_status: not_validated`). It is
-**not a verdict on any real star**. The tests run with `fast_plan_dict()`, the test suite's fast
-plan, **not a v0.5-line battery**. Each page repeats these labels.
-
-### 1. Install uv (once, needs internet)
-
-[uv](https://docs.astral.sh/uv/) installs the right Python and everything else for you. Open a
-terminal (on Windows: the Start menu, type "PowerShell"; on a Mac: the Terminal app) and paste the
-line for your system:
-
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/0.12.24/install.ps1 | iex"    # Windows
-```
-
-```bash
-curl -LsSf https://astral.sh/uv/0.12.24/install.sh | sh    # macOS and Linux
-```
-
-Close the terminal and open a new one, so it finds `uv`.
-
-### 2. Get Refute (once, needs internet)
-
-Download [this ZIP file](https://github.com/klucilla/refute/archive/refs/heads/main.zip) into
-your Downloads folder and unzip it there. Inside you will find a folder named `refute-main`; the
-right one is the folder that holds the file `uv.lock`. (On Windows, "Extract All" may put it one
-level deeper: `Downloads\refute-main\refute-main`.)
-
-If you use git instead: `git clone https://github.com/klucilla/refute.git` (the folder is then
-`refute`).
-
-### 3. Go into that folder
-
-In the terminal, type `cd`, a space, and the folder's full path. For a ZIP unzipped in Downloads:
-
-```powershell
-cd "$HOME\Downloads\refute-main"    # Windows (or ...\refute-main\refute-main, see above)
-```
-
-```bash
-cd ~/Downloads/refute-main    # macOS and Linux
-```
-
-If your path has spaces, keep it inside quotes, as in the Windows line. Check that you are in the
-right place: `ls` must list `uv.lock`.
-
-### 4. Install, once (needs internet)
-
-```bash
+git checkout v0.5.6-partb-lock
 uv sync --frozen
+uv run --frozen refute verify calibration/v0.5.6/claim.yaml
 ```
 
-This downloads and installs Refute with the dependencies that `uv.lock` pins (about 100
-packages); building Refute itself may also download its build tool. It is the last step that uses
-the internet: after it, running the demo and opening the pages work offline.
+It should answer `PASS`: the claim and the code are the ones that were locked. This checks the lock, not
+the result. On `main` the same command answers `TAMPERED`, because the code has moved on since then. That
+is the lock doing its job. To return to the current code, run `git checkout main` and then
+`uv sync --frozen`. Every command is in [docs/cli.md](https://github.com/klucilla/refute/blob/main/docs/cli.md).
 
-### 5. Run the demo (offline)
+## How well it works, in numbers
 
-```bash
-uv run --offline --no-sync refute demo
+| Question | Result | Target set in advance | Met |
+|---|---|---|---|
+| 200 synthetic planets were made and the search found 186. How many of those are kept? | 53.8 % | at least 86.8 % | **no** |
+| 870 transits were injected into real light curves and the search found 637. How many of those are kept? | 42.4 % | at least 89.7 % | **no** |
+| Of 147 strong synthetic planets (expected signal-to-noise ratio of 15 or more), how many stay undecided? | 32.7 % | at most 30 % | **no** |
+| How many synthetic eclipsing binaries survive? | 35 of 190, and 40 of 186 found at half the period | upper end of the 95 % interval at most 10 % | **no** |
+| How many false signals from noise, variability and instruments survive? | 0 of 457 | upper end of the 95 % interval at most 10 %, in each of five families | yes |
+| How many eclipses of a neighbouring star are refuted? | 90 of 93 | at least 80 % | yes |
+
+Counted as the planets are, with the weakened ones, 72 and 44 of those binaries are kept.
+
+**On real objects,** we locked one claim about Refute itself: that it rejects the listed signal of known
+false positives more often than that of known planets, and rejects few planets. A public source of random
+numbers then chose 300 TESS Objects of Interest, and we ran once. The claim survived. Refute rejected the
+listed signal of 17 of 150 objects that astronomers had marked as false positives, and of 1 of 150 known
+planets (one-sided Fisher exact p = 4.7e-5). Most objects ended undecided: 93 of the 150 false positives
+and 108 of the 150 planets.
+
+This is agreement with existing labels, which rest in part on the same data. It is not independent
+detection, and it says nothing about any single object. Counting any signal in the light curve, 13 of the
+150 planets were rejected; in 5 of them the search had found a fraction of the listed period. We have not
+compared Refute with another tool on the same objects. The [page of that result](https://github.com/klucilla/refute/blob/main/docs/showcase/v0.5.6.md)
+has the caveats and the commands to check it.
+
+## What it can and cannot do today
+
+- **It can** search a star's two-minute TESS light curves (SPOC) for a transit-like signal, attack that
+  signal, and leave a dossier with data hashes, plots, environment and the commands to repeat the run. To
+  do this you first write and lock a [claim file](https://github.com/klucilla/refute/blob/main/docs/claim-spec.md). There is no beginner's guide for
+  that yet.
+- **It cannot yet vet a candidate that you bring.** There is no supported way to give it a star with
+  your own period and epoch: it attacks the signal that its own search finds.
+- **It is blind to** eclipses away from phase 0.5 (eccentric binaries), and it has no radial
+  velocities. A neighbour within about one pixel can only be flagged, and between about 1 and 1.5 pixels
+  it may not even be flagged. A signal with a period of 10 days or more can be refuted or left undecided,
+  but never survive.
+- **It gives no probability** of being a planet, and `SURVIVED` does not mean "planet".
+
+The [methods page](https://github.com/klucilla/refute/blob/main/docs/methods-tess.md) says what each test asks, when it fails and what it does not
+see.
+
+## How it works
+
+1. **Claim.** The hypothesis, the targets and the pass/fail criteria are written in one file
+   ([format](https://github.com/klucilla/refute/blob/main/docs/claim-spec.md)).
+2. **Lock.** The claim and the source code are hashed (SHA-256) and published before the data that
+   decide are read. Any later change to a value in the claim, or to the code, shows
+   ([lock format](https://github.com/klucilla/refute/blob/main/docs/lock-format.md)).
+3. **Draw.** When targets are sampled, a [public random beacon](https://docs.drand.love/docs/specification/)
+   that comes out after the lock chooses them. Nobody can know them early, unless enough of the
+   beacon's operators work together.
+4. **Attack.** Deterministic tests try to explain the signal away. Each one reports how much data it
+   examined.
+5. **Verdict and dossier.** One of the four words above ([definitions](https://github.com/klucilla/refute/blob/main/docs/verdicts.md)). There is no
+   `TRUE`.
+
+There is also a test that hides a year of data and predicts it from the others. In the current set of
+tests it does not decide, and it was not run on the 300 objects above. It is not perfectly blind
+either: the hidden year goes through detrending before the predicted windows are read
+([details](https://github.com/klucilla/refute/blob/main/docs/gauntlet-tess-v0.2.1.md#how-blind-the-holdout-is-issue-23)).
+
+**Agents propose. Deterministic tests decide.** No language-model output sets the verdict on a scientific
+claim. (AI sessions also review the project's own work and use the same words, such as `SURVIVED`. Those
+reviews judge the work, not a claim about the sky.)
+
+## How it relates to other tools
+
+If you need to vet TESS candidates today, use an established tool:
+[LEO-Vetter](https://github.com/mkunimoto/LEO-Vetter),
+[exoVetter](https://github.com/spacetelescope/exovetter),
+[TRICERATOPS](https://github.com/stevengiacalone/triceratops),
+[DAVE](https://github.com/exoplanetvetting/DAVE) or
+[WATSON](https://github.com/PlanetHunters/watson). Several have measured performance in
+peer-reviewed papers; Refute has no comparable figures.
+[tess-vetter](https://github.com/bittr-ai/tess-vetter) is the closest neighbour we know.
+
+What Refute tries is a procedure around the tests: a public lock on the claim and the code, targets drawn
+by a public beacon, a rule on power, and a public record of its own failures. We have not searched the
+literature well enough to say that any part of it is new.
+
+## How you can help
+
+- **If you know transit vetting:** read the [methods page](https://github.com/klucilla/refute/blob/main/docs/methods-tess.md) or the
+  [technical report](https://github.com/klucilla/refute/blob/main/docs/technical-report/README.md) and tell us what is wrong. The odd-even result
+  (section 7) and the eclipsing binaries that survive (section 4) are where help matters most.
+- **If you like breaking things:** find an input that makes a check pass without evidence, a way
+  around the lock, or a leak in the hidden data. Such a report is the most useful one we can get.
+- **If you are curious:** run the demo and tell us what happened on your computer.
+
+[Open an issue](https://github.com/klucilla/refute/issues); you do not need to read anything else first.
+[CONTRIBUTING.md](https://github.com/klucilla/refute/blob/main/CONTRIBUTING.md) is for those who want to send code, and [SECURITY.md](https://github.com/klucilla/refute/blob/main/SECURITY.md) is
+for security problems. Taking part follows the [Contributor Covenant](https://github.com/klucilla/refute/blob/main/CODE_OF_CONDUCT.md).
+
+## Who is behind it, and how AI is used
+
+Refute is written and maintained by Klauber Lucilla
+([ORCID](https://orcid.org/0009-0002-4519-5457)). AI agents write most of the code, tests and
+documents, in sessions the maintainer approves, and a second model family reviews plans and code. The
+internal reviews are made by separate AI sessions, not by human referees. The maintainer decides every
+message to a paper's authors, and nothing is ever submitted to a scientific body by an agent. The full
+statement is in [docs/STATUS.md](https://github.com/klucilla/refute/blob/main/docs/STATUS.md), part 2.
+
+Verdicts are about claims, never about authors. A negative result on a paper is published only after
+its authors have had [time to reply](https://github.com/klucilla/refute/blob/main/docs/right-of-reply.md). Medical claims and dual-use biology or
+chemistry are out of scope.
+
+## Citation, data and licence
+
+To cite the software (this DOI covers all versions; [CITATION.cff](https://github.com/klucilla/refute/blob/main/CITATION.cff) has the current one):
+
+```bibtex
+@software{lucilla_refute,
+  author = {Lucilla, Klauber},
+  title  = {Refute},
+  doi    = {10.5281/zenodo.23301000},
+  url    = {https://github.com/klucilla/refute}
+}
 ```
 
-`--offline --no-sync` makes uv use what step 4 installed and download nothing. The demo itself
-took about 21 seconds on our Windows test computer (installation not included); a slower computer
-takes longer. The last lines should say `DEMO OK: 5 of 5 classes as expected`.
-
-The demo refuses to write into a folder that is not empty. To run it again, give a new folder:
-`uv run --offline --no-sync refute demo --out refute-demo-2`.
-
-### 6. Open the pages
-
-The demo writes a new folder, `refute-demo`, inside the one you are in. Open it and double-click
-a page:
-
-| Page | Language | What it shows |
-|---|---|---|
-| `refute-demo/animation.html` | English | the story in six scenes, one star at a time |
-| `refute-demo/animation.pt-BR.html` | Portuguese (Brazil) | the same six scenes |
-| `refute-demo/report.html` | English | every scenario's summary, each test's result and the plots, on one page |
-| `refute-demo/report.pt-BR.html` | Portuguese (Brazil) | the same report |
-
-On the animation, **Pause**, **Next scene** and **Restart** move through the scenes, and
-**Scenario** chooses one of the five stars (on the Portuguese page: **Pausar**, **Próxima cena**,
-**Recomeçar** and **Cenário**). The six scenes:
-
-1. **The star.** Its brightness, measured over time.
-2. **The light that dims.** Where the search code finds the light dropping.
-3. **The guess, written before the tests.** "AI proposes": here the proposer is the search
-   code (no AI agent runs). This demo locks nothing, so the vault is drawn open and empty.
-4. **The tests attack, one by one.** Each test is a shield with a plain question, such as "Two
-   stars dancing?" or "Did the camera blink?". It lights up **held** or **broke**, or says
-   **could not decide** (`INCONCLUSIVE`), which never counts as held; a test that examined no
-   data always ends there. A test the code did not run (there was no candidate to attack) is
-   marked **not run**.
-5. **The curtain of hidden data.** One observing year at a time stays hidden. From the other
-   years the code tries to predict where the dips should fall in it, and it looks behind the
-   curtain only if its checks pass; then it measures only the predicted places, the bands around
-   them and some control places. If the checks do not pass, it never looks (for the noise-only
-   star it stops before predicting anything).
-6. **The seal.** The class the test code gave (`SURVIVED`, `REFUTED`, `WEAKENED` or
-   `INCONCLUSIVE`; in Portuguese SOBREVIVEU, REFUTADO, ENFRAQUECIDO or INCONCLUSIVO), compared
-   with the class written in advance in `expected.json`.
-
-Every result on the pages (each test's status and coverage, each class and its reason) is read
-from `refute-demo/run.json`, which the same run wrote; the drawings and the scene numbers are only
-presentation. A closed "Technical details" section on each page holds the plan, the seed, the
-expectation check and each class's reason as the code writes it (on the animation, also the run's
-list of events).
-
-These pages come with Refute from this repository's `main`. The package on PyPI (0.5.20) already
-has `refute demo`, but it writes the older `report.html`, which links its plots as separate PNG
-files; it does not have the self-contained report, the animations or the Portuguese pages.
-
-## What Refute is, and what it is not
-
-| Refute is | Refute is not |
-|---|---|
-| A **falsification engine**: it attacks a claim instead of confirming it. | A discovery machine. It produces candidates and verdicts, never confirmed discoveries. |
-| **Pre-registration with teeth**: the claim, its targets and the code are hashed before any hidden data is seen. Any later edit is `TAMPERED`. | An AI oracle. No language-model output ever decides a verdict. |
-| **Reproducible**: every verdict ships in a dossier with data hashes, plots, the environment and the commands to rerun it. | A submission bot. Refute never submits anything to a scientific body; any submission is made by a human. |
-| **Domain-agnostic**: the engine knows no science; domain packs do. | A judge of people. Verdicts are about claims, never about their authors. |
-| **Honest about its limits**: a failed self-claim is published, not tuned away. | Validated. Every result so far is labelled `method_status: not_validated`. |
-
-The verdicts for paper claims are `REPRODUCED`, `FRAGILE`, `NOT_REPRODUCED`, `NOT_REPRODUCIBLE` and
-`INCONCLUSIVE`. There is no `TRUE`.
-
-## Horizon
-
-These are plans, and none of them exists yet. The order and the rules are in
-[ROADMAP.md](https://github.com/klucilla/refute/blob/main/ROADMAP.md).
-
-- **Other domains.** The engine knows no science; a domain pack brings the data, the attacks and
-  the holdout. The planned packs:
-  - variable stars in TESS data;
-  - mathematics, by counterexample search with verifiable certificates;
-  - in time, any field with public data and falsifiable claims, through a pack SDK.
-- **Refute@Home.** Volunteer computing, in the tradition of SETI@home and Einstein@Home. Each work
-  unit would be computed by two independent workers whose results must agree. It is meant for
-  people who never open a terminal.
-
-## How AI is used here
-
-- **AI agents** write code, tests and documents, and run checks, in sessions the maintainer
-  approves. Commits written with an agent say so in a `Co-Authored-By` trailer.
-- **Reviews:** fresh, read-only agent sessions review dossiers and phase gates. A second model
-  family (Codex) reviews plans.
-- **What agents never do:**
-  - decide a verdict;
-  - send a message to a paper's authors;
-  - submit anything to a scientific body.
-
-The full text is in [docs/STATUS.md](https://github.com/klucilla/refute/blob/main/docs/STATUS.md), part 2.
-
-## Contributing, conduct and citation
-
-- **Attacks on Refute itself** are as welcome as features: lock bypasses, holdout leaks, verdicts
-  that should not survive. Open an issue, or report security problems privately
-  ([SECURITY.md](https://github.com/klucilla/refute/blob/main/SECURITY.md)).
-- Start with [CONTRIBUTING.md](https://github.com/klucilla/refute/blob/main/CONTRIBUTING.md). Community participation follows the
-  [Contributor Covenant](https://github.com/klucilla/refute/blob/main/CODE_OF_CONDUCT.md).
-- **Verdicts are about claims, never about authors.** A negative result on a paper is published
-  only after a right-of-reply period. Medical or diagnostic claims and dual-use biology or
-  chemistry are out of scope.
-- **To cite Refute,** see [CITATION.cff](https://github.com/klucilla/refute/blob/main/CITATION.cff) and the concept DOI
-  [10.5281/zenodo.23301000](https://doi.org/10.5281/zenodo.23301000).
-- **Data and acknowledgments,** with the licence of each source and where each statement comes
-  from: [docs/STATUS.md](https://github.com/klucilla/refute/blob/main/docs/STATUS.md), part 2, "Data and acknowledgments".
-
-## License
-
-Apache-2.0 ([LICENSE](https://github.com/klucilla/refute/blob/main/LICENSE)).
+- **Data credits:** [docs/STATUS.md](https://github.com/klucilla/refute/blob/main/docs/STATUS.md), part 2, "Data and acknowledgments".
+- **Licence:** the code is Apache-2.0 ([LICENSE](https://github.com/klucilla/refute/blob/main/LICENSE)). Some data files keep the terms of their
+  sources, and some of those do not allow commercial use. The list is in
+  [third-party data](https://github.com/klucilla/refute/blob/main/docs/third-party-data.md).
+- **Project log:** what is being worked on, and every past phase with its failures, is in
+  [ROADMAP.md](https://github.com/klucilla/refute/blob/main/ROADMAP.md) and [docs/STATUS.md](https://github.com/klucilla/refute/blob/main/docs/STATUS.md). They are internal records; you do not
+  need them to use Refute.
 
 <!-- The v0.1 calibration tool (calibration/update_readme.py) writes between these markers. -->
 <!-- CALIBRATION:START -->
