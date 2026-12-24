@@ -1513,8 +1513,8 @@ z
     <g id="ytick_7">
      <g id="line2d_12"/>
      <g id="text_13">
-      <!-- eclipsing binary at P/2 (186) -->
-      <g style="fill: #191919" transform="translate(56.991437 303.04961) scale(0.1 -0.1)">
+      <!-- eclipsing binary, for P/2 (186) -->
+      <g style="fill: #191919" transform="translate(50.833625 303.102735) scale(0.1 -0.1)">
        <defs>
         <path id="SegoeUI-33" d="M 1113 1694
 L 1113 0
@@ -1560,19 +1560,21 @@ z
        <use xlink:href="#SegoeUI-44" transform="translate(554.859375 0)"/>
        <use xlink:href="#SegoeUI-55" transform="translate(605.734375 0)"/>
        <use xlink:href="#SegoeUI-5c" transform="translate(640.5 0)"/>
-       <use xlink:href="#SegoeUI-3" transform="translate(688.890625 0)"/>
-       <use xlink:href="#SegoeUI-44" transform="translate(716.28125 0)"/>
-       <use xlink:href="#SegoeUI-57" transform="translate(767.15625 0)"/>
-       <use xlink:href="#SegoeUI-3" transform="translate(801.046875 0)"/>
-       <use xlink:href="#SegoeUI-33" transform="translate(828.4375 0)"/>
-       <use xlink:href="#SegoeUI-12" transform="translate(884.4375 0)"/>
-       <use xlink:href="#SegoeUI-15" transform="translate(923.40625 0)"/>
-       <use xlink:href="#SegoeUI-3" transform="translate(977.3125 0)"/>
-       <use xlink:href="#SegoeUI-b" transform="translate(1004.703125 0)"/>
-       <use xlink:href="#SegoeUI-14" transform="translate(1034.875 0)"/>
-       <use xlink:href="#SegoeUI-1b" transform="translate(1088.78125 0)"/>
-       <use xlink:href="#SegoeUI-19" transform="translate(1142.6875 0)"/>
-       <use xlink:href="#SegoeUI-c" transform="translate(1196.59375 0)"/>
+       <use xlink:href="#SegoeUI-f" transform="translate(688.890625 0)"/>
+       <use xlink:href="#SegoeUI-3" transform="translate(710.578125 0)"/>
+       <use xlink:href="#SegoeUI-49" transform="translate(737.96875 0)"/>
+       <use xlink:href="#SegoeUI-52" transform="translate(769.265625 0)"/>
+       <use xlink:href="#SegoeUI-55" transform="translate(827.859375 0)"/>
+       <use xlink:href="#SegoeUI-3" transform="translate(862.625 0)"/>
+       <use xlink:href="#SegoeUI-33" transform="translate(890.015625 0)"/>
+       <use xlink:href="#SegoeUI-12" transform="translate(946.015625 0)"/>
+       <use xlink:href="#SegoeUI-15" transform="translate(984.984375 0)"/>
+       <use xlink:href="#SegoeUI-3" transform="translate(1038.890625 0)"/>
+       <use xlink:href="#SegoeUI-b" transform="translate(1066.28125 0)"/>
+       <use xlink:href="#SegoeUI-14" transform="translate(1096.453125 0)"/>
+       <use xlink:href="#SegoeUI-1b" transform="translate(1150.359375 0)"/>
+       <use xlink:href="#SegoeUI-19" transform="translate(1204.265625 0)"/>
+       <use xlink:href="#SegoeUI-c" transform="translate(1258.171875 0)"/>
       </g>
      </g>
     </g>

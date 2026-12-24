@@ -5,8 +5,9 @@
 Exploratory and post hoc, on synthetic data only. Each case is one sector of 2-minute cadences of
 pure white noise with 2.5-hour box transits of EQUAL depth, at a period between 1 and 6 days, as in
 the test on real light curves (section 7 of the report). The transit windows are masked and the
-trend is fitted and removed with the project's own code; then its odd-even test runs before and
-after. It writes ``white-noise-check.json`` beside itself.
+trend is fitted and removed with the project's own code; then its odd-even test runs three times:
+before; after, on every cadence, as in the test on real stars; and after, without the points that
+the upper clip of the battery removes. It writes ``white-noise-check.json`` beside itself.
 """
 
 from __future__ import annotations
@@ -56,9 +57,11 @@ def case(index: int) -> dict:
     curve = LightCurveData(TIME, flux, error, one, one)
     _, trend, keep = detrend_parts(curve, DetrendParams(), masked)
     out = {}
+    every = np.ones(TIME.size, dtype=bool)
     for name, series, err, ok in (
-        ("before", flux, error, np.ones(TIME.size, dtype=bool)),
-        ("after", flux / trend, error / trend, keep),
+        ("before", flux, error, every),
+        ("after", flux / trend, error / trend, every),
+        ("after_clip", flux / trend, error / trend, keep),
     ):
         test = f1_box(TIME[ok], series[ok], err[ok], period, t0, BOX)
         out[name] = {
@@ -79,7 +82,7 @@ def main() -> None:
         "seed": SEED,
         "cases": cases,
     }
-    for name in ("before", "after"):
+    for name in ("before", "after", "after_clip"):
         seen = [r[name] for r in rows]
         result[name] = {
             "rejected": sum(r["state"] == "fail" for r in seen),

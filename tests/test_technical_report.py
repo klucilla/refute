@@ -9,6 +9,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = ROOT / "docs" / "technical-report"
+FIGURES = (
+    "fig1-power-to-fail",
+    "fig2-plain-threshold",
+    "fig3-locked-run",
+    "fig4-stability",
+    "fig5-odd-even",
+)
+LABEL = "WEAKENED; does not meet D1, D2, D4, T2a"
 
 
 def build():
@@ -19,7 +27,9 @@ def build():
 
 
 def test_the_report_matches_the_records():
-    for name, text in build().render(ROOT)[1].items():
+    files = build().render(ROOT)[1]
+    assert set(files) == {"README.md", "numbers.json", "sources.json"}
+    for name, text in files.items():
         assert (FOLDER / name).read_text("utf-8") == text, f"run build.py ({name} is stale)"
 
 
@@ -40,8 +50,11 @@ def test_a_changed_record_changes_the_text(tmp_path):
 
 def test_the_figures_and_the_readme_numbers_exist():
     text = (FOLDER / "README.md").read_text("utf-8")
-    for name in re.findall(r"\]\((figures/[^)]+)\)", text):
-        assert (FOLDER / name).is_file()
+    names = re.findall(r"\]\(figures/([^)]+)\.svg\)", text)
+    assert names == list(FIGURES)
+    for name in names:
+        assert (FOLDER / "figures" / f"{name}.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+        assert "<svg" in (FOLDER / "figures" / f"{name}.svg").read_text("utf-8")
     values = json.loads((FOLDER / "numbers.json").read_text("utf-8"))
     front = " ".join((ROOT / "README.md").read_text("utf-8").split())
     for key in (
@@ -53,6 +66,7 @@ def test_the_figures_and_the_readme_numbers_exist():
         "strong_undecided",
     ):
         assert values[key] in front, key
+    assert front.count(LABEL) >= 2 and LABEL in " ".join(text.split())
     for phrase in (
         "went from {false_old_survived} to {false_new_survived} of {false_count}",
         "binaries from {EB_old_survived} to {EB_new_survived} of {EB_count}",
@@ -63,6 +77,7 @@ def test_the_figures_and_the_readme_numbers_exist():
         "{EB1_new_kept_count} and {EB2_new_kept_count} of those binaries are kept",
         "{planet_events} of {planet_drawn} known planets",
         "{fp_inconclusive} of the {fp_drawn} false positives",
+        "Another {fp_errors} and {planet_errors} ended in a software error",
         "{planet_inconclusive} of the {planet_drawn} planets",
         "{planet_refuted} of the {planet_drawn} planets were rejected; in {planet_fraction} of",
     ):

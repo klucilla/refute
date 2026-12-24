@@ -15,5 +15,12 @@
   "windows_median": 1.364,
   "windows_mean": 1.552,
   "baseline_median": 0.739
+ },
+ "after_clip": {
+  "rejected": 47,
+  "not_assessed": 0,
+  "windows_median": 1.364,
+  "windows_mean": 1.552,
+  "baseline_median": 0.739
  }
 }

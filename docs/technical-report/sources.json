@@ -10,10 +10,11 @@
  "docs/validation/v0.5.6/part-b-strata.json": "99a2a888d5413fd1de63e789a533d62b565a5a5f84c935e3205393f2b40e2c0f",
  "docs/validation/v0.5.6/part-b-records.json": "d5a3ee8793ac1f9431b3ed532cae0d5c59477333e2b4bfab4214c3fd5a2a1782",
  "docs/validation/v0.5.8/stability-report.json": "a3feafd66600e06a8e0455299b2f59067b21fef79ccfe14f8ba35409cbf91b87",
+ "docs/validation/v0.5.8/stability-records.json": "4993d9a77a68c4ae961fb92007fa53ab7eac15d99b27ced0f46225bdbd7c9b5a",
  "docs/validation/v0.5.8/snr-direction-recount.json": "b5cb54f68e005a6f924c107e4b33341820e004dcf94c23d8b3390023b9d3d9d8",
  "docs/validation/v0.5.13/step3/s3-result-r.json": "69b98b33875ec88f3c02138a03ac0abb95499ecae7ad5b69e6593259551923da",
  "docs/validation/v0.5.13/step3/bm/bm-diagnostic-v2.json": "4296271f62600a1f452b00cfcf0cd498245f8be1e92e62578761389c6fd06ac6",
  "docs/validation/v0.5.18/nrr5/nrr5-recount.json": "fa295497b9cedb8985cd1993039236d0fe9ad8c61858e2c3102d228c1a75f0ac",
  "docs/technical-report/signals.csv": "40a4dc29afd7df68390eae0c8d64f9acc7a7eab3cc61a118b3e7a74282e66518",
- "docs/technical-report/white-noise-check.json": "da9458b45bc18e95dca67a2a7c106a557f8b393e0478570c70da3c26ee13b9f6"
+ "docs/technical-report/white-noise-check.json": "3f31d01c32f0020a66379c9bc0d6219d478f528f9c7783f688eb1f5e868727ed"
 }

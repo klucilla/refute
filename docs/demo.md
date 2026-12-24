@@ -20,7 +20,8 @@ any file; they need no internet and load nothing. This is one scene of star 2:
 ![The tests attack, one by one. Five of the six tests in view held. The test named "A second dip halfway?" broke](assets/demo-tests.png)
 
 > **What the pages are not.** They are not a verdict on any real star, and Refute's method is not
-> validated.
+> validated. The demo uses an earlier set of tests. In the current set, the test for a second dip
+> only warns, so by itself it would not refute star 2.
 
 **Installed Refute with pip?** The version on PyPI (0.5.20) has `refute demo` too, but it writes only an
 older report, in English, without the animation. Follow the steps below to get the pages described here.

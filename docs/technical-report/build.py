@@ -40,6 +40,7 @@ SOURCES = {
     "strata": "docs/validation/v0.5.6/part-b-strata.json",
     "records": "docs/validation/v0.5.6/part-b-records.json",
     "stability": "docs/validation/v0.5.8/stability-report.json",
+    "reruns": "docs/validation/v0.5.8/stability-records.json",
     "snr": "docs/validation/v0.5.8/snr-direction-recount.json",
     "panel": "docs/validation/v0.5.13/step3/s3-result-r.json",
     "diagnostic": "docs/validation/v0.5.13/step3/bm/bm-diagnostic-v2.json",
@@ -73,7 +74,7 @@ FAMILIES = [
     ("REAL", "planet-like dip"),
     ("False signals, synthetic stars", None),
     ("EB1", "eclipsing binary"),
-    ("EB2", "eclipsing binary at P/2"),
+    ("EB2", "eclipsing binary, for P/2"),
     ("PX", "neighbour's eclipse"),
     ("NR", "correlated noise"),
     ("V1", "sinusoidal variability"),
@@ -177,7 +178,7 @@ def span(pair) -> str:
 
 
 def fraction_of_its_period(identity: dict) -> bool:
-    """The found period is a/b of the catalogued one (a < b, b up to 4), with its epoch on it."""
+    """The found period is a/b of the catalogued one (b up to 4), and its times include it."""
     found, known = identity["found_period_days"], identity["toi_period_days"]
     ratios = [a / b for b in range(2, 5) for a in range(1, b)]
     turn = 24 * found
@@ -272,6 +273,8 @@ def numbers(data: dict) -> dict[str, str]:
             n[f"{key}_{word.lower()}"] = str(seen[word])
         n[f"{key}_undecided"] = str(seen["INCONCLUSIVE"])
         n[f"{key}_kept"] = str(seen["SURVIVED"] + seen["WEAKENED"])
+    half = [r["verdict_v05"] in KEPT for r in attacked(data, "EB2") if at_half(r)]
+    n["EB2_half"], n["EB2_half_kept"] = str(len(half)), str(sum(half))
     n["REAL_need"] = percent(data["real"]["targets"]["T2a"]["v04_survival"] - 0.10)
     for word in ("inverted", "rotated"):
         row = data["real"]["targets"][f"T2b-{word}"]
@@ -316,7 +319,8 @@ def numbers(data: dict) -> dict[str, str]:
         ("ideal_full", KEPT[:1], attacked_snr),
     ):
         row = plain_threshold(data, words, snr)
-        n[f"{name}_planets"], n[f"{name}_at"] = str(row["planets"]), f"{row['cut']:.1f}"
+        # the threshold as recorded, not rounded: a reader must get the same counts from it
+        n[f"{name}_planets"], n[f"{name}_at"] = str(row["planets"]), f"{row['cut']:g}"
         n[f"{name}_old"], n[f"{name}_new"] = str(row["old"]), str(row["new"])
         n[f"{name}_ci"] = f"{row['low']:+.0f} to {row['high']:+.0f}".replace("-", "\u2212")
     # the ratio of the search over the injected one, on stars with and without correlated noise
@@ -380,7 +384,7 @@ def numbers(data: dict) -> dict[str, str]:
     n["planet_fraction_long"] = str(sum(beyond))
     for key in ("planet", "fp"):
         known = [r["identity"]["toi_period_days"] for r in runs if r["arm"] == key]
-        n[f"{key}_unreachable"] = str(sum(p >= 20 for p in known))
+        n[f"{key}_unreachable"] = str(sum(p > 20 for p in known))
     long = Counter(
         r["outcome"] for r in runs if r["candidate"] and r["candidate"]["period_days"] >= 10
     )
@@ -396,6 +400,10 @@ def numbers(data: dict) -> dict[str, str]:
     # stability
     doors, flips = data["stability"]["doors_total"], data["stability"]["flips_total"]
     n["stable_all"] = str(flips["outputs_changed"]["n"])
+    n["same_pairs"] = str(data["stability"]["flips_same"]["pairs"])
+    again = [r["content"] for r in data["reruns"]["records"] if r["content"]["status"] == "OK"]
+    n["stable_finished"] = str(len(again))
+    n["stable_left"] = str(sum(r["identity"]["matched"] is False for r in again))
     row = doors["door_1"]["rate"]
     n["stable_changed"], n["stable_decided"] = str(row["k"]), str(row["n"])
     n["stable_rate"], n["stable_ci"] = percent(row["rate"], 0), span(row["wilson95"])
@@ -454,9 +462,12 @@ def numbers(data: dict) -> dict[str, str]:
             n[f"{key}_{arm}_c5"] = str(
                 data["recount"]["report"][key][arm]["correction_5"]["rejected"]
             )
+        lost = {data["recount"]["report"][key][a]["correction_5"]["lost"] for a in ("null", "red")}
+        (n[f"{key}_lost_c5"],) = map(str, lost)  # the same in both arms, or this stops
     n["gauss_above"] = percent(tail(3), 2)
     white = data["white"]
     n["white_cases"] = f"{white['cases']:,}"
+    n["white_after_clip"] = str(white["after_clip"]["rejected"])
     for side in ("before", "after"):
         row = white[side]
         n[f"white_{side}"] = str(row["rejected"])
@@ -797,11 +808,11 @@ def figure_odd_even(data: dict) -> None:
     right.set_xticks(ticks, [str(t) for t in ticks])
     right.set_yticks(ticks, [str(t) for t in ticks])
     right.minorticks_off()
-    right.text(60, 34, "equal scatter", fontsize=8.5, color=SOFT)
+    right.text(60, 34, "equal variance", fontsize=8.5, color=SOFT)
     right.legend(frameon=False, loc="upper left", fontsize=9.5, handletextpad=0.2)
-    right.set_xlabel("scatter in the baseline (reduced chi-square)")
-    right.set_ylabel("scatter inside the transit windows")
-    right.set_title("The windows scatter more than the baseline")
+    right.set_xlabel("variance in the baseline (reduced chi-square)")
+    right.set_ylabel("variance inside the transit windows")
+    right.set_title("The windows vary more than the baseline")
     for ax in (left, right):
         ax.grid(color=GRID, lw=0.8)
         ax.set_axisbelow(True)

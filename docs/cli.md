@@ -6,7 +6,7 @@ From a source checkout, run the commands with `uv run refute ...`. After `pip in
 | Command | What it does | Exit codes |
 |---|---|---|
 | `refute --version` | Print the version. | 0 |
-| `refute demo [--out DIR] [--seed N] [--open]` | Attack five synthetic stars, offline, and write a report and an animation, in English and Portuguese, to `DIR` (default `refute-demo`), which must be new or empty. `--open` opens `report.html` in the browser. See the [step-by-step page](demo.md). | 0 classes as expected (or not compared, with a seed other than 3), 1 a class differs, 2 refused |
+| `refute demo [--out DIR] [--seed N] [--open]` | Attack five synthetic stars, offline, and write to `DIR` (default `refute-demo`), which must be new or empty. From a source checkout: a report, and four pages that tell the story in pictures, in English and Portuguese. The version on PyPI (0.5.20) writes only an older report, in English. `--open` opens `report.html` in the browser. See the [step-by-step page](demo.md). | 0 classes as expected (or not compared, with a seed other than 3), 1 a class differs, 2 refused |
 | `refute packs` | List installed domain packs (entry-point group `refute.packs`). | 0, 1 if none |
 | `refute lock CLAIM [--force --reason TEXT]` | Hash the resolved claim, its attachments and the code; write `CLAIM.lock.json`; append to `LOCK_HISTORY.md`. Calibration claims need a clean, committed git tree. | 0 locked, 1 refused |
 | `refute verify CLAIM [--json]` | Recompute every hash and compare with the lock. | 0 PASS, 1 FAIL, 2 TAMPERED |

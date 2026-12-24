@@ -20,27 +20,28 @@ know a published source, we name it.
 
 ## 1. From the archive to a signal
 
-1. **Data.** Two-minute light curves from the SPOC pipeline (`PDCSAP_FLUX`), with lightkurve's default
-   quality mask, each sector divided by its median; and the matching target pixel files. Full-frame
-   image products (TESS-SPOC, QLP) and 20-second data are not accepted.
-2. **Detrending.** A robust local quadratic in a 1-day window, with knots every 0.1 day. It runs once
-   without a mask, for the search, and again with the transits masked, for the final fit and for
-   `odd_even`, `secondary_eclipse` and `edge_events`. `period_alias` uses a longer window, of at least
-   three periods, and `sinusoid` uses the flux without detrending. Only points above the trend are ever
-   removed from the data. The trend fit itself ignores outliers on both sides.
-3. **Search.** Box least squares (astropy) in each sector, then a joint refinement over all sectors at
-   the best periods, their halves and their doubles. Periods run from 0.5 to 20 days, and in the first
-   stage to half of a sector at most.
-4. **One signal per star.** The strongest signal is attacked. It is not subtracted to look for another,
-   and a catalogued period does not guide the search.
+1. **Data.** Two-minute light curves from the SPOC pipeline (`PDCSAP_FLUX`), with lightkurve's
+   default quality mask, each sector divided by its median; and the matching target pixel files.
+   Full-frame image products (TESS-SPOC, QLP) and 20-second data are not accepted.
+2. **Detrending.** A robust local quadratic in a 1-day window, with knots every 0.1 day. It runs
+   once without a mask, for the search, and again with the transits masked, for the final fit and
+   for `odd_even`, `secondary_eclipse` and `edge_events`. `period_alias` uses a longer window, of at
+   least three periods, and `sinusoid` uses the flux without detrending. Only points above the trend
+   are ever removed from the data. The trend fit itself ignores outliers on both sides.
+3. **Search.** Box least squares (astropy) in each sector, then a joint refinement over all sectors
+   at the best periods, their halves and their doubles. The search is set to periods from 0.5 to 20
+   days, and in the first stage to half of a sector at most. The last, fine scan around the period
+   chosen can end slightly outside that range.
+4. **One signal per star.** The strongest signal is attacked. It is not subtracted to look for
+   another, and a catalogued period does not guide the search.
 
 **Noise.** There are several treatments, and the difference matters:
 
 | Used by | Error of a depth |
 |---|---|
 | the detection gate | white noise only: one robust scatter per sector |
-| odd-even, secondary eclipse, edge events | white noise plus a red-noise term measured at the scale of the transit (after Pont et al. 2006); for averages, the larger of that and the scatter between transits |
-| depth by aperture, systematics | white noise, or the scatter between transits if that is larger |
+| odd-even, secondary eclipse, edge events | white noise plus a red-noise term measured at the scale of the transit (after Pont et al. 2006); for the mean of three transits or more, the larger of that and the scatter between them |
+| depth by aperture, systematics | white noise; for three transits or more, the scatter between them if that is larger |
 | centroid | the same, or the scatter of the same measurement at control times outside the transits, if that is larger |
 | sinusoid | the error of the fit, enlarged by the binned scatter of the residuals at the transit duration |
 
@@ -55,7 +56,7 @@ A single transit counts if at least half of its expected cadences exist, inside 
 |---|---|---|---|
 | `snr` | Is there a signal to attack? | depth / error below 7.1, the detection threshold that Kepler used | gate: a failure gives `INCONCLUSIVE` |
 | `odd_even` | Do odd and even transits have the same depth? | they differ by more than 3 `e` | fatal |
-| `aperture_depth` | Does the dip get deeper in a larger aperture? | deeper by at least 3 `e` and by a factor of 1.2 or more | fatal |
+| `aperture_depth` | Does the dip get deeper in a larger aperture? | deeper by at least 3 `e` and by a factor of 1.2 or more. Undecided if neither aperture shows the dip at 3 `e` | fatal |
 | `period_alias` | Is it a box, or a smooth variation at the same period? | a box improves the BIC of a two-harmonic sinusoid by less than 10 | fatal |
 | | Is `P` within 1 % of 13.7, 6.85, 4.57, 3.425 or 1 day? | yes | warning |
 | `plausibility` | Is the companion too large for a planet? | radius above 2.5 Jupiter radii, for the star's radius in the TIC | fatal |
@@ -63,8 +64,8 @@ A single transit counts if at least half of its expected cadences exist, inside 
 | `duty_cycle` | Does it last too large a part of the orbit? | `T` above half of `P` | fatal |
 | `secondary_eclipse` | Is there a dip or a brightening at phase 0.5? | a dip of 3 `e`; or a brightening of 3 `e` and 10 % of the depth | warning |
 | `nearby_contamination` | Could a TIC neighbour within 21 arcseconds cause the dip by eclipsing? | yes for at least one; or `CROWDSAP` below 0.8 | warning |
-| `systematics` | Do the dips follow momentum dumps, the background, or the correction of the flux? | half of the events near dumps; or the `SAP` depth off by 50 % and 3 `e`; or a background rise of 50 % of the depth and 3 `e` | warning |
-| `edge_events` | Do the events sit next to gaps in the data? | at least half within 2 `T` of a gap, and at a depth 3 `e` away from the others | warning |
+| `systematics` | Do the dips follow momentum dumps, the background, or the correction of the flux? | half of the events near dumps (at least three events; near means within half of `T` plus one hour); or the `SAP` depth off by 50 % and 3 `e`; or a background rise of 50 % of the depth and 3 `e` | warning |
+| `edge_events` | Do the events sit next to gaps in the data? | at least half within 2 `T` of the start or end of a stretch of data (split at gaps of 0.3 days or more), and at a depth 3 `e` away from the others. Undecided if the others do not reach a ratio of 7.1 | warning |
 | `sinusoid` | Is there a strong sinusoid at `P/2`, `P` or `2P`? | amplitude above 15 of its errors and at least half of the depth | warning |
 
 `edge_events`, `sinusoid` and `duty_cycle` follow ideas of LEO-Vetter (Kunimoto et al. 2025), and
@@ -119,54 +120,60 @@ There is no score and no probability of being a planet. A signal is "kept" when 
 
 **Of the search**
 
-- **A fraction of the true period.** The search can lock on `P/2`, `P/4` or `2P/3`. Some predicted
-  transits are then empty and the odd-even test fails: the period is wrong. But the battery refutes the
-  signal at that point, when it should first check which predicted transits are empty, correct the
-  period and test again. In the locked run this happened to 5 of the 13 known planets that were refuted.
+- **A fraction of the true period.** The search can find `P/2`, `P/4` or `2P/3`. In the locked run
+  it had found such a fraction for 5 of the 13 known planets that were refuted, and the odd-even
+  test failed in all five (a recount made after the results). Our reading, not checked, is that some
+  predicted transits were empty. The battery refutes a signal at that point. It could first check
+  which predicted transits are empty, correct the period and test again; we have not tested this.
 - **Several planets.** Only one signal is attacked. The transits of another planet are not masked.
-- **Noise.** The gate counts white noise only, with no correction for the number of periods tried. On
-  synthetic stars with correlated noise and no transit, 149 of 200 passed it. The other tests refuted
-  or left undecided all of those.
+- **Noise.** The gate counts white noise only, with no correction for the number of periods tried.
+  On synthetic stars with correlated noise and no transit, 149 of 200 passed it. The other tests
+  refuted or left undecided all of those.
 
 **Of the decision**
 
-- **It is not shown to be better than a plain threshold.** At the same number of synthetic planets kept,
-  the older battery with a higher limit on signal-to-noise let through about as many binaries, and no
-  noise signal. The newer battery is ahead only if a warning counts as a catch. Part of the reason is
-  that each power rule sets a lowest possible signal-to-noise ratio: about 9 for `odd_even` and 13 for
-  `aperture_depth`
-  ([report, section 4](technical-report/README.md#would-a-plain-higher-threshold-do-the-same)).
-- **Ten days or more can never survive.** `sinusoid` is undecided for `P` of 10 days or more, so such a
-  signal can only end `REFUTED` or `INCONCLUSIVE`.
+- **It is not shown to be better than a plain threshold.** In a recount made after the results, at
+  the same number of synthetic planets kept, the older battery with a higher limit on
+  signal-to-noise let through about as many binaries, and no noise signal. The newer battery is
+  ahead only if a warning counts as a catch. Part of the reason is that each power rule asks for a
+  minimum signal-to-noise ratio: in a simple Gaussian case with equal errors, about 9 for `odd_even`
+  and 13 for `aperture_depth`, in units of the error of that test ([report, section
+  4](technical-report/README.md#would-a-plain-higher-threshold-do-the-same)).
+- **Ten days or more can never survive.** `sinusoid` is undecided for `P` of 10 days or more, so
+  such a signal can only end `REFUTED` or `INCONCLUSIVE`.
 - **Few transits can never survive.** `odd_even` needs two odd and two even transits.
-- **Missing catalogue values block a decision:** no TIC radius, or one with no error or an error above
-  30 %, no mass or gravity, no TIC magnitude, a TIC entry marked as split, duplicate or artifact, or no
-  `CROWDSAP`.
-- **Very short periods.** The red-noise term needs room between transits. For `P` below about 4.5 `T` no
-  transit can be measured, and the tests that need one are undecided. (Read from the code; not
-  measured.)
+- **Missing catalogue values can block a decision** (a failure already found still counts): no TIC
+  radius, or one with no error or an error above 30 %, no mass or gravity, no TIC magnitude, a TIC
+  entry marked as split, duplicate or artifact, or no `CROWDSAP`.
+- **Very short periods.** The red-noise term needs room between transits. For `P` below about 4.5
+  `T` no transit can be measured, and the tests that need one are undecided. (Read from the code;
+  not measured.)
 
 **Of the tests**
 
 - **Eclipsing binaries.** A deep eclipse at phase 0.5 only warns. Eclipses at another phase are not
-  searched for. Two equal eclipses found at half the period pass the odd-even test. On synthetic data,
-  35 of 190 and 40 of 186 binaries survived; counting the weakened ones too, 72 and 44 were kept. Of the
-  75 that survived, 73 had been found at half their period.
-- **The odd-even error bar.** It is measured outside the transits, after detrending, which changes the
-  noise there. A later version of the test, with another error bar, met its limits on synthetic noise and
-  then rejected 51 of 1,000 equal-depth signals injected into quiet real stars
-  ([report, section 7](technical-report/README.md#7-an-odd-even-test-that-held-on-synthetic-noise-and-failed-on-real-light-curves)).
-- **Close blends** cannot be refuted, only flagged, and only if the neighbour is in the TIC and within 21
-  arcseconds (about one pixel). Between about 1 and 1.5 pixels it may not even be flagged. An unresolved
-  companion gives no warning.
-- **A larger aperture that starts from the wrong place.** If a pixel file gives no position for the
-  target, `aperture_depth` starts from the brightest pixel.
-- **Stellar radius.** An error of up to 30 % is accepted, and it is not carried into the 2.5 Jupiter-radius
-  limit.
+  searched for. Two equal eclipses found at half the period look like one planet to the odd-even
+  test, and can pass it. On synthetic data, 35 of 190 and 40 of 186 binaries survived (the second
+  group was designed to be found at half its period); counting the weakened ones too, 72 and 44 were
+  kept. Of the 75 that survived, 73 had been found at half their period.
+- **The odd-even error bar.** Its noise terms are measured outside the transits, after detrending,
+  which changes the noise there. The scatter between transits can enlarge it, but only with three or
+  more of each kind. A later version of the test, with another error bar, met its limits on
+  synthetic noise, with four declared limits, and then rejected 51 of 1,000 equal-depth signals
+  injected into quiet real stars ([report, section
+  7](technical-report/README.md#7-an-odd-even-test-that-held-on-synthetic-noise-and-failed-on-real-light-curves)).
+- **Close blends** cannot be refuted, only flagged, and only if the neighbour is in the TIC and
+  within 21 arcseconds (about one pixel). Between about 1 and 1.5 pixels it may not even be flagged.
+  An unresolved companion gives no warning.
+- **A small aperture in the wrong place.** If a pixel file gives no position for the target, the
+  smaller aperture of `aperture_depth` becomes the brightest pixel of the SPOC aperture, which may
+  belong to a neighbour.
+- **Stellar radius.** An error of up to 30 % is accepted, and it is not carried into the 2.5
+  Jupiter-radius limit.
 - **Transit shape.** There is no test of the ingress, and none of the stability of the depth between
   sectors.
-- **No radial velocities.** A small star or a brown dwarf of planetary size, with no secondary eclipse,
-  survives.
+- **No radial velocities.** A small star or a brown dwarf of planetary size, with no secondary
+  eclipse that we can see, can survive: nothing here tells it from a planet.
 
 A software defect is also known: a numerical error in the centroid diagnostic can turn a whole object
 into `ERROR`, although that test does not decide.

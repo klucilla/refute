@@ -25,8 +25,10 @@ noise can look the same.
 
 > [!IMPORTANT]
 > **This is research software, and its method is not validated** (`method_status: not_validated`).
-> It failed four of the targets set for it in advance, and no astronomer has reviewed it yet. Do
-> not use it to accept or reject a planet candidate. We are looking for people who can
+> It failed four of the targets set for it in advance, and every result of its current tests carries
+> the label `WEAKENED; does not meet D1, D2, D4, T2a` ([what that
+> means](docs/technical-report/README.md#the-targets-fixed-in-advance)). No astronomer has reviewed
+> it yet. Do not use it to accept or reject a planet candidate. We are looking for people who can
 > [show us where it is wrong](#how-you-can-help).
 
 **Who it is for.** People who build or study tests for planet signals, and anyone curious about how a
@@ -35,9 +37,12 @@ need that today, use one of [these tools](#how-it-relates-to-other-tools).
 
 ## The idea: a test that could not have failed is not a pass
 
-A vetting tool checks a signal against a list of tests. In our own older set of tests, some passes meant
-nothing: the data were too weak for the test to fail. From version 0.5 on, when a test that measures an
-effect passes, Refute asks whether it could have failed. If it could not, the answer is "undecided".
+A vetting tool checks a signal against a list of tests. In our own older set of tests, some passes
+meant nothing: the data were too weak for the test to fail. From version 0.5 on, when a test that
+measures an effect passes, Refute asks whether it could have failed. If it could not, the answer is
+"undecided". The question is about one large effect, so a smaller one can still pass: most of the
+synthetic binaries that survive do so in this way ([report, section
+4](docs/technical-report/README.md#4-a-pass-must-have-been-able-to-fail)).
 
 We ran the older and the newer set of tests on the same signals:
 
@@ -47,22 +52,24 @@ We ran the older and the newer set of tests on the same signals:
 `REFUTED`: a fatal test failed. `INCONCLUSIVE`: undecided. A "battery" is a set of tests, and a signal is
 "kept" when it ends `SURVIVED` or `WEAKENED`.
 
-- **The gain:** false signals from noise, variability and instruments that survive went from 9 to 0 of
-  457, and binaries from 182 to 75 of 376. (Counting the weakened ones too, 116 of those binaries are
-  still kept.)
-- **The price:** the share of synthetic planets kept fell from 96.8 % to 53.8 %. Almost all the others
-  became undecided.
-- **The surprise:** at the same number of planets kept, the older set with a
-  [plain, higher threshold](docs/technical-report/README.md#would-a-plain-higher-threshold-do-the-same)
-  on the strength of the signal lets through about as many binaries, and no noise signal either. The
-  newer set is ahead only if a warning counts as a catch. What the rule adds is to say which test could
+- **The gain:** false signals from noise, variability and instruments that survive went from 9 to 0
+  of 457, and binaries from 182 to 75 of 376. (Counting the weakened ones too, 116 of those binaries
+  are still kept.)
+- **The price:** the share of synthetic planets kept fell from 96.8 % to 53.8 %. Almost all the
+  others became undecided.
+- **The surprise,** in a recount made after the results were known: at the same number of planets
+  kept, the older set with a [plain, higher
+  threshold](docs/technical-report/README.md#would-a-plain-higher-threshold-do-the-same) on the
+  strength of the signal lets through about as many binaries, and no noise signal either. The newer
+  set is ahead only if a warning counts as a catch. What the rule adds is to say which test could
   not decide.
-- **The caution:** the newer set has other new tests too, so the figure shows the whole change, not this
-  rule alone.
+- **The caution:** the newer set has other new tests too, so the figure shows the whole change, not
+  this rule alone.
 
-The [technical report](docs/technical-report/README.md) tells the whole story, failures included. It also
-shows an odd-even test that met its limits on synthetic noise and then failed on real light curves, and
-part of the reason.
+The [technical report](docs/technical-report/README.md) tells the whole story, failures included. It
+also shows an odd-even test that met its limits on synthetic noise, with [four declared
+limits](docs/technical-report/README.md#7-an-odd-even-test-that-held-on-synthetic-noise-and-failed-on-real-light-curves),
+and then failed on real light curves, and part of the reason.
 
 ## Try it
 
@@ -81,10 +88,11 @@ how much data it examined, and compares the outcomes with answers written in adv
 
 ![One scene of the demo: a made-up pair of eclipsing stars. Five of the six tests in view held, and the test that looks for a second dip halfway broke](docs/assets/demo-tests.png)
 
-The version on PyPI (0.5.20) writes one report. The [step-by-step page](docs/demo.md) installs the newer
-code from GitHub, which also draws the story in pictures like the one above, in English and Portuguese.
-It is written for people who never opened a terminal. The demo uses an earlier and faster set of tests,
-without the rule above, and locks nothing.
+The version on PyPI (0.5.20) writes one report. The [step-by-step page](docs/demo.md) installs the
+newer code from GitHub, which also draws the story in pictures like the one above, in English and
+Portuguese. It is written for people who never opened a terminal. The demo uses an earlier and
+faster set of tests, without the rule above, and locks nothing. In the current set, the test for a
+second dip only warns, so by itself it would not refute the pair above.
 
 **To check a real, locked claim** you need the repository and [uv](https://docs.astral.sh/uv/) 0.12.24.
 Any other version of uv stops with an error;
@@ -105,29 +113,35 @@ is the lock doing its job. To return to the current code, run `git checkout main
 
 ## How well it works, in numbers
 
+This is the current set of tests, and its results carry the label
+`WEAKENED; does not meet D1, D2, D4, T2a`.
+
 | Question | Result | Target set in advance | Met |
 |---|---|---|---|
-| 200 synthetic planets were made and the search found 186. How many of those are kept? | 53.8 % | at least 86.8 % | **no** |
-| 870 transits were injected into real light curves and the search found 637. How many of those are kept? | 42.4 % | at least 89.7 % | **no** |
+| 200 synthetic planets were made and the search found 186. How many of those are kept? | 53.8 % | at least the older set's share minus 10 points, which is 86.8 % | **no** |
+| 870 transits were injected into the real light curves of 87 stars where the search had found nothing, and the search found 637. How many of those are kept? (light-curve tests only) | 42.4 % | the same rule, which here is 89.7 % | **no** |
 | Of 147 strong synthetic planets (expected signal-to-noise ratio of 15 or more), how many stay undecided? | 32.7 % | at most 30 % | **no** |
-| How many synthetic eclipsing binaries survive? | 35 of 190, and 40 of 186 found at half the period | upper end of the 95 % interval at most 10 % | **no** |
+| How many synthetic eclipsing binaries survive? | 35 of 190, and 40 of 186 designed to be found at half the period | upper end of the 95 % interval at most 10 % | **no** |
 | How many false signals from noise, variability and instruments survive? | 0 of 457 | upper end of the 95 % interval at most 10 %, in each of five families | yes |
-| How many eclipses of a neighbouring star are refuted? | 90 of 93 | at least 80 % | yes |
+| How many eclipses of a neighbouring star, placed 1.5 to 3 pixels away, are refuted? (Closer ones were not tested.) | 90 of 93 | at least 80 % | yes |
 
 Counted as the planets are, with the weakened ones, 72 and 44 of those binaries are kept.
 
-**On real objects,** we locked one claim about Refute itself: that it rejects the listed signal of known
-false positives more often than that of known planets, and rejects few planets. A public source of random
-numbers then chose 300 TESS Objects of Interest, and we ran once. The claim survived. Refute rejected the
-listed signal of 17 of 150 objects that astronomers had marked as false positives, and of 1 of 150 known
-planets (one-sided Fisher exact p = 4.7e-5). Most objects ended undecided: 93 of the 150 false positives
-and 108 of the 150 planets.
+**On real objects,** we locked one claim about Refute itself: that it rejects the listed signal of
+known false positives more often than that of known planets, and rejects few planets. A public
+source of random numbers then chose 300 TESS Objects of Interest, and we ran once. The claim
+survived. Refute rejected the listed signal of 17 of 150 objects that astronomers had marked as
+false positives, and of 1 of 150 known planets (one-sided Fisher exact p = 4.7e-5). Here a known
+planet is one that TESS discovered and that the NASA archive lists as confirmed. Most objects ended
+undecided: 93 of the 150 false positives and 108 of the 150 planets. Another 3 and 2 ended in a
+software error, and count as not rejected.
 
 This is agreement with existing labels, which rest in part on the same data. It is not independent
-detection, and it says nothing about any single object. Counting any signal in the light curve, 13 of the
-150 planets were rejected; in 5 of them the search had found a fraction of the listed period. We have not
-compared Refute with another tool on the same objects. The [page of that result](docs/showcase/v0.5.6.md)
-has the caveats and the commands to check it.
+detection, and it says nothing about any single object. Counting any signal in the light curve, 13
+of the 150 planets were rejected; in 5 of them the search had found a fraction of the listed period
+(a recount made after the results). We have not compared Refute with another tool on the same
+objects. The [page of that result](docs/showcase/v0.5.6.md) has the caveats and the commands to
+check it.
 
 ## What it can and cannot do today
 
@@ -151,15 +165,17 @@ see.
 1. **Claim.** The hypothesis, the targets and the pass/fail criteria are written in one file
    ([format](docs/claim-spec.md)).
 2. **Lock.** The claim and the source code are hashed (SHA-256) and published before the data that
-   decide are read. Any later change to a value in the claim, or to the code, shows
-   ([lock format](docs/lock-format.md)).
-3. **Draw.** When targets are sampled, a [public random beacon](https://docs.drand.love/docs/specification/)
-   that comes out after the lock chooses them. Nobody can know them early, unless enough of the
-   beacon's operators work together.
+   decide are read. Any later change to a value in the claim, or to the code, shows ([lock
+   format](docs/lock-format.md)). One gap is known and [not fixed
+   yet](docs/backlog/triage-2026-12.md#r11-high-priority-a-merged-key-and-a-written-key-one-name-after-nfc):
+   a YAML merge that holds one key in two Unicode spellings. No claim here uses a merge.
+3. **Draw.** When targets are sampled, a [public random
+   beacon](https://docs.drand.love/docs/specification/) that comes out after the lock chooses them.
+   Nobody can know them early, unless enough of the beacon's operators work together.
 4. **Attack.** Deterministic tests try to explain the signal away. Each one reports how much data it
    examined.
-5. **Verdict and dossier.** One of the four words above ([definitions](docs/verdicts.md)). There is no
-   `TRUE`.
+5. **Verdict and dossier.** One of the four words above ([definitions](docs/verdicts.md)). There is
+   no `TRUE`.
 
 There is also a test that hides a year of data and predicts it from the others. In the current set of
 tests it does not decide, and it was not run on the 300 objects above. It is not perfectly blind
