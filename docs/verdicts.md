@@ -183,9 +183,10 @@ severity that says what a failure means:
 - `fatal`: the failure refutes the claim;
 - `warning`: the failure weakens the claim.
 
-A test may report a different severity for different outcomes. For example the
-secondary-eclipse test is fatal for a deep eclipse at phase 0.5 and a warning for a
-shallow one.
+A test may report a different severity for different outcomes. For example, in a TESS
+claim without the `stronger` block, the secondary-eclipse test is fatal for a deep
+eclipse at phase 0.5 and a warning for a shallow one. In a claim with that block (from
+v0.5 on), the test is another one, and it can only warn.
 
 ## Coverage: no PASS without examined data
 

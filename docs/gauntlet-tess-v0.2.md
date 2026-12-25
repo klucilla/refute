@@ -1,5 +1,8 @@
 # TESS gauntlet v0.2
 
+> From v0.5 a claim can also have a `stronger` block, which replaces or changes several of these
+> tests: see [methods-tess.md](methods-tess.md). This page stays right for claims without it.
+
 This document describes what the TESS pack does to a target from v0.2 on, and the
 pass/fail criterion of every test. It extends [gauntlet v0.1](gauntlet-tess-v0.1.md):
 everything there still applies unless this document says otherwise. All thresholds

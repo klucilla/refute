@@ -111,3 +111,7 @@ source commit, the correction and its impact.
   - **Wording:** "five third-party engines" became "five third-party tools, run as four engines".
 - **Impact:** no value changes, and no query, tool or recount ran. The report is approved after this
   correction.
+
+## 2026-12-25: entry 10, the route (e) census
+
+Route (e): the limits of each sector are 3 hours late, and the gap between the detectors is wider than the one used. See [correction-route-e-census.md](correction-route-e-census.md). Nothing was computed again.

@@ -1,5 +1,8 @@
 # TESS gauntlet v0.2.1
 
+> From v0.5 a claim can also have a `stronger` block, which replaces or changes several of these
+> tests: see [methods-tess.md](methods-tess.md). This page stays right for claims without it.
+
 This document describes what changes in the TESS pack in v0.2.1 ("Gauntlet fixes"),
 after the v0.2 calibration failed. It extends [gauntlet v0.2](gauntlet-tess-v0.2.md):
 everything there still applies unless this document says otherwise. All thresholds
