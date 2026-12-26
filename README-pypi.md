@@ -188,18 +188,21 @@ reviews judge the work, not a claim about the sky.)
 
 ## How it relates to other tools
 
-If you need to vet TESS candidates today, use an established tool:
+If you need to vet TESS candidates today, use a published tool:
 [LEO-Vetter](https://github.com/mkunimoto/LEO-Vetter),
 [exoVetter](https://github.com/spacetelescope/exovetter),
 [TRICERATOPS](https://github.com/stevengiacalone/triceratops),
+[RAVEN](https://doi.org/10.1093/rasti/rzag080),
 [DAVE](https://github.com/exoplanetvetting/DAVE) or
 [WATSON](https://github.com/PlanetHunters/watson). Several have measured performance in
 peer-reviewed papers; Refute has no comparable figures.
-[tess-vetter](https://github.com/bittr-ai/tess-vetter) is the closest neighbour we know.
+[tess-vetter](https://github.com/bittr-ai/tess-vetter) is the closest library we know.
 
 What Refute tries is a procedure around the tests: a public lock on the claim and the code, targets drawn
-by a public beacon, a rule on power, and a public record of its own failures. We have not searched the
-literature well enough to say that any part of it is new.
+by a public beacon, a rule on power, and a public record of its own failures. Parts of that procedure are
+not specific to Refute: [two other projects](https://github.com/klucilla/refute/blob/main/docs/technical-report/README.md#9-where-other-tools-are-ahead),
+like Refute with no peer review that we know of, have also run tests on TESS data with goals and files
+fixed in advance. We have not searched the literature well enough to say that any part of it is new.
 
 ## How you can help
 

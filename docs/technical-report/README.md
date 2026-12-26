@@ -3,7 +3,7 @@
 **What a locked, deterministic vetting battery could and could not decide about TESS transit signals**
 
 Klauber Lucilla ([ORCID 0009-0002-4519-5457](https://orcid.org/0009-0002-4519-5457)). Technical
-report of the open-source project [Refute](../../README.md). Version 1.2, December 2026 ([what
+report of the open-source project [Refute](../../README.md). Version 1.3, December 2026 ([what
 changed](#13-corrections)).
 
 > **Read this first.** This is a self-published report. It has had no peer review, and no astronomer
@@ -51,10 +51,10 @@ detrending already gave 16.
 
 TESS (Ricker et al. 2015) has produced thousands of transit-like signals (Guerrero et al. 2021).
 Eclipsing binaries, light from neighbouring stars, instrumental effects and correlated noise all
-imitate planets. Mature tools already vet such signals, and several have measured performance:
+imitate planets. Published tools already vet such signals, and several have measured performance:
 the Kepler Robovetter (Thompson et al. 2018), DAVE (Kostov et al. 2019), TRICERATOPS (Giacalone et
-al. 2021), LEO-Vetter (Kunimoto et al. 2025) and exoVetter (Dallas et al. 2026). Refute is not a
-better one; section 9 says where those tools are ahead.
+al. 2021), LEO-Vetter (Kunimoto et al. 2025), RAVEN (Hadjigeorghiou et al. 2026) and exoVetter
+(Dallas et al. 2026). Refute is not a better one; section 9 says where those tools are ahead.
 
 This report is about a narrower question, which any vetting pipeline faces: **when a signal passes
 a test, how often is that because the test could not have failed?** It also reports, with the same
@@ -584,19 +584,55 @@ al. 2025). We list what we learned by getting it wrong.
   and periods up to 12 days it kept 89 % of the known events and rejected 99.9 % of the control events,
   and 81 % of what remained was a known event (Dallas et al. 2026). The paper notes that the thresholds were chosen and measured on the same
   sample.
+- **RAVEN** gives a candidate a probability of being a planet against each of eight false-positive
+  scenarios, for periods of 0.5 to 16 days and depths above 300 ppm. It learned mostly from synthetic
+  signals injected into TESS light curves. Its code is public, and it also runs as an online
+  application (Hadjigeorghiou et al. 2026). It was tested on 1,361 TESS Objects of Interest that
+  already had a disposition. With the cut at a probability of 0.5, the accuracy was 87.1 %. With a
+  stricter cut, at 0.9, the precision was 97 % and the recall 60 %. Without the objects larger than 16
+  Earth radii, which are outside the range it was made for, the same three figures were 91 %, 97 % and
+  66 %. (These details are from the preprint. Of the published paper we read only the abstract, which
+  gives the last three figures, so its details may differ.)
 - **TRICERATOPS** gives a false positive probability, with scenarios for nearby stars (Giacalone et
   al. 2021). Refute computes no probability.
 - **DAVE** has a published benchmark on 772 K2 candidates (Kostov et al. 2019).
 - **WATSON** produces reports made for an astronomer's eye and has a neural-network classifier with
   reported precision and recall (Dévora-Pajares et al. 2025, preprint).
-- **tess-vetter** ([repository](https://github.com/bittr-ai/tess-vetter)) is the closest neighbour we
-  know: a library with structured output, documented for use by AI agents, with more checks than
+- **tess-vetter** ([repository](https://github.com/bittr-ai/tess-vetter)) is the closest library we
+  know: it has structured output, is documented for use by AI agents, and has more checks than
   Refute.
 
-Refute's contribution, if any, is procedural: the public lock, the beacon draw, and a public record
-of its own failures. The tools above also publish their losses and limits. Outside astronomy, POPPER
-(Huang et al. 2025) uses language-model agents to design falsification experiments with a controlled
-error rate. In Refute the agents write code, and fixed code decides.
+Two other projects also fix their goals and their files in advance. Their papers were deposited on
+Zenodo in December 2026. Like this report, each has one author and, as far as we know, no peer
+review. What follows is what the papers say. We did not check their results.
+
+- **astro_hunt** (Viridis 2026) sorts TESS Objects of Interest into probable planet, likely false
+  positive, and needs human review. The goals, the thresholds and the SHA-256 of 22 files were written
+  down before the eighth blind set was selected: 30 objects not used before, half of them planets.
+  None of the 15 planets was rejected. The count fixed in advance is stricter, because it also looks at
+  the period, and by that count 14 of the 15 pass. Of the 15 false positives, 12 were rejected, which
+  is exactly the goal. Three of the four goals were met. The one missed was to have no false positive
+  among the probable planets: there was one, a binary star that, according to the paper, TESS
+  photometry alone cannot tell from a planet. The author published this result and did not adjust the
+  thresholds after it.
+- **transitsieve** (Lee 2026) tests a transit search, and a language model that ranks what the search
+  finds. The preregistration fixed the questions, the decision rule and the SHA-256 of the two method
+  files, and was signed before the field of stars was drawn. The last sector of every star was held
+  back for a later check. The search, with the settings used for Kepler data, recovered 241 of the 280
+  injected transits that the data could show. The first 20 signals of each of seven batches make 140
+  places: the model filled 131 of them with injected transits or known planets, and the search's own
+  detection statistic 81. Every condition set in advance was met. According to the paper, the gap
+  between 131 and 81 is closely associated with eclipsing binaries, of which its sample has more than a
+  random one would. The paper compares the model only with that simple statistic, not with a trained
+  classifier, a vetting program or an expert. It lists four deviations from its plan, and says that it
+  does not show that a language model is needed.
+
+Refute's contribution, if any, is procedural: it puts together a public lock, a beacon draw and a
+public record of its own failures. Fixing the plan and the files before the test, and publishing what
+went wrong, are not specific to it, as these two projects show. Several of the tools in the first
+list also publish their losses and limits. Outside astronomy, POPPER (Huang et al. 2025) uses
+language-model agents to design falsification experiments with a controlled error rate. In Refute the
+agents write code, and fixed code decides.
 
 ## 10. Limits
 
@@ -673,6 +709,23 @@ made use of Lightkurve (Lightkurve Collaboration 2018), Astropy (Astropy Collabo
 
 ## 13. Corrections
 
+**Version 1.3** names works that the earlier versions left out. A search of the literature on 26
+December 2026 found them. No number of ours changed.
+
+- **RAVEN (sections 1 and 9).** A published tool with measured performance. The lists of tools in
+  both sections and on the front page had left it out. It is recent, so section 1 now says published
+  tools, not mature ones, and the front page says published, not established.
+- **astro_hunt and transitsieve (section 9).** Two projects that also fix goals and files in advance.
+  Section 9 and the front page now say that this part of the procedure is not specific to Refute. Both
+  called tess-vetter the closest neighbour we know. That was about the software and not about the
+  procedure, so both now say the closest library.
+- **Section 9.** It said that the tools listed there publish their losses and limits. We had not
+  checked that for every one of them, so it now says several.
+
+We read the two Zenodo papers and the preprint of RAVEN in full, and only the abstract of the
+published RAVEN paper. We did not open their code or their data. The search was not a systematic
+review, so other works may be missing.
+
 **Version 1.2** answers the review of version 1.1 by the same AI model (24 December 2026), and a
 reading of that answer by a fresh AI session. No number that was in the text changed. What version
 1.1 got wrong:
@@ -733,12 +786,14 @@ the tests incompletely.
 - Giacalone, S., et al. 2021, AJ, 161, 24. [doi:10.3847/1538-3881/abc6af](https://doi.org/10.3847/1538-3881/abc6af)
 - Ginsburg, A., et al. 2019, AJ, 157, 98. [doi:10.3847/1538-3881/aafc33](https://doi.org/10.3847/1538-3881/aafc33)
 - Guerrero, N. M., et al. 2021, ApJS, 254, 39. [doi:10.3847/1538-4365/abefe1](https://doi.org/10.3847/1538-4365/abefe1)
+- Hadjigeorghiou, A., et al. 2026, RASTI, 5, rzag080. [doi:10.1093/rasti/rzag080](https://doi.org/10.1093/rasti/rzag080). Preprint, version 1: [arXiv:2509.17645v1](https://arxiv.org/abs/2509.17645v1)
 - Huang, K., et al. 2025, Proceedings of ICML 2025, PMLR 267, 25372. [arXiv:2502.09858](https://arxiv.org/abs/2502.09858)
 - Jenkins, J. M., et al. 2016, Proc. SPIE, 9913, 99133E. [doi:10.1117/12.2233418](https://doi.org/10.1117/12.2233418)
 - Klein, J. R., & Roodman, A. 2005, Annu. Rev. Nucl. Part. Sci., 55, 141. [doi:10.1146/annurev.nucl.55.090704.151521](https://doi.org/10.1146/annurev.nucl.55.090704.151521)
 - Kostov, V. B., et al. 2019, AJ, 157, 124. [doi:10.3847/1538-3881/ab0110](https://doi.org/10.3847/1538-3881/ab0110)
 - Kovács, G., Zucker, S., & Mazeh, T. 2002, A&A, 391, 369. [doi:10.1051/0004-6361:20020802](https://doi.org/10.1051/0004-6361:20020802)
 - Kunimoto, M., et al. 2025, AJ, 170, 280. [doi:10.3847/1538-3881/ae070a](https://doi.org/10.3847/1538-3881/ae070a)
+- Lee, J. 2026, Zenodo, preprint. [doi:10.5281/zenodo.25536880](https://doi.org/10.5281/zenodo.25536880)
 - Lightkurve Collaboration 2018, Astrophysics Source Code Library. [ascl:1812.013](https://ascl.net/1812.013)
 - MacCoun, R., & Perlmutter, S. 2015, Nature, 526, 187. [doi:10.1038/526187a](https://doi.org/10.1038/526187a)
 - Mayo, D. G., & Spanos, A. 2006, Br. J. Philos. Sci., 57, 323. [doi:10.1093/bjps/axl003](https://doi.org/10.1093/bjps/axl003)
@@ -750,3 +805,4 @@ the tests incompletely.
 - Stassun, K. G., et al. 2019, AJ, 158, 138. [doi:10.3847/1538-3881/ab3467](https://doi.org/10.3847/1538-3881/ab3467)
 - Syta, E., et al. 2017, IEEE Symposium on Security and Privacy, 444. [doi:10.1109/SP.2017.45](https://doi.org/10.1109/SP.2017.45)
 - Thompson, S. E., et al. 2018, ApJS, 235, 38. [doi:10.3847/1538-4365/aab4f9](https://doi.org/10.3847/1538-4365/aab4f9)
+- Viridis, E. 2026, Zenodo, working paper and code. [doi:10.5281/zenodo.25393015](https://doi.org/10.5281/zenodo.25393015)
