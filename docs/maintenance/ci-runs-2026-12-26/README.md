@@ -1,6 +1,6 @@
 # A copy of the CI runs, saved before GitHub deletes them
 
-**Why.** To show that a claim was locked before its data were read, Refute uses the time at which GitHub
+**Why.** To show that a lock was at GitHub before its results, Refute uses the time at which GitHub
 started the CI run of the push (`created_at`). GitHub sets that time, not the project.
 In a public repository, GitHub now keeps workflow runs, checks and statuses for 90 days at most, and does
 not restore what it deletes ([GitHub changelog](https://blog.github.com/changelog/2026-07-17-actions-retention-will-cover-checks-workflow-runs-and-statuses/),
@@ -35,5 +35,8 @@ gh api repos/klucilla/refute/actions/runs/<id> --jq .created_at
 After that, this folder only shows what the project had copied when the folder was committed. The
 programs of Refute that check an order of publication still ask GitHub, and they do not read this copy.
 Runs newer than the last one here need a new copy, in a new folder, within 90 days.
+
+GitHub has a second public record of the same pushes, which does not depend on the runs:
+[how to check it](../push-record-2026-12-27/README.md).
 
 No verdict, lock or recorded result depends on this folder or changes with it.
