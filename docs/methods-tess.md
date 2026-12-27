@@ -156,6 +156,11 @@ There is no score and no probability of being a planet. A signal is "kept" when 
   test, and can pass it. On synthetic data, 35 of 190 and 40 of 186 binaries survived (the second
   group was designed to be found at half its period); counting the weakened ones too, 72 and 44 were
   kept. Of the 75 that survived, 73 had been found at half their period.
+- **Variable stars.** `period_alias`, the only fatal test that models a smooth wave, compares the
+  signal with a wave of two harmonics at the period found. On synthetic data the stars varied in sine
+  waves only, alone or summed, and none without a planet or an eclipse was kept. A star with a wave
+  of another shape may be kept. This battery has no test that compares the signal with several
+  periods at once ([open issue](https://github.com/klucilla/refute/issues/182)).
 - **The odd-even error bar.** Its noise terms are measured outside the transits, after detrending,
   which changes the noise there. The scatter between transits can enlarge the error of the odd or of
   the even group, each on its own, and only in a group of three or more. A later version of the

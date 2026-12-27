@@ -52,9 +52,9 @@ We ran the older and the newer set of tests on the same signals:
 `REFUTED`: a fatal test failed. `INCONCLUSIVE`: undecided. A "battery" is a set of tests, and a signal is
 "kept" when it ends `SURVIVED` or `WEAKENED`.
 
-- **The gain:** false signals from noise, variability and instruments that survive went from 9 to 0
-  of 457, and binaries from 182 to 75 of 376. (Counting the weakened ones too, 116 of those binaries
-  are still kept.)
+- **The gain:** false signals from noise, variable stars (simulated with sine waves only) and
+  instruments that survive went from 9 to 0 of 457, and binaries from 182 to 75 of 376. (Counting the
+  weakened ones too, 116 of those binaries are still kept.)
 - **The price:** the share of synthetic planets kept fell from 96.8 % to 53.8 %. Almost all the
   others became undecided.
 - **The surprise,** in a recount made after the results were known: at the same number of planets
@@ -122,7 +122,7 @@ This is the current set of tests, and its results carry the label
 | 870 transits were injected into the real light curves of 87 stars where the search had found nothing, and the search found 637. How many of those are kept? (light-curve tests only) | 42.4 % | the same rule, which here is 89.7 % | **no** |
 | Of 147 strong synthetic planets (expected signal-to-noise ratio of 15 or more), how many stay undecided? | 32.7 % | at most 30 % | **no** |
 | How many synthetic eclipsing binaries survive? | 35 of 190, and 40 of 186 designed to be found at half the period | upper end of the 95 % interval at most 10 % | **no** |
-| How many false signals from noise, variability and instruments survive? | 0 of 457 | upper end of the 95 % interval at most 10 %, in each of five families | yes |
+| How many false signals from noise, variable stars (simulated with sine waves only) and instruments survive? | 0 of 457 | upper end of the 95 % interval at most 10 %, in each of five families | yes |
 | How many eclipses of a neighbouring star, placed 1.5 to 3 pixels away, are refuted? (Closer ones were not tested.) | 90 of 93 | at least 80 % | yes |
 
 Counted as the planets are, with the weakened ones, 72 and 44 of those binaries are kept.

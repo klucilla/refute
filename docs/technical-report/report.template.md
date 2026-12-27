@@ -3,7 +3,7 @@
 **What a locked, deterministic vetting battery could and could not decide about TESS transit signals**
 
 Klauber Lucilla ([ORCID 0009-0002-4519-5457](https://orcid.org/0009-0002-4519-5457)). Technical
-report of the open-source project [Refute](../../README.md). Version 1.3, December 2026 ([what
+report of the open-source project [Refute](../../README.md). Version 1.4, December 2026 ([what
 changed](#13-corrections)).
 
 > **Read this first.** This is a self-published report. It has had no peer review, and no astronomer
@@ -22,8 +22,8 @@ of tests. A test can also be passed for a poor reason: the data were too weak fo
 report what happened when an open-source vetting pipeline for TESS light curves was made to state,
 for each passed test that measures an effect, whether it could have failed, and to answer
 "undecided" when it could not. Several tests changed at the same time, so the figures are for the
-whole change. On the same synthetic signals, survivors among noise, stellar variability and
-instrumental effects went from [[false_old_survived]] to [[false_new_survived]] of [[false_count]],
+whole change. On the same synthetic signals, survivors among noise, stellar variability made of
+sine waves, and instrumental effects went from [[false_old_survived]] to [[false_new_survived]] of [[false_count]],
 and full survivors among eclipsing binaries from [[EB_old_survived_share]] to
 [[EB_new_survived_share]]. The price was high: among the signals that the search found, the share
 of synthetic planets kept fell from [[P_old_kept]] to [[P_new_kept]], and of transits injected into
@@ -173,6 +173,14 @@ synthetic eclipsing binaries fell from [[EB_old_survived]] to [[EB_new_survived]
 [[rotated_new]] in [[rotated_count]]. These last two are not false-alarm rates, because we have not
 shown that such curves behave like noise.
 
+**The variable stars were simple ones.** One kind had a single sine wave, and the other the sum of
+three with close periods. About half of them also had a slow trend, itself a sine wave ([the
+design](../plans/v0.5-acceptance.md)). No synthetic star had a wave of another shape, so the result
+does not cover such stars, and some may be kept. Only one fatal test models a smooth wave
+([`period_alias`](../methods-tess.md#4-blind-spots)). It compares the signal with a wave of two
+harmonics at the period found. The battery has no test that compares the signal with several periods
+at once ([open issue](https://github.com/klucilla/refute/issues/182)).
+
 **What it cost.** Of 200 synthetic planets, the search found [[P_count]]. The share of those that
 was kept fell from [[P_old_kept]] to [[P_new_kept]] (95 % interval [[P_new_kept_ci]]), and full
 survivors fell from [[P_old_survived_share]] to [[P_new_survived_share]], almost as fast as among
@@ -286,9 +294,9 @@ vetting.
 |---|---|---|---|
 | Eclipsing binaries injected with a secondary eclipse, found at any period: few full survivors (D1) | upper end of the 95 % interval at most 10 % | [[EB1_new_survived]] of [[EB1_count]]; upper end [[EB1_upper]] | **no** |
 | Eclipsing binaries designed to be found at half the period (D1) | the same | [[EB2_new_survived]] of [[EB2_count]]; upper end [[EB2_upper]] | **no** |
-| Correlated noise, variability and systematics, five families (D1) | the same | [[false_new_survived]] of [[false_count]]; highest upper end [[D1_quiet_upper]] | yes |
+| Correlated noise, variability (sine waves only) and systematics, five families (D1) | the same | [[false_new_survived]] of [[false_count]]; highest upper end [[D1_quiet_upper]] | yes |
 | Synthetic planets kept (D2) | at least [[P_need]], which is v0.4 minus 10 points | [[P_new_kept]] of [[P_count]] | **no** |
-| Grazing planets, and planets on a variable star or with a pixel artifact, refuted: three families (D3) | at most 10 % | at most [[D3_most]] | yes |
+| Grazing planets, and planets on a variable star (sine waves only) or with a pixel artifact, refuted: three families (D3) | at most 10 % | at most [[D3_most]] | yes |
 | Synthetic planets with an expected signal-to-noise ratio of 15 or more left undecided (D4) | at most 30 % | [[strong_undecided]] of [[strong_count]] | **no** |
 | Eclipses of a neighbouring star 1.5 to 3 pixels away refuted; closer ones were not tested (D5) | at least 80 % | [[px_new_refuted]] of [[px_count]] ([[PX_refuted_share]]) | yes |
 | Transits injected into real stars kept (T2a) | at least [[REAL_need]], which is v0.4 minus 10 points | [[REAL_new_kept]] of [[REAL_count]] | **no** |
@@ -708,6 +716,13 @@ made use of Lightkurve (Lightkurve Collaboration 2018), Astropy (Astropy Collabo
 2022) and Astroquery (Ginsburg et al. 2019).
 
 ## 13. Corrections
+
+**Version 1.4** states a limit that the earlier versions left out. No number changed.
+
+- **Variable stars (abstract and section 4).** Two of the five families of false signals are variable
+  stars. The report did not say that both were simulated with sine waves only, so the result looked
+  wider than it is. The same was true of the planets on variable stars in the table of targets. The
+  front page and the methods page did not say it either.
 
 **Version 1.3** names works that the earlier versions left out. A search of the literature on 26
 December 2026 found them. No number of ours changed.

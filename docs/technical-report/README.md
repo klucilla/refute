@@ -3,7 +3,7 @@
 **What a locked, deterministic vetting battery could and could not decide about TESS transit signals**
 
 Klauber Lucilla ([ORCID 0009-0002-4519-5457](https://orcid.org/0009-0002-4519-5457)). Technical
-report of the open-source project [Refute](../../README.md). Version 1.3, December 2026 ([what
+report of the open-source project [Refute](../../README.md). Version 1.4, December 2026 ([what
 changed](#13-corrections)).
 
 > **Read this first.** This is a self-published report. It has had no peer review, and no astronomer
@@ -22,8 +22,8 @@ of tests. A test can also be passed for a poor reason: the data were too weak fo
 report what happened when an open-source vetting pipeline for TESS light curves was made to state,
 for each passed test that measures an effect, whether it could have failed, and to answer
 "undecided" when it could not. Several tests changed at the same time, so the figures are for the
-whole change. On the same synthetic signals, survivors among noise, stellar variability and
-instrumental effects went from 9 to 0 of 457,
+whole change. On the same synthetic signals, survivors among noise, stellar variability made of
+sine waves, and instrumental effects went from 9 to 0 of 457,
 and full survivors among eclipsing binaries from 48 % to
 20 %. The price was high: among the signals that the search found, the share
 of synthetic planets kept fell from 96.8 % to 53.8 %, and of transits injected into
@@ -173,6 +173,14 @@ synthetic eclipsing binaries fell from 182 to 75 of 376
 0 in 200. These last two are not false-alarm rates, because we have not
 shown that such curves behave like noise.
 
+**The variable stars were simple ones.** One kind had a single sine wave, and the other the sum of
+three with close periods. About half of them also had a slow trend, itself a sine wave ([the
+design](../plans/v0.5-acceptance.md)). No synthetic star had a wave of another shape, so the result
+does not cover such stars, and some may be kept. Only one fatal test models a smooth wave
+([`period_alias`](../methods-tess.md#4-blind-spots)). It compares the signal with a wave of two
+harmonics at the period found. The battery has no test that compares the signal with several periods
+at once ([open issue](https://github.com/klucilla/refute/issues/182)).
+
 **What it cost.** Of 200 synthetic planets, the search found 186. The share of those that
 was kept fell from 96.8 % to 53.8 % (95 % interval 46.6 to 60.8 %), and full
 survivors fell from 95.2 % to 49.5 %, almost as fast as among
@@ -286,9 +294,9 @@ vetting.
 |---|---|---|---|
 | Eclipsing binaries injected with a secondary eclipse, found at any period: few full survivors (D1) | upper end of the 95 % interval at most 10 % | 35 of 190; upper end 24.5 % | **no** |
 | Eclipsing binaries designed to be found at half the period (D1) | the same | 40 of 186; upper end 28.0 % | **no** |
-| Correlated noise, variability and systematics, five families (D1) | the same | 0 of 457; highest upper end 7.0 % | yes |
+| Correlated noise, variability (sine waves only) and systematics, five families (D1) | the same | 0 of 457; highest upper end 7.0 % | yes |
 | Synthetic planets kept (D2) | at least 86.8 %, which is v0.4 minus 10 points | 53.8 % of 186 | **no** |
-| Grazing planets, and planets on a variable star or with a pixel artifact, refuted: three families (D3) | at most 10 % | at most 0.6 % | yes |
+| Grazing planets, and planets on a variable star (sine waves only) or with a pixel artifact, refuted: three families (D3) | at most 10 % | at most 0.6 % | yes |
 | Synthetic planets with an expected signal-to-noise ratio of 15 or more left undecided (D4) | at most 30 % | 32.7 % of 147 | **no** |
 | Eclipses of a neighbouring star 1.5 to 3 pixels away refuted; closer ones were not tested (D5) | at least 80 % | 90 of 93 (96.8 %) | yes |
 | Transits injected into real stars kept (T2a) | at least 89.7 %, which is v0.4 minus 10 points | 42.4 % of 637 | **no** |
@@ -708,6 +716,13 @@ made use of Lightkurve (Lightkurve Collaboration 2018), Astropy (Astropy Collabo
 2022) and Astroquery (Ginsburg et al. 2019).
 
 ## 13. Corrections
+
+**Version 1.4** states a limit that the earlier versions left out. No number changed.
+
+- **Variable stars (abstract and section 4).** Two of the five families of false signals are variable
+  stars. The report did not say that both were simulated with sine waves only, so the result looked
+  wider than it is. The same was true of the planets on variable stars in the table of targets. The
+  front page and the methods page did not say it either.
 
 **Version 1.3** names works that the earlier versions left out. A search of the literature on 26
 December 2026 found them. No number of ours changed.
