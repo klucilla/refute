@@ -3,7 +3,7 @@
 **What a locked, deterministic vetting battery could and could not decide about TESS transit signals**
 
 Klauber Lucilla ([ORCID 0009-0002-4519-5457](https://orcid.org/0009-0002-4519-5457)). Technical
-report of the open-source project [Refute](../../README.md). Version 1.4, December 2026 ([what
+report of the open-source project [Refute](../../README.md). Version 1.5, December 2026 ([what
 changed](#13-corrections)).
 
 > **Read this first.** This is a self-published report. It has had no peer review, and no astronomer
@@ -11,7 +11,7 @@ changed](#13-corrections)).
 > The battery of sections 4 to 6 failed four of the targets set for it in advance, and its results
 > carry the label `WEAKENED; does not meet D1, D2, D4, T2a` ([what it
 > means](#the-targets-fixed-in-advance)). Nothing here is a statement about any single star or
-> planet candidate. The claims of section 3, the targets of section 4 and the run of section 5 were
+> planet candidate. The claims of section 3, the targets of section 4 and the locked run of section 5 were
 > fixed in advance; every other result is exploratory. A program writes most of the measured values
 > into this text from the project's committed records ([how](#11-check-it-yourself)).
 
@@ -38,6 +38,11 @@ with a public random beacon, and ran once: the battery rejected the catalogued s
 [[fp_events]] of [[fp_drawn]] objects dispositioned as false positives and of [[planet_events]] of
 [[planet_drawn]] matched to known planets (one-sided Fisher exact p = [[fisher]]). That is
 agreement with existing dispositions, not independent detection, and most objects ended undecided.
+In an exploratory comparison planned afterwards, we ranked the same 300 objects by four numbers of the
+catalogue. The ranking learned from their labels, but each object was scored by a fit that did not see
+it. With each cut placed after the fact so that no planet was lost, it caught [[rank_four_0]] of the
+[[fp_drawn]] false positives, and depth alone caught [[rank_depth_0]]. This does not say which is
+better, a ranking or the battery (end of section 5).
 Two further results may help other groups. When we repeated the runs with the fit started from the
 catalogued ephemeris, [[stable_changed]] of [[stable_decided]] decided outcomes came out different
 by the rule fixed in advance ([[stable_ran]] of [[stable_done]] among the runs that finished). And
@@ -371,11 +376,11 @@ What this result does **not** show:
   [[planet_events]] of [[planet_drawn]] is not the rate to expect on new candidates.
 - **A clean contrast.** The two groups differ: median depth [[fp_depth]] ppm for the false positives
   against [[planet_depth]] ppm, and median period [[fp_period]] against [[planet_period]] days. The
-  claim does not adjust for that.
+  claim does not adjust for that. A comparison made later looks at it, at the end of this section.
 - **Usefulness as a classifier.** [[planet_inconclusive]] of the planets
   ([[planet_undecided_share]]) and [[fp_inconclusive]] of the false positives
-  ([[fp_undecided_share]]) ended undecided. We have not compared the battery with a simple cut on
-  depth and odd-even difference, or with another tool, on these objects.
+  ([[fp_undecided_share]]) ended undecided. We have not compared the battery with a cut on
+  the odd-even difference, or with another tool, on these objects.
 - **A low rate of wrong refutations overall.** [[planet_refuted]] planets ended `REFUTED`
   ([[planet_plain]], [[planet_plain_ci]]). In [[planet_refuted_other]] of them, the signal attacked
   did not match the catalogued one, because the battery attacks the strongest signal it finds.
@@ -404,6 +409,75 @@ search was set to try.
 **Long periods could not survive here either.** The search found [[long_found]] signals with periods
 of 10 days or more: [[long_undecided]] ended undecided, [[long_refuted]] refuted, and [[long_kept]]
 was kept, for the reason given in section 4.
+
+### Added later: what the catalogue's own numbers would have done
+
+**We planned this comparison after the results above were known. It is exploratory and post hoc, it is
+not part of the locked claim, and it changes no outcome.** Its [plan](catalogue-ranking/PLAN.md), with
+one fixed sentence for each possible answer, was [public before the
+run](https://github.com/klucilla/refute/issues/218#issuecomment-8123276314), and it ran once. It reads
+two records already published here. No light curve was read, and the battery was not run again.
+
+We ranked the 300 objects by four numbers of the NASA Exoplanet Archive's TOI table, read on
+2026-11-22: period, depth, duration and the star's brightness. The ranking is a logistic regression with squares and
+products, fitted on these objects with their labels (objects that lacked a number: [[rank_lacking]]). We cut it
+into five equal groups. Inside the groups, an exact test asks whether the battery refuted the
+catalogued signal of false positives more often than that of planets. The answer was the first of the
+four sentences, the one fixed for p at most 0.05:
+
+> [[rank_sentence]]
+
+One-sided p = [[rank_p]], when the smallest value within reach was [[rank_least]]. The 90 % interval
+of the odds ratio is [[rank_odds]]: very wide, because only one planet was refuted. All five groups
+hold a refuted signal, so the test uses all 300 objects, and [[rank_fp_share]] of them are false
+positives. With ten groups instead of
+five, p = [[rank_p_ten]].
+
+| Group (1 is most like a planet) | Class | Objects | Refuted | Period (days) | Depth (ppm) | Duration (hours) | Brightness (TESS magnitude) |
+|---|---|---|---|---|---|---|---|
+[[rank_groups]]
+
+The last four columns are medians.
+
+**This is a hint, and it can be wrong.**
+
+- **By chance or by shape.** On invented numbers with medians close to ours, batteries that never look
+  at the class gave this same answer in [[rank_wrong_like]] of the rounds with totals like ours. Over all rounds it was
+  [[rank_wrong_rest]] in most invented worlds, and [[rank_wrong_worst]] when the planets were of two kinds
+  and the battery refuted what is both deep and of short period.
+- **Ranked alike is not alike.** Group 4 holds [[rank_fourth]] of the [[fp_events]] refuted false
+  positives. There the median depth is [[rank_fourth_fp_depth]] ppm for the false positives and
+  [[rank_fourth_planet_depth]] ppm for the planets. Nor need the numbers mean the same: we expect the
+  catalogued period of some false positives to be half the true one, and the depth of a blended
+  eclipse to be diluted.
+- **Another property could do it.** Crowding, or the length of the light curve, may also differ
+  between the two classes. This does not show that the battery recognises false positives.
+
+**The other half is not in our favour: the same four numbers also catch false positives by
+themselves.** If a ranking may lose this many of the [[planet_drawn]] planets, it catches this many of the
+[[fp_drawn]] false positives (in brackets, the middle 95 % when the objects are drawn again; for 0 and 1
+planets that method gives too narrow a range, so none is shown):
+
+| Planets lost | 0 | 1 | 2 | 5 | 7 |
+|---|---|---|---|---|---|
+[[rank_caught]]
+| the battery, as published (not a cut on a ranking) | | [[fp_events]] | | | |
+
+The column to read is the first. **With no planet lost, the four numbers catch [[rank_four_0]] false
+positives, and depth alone catches [[rank_depth_0]].** Take both counts as rough: each hangs on the
+one planet that the ranking puts highest. A cut placed after seeing these planets lets, on average, about
+one more through among [[planet_drawn]] new ones.
+
+The battery refuted the catalogued signal of [[fp_events]] false positives and of [[planet_events]]
+planet, but that is not a cut on a ranking, so the table cannot say which is better. And
+[[planet_refuted]] planets, not [[planet_events]], ended `REFUTED`, [[planet_refuted_other]] of them on
+another signal. The ranking learned from the labels of these same 300 objects (each was scored by a fit
+that did not see it), and the battery did not. In [[fp_not_found]] false positives and
+[[planet_not_found]] planets the search did not find the catalogued signal, or the run ended in an
+error, so they could never count. And the catalogue's numbers were themselves measured on
+light curves.
+
+A comparison with the odd and even depths, or with another tool, is still missing.
 
 ## 6. Repeatable is not the same as stable
 
@@ -562,7 +636,8 @@ with injected transits and their false alarms with scrambled data (Thompson et a
 al. 2025). We list what we learned by getting it wrong.
 
 1. **Compare any stricter rule with a plain higher threshold**, at the same number of planets kept.
-   It is a short recount, and it changed how we read our own result.
+   It is a short recount, and it changed how we read our own result. Do the same with the numbers that
+   the catalogue already gives (end of section 5).
 2. **Report power beside every pass, with the effect it refers to.** Use the effect that a real
    false positive would show, not the largest one possible. Work out first, roughly, the
    signal-to-noise floor that the rule implies (section 4).
@@ -652,7 +727,8 @@ agents write code, and fixed code decides.
 - **No entry for a user's own candidate.** Refute vets the signal that its search finds. There is no
   supported way yet to give it a star with a period and an epoch.
 - **No comparison** with another tool on the same objects. The comparison with a plain threshold is
-  post hoc and on synthetic signals only.
+  post hoc and on synthetic signals only. The one with the catalogue's numbers (end of section 5) is
+  post hoc too.
 - **Small or reused samples**, as stated in each section. The stars of section 7 and the real curves
   of section 4 had been used in the project before.
 - **The hidden-year test took no part in section 5.** The locked claim lists it as a diagnostic, but
@@ -682,6 +758,12 @@ agents write code, and fixed code decides.
   [signals_table.py](signals_table.py).
 - **The white-noise check of section 7:** `uv run python docs/technical-report/white_noise_check.py`
   (about a minute on our computer, with 8 processes).
+- **The comparison at the end of section 5:** the [plan](catalogue-ranking/PLAN.md), the
+  [program](catalogue-ranking/compare.py) and its [result](catalogue-ranking/result.json). The program
+  never writes over a result. To repeat it, copy `compare.py` and `PLAN.md` to an empty folder and run
+  `uv run python <that folder>/compare.py run .` from the root of this repository. The error rates on
+  invented numbers come from [worlds.py](catalogue-ranking/worlds.py) ([its
+  output](catalogue-ranking/worlds.json), about two minutes on our computer, with 7 processes).
 - **The lock and the draw of section 5:** the commands are in [the page of that
   result](../showcase/v0.5.6.md#check-it-yourself).
 - **A first look at Refute, offline, in under a minute:** `uv run refute demo` attacks five
@@ -707,7 +789,10 @@ is operated by the California Institute of Technology, under contract with the N
 and Space Administration under the Exoplanet Exploration Program. This research has made use of the
 Exoplanet Follow-up Observation Program (ExoFOP; DOI: 10.26134/ExoFOP5) website, which is operated by
 the California Institute of Technology, under contract with the National Aeronautics and Space
-Administration under the Exoplanet Exploration Program. This report includes data collected with the
+Administration under the Exoplanet Exploration Program. The plan of the comparison at the end of section 5
+quotes an answer of the NASA Exoplanet Science Institute (NExScI) on the use of the dispositions
+([record](../plans/sources/v0.5.6-nexsci-answer-2026-11-22.md), received on 22 November 2026). This report
+includes data collected with the
 TESS mission, obtained from the MAST data archive at the Space Telescope Science Institute (STScI).
 Funding for US Institutions for the TESS mission is provided by the NASA Explorer Program. STScI is
 operated by the Association of Universities for Research in Astronomy, Inc., under NASA contract
@@ -716,6 +801,20 @@ made use of Lightkurve (Lightkurve Collaboration 2018), Astropy (Astropy Collabo
 2022) and Astroquery (Ginsburg et al. 2019).
 
 ## 13. Corrections
+
+**Version 1.5** adds a comparison to the end of section 5, planned after the results of that section
+were known. No number that was in the text changed.
+
+- **Section 5.** The earlier versions said that the two groups differ in depth and period, and did not
+  look further. The new part does, with four numbers of the catalogue, and gives both halves of what came
+  out. The abstract and the front page give only the half that is not in our favour.
+- **How the plan was made.** Fresh AI sessions attacked it before the run. The first version was thrown
+  away, and the second was corrected twice.
+- **A slip in the plan.** It says that the search did not find the catalogued signal in 63 false positives
+  and 50 planets. Five of those runs ended in an error, so nobody knows. The plan stays as it was posted,
+  and section 5 has the right words.
+- **Small changes of wording.** The note at the top says "the locked run of section 5", and section 5 no
+  longer says that a cut on depth was never compared.
 
 **Version 1.4** states a limit that the earlier versions left out. No number changed.
 

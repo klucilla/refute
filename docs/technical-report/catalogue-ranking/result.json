@@ -1,0 +1,223 @@
+{
+ "mode": "exploratory, post hoc",
+ "limits_label": "WEAKENED; does not meet D1, D2, D4, T2a",
+ "method_status": "not_validated",
+ "published_counts": {
+  "planet": [
+   1,
+   100,
+   24
+  ],
+  "fp": [
+   17,
+   87,
+   30
+  ]
+ },
+ "without_a_catalogue_number": {
+  "fp": {
+   "objects": 0,
+   "refuted": 0
+  },
+  "planet": {
+   "objects": 0,
+   "refuted": 0
+  }
+ },
+ "question_1": {
+  "answer": "A",
+  "sentence": "Exploratory, post hoc (battery: WEAKENED; does not meet D1, D2, D4, T2a): among objects that these four catalogue numbers rank alike, the battery still refuted the signals labelled false positive more often than those of the confirmed planets. So this ranking alone does not explain the difference.",
+  "one_sided_p": 0.00046677995248656825,
+  "smallest_reachable_p": 2.3177036520612033e-05,
+  "odds_ratio_exact90": [
+   2.837672741771692,
+   371.9637223607044
+  ],
+  "flagged": 18,
+  "fp_share_of_the_groups_with_a_flag": 0.5,
+  "groups_fp_flagged_fp_planet_flagged_planet": [
+   [
+    0,
+    12,
+    1,
+    48
+   ],
+   [
+    2,
+    16,
+    0,
+    44
+   ],
+   [
+    2,
+    27,
+    0,
+    33
+   ],
+   [
+    10,
+    40,
+    0,
+    20
+   ],
+   [
+    3,
+    55,
+    0,
+    5
+   ]
+  ],
+  "medians_period_depth_duration_magnitude": [
+   {
+    "fp": [
+     14.640103515768319,
+     1759.9715906798053,
+     2.998291179989028,
+     10.2336
+    ],
+    "planet": [
+     13.197859184371673,
+     835.5570531566947,
+     2.8879249424456996,
+     9.769300000000001
+    ]
+   },
+   {
+    "fp": [
+     5.59848743812005,
+     1267.8953547175724,
+     2.224770549966895,
+     10.47625
+    ],
+    "planet": [
+     5.713477199343572,
+     1480.515938093686,
+     2.4113241562161756,
+     10.60885
+    ]
+   },
+   {
+    "fp": [
+     5.220133799999999,
+     4612.999999999999,
+     2.5436374,
+     11.6749
+    ],
+    "planet": [
+     3.6139918999999994,
+     3449.951918199999,
+     2.008,
+     12.4877
+    ]
+   },
+   {
+    "fp": [
+     2.0293669585846223,
+     873.6913871613939,
+     2.208890445449932,
+     10.6411
+    ],
+    "planet": [
+     2.7399943683627925,
+     4681.51004165515,
+     1.9576445540495853,
+     12.0603
+    ]
+   },
+   {
+    "fp": [
+     1.1472535,
+     1959.9999999999993,
+     2.425,
+     12.4375
+    ],
+    "planet": [
+     0.6858178,
+     209.49312999999998,
+     1.3936363,
+     10.1522
+    ]
+   }
+  ]
+ },
+ "question_1_beside_10_groups": {
+  "one_sided_p": 0.0006293820832661529,
+  "smallest_reachable_p": 2.22346283483361e-05,
+  "odds_ratio_exact90": [
+   2.9329370337076384,
+   528.3410374741846
+  ],
+  "flagged": 18,
+  "fp_share_of_the_groups_with_a_flag": 0.5541666666666667
+ },
+ "question_2_fp_caught_by_planets_allowed": {
+  "depth alone, deeper is worse": {
+   "0": {
+    "fp": 3
+   },
+   "1": {
+    "fp": 5
+   },
+   "2": {
+    "fp": 6,
+    "resampled95": [
+     1.0,
+     14.0
+    ]
+   },
+   "5": {
+    "fp": 11,
+    "resampled95": [
+     3.0,
+     19.0
+    ]
+   },
+   "7": {
+    "fp": 11,
+    "resampled95": [
+     4.0,
+     21.0
+    ]
+   }
+  },
+  "the four numbers, each object scored by a fit that did not see it": {
+   "0": {
+    "fp": 16
+   },
+   "1": {
+    "fp": 18
+   },
+   "2": {
+    "fp": 24,
+    "resampled95": [
+     12.0,
+     46.0
+    ]
+   },
+   "5": {
+    "fp": 36,
+    "resampled95": [
+     18.0,
+     68.0
+    ]
+   },
+   "7": {
+    "fp": 43,
+    "resampled95": [
+     24.0,
+     76.0
+    ]
+   }
+  },
+  "battery, as published, on all 300": {
+   "planets": 1,
+   "fp": 17
+  }
+ },
+ "sha256": {
+  "PLAN.md": "082c77eecc457828fb05480281c3b1f4a0df10d2e20a764a5dcaea96857fae6c",
+  "compare.py": "bb5cad3ba4a733c1c2351c9264ae5617aa239b355b0e3c1cba6156ba0e5e873e",
+  "calibration/v0.5.6/part-b-draw.json": "4610c70d60157269ca6a212d6c0b7a8449fc5e741582a56786be4e962db1170b",
+  "docs/validation/v0.5.6/part-b-records.json": "d5a3ee8793ac1f9431b3ed532cae0d5c59477333e2b4bfab4214c3fd5a2a1782"
+ }
+}

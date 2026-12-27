@@ -2,7 +2,8 @@
 
     python docs/technical-report/build.py [--check] [--repo <checkout>]
 
-It reads only the files named in ``SOURCES`` and ``BESIDE`` and analyses no light curve. It writes
+It reads only the files named in ``SOURCES`` and ``BESIDE`` and analyses no light curve. It also
+checks the hashes of the plan and the program in ``catalogue-ranking``. It writes
 beside itself ``README.md`` (from ``report.template.md``), ``figures/``, ``numbers.json`` and
 ``sources.json`` (the SHA-256 of each file read). A placeholder without a value stops it.
 ``--check`` writes nothing and exits 1 if the committed text, numbers or hashes are not what the
@@ -46,7 +47,12 @@ SOURCES = {
     "diagnostic": "docs/validation/v0.5.13/step3/bm/bm-diagnostic-v2.json",
     "recount": "docs/validation/v0.5.18/nrr5/nrr5-recount.json",
 }
-BESIDE = {"signals": "signals.csv", "white": "white-noise-check.json"}
+BESIDE = {
+    "signals": "signals.csv",
+    "white": "white-noise-check.json",
+    "ranking": "catalogue-ranking/result.json",
+    "worlds": "catalogue-ranking/worlds.json",
+}
 # the tests of the v0.5 battery that can decide (refute.packs.tess.calib05.values.V05_DECISIVE)
 DECISIVE = (
     "snr odd_even secondary_eclipse plausibility aperture_depth nearby_contamination period_alias "
@@ -96,6 +102,15 @@ def load(repo: Path) -> tuple[dict, dict]:
             else json.loads(raw)
         )
         hashes[name] = hashlib.sha256(raw).hexdigest()
+    for name, seen in data["ranking"]["sha256"].items():
+        now = (
+            hashes.get(name)
+            or hashlib.sha256(
+                (HERE / "catalogue-ranking" / name).read_bytes().replace(b"\r\n", b"\n")
+            ).hexdigest()
+        )
+        if now != seen:
+            raise SystemExit(f"the comparison of section 5 read another {name}")
     return data, hashes
 
 
@@ -196,6 +211,79 @@ def pairs(data: dict) -> dict[str, tuple[int, dict, dict]]:
     seen = data["real"]["injections"]["original_gate_negative"]["among_recovered"]
     out["REAL"] = (seen["denominator"], seen["v04_stage_verdicts"], seen["v05_stage_verdicts"])
     return out
+
+
+def catalogue_ranking(data: dict) -> dict[str, str]:
+    """The comparison added to section 5: its fixed sentence, its two tables and its error rates."""
+    result = data["ranking"]
+    one, ten = result["question_1"], result["question_1_beside_10_groups"]
+    groups, middles = (
+        one["groups_fp_flagged_fp_planet_flagged_planet"],
+        one["medians_period_depth_duration_magnitude"],
+    )
+    n = {
+        "rank_sentence": one["sentence"],
+        "rank_p": f"{one['one_sided_p']:.5f}",
+        "rank_p_ten": f"{ten['one_sided_p']:.5f}",
+        "rank_least": f"{one['smallest_reachable_p']:.6f}",
+        "rank_odds": "{:.1f} to {:.0f}".format(*one["odds_ratio_exact90"]),
+        "rank_fp_share": percent(one["fp_share_of_the_groups_with_a_flag"], 0),
+        "rank_lacking": str(
+            sum(v["objects"] for v in result["without_a_catalogue_number"].values())
+        ),
+        "fp_not_found": str(150 - result["published_counts"]["fp"][1]),
+        "planet_not_found": str(150 - result["published_counts"]["planet"][1]),
+        "rank_fourth": str(groups[3][0]),
+        "rank_fourth_fp_depth": f"{middles[3]['fp'][1]:.0f}",
+        "rank_fourth_planet_depth": f"{middles[3]['planet'][1]:.0f}",
+    }
+    lines = []
+    for i, (group, middle) in enumerate(zip(groups, middles, strict=True), 1):
+        for name, key, hit, count in (
+            ("false positives", "fp", *group[:2]),
+            ("planets", "planet", *group[2:]),
+        ):
+            period, depth, duration, magnitude = middle[key]
+            lines.append(
+                f"| {i} | {name} | {count} | {hit} | {period:.1f} | {depth:.0f} | {duration:.1f} "
+                f"| {magnitude:.1f} |"
+            )
+    n["rank_groups"] = "\n".join(lines)
+    caught = result["question_2_fp_caught_by_planets_allowed"]
+    rows = {
+        "depth": ("depth alone (deeper is worse)", "depth alone, deeper is worse"),
+        "four": (
+            "the four numbers together",
+            "the four numbers, each object scored by a fit that did not see it",
+        ),
+    }
+    for key, (_, name) in rows.items():
+        n[f"rank_{key}_0"] = str(caught[name]["0"]["fp"])
+    n["rank_caught"] = "\n".join(
+        f"| {label} | "
+        + " | ".join(
+            f"{cell['fp']}"
+            + (" ({:.0f} to {:.0f})".format(*cell["resampled95"]) if "resampled95" in cell else "")
+            for cell in caught[name].values()
+        )
+        + " |"
+        for label, name in rows.values()
+    )
+    # how often a battery that never looks at the class gets the same answer, on invented numbers
+    blind = [w for w in data["worlds"] if not w["sees the class"]]
+    fits = [w for w in blind if w["shape"] != "far apart"]
+    corner = [w for w in fits if "corner" in w["reacts to"] and w["shape"] == "two kinds"]
+    rest = [w["A, 5 groups"] for w in blind if w not in corner]
+    worst = [w["A, 5 groups"] for w in corner]
+    like = [w["A among totals like ours, 5 groups"] for w in fits]
+
+    def whole(x: float) -> int:
+        return math.floor(100 * x + 0.5)
+
+    n["rank_wrong_rest"] = f"at most {whole(max(rest))} %"
+    n["rank_wrong_worst"] = f"{whole(min(worst))} to {whole(max(worst))} %"
+    n["rank_wrong_like"] = f"{whole(min(like))} to {whole(max(like))} %"
+    return n
 
 
 def numbers(data: dict) -> dict[str, str]:
@@ -501,7 +589,7 @@ def numbers(data: dict) -> dict[str, str]:
     seen = data["diagnostic"]["classes"]["quiet"]["z_ref_det"]
     n["ref_spread"], n["ref_sd"] = f"{seen['robust_sd']:.2f}", f"{seen['sd']:.2f}"
     n["real_power"] = percent(1 - tail(5 / seen["robust_sd"] - 3) / 2, 0)
-    return n
+    return n | catalogue_ranking(data)
 
 
 def style() -> None:
@@ -906,6 +994,12 @@ def main() -> int:
     parser.add_argument("--repo", type=Path, default=HERE.parents[1])
     args = parser.parse_args()
     data, files = render(args.repo)
+    groups = data["ranking"]["question_1"]["groups_fp_flagged_fp_planet_flagged_planet"]
+    strata = data["locked"]["strata"]
+    if [sum(g[i] for g in groups) for i in range(4)] != [
+        strata[k][v] for k in ("fp", "planet") for v in ("events", "drawn")
+    ]:
+        raise SystemExit("the groups of the comparison do not add up to the locked run")
     if args.check:
         stale = [n for n, text in files.items() if (HERE / n).read_text("utf-8") != text]
         print(f"stale: {stale}" if stale else "the report matches the records")

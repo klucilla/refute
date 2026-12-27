@@ -139,8 +139,16 @@ software error, and count as not rejected.
 This is agreement with existing labels, which rest in part on the same data. It is not independent
 detection, and it says nothing about any single object. Counting any signal in the light curve, 13
 of the 150 planets were rejected; in 5 of them the search had found a fraction of the listed period
-(a recount made after the results). We have not compared Refute with another tool on the same
-objects. The [page of that result](https://github.com/klucilla/refute/blob/main/docs/showcase/v0.5.6.md) has the caveats and the commands to
+(a recount made after the results).
+
+In an exploratory comparison, also made after the results, we ranked these 300 objects by four listed
+numbers (period, depth, duration and the star's brightness). The ranking learned from their labels, but
+each object was scored by a fit that did not see it. With each cut placed after the fact so that no
+planet was lost, it caught 16 of the 150 false positives, and depth alone caught 3. This does not say
+whether a ranking is better than Refute ([the whole
+comparison](https://github.com/klucilla/refute/blob/main/docs/technical-report/README.md#added-later-what-the-catalogues-own-numbers-would-have-done)).
+
+We have not compared Refute with another tool on the same objects. The [page of that result](https://github.com/klucilla/refute/blob/main/docs/showcase/v0.5.6.md) has the caveats and the commands to
 check it.
 
 ## What it can and cannot do today
